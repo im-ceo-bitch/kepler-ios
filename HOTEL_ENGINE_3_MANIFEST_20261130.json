@@ -1,0 +1,21 @@
+{
+  "release": "Hotel Engine 3.0",
+  "status": "candidate; unified backend baseline Kelvin gate blocked; production unverified",
+  "files": {
+    "Sources/Models/NuiteeHotelModels.swift": "b4125f214223bb180785eb942c21eb490741b31b59fa2c0c120768c97250d45d",
+    "Sources/Services/NuiteeRateSnapshotStore.swift": "66137d778f8dd95c665c401e72581e6ec3ae23216ea890504ba26cad48c9d0b2",
+    "Sources/Services/NuiteeHotelService.swift": "07b15634d0bf87798f7c37f97e8dacddc2293473d8d8ddbc1018fcfa2afaaaa1",
+    "Sources/Services/NuiteeDailyHotelCache.swift": "acbf34a78908af87d122ddbf02d499d13e277e62dda2dc58e3d72637da8fb1fe",
+    "Sources/Networking/APIClient.swift": "6603d0709116c8e4526ba7ff4fb39aa602e13c223a00d6b567bb36d22168b172",
+    "Sources/Views/Hotels/NuiteeHotelsCatalogView.swift": "7a1343e59c7531c800a9fa48b9a401653aeee2b8e4e77c94f87dafb7c73a8bfb",
+    "Sources/Views/Hotels/NuiteeJourneyHotelsView.swift": "b8bb226c1643a95b2afecc61899ca0fd04f74c37eface354f54e775288414b9b",
+    "Tests/NuiteeCatalogHydrationSmoke.swift": "f16776543dab7925630cec238a1db6f9efbd492aac0fd7fefdb965106d143553",
+    "Tests/NuiteeRateSnapshotSmoke.swift": "41e03ee5309345554924e898fd15f279399e1fd81f7a0f3d5c0c0d75407bc293",
+    "Tests/NuiteeDailyHotelCacheSmoke.swift": "7d986b76a251da7d1578713f3b5ae5f58afb7fbc25d2024e82a5a9caf67b673e",
+    "scripts/test_nuitee_catalog_hydration_08.sh": "79645afba5130075e8ea9ce78a1f191b3388afa7851e8f342dfdf1f8f624fba0",
+    "scripts/test_nuitee_rate_snapshot.sh": "efd2c68080e4423fc4e809531cd055ea6daa34c1f0730c224fb84e576dfc0798",
+    "scripts/test_hotels_v4_stability.py": "233994a311712dd3a671dbf62ab1da61a74c2d466d6bec8d2608aa5813b23802",
+    "scripts/ci_preflight.py": "02bddf0219b638e41236830a18723ea5af12f8b669ba162c17339a8225e0d83e",
+    "HOTEL_ENGINE_3_RELEASE_20261130.md": "1c9fa71aa9ac060e3d11943458eb8998d2fafc0b969b2cbec8ff391d06146755"
+  }
+}

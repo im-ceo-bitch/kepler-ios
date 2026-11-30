@@ -31,20 +31,20 @@ struct NuiteeHotelService {
         catalogOnly ? "catalog-v3-\(city.lowercased())" : "\(city.lowercased())-\(Self.dateText(checkin))-\(Self.dateText(checkout))-\(adults)-rates"
     }
 
-    func cachedHotels(city: String, checkin: Date, checkout: Date, adults: Int, catalogOnly: Bool = false) async -> NuiteeHotelListEnvelope? {
-        await NuiteeDailyHotelCache.shared.read(key: listKey(city: city, checkin: checkin, checkout: checkout, adults: adults, catalogOnly: catalogOnly))
+    func cachedHotels(city: String, checkin: Date, checkout: Date, adults: Int, catalogOnly: Bool = false, allowStaleCatalogue: Bool = false) async -> NuiteeHotelListEnvelope? {
+        await NuiteeDailyHotelCache.shared.read(key: listKey(city: city, checkin: checkin, checkout: checkout, adults: adults, catalogOnly: catalogOnly), allowStaleCatalogue: allowStaleCatalogue)
     }
 
     func hotels(city: String, checkin: Date, checkout: Date, adults: Int, catalogOnly: Bool = false, forceRefresh: Bool = false, smartTimeout: Bool = false) async throws -> NuiteeHotelListEnvelope {
         let key = listKey(city: city, checkin: checkin, checkout: checkout, adults: adults, catalogOnly: catalogOnly)
         if !forceRefresh, let cached = await NuiteeDailyHotelCache.shared.read(key: key) { return cached }
-        let response: NuiteeHotelListEnvelope = try await APIClient.hotelPrices.get("/api/package/nuitee/hotels", query: [
+        let response: NuiteeHotelListEnvelope = try await APIClient.hotelEngine.get("/api/package/nuitee/hotels", query: [
             URLQueryItem(name: "city", value: city),
             URLQueryItem(name: "checkin", value: Self.dateText(checkin)),
             URLQueryItem(name: "checkout", value: Self.dateText(checkout)),
             URLQueryItem(name: "adults", value: String(adults)),
             URLQueryItem(name: "catalogOnly", value: catalogOnly ? "1" : "0")
-         ], timeoutInterval: 120)
+         ], timeoutInterval: catalogOnly ? 25 : 55)
         // Cache successful responses while preserving upstream staleness flags.
         // Provider failures are never saved as successful results.
         if response.ok && !response.hotelCatalogStale && (catalogOnly || response.rateError == nil) {
@@ -125,7 +125,7 @@ struct NuiteeHotelService {
             .init(row: .init(id: hotelID, minimumRate: minimum, rateStatus: status), rateLimited: limited)
         }
         do {
-            let snapshot = try await rateSnapshot(hotelID: hotelID, checkin: checkin, checkout: checkout, adults: adults, childrenAges: childrenAges, language: language, forceRefresh: forceRefresh)
+            let snapshot = try await rateSnapshot(hotelID: hotelID, checkin: checkin, checkout: checkout, adults: adults, childrenAges: childrenAges, language: language, forceRefresh: forceRefresh, interactive: false)
             try Task.checkCancellation()
             if let minimum = snapshot.minimum(hotelID: hotelID) { return result("available", false, minimum) }
             return result(snapshot.isConfirmedEmpty ? "no_availability" : "not_returned")
@@ -133,9 +133,12 @@ struct NuiteeHotelService {
     }
 
     func detail(hotelID: String, language: String = "en") async throws -> NuiteeHotelDetail {
+        if let saved = await NuiteeHotelDetailCache.shared.read(hotelID, language: language) { return saved }
         let response: NuiteeHotelDetailEnvelope = try await api.get(
             "/api/package/nuitee/hotel", query: [URLQueryItem(name: "hotelId", value: hotelID), URLQueryItem(name: "language", value: language)], timeoutInterval: 35
         )
+        guard response.ok, response.hotel.id == hotelID else { throw APIError.invalidResponse }
+        if response.stale != true { await NuiteeHotelDetailCache.shared.write(response.hotel, language: language) }
         return response.hotel
     }
 
@@ -151,19 +154,15 @@ struct NuiteeHotelService {
         .init(hotelID: hotelID, checkin: Self.dateText(checkin), checkout: Self.dateText(checkout), adults: adults, children: childrenAges)
     }
 
-    func rateSnapshot(hotelID: String, checkin: Date, checkout: Date, adults: Int, childrenAges: [Int] = [], language: String = "en", forceRefresh: Bool = false) async throws -> NuiteeRateSnapshot {
+    func rateSnapshot(hotelID: String, checkin: Date, checkout: Date, adults: Int, childrenAges: [Int] = [], language: String = "en", forceRefresh: Bool = false, interactive: Bool = true) async throws -> NuiteeRateSnapshot {
         let scope = rateScope(hotelID: hotelID, checkin: checkin, checkout: checkout, adults: adults, childrenAges: childrenAges)
-        return try await NuiteeRateSnapshotStore.shared.load(scope, force: forceRefresh) {
-            var response = try await rates(hotelID: hotelID, checkin: checkin, checkout: checkout, adults: adults, childrenAges: childrenAges, language: language, forceRefresh: forceRefresh)
-            guard scope.matches(response) else { throw NuiteeRateSnapshotError.mismatchedScope }
-            if response.rates.filter(\.isUsable).isEmpty && !(response.rates.isEmpty && response.availabilityConfirmed == true) {
-                response = try await rates(hotelID: hotelID, checkin: checkin, checkout: checkout, adults: adults, childrenAges: childrenAges, language: "en", forceRefresh: true)
-            }
-            return response
+        return try await NuiteeRateSnapshotStore.shared.load(scope, force: forceRefresh, interactive: interactive) {
+            // Prices never wait for translation; one canonical monetary search.
+            try await rates(hotelID: hotelID, checkin: checkin, checkout: checkout, adults: adults, childrenAges: childrenAges, language: "en", forceRefresh: forceRefresh, interactive: interactive)
         }
     }
 
-    func rates(hotelID: String, checkin: Date, checkout: Date, adults: Int, childrenAges: [Int] = [], language: String = "en", smartTimeout: Bool = false, forceRefresh: Bool = false) async throws -> NuiteeRatesEnvelope {
+    func rates(hotelID: String, checkin: Date, checkout: Date, adults: Int, childrenAges: [Int] = [], language: String = "en", smartTimeout: Bool = false, forceRefresh: Bool = false, interactive: Bool = true) async throws -> NuiteeRatesEnvelope {
         struct Request: Encodable {
             let hotelId: String
             let checkin: String
@@ -172,14 +171,20 @@ struct NuiteeHotelService {
             let children: [Int]
             let language: String
             let forceRefresh: Bool
+            let priority: String
         }
-        let request = Request(hotelId: hotelID, checkin: Self.dateText(checkin), checkout: Self.dateText(checkout), adults: adults, children: childrenAges, language: language, forceRefresh: forceRefresh)
+        let request = Request(hotelId: hotelID, checkin: Self.dateText(checkin), checkout: Self.dateText(checkout), adults: adults, children: childrenAges, language: language, forceRefresh: forceRefresh, priority: interactive ? "detail" : "catalogue")
         do {
-            return try await APIClient.hotelPrices.post("/api/package/nuitee/rates", body: request, timeoutInterval: 120)
+            return try await APIClient.hotelEngine.post("/api/package/nuitee/rates", body: request, timeoutInterval: 55)
+        } catch APIError.server(503, let code) where code == "NUITEE_BUSY" {
+            // One bounded, jittered retry; a busy server is not sold-out.
+            try await Task.sleep(nanoseconds: UInt64.random(in: 750_000_000...1_500_000_000))
+            try Task.checkCancellation()
+            return try await APIClient.hotelEngine.post("/api/package/nuitee/rates", body: request, timeoutInterval: 55)
         } catch APIError.decoding(_) where language != "en" {
             // The monetary offer is language independent. A malformed translation must not hide it.
             try Task.checkCancellation()
-            return try await APIClient.hotelPrices.post("/api/package/nuitee/rates", body: Request(hotelId: hotelID, checkin: request.checkin, checkout: request.checkout, adults: adults, children: childrenAges, language: "en", forceRefresh: forceRefresh), timeoutInterval: 120)
+            return try await APIClient.hotelEngine.post("/api/package/nuitee/rates", body: Request(hotelId: hotelID, checkin: request.checkin, checkout: request.checkout, adults: adults, children: childrenAges, language: "en", forceRefresh: forceRefresh, priority: request.priority), timeoutInterval: 55)
         }
     }
 

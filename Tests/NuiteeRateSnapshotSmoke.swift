@@ -20,7 +20,9 @@ private actor Counter {
             try JSONDecoder().decode(NuiteeRatesEnvelope.self, from: Data(base.replacingOccurrences(of: "RATES", with: content).utf8))
         }
         let response = try decode([b, invalid, a, a].joined(separator: ","))
-        let counter = Counter(), store = NuiteeRateSnapshotStore()
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let counter = Counter(), store = NuiteeRateSnapshotStore(directory: dir)
         let fetch: @Sendable () async throws -> NuiteeRatesEnvelope = {
             await counter.increment(); try await Task.sleep(nanoseconds: 30_000_000); return response
         }
@@ -33,6 +35,12 @@ private actor Counter {
         precondition(l.minimum(hotelID: "lp1")?.price == d.rates.first?.price)
         precondition(l.minimum(hotelID: "lp1")?.offerId == d.rates.first?.offerId)
         precondition(!d.isFresh(at: d.receivedAt.addingTimeInterval(301)))
+        let restored = await NuiteeRateSnapshotStore(directory: dir).displayMinimums([scope])
+        precondition(restored[scope.hotelID]?.price == 315.45 && restored[scope.hotelID]?.roomId == "101" && restored[scope.hotelID]?.offerId == nil)
+        let sandbox = await NuiteeRateSnapshotStore(directory: dir).displayMinimums([scope], sandbox: true)
+        precondition(sandbox.isEmpty)
+        let expired = await NuiteeRateSnapshotStore(directory: dir).displayMinimums([scope], now: Date().addingTimeInterval(901))
+        precondition(expired.isEmpty)
         let cached = try await store.load(scope, fetch: fetch)
         let requestsAfter = await counter.count
         precondition(requestsAfter == 1 && cached.receivedAt == l.receivedAt)

@@ -175,7 +175,7 @@ check(result.returncode == 0,
       "Language matrix audit failed:\n" + (result.stdout + result.stderr)[-8000:])
 # Executable rate-contract regression: list price must be derived from the exact room snapshot.
 if compiler:
-    for script in ("test_nuitee_rate_snapshot.sh", "test_nuitee_catalog_hydration_08.sh"):
+    for script in ("test_nuitee_rate_snapshot.sh", "test_nuitee_catalog_hydration_08.sh", "test_nuitee_daily_cache.sh", "test_nuitee_page_compatibility.sh", "test_hotel_stability_v8.sh"):
         result = subprocess.run(["bash", str(repo("scripts/" + script))], cwd=ROOT,
                                 capture_output=True, text=True, check=False)
         check(result.returncode == 0, f"Hotel regression {script} failed:\n" + (result.stdout + result.stderr)[-8000:])

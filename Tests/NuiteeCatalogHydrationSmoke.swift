@@ -9,6 +9,13 @@ enum APIError: Error { case invalidResponse }
 actor CatalogFixture {
     static let shared = CatalogFixture()
     private var attempts: [String:Int] = [:]
+    private var blocked: String?
+    private var blocker: CheckedContinuation<Void,Never>?
+    func block(_ id: String) { blocked = id }
+    func waitIfBlocked(_ id: String) async {
+        if blocked == id { await withCheckedContinuation { blocker = $0 } }
+    }
+    func release() { blocked = nil; blocker?.resume(); blocker = nil }
     func next(_ id: String) -> Int { attempts[id, default: 0] += 1; return attempts[id]! }
     func count(_ id: String) -> Int { attempts[id, default: 0] }
 }
@@ -21,6 +28,7 @@ struct NuiteeHotelService {
     static func positive(_ id: String, _ price: Double) -> PriceRow {
         .init(id:id, minimumRate:.init(hotelId:id,price:price,currency:"USD",offerId:"offer-\(id)",verifiedAt:Date()),rateStatus:"available")
     }
+    func cachedHotels(city:String,checkin:Date,checkout:Date,adults:Int,catalogOnly:Bool,allowStaleCatalogue:Bool) async -> NuiteeHotelListEnvelope? { nil }
     func hotels(city:String,checkin:Date,checkout:Date,adults:Int,catalogOnly:Bool) async throws -> NuiteeHotelListEnvelope {
         let ids = city == "makkah" ? (1...87).map { "page\($0)" } : ["lp1", "lp2", "lp3", "lp4"]
         let items = ids.map { id in
@@ -41,6 +49,7 @@ struct NuiteeHotelService {
     }
     func catalogRate(hotelID:String,checkin:Date,checkout:Date,adults:Int,childrenAges:[Int] = [], language: String = "en", forceRefresh: Bool = false) async -> CatalogRateResult {
         let count = await CatalogFixture.shared.next(hotelID)
+        await CatalogFixture.shared.waitIfBlocked(hotelID)
         let row: PriceRow
         switch hotelID {
         case "lp1": row = Self.positive(hotelID,childrenAges.isEmpty ? 200 : 350)
@@ -77,6 +86,7 @@ struct NuiteeHotelService {
         await model.reload(city:.madinah,checkin:start,checkout:end,adults:2)
         precondition(model.hotels[0].minimumRate?.price == 200)
         let paged = NuiteeCatalogModel()
+        await CatalogFixture.shared.block("page1")
         let task = Task { await paged.reload(city:.makkah,checkin:start,checkout:end,adults:2) }
         for _ in 0..<100 { if paged.pricesLoading { break }; try? await Task.sleep(nanoseconds: 1_000_000) }
         precondition(paged.pricesLoading && paged.hotels.count == 87)
@@ -86,6 +96,9 @@ struct NuiteeHotelService {
         precondition(paged.matches(city:.makkah,checkin:start,checkout:end,adults:2,stars:5,query:"page27",favorites:nil))
         await paged.loadMore(city:.makkah,checkin:start,checkout:end,adults:2)
         precondition(paged.hotels.count == 87 && paged.pricesLoading)
+        for _ in 0..<250 { if paged.hotels.first(where: { $0.id == "page4" })?.minimumRate != nil { break }; try? await Task.sleep(nanoseconds: 1_000_000) }
+        precondition(paged.hotels.first(where: { $0.id == "page4" })?.minimumRate?.price == 200 && paged.hotels.first?.minimumRate == nil, "fast fourth hotel must not wait for blocked first hotel")
+        await CatalogFixture.shared.release()
         await task.value
         precondition(paged.hotels.prefix(12).allSatisfy { $0.minimumRate?.price == 200 })
         precondition(paged.hotels.dropFirst(12).allSatisfy { $0.minimumRate == nil })
@@ -98,6 +111,6 @@ struct NuiteeHotelService {
         let afterFilter = await CatalogFixture.shared.count("batch")
         precondition(afterFilter == batchCount)
         print("Configurator: child occupancy isolates prices; all metadata visible during rate hydration; filters local — passed")
-        print("Catalog hydration: full-room source, visible-card scheduling, targeted retry, retained positive prices, confirmed unavailability — passed")
+        print("Catalog hydration: full-room source, visible-card scheduling, targeted retry, retained positive prices, confirmed unavailability, blocked first hotel does not delay fourth — passed")
     }
 }

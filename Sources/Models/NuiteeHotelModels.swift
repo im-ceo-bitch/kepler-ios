@@ -30,6 +30,8 @@ struct NuiteeHotelMinimumRate: Codable, Hashable, Sendable {
     let currency: String
     let offerId: String?
     var verifiedAt: Date? = nil
+    var roomId: String? = nil
+    var roomName: String? = nil
 }
 
 struct NuiteeHotelListEnvelope: Codable {
@@ -127,6 +129,7 @@ struct NuiteeHotelDetailEnvelope: Decodable {
     let ok: Bool
     let sandbox: Bool
     let hotel: NuiteeHotelDetail
+    var stale: Bool? = nil
 }
 
 struct NuiteeCancellationDeadline: Codable, Hashable {
@@ -167,6 +170,7 @@ struct NuiteeRatesEnvelope: Decodable {
     var availabilityConfirmed: Bool? = nil
     var hotelId: String? = nil
     var children: [Int]? = nil
+    var observedAt: Double? = nil
 }
 
 // Decode each offer independently. A malformed sibling cannot erase valid rooms.
@@ -177,7 +181,7 @@ extension NuiteeRatesEnvelope {
         init(from decoder: Decoder) throws { value = try? NuiteeRoomRate(from: decoder) }
     }
     private enum CodingKeys: String, CodingKey {
-        case ok, sandbox, checkin, checkout, adults, rates, cached, availabilityConfirmed, hotelId, children
+        case ok, sandbox, checkin, checkout, adults, rates, cached, availabilityConfirmed, hotelId, children, observedAt
     }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -187,6 +191,7 @@ extension NuiteeRatesEnvelope {
         checkout = try c.decode(String.self, forKey: .checkout)
         adults = try c.decode(Int.self, forKey: .adults)
         cached = try c.decode(Bool.self, forKey: .cached)
+        observedAt = try c.decodeIfPresent(Double.self, forKey: .observedAt)
         hotelId = try c.decodeIfPresent(String.self, forKey: .hotelId)
         children = try c.decodeIfPresent([Int].self, forKey: .children)
         let elements = try c.decode([RateElement].self, forKey: .rates)

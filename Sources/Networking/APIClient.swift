@@ -40,16 +40,18 @@ actor APIClient {
     // Price searches have no short application deadline. URLSession/platform
     // failures still surface as errors, never as "no availability".
     static let hotelPrices = APIClient(longRunning: true)
+    // Separate resource deadline: a bad connection cannot leave the new hotel UI spinning forever.
+    static let hotelEngine = APIClient(longRunning: true, boundedHotelSearch: true)
 
     private let session: URLSession
     private let decoder: JSONDecoder
     private let encoder: JSONEncoder
 
-    init(longRunning: Bool = false) {
+    init(longRunning: Bool = false, boundedHotelSearch: Bool = false) {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.timeoutIntervalForRequest = longRunning ? 120 : 25
-        configuration.timeoutIntervalForResource = longRunning ? 180 : 60
-        configuration.waitsForConnectivity = true
+        configuration.timeoutIntervalForResource = boundedHotelSearch ? 60 : (longRunning ? 180 : 60)
+        configuration.waitsForConnectivity = !boundedHotelSearch
         session = URLSession(configuration: configuration, delegate: IumrahAPIOriginDelegate(), delegateQueue: nil)
         decoder = JSONDecoder()
         encoder = JSONEncoder()

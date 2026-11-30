@@ -54,6 +54,12 @@ import Foundation
         precondition(retainedRead != nil, "recent entry retained in memory")
         let expiredHot = await cache.read(key: "test-4", now: tomorrow)
         precondition(expiredHot == nil, "in-memory entry respects expiry")
-        print("PASS: 16 cache checks")
+        let staticKey = "catalog-v3-madinah"
+        await cache.write(response, key: staticKey, now: yesterday.addingTimeInterval(-60))
+        let strict = await cache.read(key: staticKey, now: today)
+        precondition(strict == nil)
+        let stale = await NuiteeDailyHotelCache(directory: dir).read(key: staticKey, now: today, allowStaleCatalogue: true)
+        precondition(stale != nil, "freshness check must not delete static fallback")
+        print("PASS: 18 cache checks")
     }
 }

@@ -102,7 +102,7 @@ final class NuiteeCatalogModel: ObservableObject {
         let version = UUID(); generation = version
         if activeKey != requestedKey { visiblePriceIDs = []; queuedPriceIDs = [] }
         activeKey = requestedKey; priceKey = requestedKey
-        if forceRefresh { priceCache[requestedKey] = nil }
+        // Keep the last exact-stay prices visible during refresh.
         busy = !sameScope; errorMessage = nil; rateError = nil
         if !sameScope {
             hasLoadedPage = false
@@ -135,7 +135,17 @@ final class NuiteeCatalogModel: ObservableObject {
                 }
             }
             do {
-                if refreshMetadata || (!sameScope && !self.hasLoadedPage) {
+                // Read a last-known city catalogue before any network request.
+                if !self.hasLoadedPage, let saved = await self.service.cachedHotels(city: city.rawValue, checkin: checkin, checkout: checkout, adults: adults, catalogOnly: true, allowStaleCatalogue: true), !saved.hotels.isEmpty {
+                    guard self.generation == version, !Task.isCancelled else { return }
+                    self.hotels = Self.uniqueHotels(saved.hotels).map { hotel in
+                        var row = hotel; row.minimumRate = nil; row.rateStatus = "not_requested"; return row
+                    }
+                    self.total = self.hotels.count; self.hasLoadedPage = true; self.busy = false
+                    self.sandbox = saved.sandbox; self.catalogStale = true
+                }
+                await self.restoreDisplayPrices(checkin: checkin, checkout: checkout, adults: adults, childrenAges: childrenAges, version: version)
+                if refreshMetadata || !sameScope {
                     let snapshot: NuiteeHotelListEnvelope
                     if let existing = self.catalogues[city.rawValue], !existing.1.hotelCatalogStale, Date().timeIntervalSince(existing.0) < 86_400 { snapshot = existing.1 }
                     else {
@@ -150,7 +160,7 @@ final class NuiteeCatalogModel: ObservableObject {
                     let old = Dictionary(self.hotels.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
                     let oldOrder = Dictionary(self.hotels.enumerated().map { ($0.element.id, $0.offset) }, uniquingKeysWith: { first, _ in first })
                     let fresh = Self.uniqueHotels(snapshot.hotels)
-                    let ordered = sameScope
+                    let ordered = !oldOrder.isEmpty
                         ? fresh.enumerated().sorted {
                             let a = oldOrder[$0.element.id] ?? Int.max
                             let b = oldOrder[$1.element.id] ?? Int.max
@@ -159,8 +169,8 @@ final class NuiteeCatalogModel: ObservableObject {
                         : fresh
                     self.hotels = ordered.map { hotel in
                         var row = hotel
-                        row.minimumRate = sameScope ? old[hotel.id]?.minimumRate : nil
-                        row.rateStatus = sameScope ? (old[hotel.id]?.rateStatus ?? "not_requested") : "not_requested"
+                        row.minimumRate = old[hotel.id]?.minimumRate
+                        row.rateStatus = old[hotel.id]?.rateStatus ?? "not_requested"
                         return row
                     }
                     self.total = self.hotels.count; self.hasLoadedPage = true
@@ -169,10 +179,11 @@ final class NuiteeCatalogModel: ObservableObject {
                     }
                 }
                 self.busy = false
+                await self.restoreDisplayPrices(checkin: checkin, checkout: checkout, adults: adults, childrenAges: childrenAges, version: version)
                 await self.hydrate(city: city, checkin: checkin, checkout: checkout, adults: adults, childrenAges: childrenAges, rows: Array(self.hotels.prefix(12)) + self.hotels.filter { self.visiblePriceIDs.contains($0.id) }, version: version, forceRefresh: forceRefresh)
             } catch {
                 guard self.generation == version, !Task.isCancelled else { return }
-                if sameScope { self.catalogStale = true; self.rateError = "HOTEL_CATALOG_UNAVAILABLE" }
+                if self.hasLoadedPage && !self.hotels.isEmpty { self.catalogStale = true; self.rateError = "HOTEL_CATALOG_UNAVAILABLE"; await self.hydrate(city: city, checkin: checkin, checkout: checkout, adults: adults, childrenAges: childrenAges, rows: Array(self.hotels.prefix(12)), version: version) }
                 else { self.errorMessage = "HOTEL_CATALOG_UNAVAILABLE" }; self.hasLoadedPage = true
             }
         }
@@ -209,8 +220,8 @@ final class NuiteeCatalogModel: ObservableObject {
               let row = hotels.first(where: { $0.id == hotelID }) else { return }
         if !visiblePriceIDs.contains(hotelID) { visiblePriceIDs.append(hotelID) }
         guard rateError != "NUITEE_RATE_LIMIT", row.rateStatus != "no_availability", row.rateStatus != "provider_error", row.rateStatus != "not_returned" else { return }
-        if let at = row.minimumRate?.verifiedAt, Date().timeIntervalSince(at) < 300 { return }
-        if !queuedPriceIDs.contains(hotelID) { queuedPriceIDs.append(hotelID) }
+        if let rate = row.minimumRate, !(rate.offerId ?? "").isEmpty, let at = rate.verifiedAt, Date().timeIntervalSince(at) < 300 { return }
+        if !queuedPriceIDs.contains(hotelID) { queuedPriceIDs.insert(hotelID, at: 0) }
         if work != nil { return }
         let version = generation
         let task = Task { [weak self] in
@@ -230,70 +241,48 @@ final class NuiteeCatalogModel: ObservableObject {
         guard generation == version, !Task.isCancelled else { return }
         pricesLoading = true
         defer { if generation == version { pricesLoading = false } }
-        // A minimum-only supplier response cannot identify a bookable room.
-        // Publish only minima derived from the exact same full snapshot as detail.
-        // Work in bounded groups; opening a hotel joins or starts its own request.
+        let search = priceKey
         var remaining = rows.map(\.id)
         var processed = Set<String>()
-        while generation == version && !Task.isCancelled {
-            // Visible/search-filtered cards take precedence over the initial seed.
-            remaining = queuedPriceIDs + remaining
-            queuedPriceIDs = []
-            var seen = Set<String>()
-            remaining = remaining.filter { !processed.contains($0) && seen.insert($0).inserted }
-            guard !remaining.isEmpty else { break }
-            let ids = Array(remaining.prefix(3))
-            remaining.removeFirst(ids.count); processed.formUnion(ids)
-            merge([:], requested: Set(ids), missingStatus: "loading")
-            await recoverMissing(ids, checkin: checkin, checkout: checkout, adults: adults, childrenAges: childrenAges, version: version, forceRefresh: forceRefresh)
-            guard generation == version, !Task.isCancelled else { return }
-            if rateError == "NUITEE_RATE_LIMIT" {
-                merge([:], requested: Set(remaining + queuedPriceIDs), missingStatus: "provider_error")
-                queuedPriceIDs = []; break
+        var limited = false
+        let rateService = service, language = rateLanguage
+        func nextID() -> String? {
+            remaining = queuedPriceIDs + remaining; queuedPriceIDs = []
+            while !remaining.isEmpty {
+                let id = remaining.removeFirst()
+                if processed.insert(id).inserted { return id }
             }
+            return nil
         }
-    }
-
-    private func recoverMissing(_ unresolved: [String], checkin: Date, checkout: Date, adults: Int, childrenAges: [Int], version: UUID, forceRefresh: Bool = false) async {
-        let search = priceKey
-        var providerLimited = false
-        // Each missing ID uses exactly the same endpoint/occupancy as the hotel
-        // detail page. Small bounded groups avoid flooding the supplier.
-        let rateService = service
-        let language = rateLanguage
-        for start in stride(from: 0, to: unresolved.count, by: 3) {
-            guard generation == version, !Task.isCancelled else { return }
-            let groupIDs = Array(unresolved[start..<min(start + 3, unresolved.count)])
-            var received: [String: NuiteeHotelService.PriceRow] = [:]
-            await withTaskGroup(of: NuiteeHotelService.CatalogRateResult.self) { group in
-                for id in groupIDs {
-                    group.addTask {
-                        await rateService.catalogRate(hotelID: id, checkin: checkin, checkout: checkout, adults: adults, childrenAges: childrenAges, language: language, forceRefresh: forceRefresh)
-                    }
-                }
-                for await result in group {
-                    guard generation == version, !Task.isCancelled else { group.cancelAll(); break }
-                    if result.rateLimited { providerLimited = true }
-                    received[result.row.id] = result.row
-                }
+        await withTaskGroup(of: NuiteeHotelService.CatalogRateResult.self) { group in
+            @MainActor func enqueue(_ id: String) {
+                merge([:], requested: [id], missingStatus: "loading")
+                group.addTask { await rateService.catalogRate(hotelID: id, checkin: checkin, checkout: checkout, adults: adults, childrenAges: childrenAges, language: language, forceRefresh: forceRefresh) }
             }
-            guard generation == version, !Task.isCancelled else { return }
-            // One state publication per three supplier responses, rather
-            // than rebuilding the complete LazyVStack for every single rate.
-            merge(received, requested: Set(groupIDs), missingStatus: "provider_error")
-            remember(received.filter { Self.validPrice($0.value) }, scope: search)
-            if providerLimited {
-                guard generation == version, !Task.isCancelled else { return }
-                merge([:], requested: Set(unresolved.dropFirst(start + groupIDs.count)), missingStatus: "provider_error")
-                break
+            for _ in 0..<3 { if let id = nextID() { enqueue(id) } }
+            while let result = await group.next() {
+                guard generation == version, !Task.isCancelled else { group.cancelAll(); return }
+                limited = limited || result.rateLimited
+                let id = result.row.id
+                merge([id: result.row], requested: [id], missingStatus: "provider_error")
+                remember([id: result.row].filter { Self.validPrice($0.value) }, scope: search)
+                if !limited, let id = nextID() { enqueue(id) }
             }
         }
         guard generation == version, !Task.isCancelled else { return }
-        rateError = providerLimited ? "NUITEE_RATE_LIMIT" : hotels.contains { ["provider_error", "not_returned", "cached"].contains($0.rateStatus ?? "") } ? "RATES_INCOMPLETE" : nil
+        if limited { merge([:], requested: Set(remaining + queuedPriceIDs), missingStatus: "provider_error"); queuedPriceIDs = [] }
+        rateError = limited ? "NUITEE_RATE_LIMIT" : hotels.contains { ["provider_error", "not_returned", "cached"].contains($0.rateStatus ?? "") } ? "RATES_INCOMPLETE" : nil
+    }
+    private func restoreDisplayPrices(checkin: Date, checkout: Date, adults: Int, childrenAges: [Int], version: UUID) async {
+        let scopes = hotels.filter { $0.minimumRate == nil }.map { service.rateScope(hotelID: $0.id, checkin: checkin, checkout: checkout, adults: adults, childrenAges: childrenAges) }
+        let saved = await NuiteeRateSnapshotStore.shared.displayMinimums(scopes, sandbox: sandbox)
+        guard generation == version, !Task.isCancelled else { return }
+        let rows = saved.mapValues { NuiteeHotelService.PriceRow(id: $0.hotelId, minimumRate: $0, rateStatus: "cached") }
+        merge(rows, requested: Set(rows.keys), missingStatus: "not_requested")
     }
     private static func validPrice(_ row: NuiteeHotelService.PriceRow) -> Bool {
         guard let rate = row.minimumRate else { return false }
-        return rate.hotelId == row.id && rate.price.isFinite && rate.price > 0 && rate.currency.uppercased() == "USD" && rate.verifiedAt != nil && !(rate.offerId ?? "").isEmpty
+        return rate.hotelId == row.id && rate.price.isFinite && rate.price > 0 && rate.currency.uppercased() == "USD" && rate.verifiedAt != nil && (!(rate.offerId ?? "").isEmpty || (row.rateStatus == "cached" && !(rate.roomId ?? "").isEmpty && !(rate.roomName ?? "").isEmpty))
     }
     private func remember(_ rows: [String: NuiteeHotelService.PriceRow], scope: String) {
         guard !rows.isEmpty else { return }
@@ -656,6 +645,19 @@ struct NuiteeHotelListingCard: View {
 
     private var cataloguePhotos: [String] { IumrahHotelPhotoIdentity.unique((hotel.previewImages ?? []) + [hotel.coverImageURL].compactMap { $0 }) }
 
+    private var catalogueDistance: String? {
+        guard let lat = hotel.latitude, let lon = hotel.longitude,
+              lat.isFinite, lon.isFinite, (-90...90).contains(lat), (-180...180).contains(lon), lat != 0, lon != 0 else { return nil }
+        let city = hotel.city.lowercased()
+        let mosque: CLLocation
+        if city.contains("makk") || city.contains("mecca") { mosque = CLLocation(latitude: 21.4225, longitude: 39.8262) }
+        else if city.contains("mad") || city.contains("med") { mosque = CLLocation(latitude: 24.4672, longitude: 39.6111) }
+        else { return nil }
+        let metres = CLLocation(latitude: lat, longitude: lon).distance(from: mosque)
+        let distance = metres < 1000 ? "\(Int(metres.rounded())) " + NuiteeCopy.text("м", "m", "m", settings.language) : String(format: "%.1f", metres / 1000) + " " + NuiteeCopy.text("км", "km", "km", settings.language)
+        return "≈ " + distance + " " + NuiteeCopy.text("до мечети", "masjidgacha", "to mosque", settings.language)
+    }
+
     var body: some View {
         GeometryReader { proxy in
             let width = proxy.size.width * 0.43
@@ -700,7 +702,7 @@ struct NuiteeHotelListingCard: View {
                                 .font(.caption).foregroundStyle(.secondary)
                         }
                     }
-                    Label(L10n.city(hotel.city, settings.language), systemImage: "mappin.and.ellipse")
+                    Label(catalogueDistance ?? L10n.city(hotel.city, settings.language), systemImage: "mappin.and.ellipse")
                         .font(.caption).foregroundStyle(.secondary)
                     Spacer(minLength: 0)
                     if let rate = hotel.minimumRate, rate.currency.uppercased() == "USD", rate.price.isFinite, rate.price > 0 {
@@ -712,7 +714,7 @@ struct NuiteeHotelListingCard: View {
                             .font(.caption2).foregroundStyle(.secondary)
                     } else {
                         if hotel.rateStatus == nil || hotel.rateStatus == "not_requested" || hotel.rateStatus == "loading" {
-                            RoundedRectangle(cornerRadius: 5).fill(Color.secondary.opacity(0.12)).frame(width: 80, height: 16).accessibilityLabel(NuiteeCopy.text("Цена ещё не получена", "Narx hali olinmagan", "Price not yet received", settings.language))
+                            ProgressView().controlSize(.small).frame(width: 80, height: 16, alignment: .leading).accessibilityLabel(NuiteeCopy.text("Цена ещё не получена", "Narx hali olinmagan", "Price not yet received", settings.language))
                         } else if hotel.rateStatus == "no_availability" {
                             // Supplier explicitly answered: no offers for these dates/guests.
                             // Same wording for sandbox and production keys; no "test" text in UI.
@@ -896,13 +898,14 @@ struct NuiteeHotelDetailView: View {
                 IumrahHotelReviewsSection(hotelID: hotel.id, rating: detail?.rating ?? hotel.rating,
                                           reviewCount: detail?.reviewCount ?? hotel.reviewCount)
                 sectionTitle(NuiteeCopy.text("Выберите номер", "Xona tanlang", "Choose a room", settings.language)).id("nuitee.rooms")
-                Text(NuiteeCopy.text("Наличие и стоимость проверим после заявки, до оплаты.", "Mavjudlik va narx arizadan keyin, to‘lovdan oldin tekshiriladi.", "Availability and price are checked after your request, before payment.", settings.language)).font(.caption).foregroundStyle(.secondary)
+                Text(NuiteeCopy.text("Цена и наличие будут повторно проверены после оформления заявки, до оплаты.", "Mavjudlik va narx arizadan keyin, to‘lovdan oldin tekshiriladi.", "Availability and price are checked after your request, before payment.", settings.language)).font(.caption).foregroundStyle(.secondary)
                 if cataloguePriceForStay && rates.isEmpty && (ratesLoading || ratesError != nil), initialPriceContext == priceContext,
                    let previous = hotel.minimumRate, previous.currency.uppercased() == "USD", previous.price.isFinite, previous.price > 0 {
                     VStack(alignment: .leading, spacing: 5) {
+                        if let name = previous.roomName, !name.isEmpty { Text(name).font(.headline) }
                         Text(NuiteeCopy.text("Последняя цена из каталога", "Katalogdagi oxirgi narx", "Last catalogue price", settings.language)).font(.caption).foregroundStyle(.secondary)
                         Text(NuiteeHotelService.usd(previous.price)).font(.title2.bold())
-                        Text(NuiteeCopy.text("Не подтверждена для бронирования. Проверяем тарифы номера.", "Bron uchun tasdiqlanmagan. Xona tariflari tekshirilmoqda.", "Not confirmed for booking. Checking room rates.", settings.language)).font(.caption).foregroundStyle(.secondary)
+                        Text(NuiteeCopy.text("Цена будет повторно проверена после оформления заявки.", "Ariza yuborilgach narx qayta tekshiriladi.", "Price will be rechecked after you submit your request.", settings.language)).font(.caption).foregroundStyle(.secondary)
                     }.frame(maxWidth: .infinity, alignment: .leading)
                 }
                 if ratesLoading && rates.isEmpty { ProgressView().frame(maxWidth: .infinity).padding(22) }
@@ -920,7 +923,7 @@ struct NuiteeHotelDetailView: View {
                         .font(.subheadline).foregroundStyle(.secondary)
                 } else {
                     if ratesError != nil {
-                        Text(NuiteeCopy.text("Показаны последние полученные тарифы. Обновите их перед выбором номера.", "Oxirgi tariflar ko‘rsatilgan. Xona tanlashdan oldin yangilang.", "Last received rates. Refresh before selecting a room.", settings.language)).font(.caption).foregroundStyle(.secondary)
+                        Text(NuiteeCopy.text("Показана последняя цена. Перед выбором номера обновите тариф.", "Oxirgi narx ko‘rsatilgan. Xonani tanlashdan oldin yangilang.", "Last price shown. Refresh the rate before selecting a room.", settings.language)).font(.caption).foregroundStyle(.secondary)
                         Button(NuiteeCopy.text("Обновить цены", "Narxlarni yangilash", "Refresh prices", settings.language)) { Task { await refreshRates() } }.tint(.primary)
                     }
                     ForEach(loadedRatesKey == reloadID ? rates : []) { rate in
@@ -1219,6 +1222,10 @@ struct NuiteeHotelDetailView: View {
         let language = settings.language.hotelContentCode
         let key = hotel.id + "|" + language
         guard loadedDetailKey != key else { return }
+        if let saved = await NuiteeHotelDetailCache.shared.read(hotel.id, language: language, allowStale: true),
+           !Task.isCancelled, key == hotel.id + "|" + settings.language.hotelContentCode {
+            detail = saved; detailError = nil
+        }
         do {
             let value = try await service.detail(hotelID: hotel.id, language: language)
             guard !Task.isCancelled, key == hotel.id + "|" + settings.language.hotelContentCode else { return }

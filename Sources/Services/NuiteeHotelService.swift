@@ -120,23 +120,15 @@ struct NuiteeHotelService {
         }
     }
 
-    func catalogRate(hotelID: String, checkin: Date, checkout: Date, adults: Int, childrenAges: [Int] = []) async -> CatalogRateResult {
+    func catalogRate(hotelID: String, checkin: Date, checkout: Date, adults: Int, childrenAges: [Int] = [], language: String = "en", forceRefresh: Bool = false) async -> CatalogRateResult {
         func result(_ status: String, _ limited: Bool = false, _ minimum: NuiteeHotelMinimumRate? = nil) -> CatalogRateResult {
             .init(row: .init(id: hotelID, minimumRate: minimum, rateStatus: status), rateLimited: limited)
         }
         do {
-            var response = try await rates(hotelID: hotelID, checkin: checkin, checkout: checkout, adults: adults, childrenAges: childrenAges)
+            let snapshot = try await rateSnapshot(hotelID: hotelID, checkin: checkin, checkout: checkout, adults: adults, childrenAges: childrenAges, language: language, forceRefresh: forceRefresh)
             try Task.checkCancellation()
-            if response.ok && response.rates.isEmpty && response.availabilityConfirmed != true {
-                response = try await rates(hotelID: hotelID, checkin: checkin, checkout: checkout, adults: adults, childrenAges: childrenAges, forceRefresh: true)
-                try Task.checkCancellation()
-            }
-            guard response.ok, response.checkin == Self.dateText(checkin), response.checkout == Self.dateText(checkout), response.adults == adults else { return result("provider_error") }
-            if let best = response.rates.filter({ $0.currency.uppercased() == "USD" && $0.price.isFinite && $0.price > 0 && !$0.offerId.isEmpty }).min(by: { $0.price < $1.price }) {
-                return result("available", false, .init(hotelId: hotelID, price: best.price, currency: best.currency, offerId: best.offerId))
-            }
-            // Only an explicit, single-property response can mark the dates sold out.
-            return result(response.rates.isEmpty && response.availabilityConfirmed == true ? "no_availability" : "not_returned")
+            if let minimum = snapshot.minimum(hotelID: hotelID) { return result("available", false, minimum) }
+            return result(snapshot.isConfirmedEmpty ? "no_availability" : "not_returned")
         } catch { return result("provider_error", Self.isRateLimited(error)) }
     }
 
@@ -155,6 +147,22 @@ struct NuiteeHotelService {
         ], timeoutInterval: 35)
     }
 
+    func rateScope(hotelID: String, checkin: Date, checkout: Date, adults: Int, childrenAges: [Int]) -> NuiteeRateScope {
+        .init(hotelID: hotelID, checkin: Self.dateText(checkin), checkout: Self.dateText(checkout), adults: adults, children: childrenAges)
+    }
+
+    func rateSnapshot(hotelID: String, checkin: Date, checkout: Date, adults: Int, childrenAges: [Int] = [], language: String = "en", forceRefresh: Bool = false) async throws -> NuiteeRateSnapshot {
+        let scope = rateScope(hotelID: hotelID, checkin: checkin, checkout: checkout, adults: adults, childrenAges: childrenAges)
+        return try await NuiteeRateSnapshotStore.shared.load(scope, force: forceRefresh) {
+            var response = try await rates(hotelID: hotelID, checkin: checkin, checkout: checkout, adults: adults, childrenAges: childrenAges, language: language, forceRefresh: forceRefresh)
+            guard scope.matches(response) else { throw NuiteeRateSnapshotError.mismatchedScope }
+            if response.rates.filter(\.isUsable).isEmpty && !(response.rates.isEmpty && response.availabilityConfirmed == true) {
+                response = try await rates(hotelID: hotelID, checkin: checkin, checkout: checkout, adults: adults, childrenAges: childrenAges, language: "en", forceRefresh: true)
+            }
+            return response
+        }
+    }
+
     func rates(hotelID: String, checkin: Date, checkout: Date, adults: Int, childrenAges: [Int] = [], language: String = "en", smartTimeout: Bool = false, forceRefresh: Bool = false) async throws -> NuiteeRatesEnvelope {
         struct Request: Encodable {
             let hotelId: String
@@ -171,7 +179,7 @@ struct NuiteeHotelService {
         } catch APIError.decoding(_) where language != "en" {
             // The monetary offer is language independent. A malformed translation must not hide it.
             try Task.checkCancellation()
-            return try await APIClient.hotelPrices.post("/api/package/nuitee/rates", body: Request(hotelId: hotelID, checkin: request.checkin, checkout: request.checkout, adults: adults, children: childrenAges, language: "en", forceRefresh: false), timeoutInterval: 120)
+            return try await APIClient.hotelPrices.post("/api/package/nuitee/rates", body: Request(hotelId: hotelID, checkin: request.checkin, checkout: request.checkout, adults: adults, children: childrenAges, language: "en", forceRefresh: forceRefresh), timeoutInterval: 120)
         }
     }
 

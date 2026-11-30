@@ -19,7 +19,7 @@ struct NuiteeHotelService {
     static func dateText(_ date: Date) -> String { String(Calendar.current.startOfDay(for: date).timeIntervalSince1970) }
     static func isRateLimited(_ error: Error) -> Bool { false }
     static func positive(_ id: String, _ price: Double) -> PriceRow {
-        .init(id:id, minimumRate:.init(hotelId:id,price:price,currency:"USD",offerId:"offer-\(id)"),rateStatus:"available")
+        .init(id:id, minimumRate:.init(hotelId:id,price:price,currency:"USD",offerId:"offer-\(id)",verifiedAt:Date()),rateStatus:"available")
     }
     func hotels(city:String,checkin:Date,checkout:Date,adults:Int,catalogOnly:Bool) async throws -> NuiteeHotelListEnvelope {
         let ids = city == "makkah" ? (1...87).map { "page\($0)" } : ["lp1", "lp2", "lp3", "lp4"]
@@ -36,10 +36,16 @@ struct NuiteeHotelService {
         }
         return .init(ok:true,sandbox:false,pricesStale:false,rateError:nil,hotels:hotelIDs.filter{$0 == "lp1"}.map{Self.positive($0,childrenAges.isEmpty ? 200 : 350)})
     }
-    func catalogRate(hotelID:String,checkin:Date,checkout:Date,adults:Int,childrenAges:[Int] = []) async -> CatalogRateResult {
+    func rateScope(hotelID: String, checkin: Date, checkout: Date, adults: Int, childrenAges: [Int]) -> NuiteeRateScope {
+        .init(hotelID: hotelID, checkin: Self.dateText(checkin), checkout: Self.dateText(checkout), adults: adults, children: childrenAges)
+    }
+    func catalogRate(hotelID:String,checkin:Date,checkout:Date,adults:Int,childrenAges:[Int] = [], language: String = "en", forceRefresh: Bool = false) async -> CatalogRateResult {
         let count = await CatalogFixture.shared.next(hotelID)
         let row: PriceRow
         switch hotelID {
+        case "lp1": row = Self.positive(hotelID,childrenAges.isEmpty ? 200 : 350)
+        case let id where id.hasPrefix("page"):
+            try? await Task.sleep(nanoseconds: 5_000_000); row = Self.positive(hotelID,200)
         case "lp2": row = Self.positive(hotelID, 300)
         case "lp3": row = count == 1 ? .init(id:hotelID,minimumRate:nil,rateStatus:"not_returned") : Self.positive(hotelID,400)
         default: row = .init(id:hotelID,minimumRate:nil,rateStatus:"no_availability")
@@ -58,7 +64,7 @@ struct NuiteeHotelService {
         precondition(model.hotels[3].rateStatus == "no_availability")
         precondition(model.rateError == "RATES_INCOMPLETE")
         let initialCount=await CatalogFixture.shared.count("lp1")
-        precondition(initialCount == 0)
+        precondition(initialCount == 1)
         await model.retryMissingPrices(city:.madinah,checkin:start,checkout:end,adults:2)
         precondition(model.hotels[0].minimumRate?.price == 200 && model.hotels[1].minimumRate?.price == 300)
         precondition(model.hotels[2].minimumRate?.price == 400)
@@ -81,14 +87,17 @@ struct NuiteeHotelService {
         await paged.loadMore(city:.makkah,checkin:start,checkout:end,adults:2)
         precondition(paged.hotels.count == 87 && paged.pricesLoading)
         await task.value
-        precondition(paged.hotels.allSatisfy { $0.minimumRate?.price == 200 })
+        precondition(paged.hotels.prefix(12).allSatisfy { $0.minimumRate?.price == 200 })
+        precondition(paged.hotels.dropFirst(12).allSatisfy { $0.minimumRate == nil })
+        await paged.requestVisiblePrice(hotelID: "page27", city: .makkah, checkin: start, checkout: end, adults: 2, childrenAges: [])
+        precondition(paged.hotels[26].minimumRate?.price == 200)
         precondition(!paged.pricesLoading && paged.nextOffset == nil)
         let batchCount = await CatalogFixture.shared.count("batch")
-        precondition(batchCount == 3)
+        precondition(batchCount == 0)
         await paged.reload(city:.makkah,checkin:start,checkout:end,adults:2,stars:5)
         let afterFilter = await CatalogFixture.shared.count("batch")
         precondition(afterFilter == batchCount)
         print("Configurator: child occupancy isolates prices; all metadata visible during rate hydration; filters local — passed")
-        print("Catalog hydration: partial batch, automatic individual fallback, targeted retry, retained positive prices, confirmed unavailability — passed")
+        print("Catalog hydration: full-room source, visible-card scheduling, targeted retry, retained positive prices, confirmed unavailability — passed")
     }
 }

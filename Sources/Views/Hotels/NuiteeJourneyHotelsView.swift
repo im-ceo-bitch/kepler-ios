@@ -123,6 +123,9 @@ struct NuiteeJourneyHotelsView: View {
                             favorite: favorites.contains(hotel.id), onOpen: { if ready { opened = hotel } }, onFavorite: {
                                 if favorites.contains(hotel.id) { favorites.remove(hotel.id) } else { favorites.insert(hotel.id) }
                             })
+                            .task(id: searchID + "|" + hotel.id) {
+                                await catalog.requestVisiblePrice(hotelID: hotel.id, city: catalogCity, checkin: window.checkIn, checkout: window.checkOut, adults: roomAdults, childrenAges: roomChildren)
+                            }
 
                     }
                     if ready && !loading && results.isEmpty && error == nil && catalog.nextOffset == nil { Text("На эти даты отели не найдены.").foregroundStyle(.secondary) }
@@ -168,7 +171,7 @@ struct NuiteeJourneyHotelsView: View {
         .navigationDestination(item: $opened) { hotel in
             NuiteeHotelDetailView(hotel: hotel, checkin: window.checkIn, nights: window.nights,
                 adults: roomAdults, sandbox: sandbox, childrenAges: roomChildren, cataloguePriceForStay: true, onSelectRate: { rate in
-                    guard rate.currency == "USD", rate.price.isFinite, rate.price > 0 else { return }
+                    guard rate.isUsable else { return }
                     // A canonical booking has one hotel per city; changing it resets that city's room choices.
                     journey.localJourneyRooms = journey.localJourneyRooms.filter { $0.value.city != city || $0.value.hotel.id == hotel.id }
                     journey.localJourneyRooms[key] = LocalJourneyRoom(id: key, city: city, hotel: hotel, rate: rate,
@@ -233,7 +236,7 @@ struct NuiteeJourneyHotelsView: View {
         let trace = IumrahPerformanceTrace.begin("Journey hotel load")
         defer { IumrahPerformanceTrace.end("Journey hotel load", trace) }
         await catalog.reload(city: catalogCity, checkin: window.checkIn, checkout: window.checkOut,
-                             adults: max(1, roomAdults), childrenAges: roomChildren, stars: stars, forceRefresh: forceRefresh)
+                             adults: max(1, roomAdults), childrenAges: roomChildren, stars: stars, forceRefresh: forceRefresh, language: settings.language.hotelContentCode)
     }
     @MainActor private func loadMore() async {
         guard ready else { return }

@@ -1,0 +1,17 @@
+{
+  "base": "kepler-ios-main 11.zip",
+  "scope": "iOS only",
+  "files": {
+    "Sources/Models/NuiteeHotelModels.swift": "74e46f281d7b147045c77ad175727fcf03a0dc4c6c9a47d5ea2cff44861bff1d",
+    "Sources/Services/NuiteeRateSnapshotStore.swift": "38ce53e6aa57dd3d385e7caae10ce64a9f0048d130db525b31f6d488314c9e11",
+    "Sources/Services/NuiteeHotelService.swift": "39c23a42a272f592be86d52cc5edd78c0fb060bb8c106c4ad26d1f3e98763ccd",
+    "Sources/Views/Hotels/NuiteeHotelsCatalogView.swift": "76a812187023bc3a0d8e69c4854c2b69c4d031999fba68749730986d8d7e8f20",
+    "Sources/Views/Hotels/NuiteeJourneyHotelsView.swift": "b8bb226c1643a95b2afecc61899ca0fd04f74c37eface354f54e775288414b9b",
+    "Tests/NuiteeCatalogHydrationSmoke.swift": "05a28d72e62f6381564c6b9c8b788c40f69cb73374ab7a54d3ed837152cc0272",
+    "Tests/NuiteeRateSnapshotSmoke.swift": "81ff5fe163ff45a86ee635a016974cbb02fe88fe008a0bae058da1a07978e2e8",
+    "scripts/test_nuitee_catalog_hydration_08.sh": "79645afba5130075e8ea9ce78a1f191b3388afa7851e8f342dfdf1f8f624fba0",
+    "scripts/test_nuitee_rate_snapshot.sh": "efd2c68080e4423fc4e809531cd055ea6daa34c1f0730c224fb84e576dfc0798",
+    "scripts/ci_preflight.py": "fb91e2af8971ae6d7555024b595b95be76c8b40bc3cb0b52ddd3cdfa39bf44d1",
+    "HOTEL_ROOM_RATE_CONSISTENCY_20261130.md": "c81f357a85700f3c62405b5e75fda59292e6fa86e1d9b8a852645d074990f49e"
+  }
+}

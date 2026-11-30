@@ -29,6 +29,7 @@ struct NuiteeHotelMinimumRate: Codable, Hashable, Sendable {
     let price: Double
     let currency: String
     let offerId: String?
+    var verifiedAt: Date? = nil
 }
 
 struct NuiteeHotelListEnvelope: Codable {
@@ -164,7 +165,44 @@ struct NuiteeRatesEnvelope: Decodable {
     let rates: [NuiteeRoomRate]
     let cached: Bool
     var availabilityConfirmed: Bool? = nil
+    var hotelId: String? = nil
+    var children: [Int]? = nil
 }
+
+// Decode each offer independently. A malformed sibling cannot erase valid rooms.
+// A missing/malformed rates array is still an error, not confirmed unavailability.
+extension NuiteeRatesEnvelope {
+    private struct RateElement: Decodable {
+        let value: NuiteeRoomRate?
+        init(from decoder: Decoder) throws { value = try? NuiteeRoomRate(from: decoder) }
+    }
+    private enum CodingKeys: String, CodingKey {
+        case ok, sandbox, checkin, checkout, adults, rates, cached, availabilityConfirmed, hotelId, children
+    }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        ok = try c.decode(Bool.self, forKey: .ok)
+        sandbox = try c.decode(Bool.self, forKey: .sandbox)
+        checkin = try c.decode(String.self, forKey: .checkin)
+        checkout = try c.decode(String.self, forKey: .checkout)
+        adults = try c.decode(Int.self, forKey: .adults)
+        cached = try c.decode(Bool.self, forKey: .cached)
+        hotelId = try c.decodeIfPresent(String.self, forKey: .hotelId)
+        children = try c.decodeIfPresent([Int].self, forKey: .children)
+        let elements = try c.decode([RateElement].self, forKey: .rates)
+        rates = elements.compactMap(\.value)
+        // An explicitly empty supplier result is different from discarded offers.
+        availabilityConfirmed = elements.isEmpty || !rates.isEmpty
+            ? try c.decodeIfPresent(Bool.self, forKey: .availabilityConfirmed) : false
+    }
+}
+
+extension NuiteeRoomRate {
+    var isUsable: Bool {
+        currency.uppercased() == "USD" && price.isFinite && price > 0 && !offerId.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+}
+
 
 struct NuiteeSelectedStay: Codable {
     let provider: String

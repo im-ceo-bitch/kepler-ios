@@ -173,6 +173,14 @@ result = subprocess.run([sys.executable, str(repo("scripts/ci_language_audit.py"
                         cwd=ROOT, capture_output=True, text=True, check=False)
 check(result.returncode == 0,
       "Language matrix audit failed:\n" + (result.stdout + result.stderr)[-8000:])
+# Executable rate-contract regression: list price must be derived from the exact room snapshot.
+if compiler:
+    for script in ("test_nuitee_rate_snapshot.sh", "test_nuitee_catalog_hydration_08.sh"):
+        result = subprocess.run(["bash", str(repo("scripts/" + script))], cwd=ROOT,
+                                capture_output=True, text=True, check=False)
+        check(result.returncode == 0, f"Hotel regression {script} failed:\n" + (result.stdout + result.stderr)[-8000:])
+        if result.returncode == 0:
+            print(result.stdout.strip())
 for warning in warnings:
     print("WARNING:", warning)
 if errors:

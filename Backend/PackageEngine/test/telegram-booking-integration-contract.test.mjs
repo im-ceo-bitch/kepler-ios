@@ -17,7 +17,9 @@ test('iOS exposes Telegram booking connection on Home, Account, Booking and comp
 
   assert.match(home, /IumrahTelegram(?:EntryCard\(language: settings\.language, large: true\)|IntegrationView\(preferredBookingID: bookings\.sessions\.first\?\.id\))/);
   assert.match(account, /telegramIntegrationSection/);
-  assert.match(bookings, /IumrahTelegramConnectCard\(/);
+  assert.match(bookings, /IumrahBookingNotificationChannels\(session: session\)/);
+  assert.match(detail, /IumrahBookingNotificationChannels\(session: session\)/);
+  assert.match(detail, /struct IumrahBookingNotificationChannels: View[\s\S]*?IumrahTelegramConnectCard\(session: session/);
   assert.match(detail, /IumrahTelegramConnectCard\(/);
   assert.match(celebration, /IumrahBookingCreatedContent\(/);
   assert.match(completion, /IumrahTelegramConnectCard\(session: current, style: \.confirmation\)/);

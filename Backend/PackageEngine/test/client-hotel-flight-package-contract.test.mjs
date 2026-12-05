@@ -17,12 +17,12 @@ const flightDiscovery = fs.readFileSync(new URL("Sources/Views/Flights/IumrahFli
 
 test("Primary Hotel selection resolves the Business editorial slot before factual-star fallback", () => {
   assert.match(journey, /resolvedPrimaryHotel\(from: all, city: "Makkah"\)/);
-  assert.match(journey, /resolvedPrimaryHotel\(from: all, cityAliases: aliases\)/);
+  assert.match(journey, /resolvedPrimaryHotel\(from: all, city: "Madinah"\)/);
   const makkahBlock = journey.slice(journey.indexOf("func loadMakkahHotels"), journey.indexOf("func loadMadinahHotels"));
   const madinahBlock = journey.slice(journey.indexOf("func loadMadinahHotels"), journey.indexOf("private func resolvedPrimaryHotel"));
   assert.doesNotMatch(makkahBlock, /primaryCandidates/);
   assert.doesNotMatch(madinahBlock, /primaryCandidates/);
-  assert.match(madinahBlock, /"Madinah", "Medina", "Madina", "Medinah"/);
+  assert.match(madinahBlock, /hotelService\.listHotels\(city: "Madinah"\)/);
 });
 
 test("Flights Scanner composes short Comfort and 4-15 day Standard packages from regional Uzbekistan departures", () => {
@@ -48,8 +48,9 @@ test("Flights Scanner composes short Comfort and 4-15 day Standard packages from
 test("Flights discovery uses the new search form and routes to real supplier-backed results", () => {
   assert.match(home, /case \.flights: flightFields/);
   assert.match(home, /IumrahGuidedFlightSelectionView\(\)/);
-  assert.match(home, /journey\.trip\.flightFilters = filters/);
-  assert.match(home, /flightResultsPresented = true/);
+  assert.match(home, /browseTrip\.flightFilters = filters/);
+  assert.match(home, /flightSearchRevision \+= 1/);
+  assert.match(home, /IumrahFlightBrowseCatalog\(direction: flightDirection, refreshSignal: flightSearchRevision/);
   assert.match(home, /NuiteeHotelsCatalogView\(/);
   assert.match(home, /manualQuoteRequired/);
   assert.doesNotMatch(home, /private var flightsBoard/);

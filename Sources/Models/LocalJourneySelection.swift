@@ -94,7 +94,7 @@ extension JourneyStore {
         // Flexible-date offers are input, whereas resolved published/Data API offers are output.
         let flexible = packageFlightPath == .flexibleDates ? encoded([selectedOutbound, selectedInbound]) : ""
         let transfer = [selectedTransferVehicle?.rawValue ?? "", String(haramainTrainSelected), String(haramainAdultTickets), String(haramainChildTickets), haramainFareClass.rawValue].joined(separator: "|")
-        let key = [staged, identities, flexible, encoded(tripSummaryApprovalHeaders), flightKey, mixedFlightIdentity ?? "", rooms, encoded(trip), transfer].joined(separator: "|")
+        let key = [staged, identities, flexible, encoded(tripSummaryApprovalHeaders), flightKey, mixedFlightIdentity ?? "", rooms, encoded(trip), encoded(tripSummaryChildAges), transfer].joined(separator: "|")
         cachedLocalBookingInputKey = key
         return key
     }
@@ -108,6 +108,14 @@ extension JourneyStore {
 }
 
 extension LocalJourneyRoom {
+    /// A provider result may replace only the selection it was requested for.
+    func matchesPricingSelection(_ previous: LocalJourneyRoom) -> Bool {
+        id == previous.id && city == previous.city && hotel.id == previous.hotel.id &&
+        rate == previous.rate && adults == previous.adults && childrenAges == previous.childrenAges &&
+        checkin == previous.checkin && checkout == previous.checkout && meals == previous.meals &&
+        (requiresRateRefresh == true) == (previous.requiresRateRefresh == true)
+    }
+
     var bookingSelection: BookingNuiteeRoomSelection {
         let f = DateFormatter(); f.calendar = Calendar(identifier: .gregorian)
         f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyy-MM-dd"
@@ -142,7 +150,11 @@ extension JourneyStore {
         guard usesLocalJourney else { return }
         let requested = trip
         let revision = tripSummaryRevision
-        let snapshot = localJourneyRooms.filter { $0.value.requiresRateRefresh == true }
+        let snapshot = localJourneyRooms.filter {
+            let room = $0.value
+            return room.requiresRateRefresh == true && room.adults > 0 &&
+                room.checkin < room.checkout && room.childrenAges.allSatisfy { (0...17).contains($0) }
+        }
         guard !snapshot.isEmpty else { return }
         // A rate request is scoped to one hotel, stay and exact occupancy. Equal
         // rooms share discovery results; the backend still validates each room.
@@ -178,14 +190,12 @@ extension JourneyStore {
         var alternatives = tripSummaryRoomAlternatives
         var changed = false
         for (key, rooms) in groups {
-            guard let response = results[key], response.ok, response.adults == key.adults,
-                  response.checkin == NuiteeHotelService.dateText(key.start),
-                  response.checkout == NuiteeHotelService.dateText(key.end) else { continue }
+            let scope = NuiteeRateScope(hotelID: key.hotel, checkin: NuiteeHotelService.dateText(key.start),
+                checkout: NuiteeHotelService.dateText(key.end), adults: key.adults, children: key.ages)
+            guard let response = results[key], scope.matches(response) else { continue }
             for old in rooms {
                 guard let current = merged[old.id], current.requiresRateRefresh == true,
-                      current.rate == old.rate, current.adults == old.adults, current.childrenAges == old.childrenAges,
-                      current.hotel.id == old.hotel.id, current.meals == old.meals,
-                      current.checkin == old.checkin, current.checkout == old.checkout,
+                      current.matchesPricingSelection(old),
                       let rate = NuiteeRoomRate.repricedSelection(previous: old.rate, rates: response.rates, allowAlternative: allowAlternative) else { continue }
                 if !rate.sameRoomCategory(as: old.rate) { alternatives.insert(old.id) }
                 merged[old.id] = LocalJourneyRoom(id: old.id, city: old.city, hotel: old.hotel, rate: rate,
@@ -208,15 +218,20 @@ extension JourneyStore {
     func refreshLocalJourneyRoomRates() async {
         guard usesLocalJourney else { return }
         let snapshot = localJourneyRooms
+        let requested = trip
+        let revision = tripSummaryRevision
         let service = NuiteeHotelService()
         for (key, room) in snapshot.sorted(by: { $0.key < $1.key }) {
-            guard !Task.isCancelled else { return }
-            guard room.requiresRateRefresh != true else { continue }
+            guard !Task.isCancelled, trip == requested, tripSummaryRevision == revision else { return }
+            guard room.requiresRateRefresh != true, room.adults > 0, room.checkin < room.checkout,
+                  room.childrenAges.allSatisfy({ (0...17).contains($0) }) else { continue }
             do {
                 let response = try await service.rates(
                     hotelID: room.hotel.id, checkin: room.checkin, checkout: room.checkout,
                     adults: room.adults, childrenAges: room.childrenAges)
-                guard let current = response.rates.first(where: {
+                let scope = NuiteeRateScope(hotelID: room.hotel.id, checkin: NuiteeHotelService.dateText(room.checkin),
+                    checkout: NuiteeHotelService.dateText(room.checkout), adults: room.adults, children: room.childrenAges)
+                guard scope.matches(response), let current = response.rates.first(where: {
                     $0.offerId == room.rate.offerId && $0.roomId == room.rate.roomId
                 }), current.currency.uppercased() == "USD", current.price.isFinite,
                     current.price > 0 else {
@@ -224,7 +239,8 @@ extension JourneyStore {
                     continue
                 }
                 // Never overwrite a newly edited choice with a previous request.
-                guard localJourneyRooms[key]?.rate.offerId == room.rate.offerId else { continue }
+                guard !Task.isCancelled, trip == requested, tripSummaryRevision == revision,
+                      let selected = localJourneyRooms[key], selected.matchesPricingSelection(room) else { continue }
                 localJourneyRooms[key] = LocalJourneyRoom(
                     id: room.id, city: room.city, hotel: room.hotel, rate: current,
                     checkin: room.checkin, checkout: room.checkout, adults: room.adults,
@@ -234,6 +250,7 @@ extension JourneyStore {
                 // A transport/provider failure must not erase the selected room.
             }
         }
+        guard !Task.isCancelled, trip == requested, tripSummaryRevision == revision else { return }
         invalidateLocalJourneyQuote()
     }
 }

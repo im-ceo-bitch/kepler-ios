@@ -47,7 +47,18 @@ enum AppConfig {
         parts.host = apiBaseURL.host
         parts.port = nil
         parts.percentEncodedPath = path
-        if !query.isEmpty { parts.queryItems = (parts.queryItems ?? []) + query }
+        if !query.isEmpty {
+            // Appending via queryItems re-encodes the existing signed query
+            // (for example %2B becomes +). Keep its exact bytes; encode only
+            // new items and escape literal plus for form-decoding servers.
+            var additional = URLComponents()
+            additional.queryItems = query
+            if let encoded = additional.percentEncodedQuery, !encoded.isEmpty {
+                let newQuery = encoded.replacingOccurrences(of: "+", with: "%2B")
+                let existing = parts.percentEncodedQuery ?? ""
+                parts.percentEncodedQuery = existing.isEmpty ? newQuery : existing + "&" + newQuery
+            }
+        }
         return parts.url
     }
 

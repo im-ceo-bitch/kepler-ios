@@ -18,20 +18,23 @@ test('all three booking entry points use a full navigation page and never a prof
   ]) {
     const source = read(path);
     assert.match(source, /navigationDestination\(isPresented: \$isProfileSheetPresented\)|navigationDestination\(isPresented: \$showProfileSheet\)/);
-    assert.match(source, /IumrahBookingConfirmationView\(createBooking:/);
+    assert.match(source, /IumrahBookingConfirmationView\(quote: [^,\n]+, createBooking:/);
     assert.doesNotMatch(source, /BookingProfileCaptureSheet/);
   }
 });
 
-test('guest SMS confirmation precedes booking creation and no login or account creation is involved', () => {
+test('guest SMS confirmation precedes idempotent booking creation and verified profile exchange', () => {
   const confirmIndex = screen.indexOf('verificationService.confirmCode(challengeID: challengeID');
-  const bookingIndex = screen.indexOf('committed = try await createBooking(profile)');
+  const bookingIndex = screen.indexOf('committed = try await createBooking(profile, intent)');
   const attachIndex = screen.indexOf('verificationService.attachVerifiedPhone(');
   assert.ok(confirmIndex >= 0 && confirmIndex < bookingIndex && bookingIndex < attachIndex);
+  const exchangeIndex = screen.indexOf("verificationService.exchangeProfile(");
+  assert.ok(exchangeIndex > attachIndex && exchangeIndex > screen.indexOf("verificationService.attachVerifiedEmail("));
+  assert.match(screen, /if !account.isAuthenticated/);
   assert.match(screen, /firstName: firstName\.trimmingCharacters/);
   assert.match(screen, /lastName: lastName\.trimmingCharacters/);
   assert.ok(screen.includes('998[0-9]{9}'));
-  assert.match(screen, /LoopingVideoView\(resource: "iumrah-security-identity"/);
+  assert.match(screen, /IumrahOrbitAdaptive\([\s\S]*?pinnedSymbol: verificationProof != nil \? "checkmark.shield.fill"/);
   assert.match(screen, /settings\.phone = confirmedPhone/);
   assert.doesNotMatch(screen, /startPhoneRegistration|confirmPhoneLogin|password:/);
   assert.match(screen, /let savedBooking \{ committed = savedBooking \}/); // no duplicate on retry

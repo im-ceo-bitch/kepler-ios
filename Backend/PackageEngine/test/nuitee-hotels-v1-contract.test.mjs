@@ -43,6 +43,7 @@ test('Hotel page contains a gallery, policy, privacy, real rates and no fake boo
   assert.match(view, /NuiteeHotelGallery/);
   assert.match(view, /cancellationAndPrivacy/);
   assert.match(view, /cancellationView\(rate\)/);
-  assert.match(view, /service\.rates\(/);
+  assert.match(view, /service\.rateSnapshot\(hotelID: hotel\.id, checkin: requestedCheckin, checkout: requestedCheckout, adults: requestedAdults, childrenAges: requestedChildren/);
+  assert.match(service, /func rateSnapshot\([\s\S]*?await rates\(hotelID: hotelID, checkin: checkin, checkout: checkout, adults: adults, childrenAges: childrenAges/);
   assert.doesNotMatch(view, /rates\/book|rates\/prebook/);
 });

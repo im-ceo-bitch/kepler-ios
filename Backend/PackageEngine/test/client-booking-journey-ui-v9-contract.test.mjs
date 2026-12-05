@@ -20,16 +20,19 @@ test('Bookings tab no longer owns active/past scope and routes status to stable 
   const source = read('Sources/Views/Tabs/BookingsHomeView.swift');
   assert.doesNotMatch(source, /private enum BookingScope/);
   assert.doesNotMatch(source, /@State private var bookingScope/);
-  assert.match(source, /PilgrimCheckoutView\(bookingID: session\.id, presentation: \.screen\)/);
+  assert.match(source, /PilgrimCheckoutView\(bookingID: session\.id, presentation: \.bookingStatus\)/);
 });
 
-test('Booking components page uses native navigation and Flight First component design after itinerary', () => {
+test('Booking components and itinerary have separate native destinations', () => {
   const detail = read('Sources/Views/Booking/BookingDetailView.swift');
   const components = read('Sources/Views/Booking/BookingFlightFirstComponentsView.swift');
-  assert.match(detail, /bookingIdentityStrip\(session\)/);
-  assert.match(detail, /BookingItineraryCalendarView/);
+  assert.match(detail, /IumrahCompactBookingIdentity\(session: session\)/);
+  const tab = read('Sources/Views/Tabs/BookingsHomeView.swift');
+  assert.match(tab, /case \.schedule: return AnyView\(BookingItineraryCalendarView\(bookingID: session\.id/);
+  assert.match(tab, /case \.package: return AnyView\(BookingDetailView\(bookingID: session\.id, embedded: true\)/);
   assert.match(detail, /BookingFlightFirstComponentsView/);
-  assert.match(detail, /toolbar\(\.visible, for: \.navigationBar\)/);
+  assert.match(detail, /\.navigationTitle\(/);
+  assert.match(detail, /\.navigationBarTitleDisplayMode\(\.inline\)/);
   assert.doesNotMatch(detail, /safeAreaInset\(edge: \.top[^\n]*\{ topBar \}/);
   assert.match(components, /AirlineLogoView/);
   assert.match(components, /BookingFlightFirstHotelCard/);

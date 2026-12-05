@@ -11,12 +11,18 @@ const notificationCenter = read('Sources/Services/ClientNotificationCenter.swift
 const pushService = read('Sources/Services/ClientPushService.swift');
 
 test('native hotel storefront admits ready priced server snapshots without the obsolete exact-trio engine gate', () => {
-  const applyStart = storefront.indexOf('private func applyHotelServerPackages');
-  const applyEnd = storefront.indexOf('private func isUsableHotelFirstSnapshot', applyStart);
+  const applyStart = storefront.indexOf('private static func groupHotelServerPackages');
+  const applyEnd = storefront.indexOf('private static func isUsableHotelFirstSnapshot', applyStart);
   assert.ok(applyStart >= 0 && applyEnd > applyStart);
   const apply = storefront.slice(applyStart, applyEnd);
   assert.match(apply, /isUsableHotelFirstSnapshot/);
   assert.doesNotMatch(apply, /isValidHotelFirstGroup/);
+  const eligibility = storefront.slice(applyEnd, storefront.indexOf('private func applyFlightServerPackages', applyEnd));
+  assert.match(eligibility, /item.status.lowercased\(\) == "ready"/);
+  assert.match(eligibility, /isPublicPackageID\(item.id\)/);
+  assert.match(eligibility, /total > 0/);
+  assert.match(eligibility, /perPerson > 0/);
+  assert.match(eligibility, /return anchor == hotelID/);
   assert.match(storefront, /standardQuotes\[hotel\.id\] \?\? comfortQuotes\[hotel\.id\] \?\? luxuryQuotes\[hotel\.id\]/);
 });
 

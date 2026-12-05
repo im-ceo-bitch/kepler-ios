@@ -89,6 +89,19 @@ import Foundation
   check(key != journey.localBookingInputKey,"flight identity changes quote fingerprint")
   journey.cachedLocalBookingInputKey = nil; journey.trip.children = 1
   check(!journey.localRoomsComplete,"missing child ages rejected")
+  journey.cachedLocalBookingInputKey = nil; journey.tripSummaryChildAges = [7]
+  let firstAgeKey = journey.localBookingInputKey
+  journey.cachedLocalBookingInputKey = nil; journey.tripSummaryChildAges = [8]
+  check(firstAgeKey != journey.localBookingInputKey,"child-age-only edit changes quote fingerprint")
+  let originalRoom = journey.localJourneyRooms.values.first!
+  var editedRoom = originalRoom
+  check(originalRoom.matchesPricingSelection(editedRoom), "unchanged room accepts its response")
+  editedRoom.meals = .init(breakfast: true, lunch: true, dinner: false)
+  check(!editedRoom.matchesPricingSelection(originalRoom), "meal edit rejects obsolete response")
+  editedRoom = originalRoom; editedRoom.requiresRateRefresh = true
+  check(!editedRoom.matchesPricingSelection(originalRoom), "pending edit rejects obsolete response")
+  let childRoom = LocalJourneyRoom(id: originalRoom.id, city: originalRoom.city, hotel: originalRoom.hotel, rate: originalRoom.rate, checkin: originalRoom.checkin, checkout: originalRoom.checkout, adults: originalRoom.adults, childrenAges: [8], meals: originalRoom.meals)
+  check(!childRoom.matchesPricingSelection(originalRoom), "occupancy edit rejects obsolete response")
   manual.adults = 6
   let pending = Array(manual.projectedRooms().values)
   check(manual.estimateRequest(refreshedRooms:pending) == nil,"manual rejects stale estimate input")

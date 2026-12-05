@@ -20,6 +20,16 @@ private actor Counter {
             try JSONDecoder().decode(NuiteeRatesEnvelope.self, from: Data(base.replacingOccurrences(of: "RATES", with: content).utf8))
         }
         let response = try decode([b, invalid, a, a].joined(separator: ","))
+        func editedEnvelope(_ old: String, _ new: String) throws -> NuiteeRatesEnvelope {
+            try JSONDecoder().decode(NuiteeRatesEnvelope.self, from: Data(base.replacingOccurrences(of: "RATES", with: a).replacingOccurrences(of: old, with: new).utf8))
+        }
+        let missingChildren = try editedEnvelope("\"children\":[7],", "")
+        let wrongAdults = try editedEnvelope("\"adults\":2", "\"adults\":3")
+        let wrongDates = try editedEnvelope("2026-12-14", "2026-12-15")
+        let wrongHotel = try editedEnvelope("\"hotelId\":\"lp1\"", "\"hotelId\":\"lp2\"")
+        precondition(!scope.matches(missingChildren) && !scope.matches(wrongAdults) && !scope.matches(wrongDates) && !scope.matches(wrongHotel))
+        let adultOnly = NuiteeRateScope(hotelID: scope.hotelID, checkin: scope.checkin, checkout: scope.checkout, adults: scope.adults, children: [])
+        precondition(adultOnly.matches(missingChildren))
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: dir) }
         let counter = Counter(), store = NuiteeRateSnapshotStore(directory: dir)

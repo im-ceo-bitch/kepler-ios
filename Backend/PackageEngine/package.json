@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "node --test test/*.test.mjs && bash scripts/runtime-tests.sh",
+    "test": "bash scripts/test-all.sh",
     "deploy": "wrangler deploy --config wrangler.generated.jsonc"
   },
   "devDependencies": {

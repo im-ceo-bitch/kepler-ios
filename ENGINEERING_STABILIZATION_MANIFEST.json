@@ -1,0 +1,137 @@
+{
+  "base": "kepler-ios-main 3.zip",
+  "base_sha256": "9acfd6da07f805b79b73885f88d21c38346d5aff4c6ce0b5758bf84e8a3631f2",
+  "status": "review-ci-candidate",
+  "files": [
+    {
+      "path": "Backend/PackageEngine/package.json",
+      "operation": "replace",
+      "sha256": "37de6286dc2eee90a3c2ebcd7bbce9da55643faf60a7b4080e221b2f93989e1b"
+    },
+    {
+      "path": "Backend/PackageEngine/scripts/test-all.sh",
+      "operation": "add",
+      "sha256": "e0eaad439aab5c604fd93e6464cbf8bde8c817238af6ea68e3f366bec7b3b572"
+    },
+    {
+      "path": "Backend/PackageEngine/test/bookings-stack-overflow-client-contract.test.mjs",
+      "operation": "replace",
+      "sha256": "17bc226337767da9b2367811645b7c62a2253a8d1713648d9bbbeaa0295c7174"
+    },
+    {
+      "path": "Backend/PackageEngine/test/client-booking-journey-ui-v9-contract.test.mjs",
+      "operation": "replace",
+      "sha256": "0ad1486e8e479eb6bf9b5a76ebd93372a4cd89522aeff0b33cee8693c845657e"
+    },
+    {
+      "path": "Backend/PackageEngine/test/client-hotel-flight-package-contract.test.mjs",
+      "operation": "replace",
+      "sha256": "f37a24f9fc77d4ccd5b81fc60c1627e4986deb97c4f81658a2cd5b73516f0405"
+    },
+    {
+      "path": "Backend/PackageEngine/test/client-hotels-push-transfer-v14-contract.test.mjs",
+      "operation": "replace",
+      "sha256": "19a12fd3d6b425919f3a4c14eba75aae4ac1e91dfcc2bec1d2da5b906adf0bd0"
+    },
+    {
+      "path": "Backend/PackageEngine/test/final-package-tier-comparison-contract.test.mjs",
+      "operation": "replace",
+      "sha256": "839c0da80573deb25a630f7f25928165207050cb611e9f1a7842b3cc1e8d595d"
+    },
+    {
+      "path": "Backend/PackageEngine/test/guest-booking-confirmation-contract.test.mjs",
+      "operation": "replace",
+      "sha256": "b273c245ce85a97d4c035d60e6388cfa8733d1230bdb17d60255c4b8880d37a9"
+    },
+    {
+      "path": "Backend/PackageEngine/test/nuitee-hotels-v1-contract.test.mjs",
+      "operation": "replace",
+      "sha256": "3d9966db5378fcaf8d505eb9294b9495c2a131dd7a17e5d8f19b8d2e70d7b95a"
+    },
+    {
+      "path": "Backend/PackageEngine/test/storefront-package-booking-contract.test.mjs",
+      "operation": "replace",
+      "sha256": "10bd9fe23703813dc3fccbf2a90e5527ccaf35e0e72cbefb43e1dddd08a71cc1"
+    },
+    {
+      "path": "Backend/PackageEngine/test/telegram-booking-integration-contract.test.mjs",
+      "operation": "replace",
+      "sha256": "3a0c34b37e708c7f56b05e096cdaed92b238507f7168c531a1ecef7472fc7523"
+    },
+    {
+      "path": "ENGINEERING_STABILIZATION_BLOCKS_01_02_20261206.md",
+      "operation": "add",
+      "sha256": "5d1a778634d9d3faba0fc88e750462175ab9237ffe65ecae1282b1b1087328ba"
+    },
+    {
+      "path": "Sources/Core/AppConfig.swift",
+      "operation": "replace",
+      "sha256": "ca9a34dd52c93fc17f2d7b89314dd0a5d8f6899bf1b1a5d55de45f182e5700f1"
+    },
+    {
+      "path": "Sources/Models/LocalJourneySelection.swift",
+      "operation": "replace",
+      "sha256": "282a9e7123224e0ac53aa2e22fe7bf6babf397db454cb2d14fd796a59fcd128a"
+    },
+    {
+      "path": "Sources/Networking/APIClient.swift",
+      "operation": "replace",
+      "sha256": "be1b8fc3a58483bd05b476e5f052194b6751dfb010f4f3cf37a7ef133b486394"
+    },
+    {
+      "path": "Sources/Networking/APITransport.swift",
+      "operation": "add",
+      "sha256": "0f9fa1d5ce8135cfd89d2ac4d9c4c133b80190c703216ae3a2ebeab000a293ff"
+    },
+    {
+      "path": "Sources/State/JourneyStore.swift",
+      "operation": "replace",
+      "sha256": "b73fddef6deffac511d1ff12ccbbce240848f5497932d24e2e5cc4fa7f64b15c"
+    },
+    {
+      "path": "Sources/Views/Booking/PilgrimCheckoutView.swift",
+      "operation": "replace",
+      "sha256": "ba23161477cd0504c702bf43a8d19ea70ebc6ac606ed0049c0f9b187c0878571"
+    },
+    {
+      "path": "Sources/Views/Booking/TravelerFormEditorSheet.swift",
+      "operation": "add",
+      "sha256": "ff648f86f49a4c2e58846bfbe426ec947c531bce31b06cee6fe43ea0211ff73c"
+    },
+    {
+      "path": "Sources/Views/Hotels/HotelDetailView.swift",
+      "operation": "replace",
+      "sha256": "40596b3e73a887159ec6d3426d2106fa5dfe4d84de7ff1a11274f18c02e24186"
+    },
+    {
+      "path": "Sources/Views/Hotels/HotelGalleryView.swift",
+      "operation": "add",
+      "sha256": "0da5b3b794223e0010b8f5f37260583118a7b16ca8157280931ea6c202a8690c"
+    },
+    {
+      "path": "Tests/APITransportSmoke.swift",
+      "operation": "add",
+      "sha256": "a30ca8a3198e9a487ab7d2451b2fee54a33a123b5eb969d5b06c2d635b0c4cb5"
+    },
+    {
+      "path": "Tests/NuiteeRateSnapshotSmoke.swift",
+      "operation": "replace",
+      "sha256": "ce8a0a4e817598552f2ad2518184f419392e2185d8631f4d3cc08b7efb76d4ce"
+    },
+    {
+      "path": "scripts/ci_preflight.py",
+      "operation": "replace",
+      "sha256": "d7a47976f65ff7c74520cd2e90434d1c4d0d06d48f2c6582272db0dfede90dfd"
+    },
+    {
+      "path": "scripts/test_all_configurator_pricing.sh",
+      "operation": "replace",
+      "sha256": "2a332ad800da77b8c77ed024c41c5723dc432879d4292b49b3c208396c4dbedb"
+    },
+    {
+      "path": "scripts/test_api_transport.sh",
+      "operation": "add",
+      "sha256": "0ca02cc750efa168bdc04191e3792a6786c53b945507e32ac489608baea29020"
+    }
+  ]
+}

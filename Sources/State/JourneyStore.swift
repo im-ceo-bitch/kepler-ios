@@ -28,7 +28,7 @@ struct GeneratorGroupSavingsQuoteSet: Hashable {
 final class JourneyStore: ObservableObject {
     var cachedLocalBookingInputKey: String?
     @Published var trip = TripDraft() { didSet { cachedLocalBookingInputKey = nil } }
-    @Published var tripSummaryChildAges: [Int] = []
+    @Published var tripSummaryChildAges: [Int] = [] { didSet { cachedLocalBookingInputKey = nil } }
     var tripSummaryApprovalHeaders: [String:String] = [:] { didSet { cachedLocalBookingInputKey = nil } }
     @Published private(set) var tripSummaryRevision: UInt64 = 0
     @Published var tripSummaryRoomAlternatives: Set<String> = []

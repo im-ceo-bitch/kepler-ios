@@ -181,6 +181,12 @@ if compiler:
         check(result.returncode == 0, f"Hotel regression {script} failed:\n" + (result.stdout + result.stderr)[-8000:])
         if result.returncode == 0:
             print(result.stdout.strip())
+    for script in ("test_api_transport.sh", "test_all_configurator_pricing.sh"):
+        result = subprocess.run(["bash", str(repo("scripts/" + script))], cwd=ROOT,
+                                capture_output=True, text=True, check=False)
+        check(result.returncode == 0, f"Stabilization regression {script} failed:\n" + (result.stdout + result.stderr)[-8000:])
+        if result.returncode == 0:
+            print(result.stdout.strip())
 for warning in warnings:
     print("WARNING:", warning)
 if errors:

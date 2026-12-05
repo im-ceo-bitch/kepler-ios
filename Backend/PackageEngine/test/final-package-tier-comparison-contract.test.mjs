@@ -62,7 +62,9 @@ test("selected-package review shows authoritative totals and explicit editing be
   assert.match(finalPackage, /Изменить номер/);
   assert.match(finalPackage, /localHotelForDetails = room/);
   assert.match(finalPackage, /IumrahHotelMealsEditor/);
-  assert.match(finalPackage, /await journey.buildQuote/);
+  assert.match(finalPackage, /await journey\.buildConfiguratorQuote\(language: settings\.language\.hotelContentCode, allowAlternative: true, forceRefresh: true\)/);
+  const journeySource = fs.readFileSync(new URL("Sources/State/JourneyStore.swift", root), "utf8");
+  assert.match(journeySource, /func buildConfiguratorQuote\([\s\S]*?await buildQuote\(forceQuoteRefresh: forceRefresh\)/);
   assert.match(finalPackage, /fresh.totalPackagePrice == acceptedTotal/);
   assert.match(finalPackage, /bookings.create/);
   assert.match(finalPackage, /bookingBlockedReason/);

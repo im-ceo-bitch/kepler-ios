@@ -24,9 +24,9 @@ test("generated package detail keeps the existing visual hierarchy but upgrades 
   assert.match(flightCard, /NavigationLink\s*\{/);
   assert.match(flightCard, /IumrahPremiumFlightDetail\(leg: IumrahPremiumFlightLeg\(leg\)/);
   assert.match(flightCard, /onChange\(\)/);
-  assert.match(flightCard, /iumrahFlightDetailChrome\(\)/);
+  assert.match(flightCard, /iumrahFlightDetailChrome\(title: IumrahPremiumFlightLeg\(leg\)\.title, shareText: IumrahPremiumFlightLeg\(leg\)\.share\)/);
   const premium = fs.readFileSync(new URL("Sources/Views/Flights/IumrahPremiumFlightDetail.swift", root), "utf8");
-  assert.match(premium, /ShareLink\(item: headerShareText \?\? leg.share\)/);
+  assert.match(premium, /ShareLink\(item: shareText\)/);
   assert.match(detail, /HotelDetailView\(/);
   assert.match(detail, /selectionFlow: true/);
   assert.match(detail, /selectionRole: target\.role/);
@@ -52,7 +52,12 @@ test("package checkout recalculates from the original generated fare and persist
   assert.match(detail, /let session = try await bookings\.create\(/);
   assert.match(detail, /return session/);
   const confirmation = fs.readFileSync(new URL("Sources/Views/Booking/IumrahBookingConfirmationView.swift", root), "utf8");
-  assert.match(confirmation, /BookingDetailView\(bookingID: session\.id\)/);
+  assert.match(confirmation, /chrome\.openBooking\(id: session\.id\)/);
+  const chrome = fs.readFileSync(new URL("Sources/AppShell/AppChromeStore.swift", root), "utf8");
+  const tab = fs.readFileSync(new URL("Sources/Views/Tabs/BookingsHomeView.swift", root), "utf8");
+  assert.match(chrome, /func openBooking\(id: String[\s\S]*?currentTab = \.booking[\s\S]*?requestedBookingID = id[\s\S]*?bookingRouteRevision/);
+  assert.match(tab, /func openRequestedPackage\(\)[\s\S]*?let id = chrome\.requestedBookingID[\s\S]*?bookings\.booking\(id: id\) != nil[\s\S]*?selectedBookingID = id/);
+  assert.match(tab, /case \.package: return AnyView\(BookingDetailView\(bookingID: session\.id, embedded: true\)/);
   assert.doesNotMatch(detail, /createdBookingID = session\.id/);
 });
 

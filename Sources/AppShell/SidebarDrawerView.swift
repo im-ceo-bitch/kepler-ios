@@ -79,7 +79,7 @@ private struct SidebarDestinationView: View {
             if HomePersonalizationStore.shared.snapshot(owner: HomePersonalizationStore.owner(account)).hotels.contains(where: { $0 == visit }) {
                 HomeRecentHotelDestination(visit: visit)
             } else { EmptyView() }
-        case .advisor: ScrollView { UmrahAdvisorHomeCard().padding(16) }.navigationTitle(IumrahServiceLabels.advisor(settings.language))
+        case .advisor: ScrollView { UmrahAdvisorHomeCard().padding(16) }.navigationTitle("Umrah Guide")
         case .activity: ScrollView { HomeWhyAndPreferencesSection(showsWhy: false).padding(16) }
         case .balance: if account.isAuthenticated { IumrahBalanceVisualPage(language: settings.language) }
         case .benefits: IumrahRewardsVisualPage(language: settings.language)
@@ -108,11 +108,11 @@ private struct SidebarDrawerView: View {
         ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 0) {
                 header.padding(.bottom, 16)
-                OverlaySidebarRow(t("Мои поездки", "My trips", "Safarlarim", "Сафарларим"), systemImage: "suitcase", style: .primary) { navigate(.booking) }
-                OverlaySidebarRow(t("Умра-гид", "Umrah guide", "Umra gidi", "Умра гиди"), systemImage: "headphones", style: .primary) { open(.advisor) }
-                OverlaySidebarRow(t("Поддержка", "Support", "Yordam", "Ёрдам"), systemImage: "bubble.left.and.bubble.right", style: .primary) { navigate(.care) }
+                OverlaySidebarRow(t("Мои поездки", "My trips", "Safarlarim", "Сафарларим"), systemImage: "suitcase", style: .primary, primaryWeight: .bold) { navigate(.booking) }
+                OverlaySidebarRow("Umrah Guide", systemImage: "headphones", style: .primary, primaryWeight: .bold) { open(.advisor) }
+                OverlaySidebarRow(t("Поддержка", "Support", "Yordam", "Ёрдам"), systemImage: "bubble.left.and.bubble.right", style: .primary, primaryWeight: .bold) { navigate(.care) }
 
-                OverlaySidebarHeading(t("Закреплённое", "Pinned", "Mahkamlangan", "Маҳкамланган"))
+                OverlaySidebarHeading(t("Закреплённое", "Pinned", "Mahkamlangan", "Маҳкамланган"), weight: .semibold)
                 // Saved offers are the existing device-local saved journeys; no invented records.
                 ForEach(saved.prefix(2), id: \.packageID) { receipt in
                     OverlaySidebarRow(savedTitle(receipt), systemImage: "bookmark") { open(.saved(receipt.packageID)) }
@@ -124,7 +124,7 @@ private struct SidebarDrawerView: View {
                 OverlaySidebarRow(t("Показать все", "Show all", "Barchasini ko‘rish", "Барчасини кўриш"), systemImage: "chevron.down") { open(.saved(nil)) }
                     .foregroundStyle(.secondary)
 
-                OverlaySidebarHeading(t("Недавнее", "Recent", "So‘nggi", "Сўнгги"))
+                OverlaySidebarHeading(t("Недавнее", "Recent", "So‘nggi", "Сўнгги"), weight: .semibold)
                 if let trip = recent.flightSearch {
                     OverlaySidebarRow("\(trip.originCode) — \(trip.outboundDestinationCode)") { chrome.resumeSidebarActivity(.flight(trip)) }
                 }
@@ -153,33 +153,18 @@ private struct SidebarDrawerView: View {
     }
 
     private var header: some View {
-        HStack(spacing: 8) {
+        VStack(alignment: .leading, spacing: 9) {
             Image(colorScheme == .dark ? "HeaderWordmarkDark" : "HeaderWordmarkLight")
                 .resizable().renderingMode(.template).scaledToFit().foregroundStyle(.primary)
-                .frame(width: 112, height: 38, alignment: .leading).accessibilityLabel("iumrah")
-            Spacer(minLength: 0)
-            Menu {
-                Button(t("Язык", "Language", "Til", "Тил")) { open(.language) }
-                Button(t("Оформление", "Appearance", "Ko‘rinish", "Кўриниш")) { open(.appearance) }
-                Button(t("Управление рекомендациями", "Manage recommendations", "Tavsiyalarni boshqarish", "Тавсияларни бошқариш")) { open(.activity) }
-                Button(IumrahServiceLabels.rewards(settings.language)) { if account.isAuthenticated { open(.benefits) } else { navigate(.account) } }
-                if account.isAuthenticated {
-                    Button(t("Баланс", "Balance", "Balans", "Баланс")) { open(.balance) }
-                    Button(t("Приглашения", "Referrals", "Takliflar", "Таклифлар")) { open(.friends) }
-                    Button(t("Безопасность", "Security", "Xavfsizlik", "Хавфсизлик")) { open(.security) }
-                    Button(t("Личные данные", "Personal data", "Shaxsiy ma’lumotlar", "Шахсий маълумотлар")) { open(.data) }
-                }
-                Button(t("Мобильный интернет", "Mobile internet", "Mobil internet", "Мобил интернет")) { chrome.presentESIM() }
-                Button(t("Уведомления", "Notifications", "Bildirishnomalar", "Билдиришномалар")) { chrome.openNotifications() }
-                Button(t("О проекте", "About", "Loyiha haqida", "Лойиҳа ҳақида")) { open(.about) }
-                if let url = URL(string: "https://iumrah.app") { ShareLink(item: url) }
-            } label: { Image(systemName: "ellipsis").font(.system(size: 18, weight: .semibold)).frame(width: 44, height: 44) }
-            .accessibilityLabel(t("Настройки", "Settings", "Sozlamalar", "Созламалар"))
-            Button { chrome.closeSidebar() } label: {
-                Image(systemName: "xmark").font(.system(size: 15, weight: .medium)).frame(width: 44, height: 44)
-            }.buttonStyle(.plain).accessibilityLabel(L10n.text("cancel", settings.language))
+                .frame(maxWidth: 190.4, maxHeight: 64.6, alignment: .leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityLabel("iumrah")
+            Text(IumrahServiceLabels.sidebarTagline(settings.language))
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .foregroundStyle(.primary)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func navigate(_ tab: AppTab) { chrome.closeSidebar(); chrome.navigate(to: tab) }
@@ -196,25 +181,16 @@ private struct SidebarBottomControls: View {
     @EnvironmentObject private var settings: AppSettingsStore
     private func t(_ r: String, _ e: String, _ u: String, _ c: String) -> String { IumrahServiceLabels.text(settings.language, r, e, u, c) }
     var body: some View {
-        HStack(spacing: 10) {
-            Button {
-                chrome.closeSidebar(); chrome.startNewTrip()
-            } label: {
-                Text(t("Создать поездку", "Create trip", "Safar yaratish", "Сафар яратиш"))
-                    .font(.body.weight(.semibold)).lineLimit(2).multilineTextAlignment(.center)
-                    .padding(.horizontal, 12).frame(maxWidth: .infinity, minHeight: 50)
-                    .foregroundStyle(Color(uiColor: .systemBackground))
-                    .background(Color.primary, in: Capsule())
-            }.buttonStyle(.plain)
-            HStack(spacing: 0) {
-                Button { chrome.closeSidebar(); chrome.openUmrahPlan() } label: { Image(systemName: "magnifyingglass").frame(width: 44, height: 50) }
-                    .accessibilityLabel(t("Поиск", "Search", "Qidiruv", "Қидирув"))
-                Button { chrome.closeSidebar(); chrome.navigate(to: .account) } label: { Image(systemName: "person.crop.circle").frame(width: 44, height: 50) }
-                    .accessibilityLabel(AppTab.account.title(for: settings.language))
-            }.font(.system(size: 20, weight: .medium)).buttonStyle(.plain)
-                .iumrahGlass(in: Capsule(), interactive: true, chrome: true)
+        Button {
+            chrome.closeSidebar(); chrome.startNewTrip()
+        } label: {
+            Text(t("Создать поездку", "Create trip", "Safar yaratish", "Сафар яратиш"))
+                .font(.body.weight(.semibold)).lineLimit(2).multilineTextAlignment(.center)
+                .padding(.horizontal, 12).frame(maxWidth: .infinity, minHeight: 50)
+                .foregroundStyle(Color(uiColor: .systemBackground))
+                .background(Color.primary, in: Capsule())
         }
-        .foregroundStyle(.primary)
+        .buttonStyle(.plain)
         .accessibilityIdentifier("iumrah.sidebar.controls")
     }
 }

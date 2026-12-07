@@ -236,12 +236,13 @@ public struct OverlaySidebarRow: View {
     let title: String
     let systemImage: String?
     let style: OverlaySidebarRowStyle
+    let primaryWeight: Font.Weight
     let action: () -> Void
     @ScaledMetric(relativeTo: .title2) private var primarySize = 23.0
     @ScaledMetric(relativeTo: .body) private var secondarySize = 17.0
     public init(_ title: String, systemImage: String? = nil,
-                style: OverlaySidebarRowStyle = .secondary, action: @escaping () -> Void) {
-        self.title = title; self.systemImage = systemImage; self.style = style; self.action = action
+                style: OverlaySidebarRowStyle = .secondary, primaryWeight: Font.Weight = .semibold, action: @escaping () -> Void) {
+        self.title = title; self.systemImage = systemImage; self.style = style; self.primaryWeight = primaryWeight; self.action = action
     }
     public var body: some View {
         Button(action: action) {
@@ -254,7 +255,7 @@ public struct OverlaySidebarRow: View {
                 }
                 Text(title)
                     .font(.system(size: style == .primary ? primarySize : secondarySize,
-                                  weight: style == .primary ? .semibold : .regular))
+                                  weight: style == .primary ? primaryWeight : .regular))
                     .fixedSize(horizontal: false, vertical: true)
             }
             .foregroundStyle(.primary)
@@ -269,9 +270,10 @@ public struct OverlaySidebarRow: View {
 public struct OverlaySidebarHeading: View {
     let title: String
     @ScaledMetric(relativeTo: .body) private var size = 17.0
-    public init(_ title: String) { self.title = title }
+    private let weight: Font.Weight
+    public init(_ title: String, weight: Font.Weight = .medium) { self.title = title; self.weight = weight }
     public var body: some View {
-        Text(title).font(.system(size: size, weight: .medium))
+        Text(title).font(.system(size: size, weight: weight))
             .foregroundStyle(.primary).accessibilityAddTraits(.isHeader)
             .padding(.top, 35).padding(.bottom, 10)
     }

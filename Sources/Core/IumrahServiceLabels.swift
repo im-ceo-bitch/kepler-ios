@@ -2,6 +2,19 @@ import Foundation
 
 /// Display copy only. Stable service IDs, routes and stored values are unchanged.
 enum IumrahServiceLabels {
+    static func sidebarTagline(_ l: AppSettingsStore.Language) -> String {
+        switch l {
+        case .russian: return "Платформа для создания динамических пакетов умры"
+        case .english: return "A platform for building dynamic Umrah packages"
+        case .uzbek: return "Dinamik umra paketlarini tuzish platformasi"
+        case .uzbekCyrillic: return "Динамик умра пакетларини тузиш платформаси"
+        case .turkish: return "Dinamik umre paketleri oluşturma platformu"
+        case .arabic: return "منصة لإنشاء باقات عمرة ديناميكية"
+        case .indonesian: return "Platform untuk menyusun paket umrah dinamis"
+        case .malay: return "Platform untuk membina pakej umrah dinamik"
+        }
+    }
+
     static func smart(_ l: AppSettingsStore.Language) -> String {
         switch l {
         case .russian: return "Умный конфигуратор"

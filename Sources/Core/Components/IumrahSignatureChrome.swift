@@ -143,27 +143,12 @@ struct IumrahSignaturePinnedBar: View {
     }
 
     private var trailingControls: some View {
-        HStack(spacing: 10) {
-            Button { chrome.openNotifications() } label: {
-                Image(systemName: notifications.unreadCount > 0 ? "bell.badge.fill" : "bell")
-                    .font(.system(size: 17, weight: .medium))
-                    .foregroundStyle(.white)
-                    .frame(width: 40, height: 40)
-                    
-            }
-            .modifier(IumrahNativeChromeButton())
-            .accessibilityLabel("Notifications")
-
+        IumrahNativeHeaderActionGroup {
+            IumrahHeaderGlassButton(systemName: notifications.unreadCount > 0 ? "bell.badge.fill" : "bell",
+                accessibilityLabel: "Notifications") { chrome.openNotifications() }
             if navigationChromeStyle == .drawer {
-                Button { chrome.openSidebar() } label: {
-                    Image(systemName: "line.3.horizontal")
-                        .font(.system(size: 17, weight: .medium))
-                        .foregroundStyle(.white)
-                        .frame(width: 40, height: 40)
-                        
-                }
-                .modifier(IumrahNativeChromeButton())
-                .accessibilityLabel("Menu")
+                IumrahHeaderGlassButton(systemName: "line.3.horizontal",
+                    accessibilityLabel: "Menu") { chrome.openSidebar() }
             }
         }
     }

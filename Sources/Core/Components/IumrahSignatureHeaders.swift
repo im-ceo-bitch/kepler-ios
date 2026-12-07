@@ -23,45 +23,52 @@ struct IumrahPrimaryHeaderBrandRow: View {
     @Environment(\.iumrahHelpInHeader) private var helpInHeader
     @ObservedObject private var notifications = ClientNotificationCenter.shared
 
+    private var sideWidth: CGFloat {
+        helpInHeader ? IumrahHeaderGlassButton.pairWidth : IumrahHeaderGlassButton.diameter
+    }
+
     var body: some View {
-        HStack(spacing: 0) {
-            HStack {
+        HStack(spacing: 4) {
+            HStack(spacing: 0) {
                 if navigationChromeStyle == .drawer {
-                    IumrahGlassIconButton(systemName: "line.3.horizontal", size: 44, foreground: .white,
+                    IumrahHeaderGlassButton(systemName: "line.3.horizontal",
                         accessibilityLabel: IumrahAccessibilityCopy.text(settings.language,
                             ru: "Меню", en: "Menu", uz: "Menyu", cy: "Меню", tr: "Menu", id: "Menu")) { chrome.openSidebar() }
                 }
                 Spacer(minLength: 0)
-            }.frame(width: helpInHeader ? 96 : 48)
-            Spacer(minLength: 4)
+            }.frame(width: sideWidth)
+            Spacer(minLength: 0)
             Image("HeaderWordmarkLight")
                 .resizable().renderingMode(.template).scaledToFit()
                 .foregroundStyle(.white)
                 .frame(maxWidth: IumrahSignatureHeaderGeometry.logoWidth, maxHeight: IumrahSignatureHeaderGeometry.logoHeight)
                 .accessibilityLabel("iumrah").accessibilityAddTraits(.isHeader)
-            Spacer(minLength: 4)
-            if helpInHeader {
-                IumrahNativeHeaderActionGroup {
-                    notificationAction
-                    IumrahPageHelpButton(inSystemToolbar: true)
-                }.frame(width: 96)
-            } else {
-                notificationAction.modifier(IumrahNativeChromeButton()).frame(width: 48, height: 48)
-            }
+            Spacer(minLength: 0)
+            IumrahNativeHeaderActionGroup {
+                notificationAction
+                if helpInHeader { IumrahSignatureHelpButton() }
+            }.frame(width: sideWidth)
         }
         .frame(height: IumrahSignatureHeaderGeometry.logoHeight)
         .foregroundStyle(.white)
         .environment(\.colorScheme, .dark)
     }
     private var notificationAction: some View {
-        Button { IumrahHaptics.selection(); chrome.openNotifications() } label: {
-            Image(systemName: notifications.unreadCount > 0 ? "bell.badge" : "bell")
-                .font(.system(size: 17, weight: .medium))
-        }
-        .accessibilityLabel(IumrahAccessibilityCopy.text(settings.language,
-            ru: "Уведомления", en: "Notifications", uz: "Bildirishnomalar", cy: "Билдиришномалар", tr: "Bildirimler", id: "Notifikasi"))
+        IumrahHeaderGlassButton(systemName: notifications.unreadCount > 0 ? "bell.badge" : "bell",
+            accessibilityLabel: IumrahAccessibilityCopy.text(settings.language,
+                ru: "Уведомления", en: "Notifications", uz: "Bildirishnomalar", cy: "Билдиришномалар", tr: "Bildirimler", id: "Notifikasi")) { chrome.openNotifications() }
     }
+}
 
+/// Shared help action for black signature headers; real system toolbar items
+/// continue using IumrahPageHelpButton(inSystemToolbar: true).
+struct IumrahSignatureHelpButton: View {
+    @Environment(\.iumrahShowPageHelp) private var show
+    @EnvironmentObject private var settings: AppSettingsStore
+    var body: some View {
+        IumrahHeaderGlassButton(systemName: "questionmark",
+            accessibilityLabel: IumrahHelpLabel.title(settings.language), action: show)
+    }
 }
 
 /// Shared Booking-style independent pills. Horizontal scrolling avoids truncated

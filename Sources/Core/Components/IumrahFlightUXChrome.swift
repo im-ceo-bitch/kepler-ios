@@ -110,18 +110,50 @@ private struct IumrahOpaqueChromeButtonStyle: ButtonStyle {
     }
 }
 
-/// Adjacent semantic buttons share the native rendering container. Each button
-/// has exactly one system glass style, without an enclosing second glass layer.
+/// All custom signature-header controls have the same actual glass bounds.
+/// The native interactive material owns the optical and touch response.
+struct IumrahHeaderGlassButton: View {
+    static let diameter: CGFloat = 44
+    static let spacing: CGFloat = 6
+    static let pairWidth: CGFloat = diameter * 2 + spacing
+    let systemName: String
+    let accessibilityLabel: String
+    let action: () -> Void
+
+    var body: some View {
+        Button {
+            IumrahHaptics.selection()
+            action()
+        } label: {
+            iconSurface
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(accessibilityLabel)
+    }
+
+    @ViewBuilder private var iconSurface: some View {
+        let icon = Image(systemName: systemName)
+            .font(.system(size: 19, weight: .medium))
+            .symbolRenderingMode(.monochrome)
+            .foregroundStyle(Color.white)
+            .frame(width: Self.diameter, height: Self.diameter)
+            .contentShape(Circle())
+        if #available(iOS 26.0, *) {
+            icon.glassEffect(.regular.interactive(), in: Circle())
+        } else {
+            icon.background(Color(white: 0.18), in: Circle())
+        }
+    }
+}
+
+/// No inherited button style: every child owns its single native circle.
 struct IumrahNativeHeaderActionGroup<Content: View>: View {
     private let content: Content
     init(@ViewBuilder content: () -> Content) { self.content = content() }
     var body: some View {
-        IumrahGlassGroup(spacing: 4) {
-            HStack(spacing: 4) { content }
-                .font(.system(size: 17, weight: .medium))
-                .modifier(IumrahNativeChromeButton())
+        IumrahGlassGroup(spacing: 0) {
+            HStack(spacing: IumrahHeaderGlassButton.spacing) { content }
         }
-        .foregroundStyle(.white)
         .environment(\.colorScheme, .dark)
     }
 }
@@ -170,29 +202,24 @@ struct IumrahJourneyHeader<Summary: View>: View {
     var body: some View {
         VStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 16) {
-            HStack(spacing: 10) {
-                IumrahGlassIconButton(systemName: "chevron.backward", size: 48,
-                    foreground: .white,
+            HStack(spacing: 4) {
+                IumrahHeaderGlassButton(systemName: "chevron.backward",
                     accessibilityLabel: IumrahAccessibilityCopy.text(settings.language, ru: "Назад", en: "Back", uz: "Orqaga", cy: "Орқага", tr: "Geri", id: "Kembali")) { if let onBack { onBack() } else { dismiss() } }
-                    .environment(\.colorScheme, .dark)
+                    .frame(width: showsNotifications ? IumrahHeaderGlassButton.pairWidth : IumrahHeaderGlassButton.diameter, alignment: .leading)
                 Spacer(minLength: 0)
                 Image("HeaderWordmarkLight")
-                    .resizable()
-                    .renderingMode(.template)
-                    .scaledToFit()
-                    .frame(width: IumrahSignatureHeaderGeometry.logoWidth,
-                           height: IumrahSignatureHeaderGeometry.logoHeight)
+                    .resizable().renderingMode(.template).scaledToFit()
+                    .frame(maxWidth: IumrahSignatureHeaderGeometry.logoWidth, maxHeight: IumrahSignatureHeaderGeometry.logoHeight)
                     .accessibilityLabel("iumrah")
                 Spacer(minLength: 0)
-                if showsNotifications {
-                    IumrahNativeHeaderActionGroup {
-                        Button { chrome.openNotifications() } label: {
-                            Image(systemName: notifications.unreadCount > 0 ? "bell.badge" : "bell")
-                        }.accessibilityLabel(IumrahAccessibilityCopy.text(settings.language,
-                            ru: "Уведомления", en: "Notifications", uz: "Bildirishnomalar", cy: "Билдиришномалар", tr: "Bildirimler", id: "Notifikasi"))
-                        IumrahPageHelpButton(inSystemToolbar: true)
+                IumrahNativeHeaderActionGroup {
+                    if showsNotifications {
+                        IumrahHeaderGlassButton(systemName: notifications.unreadCount > 0 ? "bell.badge" : "bell",
+                            accessibilityLabel: IumrahAccessibilityCopy.text(settings.language,
+                                ru: "Уведомления", en: "Notifications", uz: "Bildirishnomalar", cy: "Билдиришномалар", tr: "Bildirimler", id: "Notifikasi")) { chrome.openNotifications() }
                     }
-                } else { IumrahPageHelpButton() }
+                    IumrahSignatureHelpButton()
+                }
             }
             .foregroundStyle(.white)
             .environment(\.colorScheme, .dark)

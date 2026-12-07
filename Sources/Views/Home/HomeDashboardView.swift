@@ -21,7 +21,7 @@ struct HomeDashboardView: View {
     @State private var showAboutProject = false
     @State private var showGuidedFlightSelection = false
     @State private var focusJourneySearchRevision = 0
-    @State private var journeySearchExpanded = false
+    @State private var journeySearchExpanded = true
     @StateObject private var publishedSelection = IumrahHomePublishedSelection()
     @State private var publishedSelectionError = false
     @State private var publishedDetail: LocalJourneyFlight?
@@ -105,14 +105,8 @@ struct HomeDashboardView: View {
                         onDismiss: { dismissSystemNotification($0) }
                     )
                 }
-                dashboardSavedJourneyLink
                 dashboardPlanningSection.modifier(IumrahDashboardEntryMotion())
                 dashboardServicesSection.modifier(IumrahDashboardEntryMotion())
-                NavigationLink { IumrahTelegramIntegrationView(preferredBookingID: bookings.sessions.first?.id) } label: {
-                    Label(dashboardCopy.t("Уведомления о поездке в Telegram", "Trip updates in Telegram", "Telegram orqali safar xabarlari", "Telegram орқали сафар хабарлари"), systemImage: "paperplane")
-                        .font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity, alignment: .leading).padding(16)
-                        .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: IumrahHomeCardGeometry.radius))
-                }.buttonStyle(.plain)
                 HomeAvailablePackagesSection(showsFallback: false, startSmart: { startNewSmart() })
                 HomeDestinationsSection()
                 HomeRewardsOffersSection()
@@ -152,21 +146,6 @@ struct HomeDashboardView: View {
 
 
     private var dashboardCopy: IumrahDashboardCopy { .init(language: settings.language) }
-    private var dashboardSavedJourneyLink: some View {
-        let c = dashboardCopy
-        return NavigationLink { SavedJourneysView() } label: {
-            HStack(spacing: 14) {
-                Image(systemName: "bookmark.fill").font(.title2).foregroundStyle(Color(red: 0.24, green: 0.38, blue: 0.64))
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(c.t("Сохранённые путешествия", "Saved journeys", "Saqlangan safarlar", "Сақланган сафарлар")).font(.system(.headline, design: .default))
-                    Text(c.t("Продолжите сборку и проверьте актуальную цену", "Resume planning and check the latest price", "Tuzishni davom ettiring va narxni tekshiring", "Тузишни давом эттиринг ва нархни текширинг")).font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: 4)
-                Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-            }.foregroundStyle(.primary).padding(16).frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: IumrahHomeCardGeometry.radius))
-        }.buttonStyle(IumrahDashboardPressStyle()).accessibilityIdentifier("iumrah.home.dashboard.saved")
-    }
     private var dashboardPlanningSection: some View {
         let c = dashboardCopy
         let category = c.t("Планирование", "Planning", "Rejalashtirish", "Режалаштириш")

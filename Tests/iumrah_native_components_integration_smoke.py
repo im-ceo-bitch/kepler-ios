@@ -16,8 +16,18 @@ assert all(f'.tag(AppTab.{tab})' in app for tab in ['home','hotels','booking','c
 assert 'EmptyView() // Existing native TabView' in menu
 assert 'chrome.isInternalNavigationActive' in menu and 'chrome.isImmersiveMode' in menu
 assert menu.count('style: .primary') == 3
-assert all(s in menu for s in ['TripSummaryOwnerCredential.all()', 'snapshot(owner: HomePersonalizationStore.owner(account))','chrome.resumeSidebarActivity(.flight(trip))','chrome.resumeSidebarActivity(.smart(draft))','HomeRecentHotelDestination(visit: visit)','chrome.startNewTrip()', 'chrome.openUmrahPlan()','navigate(.booking)','navigate(.care)','navigate(to: .account)'])
+assert all(s in menu for s in ['TripSummaryOwnerCredential.all()', 'snapshot(owner: HomePersonalizationStore.owner(account))','chrome.resumeSidebarActivity(.flight(trip))','chrome.resumeSidebarActivity(.smart(draft))','HomeRecentHotelDestination(visit: visit)','chrome.startNewTrip()', 'navigate(.booking)','navigate(.care)'])
 assert 'sidebarActivityRoute = route' in chrome
+assert 'openUmrahPlan()' in chrome.split('func startNewTrip()',1)[1].split('func startFlightFirstTrip()',1)[0]
+assert menu.count('primaryWeight: .bold')==3
+assert 'OverlaySidebarRow("Umrah Guide"' in menu
+header=menu.split('private var header: some View',1)[1].split('private func navigate',1)[0]
+assert '190.4' in header and '64.6' in header and 'sidebarTagline' in header
+assert 'Menu {' not in header and 'Button {' not in header and 'ellipsis' not in header and 'xmark' not in header
+kit=read('Packages/NavigationOverlayKit/Sources/NavigationOverlayKit/NavigationOverlay.swift')
+assert 'tapOutsideToDismiss' in kit and '.accessibilityAction(.escape)' in kit
+controls=menu.split('private struct SidebarBottomControls:',1)[1]
+assert controls.count('Button {')==1 and 'Image(systemName:' not in controls
 home=read('Sources/Views/Home/HomeDashboardView.swift')
 assert 'guard activity.smart == draft' in home and 'guard activity.flightSearch == trip' in home
 assert 'NativeLaunchMark(logo:' in mark and 'background: .white' in mark and 'tint: .black' in mark

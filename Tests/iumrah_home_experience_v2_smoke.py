@@ -26,6 +26,7 @@ struct AppSettingsStore { enum Language: CaseIterable { case russian, english, u
 geometry=card.split('enum IumrahHomeCardGeometry',1)[1].split('struct IumrahHomeEditorialCard',1)[0]
 program=stub+'\n'+labels+'\nenum IumrahHomeCardGeometry'+geometry+'''
 for language in AppSettingsStore.Language.allCases {
+  precondition(!IumrahServiceLabels.sidebarTagline(language).isEmpty)
   for value in [IumrahServiceLabels.smart(language), IumrahServiceLabels.advisor(language), IumrahServiceLabels.rewards(language)] {
     precondition(!value.isEmpty && !["iumrah Smart", "iumrah Advisor", "iumrah Rewards"].contains(value))
   }

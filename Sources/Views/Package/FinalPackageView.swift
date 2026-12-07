@@ -810,9 +810,9 @@ private extension LegacyFinalPackageView {
     }
     var summaryHeader: some View {
         HStack(spacing: 0) {
-            IumrahGlassIconButton(systemName: "chevron.backward", size: 48, foreground: .white,
+            IumrahHeaderGlassButton(systemName: "chevron.backward",
                 accessibilityLabel: copy("Назад", "Back", "Orqaga", "Орқага")) { if let onBack { onBack() } else { dismiss() } }
-                .frame(width: 48, height: 48)
+                .frame(width: IumrahHeaderGlassButton.diameter, height: IumrahHeaderGlassButton.diameter)
             Spacer(minLength: 4)
             Image("HeaderWordmarkLight")
                 .resizable().renderingMode(.template).scaledToFit()
@@ -820,9 +820,9 @@ private extension LegacyFinalPackageView {
                        maxHeight: IumrahSignatureHeaderGeometry.logoHeight)
                 .accessibilityLabel("iumrah").accessibilityAddTraits(.isHeader)
             Spacer(minLength: 4)
-            IumrahGlassIconButton(systemName: "questionmark", size: 48, foreground: .white,
+            IumrahHeaderGlassButton(systemName: "questionmark",
                 accessibilityLabel: copy("Поддержка", "Support", "Yordam", "Ёрдам")) { showPackageSupport = true }
-                .frame(width: 48, height: 48)
+                .frame(width: IumrahHeaderGlassButton.diameter, height: IumrahHeaderGlassButton.diameter)
         }
         .frame(height: IumrahSignatureHeaderGeometry.logoHeight)
         .padding(.horizontal, IumrahDesign.pagePadding)

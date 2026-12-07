@@ -18,7 +18,7 @@ struct OfficialJourneyGuideStep: View {
                 IumrahJourneyHeader(showsNotifications: true) {
                     VStack(alignment: .leading, spacing: 6) {
                         Text(t("Гид и команда iumrah", "Guide and iumrah team", "Gid va iumrah jamoasi", "Гид ва iumrah жамоаси"))
-                            .font(.system(.title2, design: .rounded, weight: .bold))
+                            .font(.system(.title2, design: .default, weight: .bold))
                         Text(t("Персональное сопровождение вашей семьи", "Personal accompaniment for your family", "Oilangiz uchun shaxsiy hamrohlik", "Оилангиз учун шахсий ҳамроҳлик"))
                             .font(.subheadline).foregroundStyle(.secondary)
                     }.frame(maxWidth: .infinity, alignment: .leading).padding(16)

@@ -59,7 +59,7 @@ struct FlightCard: View {
                     ProgressView().controlSize(.small)
                 } else {
                     Text(deltaDisplay)
-                        .font(.system(size: 24, weight: .bold, design: .rounded))
+                        .font(.system(size: 24, weight: .bold, design: .default))
                         .monospacedDigit()
                         .lineLimit(1)
                         .minimumScaleFactor(0.72)
@@ -106,7 +106,7 @@ struct FlightCard: View {
             HStack(spacing: 2) {
                 if isArrival { Spacer(minLength: 0) }
                 Text(time(date))
-                    .font(.system(size: 21, weight: .bold, design: .rounded))
+                    .font(.system(size: 21, weight: .bold, design: .default))
                     .monospacedDigit()
                     .lineLimit(1)
                     .minimumScaleFactor(0.82)

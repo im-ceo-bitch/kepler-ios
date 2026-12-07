@@ -100,7 +100,7 @@ struct IumrahBookingPassportsView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 7) {
             Text(tr("Attach passports", "Прикрепите паспорта", "Pasportlarni biriktiring", "Паспортларни бириктиринг"))
-                .font(.system(size: 31, weight: .bold, design: .rounded))
+                .font(.system(size: 31, weight: .bold, design: .default))
                 .tracking(-0.6)
             Text(tr(
                 "One clear information-page photo for every pilgrim. No forms to repeat.",

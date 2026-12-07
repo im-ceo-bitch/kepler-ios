@@ -158,7 +158,7 @@ struct IumrahAccountSecurityView: View {
                 Spacer(minLength: 30)
 
                 Text("iumrah Security")
-                    .font(.system(size: 30, weight: .bold, design: .rounded))
+                    .font(.system(size: 30, weight: .bold, design: .default))
                     .foregroundStyle(.white)
                     .tracking(-0.5)
                     .frame(maxWidth: 148, alignment: .leading)
@@ -586,7 +586,7 @@ struct IumrahAccountSecurityView: View {
                     .font(.system(size: 34, weight: .semibold))
                     .foregroundStyle(Color.iumrahCareLight)
                 Text(tr("Protect this iPhone", "Защитить этот iPhone", "Bu iPhone’ni himoyalash", "Бу iPhone’ни ҳимоялаш"))
-                    .font(.system(size: 30, weight: .bold, design: .rounded))
+                    .font(.system(size: 30, weight: .bold, design: .default))
                 Text(tr(
                     "Enter the password for ID \(overview?.iumrahID ?? ""). It is checked only on the server and is not saved on this screen.",
                     "Введите пароль от ID \(overview?.iumrahID ?? ""). Он проверяется только на сервере и не сохраняется на этом экране.",

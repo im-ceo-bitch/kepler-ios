@@ -127,7 +127,7 @@ struct IumrahTravelerProfileView: View {
             }
 
             Text(tr("Attach passport", "Прикрепите паспорт", "Pasportni biriktiring", "Паспортни бириктиринг"))
-                .font(.system(size: 30, weight: .bold, design: .rounded))
+                .font(.system(size: 30, weight: .bold, design: .default))
                 .tracking(-0.55)
 
             Text(tr(

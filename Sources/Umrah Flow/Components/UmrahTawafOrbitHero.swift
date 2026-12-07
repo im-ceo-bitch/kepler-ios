@@ -74,10 +74,10 @@ struct UmrahTawafOrbitHero: View {
                             .foregroundStyle(.white.opacity(0.65))
                         HStack(alignment: .firstTextBaseline, spacing: 2) {
                             Text("\(currentRound)")
-                                .font(.system(size: 50, weight: .light, design: .rounded))
+                                .font(.system(size: 50, weight: .light, design: .default))
                                 .contentTransition(.numericText())
                             Text("/ 7")
-                                .font(.system(size: 16, weight: .medium, design: .rounded))
+                                .font(.system(size: 16, weight: .medium, design: .default))
                                 .foregroundStyle(.white.opacity(0.60))
                         }
                         .foregroundStyle(.white)

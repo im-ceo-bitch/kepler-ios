@@ -342,7 +342,7 @@ private struct BookingIncludedServiceDetailSheet: View {
 
             VStack(alignment: .leading, spacing: 6) {
                 Text(title)
-                    .font(.system(size: 27, weight: .bold, design: .rounded))
+                    .font(.system(size: 27, weight: .bold, design: .default))
                     .tracking(-0.5)
                 Text(subtitle)
                     .font(.subheadline)

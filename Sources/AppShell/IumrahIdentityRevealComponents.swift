@@ -17,7 +17,7 @@ struct IumrahLockedIdentityCard: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 3) {
                             Text("iumrah ID")
-                                .font(.system(size: 25, weight: .bold, design: .rounded))
+                                .font(.system(size: 25, weight: .bold, design: .default))
                             Text(subtitle)
                                 .font(.system(size: 9, weight: .bold))
                                 .tracking(1.5)
@@ -31,7 +31,7 @@ struct IumrahLockedIdentityCard: View {
 
                     VStack(alignment: .leading, spacing: 7) {
                         Text(hiddenName)
-                            .font(.system(size: 25, weight: .bold, design: .rounded))
+                            .font(.system(size: 25, weight: .bold, design: .default))
                             .redacted(reason: .placeholder)
                             .foregroundStyle(.white.opacity(0.22))
                         Text("••••••••")
@@ -147,7 +147,7 @@ struct IumrahIdentitySealOverlay: View {
                         }
 
                         Text(promptTitle)
-                            .font(.system(size: 16, weight: .bold, design: .rounded))
+                            .font(.system(size: 16, weight: .bold, design: .default))
                             .foregroundStyle(.white)
 
                         Text(promptBody)
@@ -283,12 +283,12 @@ struct IumrahIdentityUnlockSheet: View {
 
                 VStack(spacing: 9) {
                     Text(title)
-                        .font(.system(size: 29, weight: .bold, design: .rounded))
+                        .font(.system(size: 29, weight: .bold, design: .default))
                         .tracking(-0.55)
                         .multilineTextAlignment(.center)
 
                     Text(bodyText)
-                        .font(.system(size: 15.5, weight: .regular, design: .rounded))
+                        .font(.system(size: 15.5, weight: .regular, design: .default))
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
@@ -342,7 +342,7 @@ struct IumrahIdentityUnlockSheet: View {
                 .frame(width: 36, height: 36)
                 .background(Color.primary.opacity(0.055), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             Text(text)
-                .font(.system(size: 14.5, weight: .semibold, design: .rounded))
+                .font(.system(size: 14.5, weight: .semibold, design: .default))
             Spacer(minLength: 0)
         }
     }

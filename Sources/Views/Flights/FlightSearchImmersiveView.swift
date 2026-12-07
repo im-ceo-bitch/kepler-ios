@@ -67,7 +67,7 @@ struct FlightSearchImmersiveView: View {
 
                 VStack(spacing: 10) {
                     Text(state == .searching ? (liveStatus?.text(settings.language) ?? currentSearchMessage) : L10n.text("flight_ready_title", settings.language))
-                        .font(.system(size: 24, weight: .bold, design: .rounded))
+                        .font(.system(size: 24, weight: .bold, design: .default))
                         .foregroundStyle(.white)
                         .multilineTextAlignment(.center)
                         .lineLimit(3)
@@ -75,7 +75,7 @@ struct FlightSearchImmersiveView: View {
                         .padding(.horizontal, 24)
 
                     Text(state == .searching ? L10n.text("flight_wait_average", settings.language) : L10n.text("flight_ready_body", settings.language))
-                        .font(.system(size: 16, weight: .medium, design: .rounded))
+                        .font(.system(size: 16, weight: .medium, design: .default))
                         .foregroundStyle(.white.opacity(0.62))
                         .multilineTextAlignment(.center)
                         .lineLimit(3)

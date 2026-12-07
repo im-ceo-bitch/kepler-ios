@@ -206,7 +206,7 @@ struct IumrahServicesCarouselCard: View {
                 .foregroundStyle(Color.black.opacity(0.50))
 
                 Text(content.name)
-                    .font(.system(size: 20, weight: .bold, design: .rounded))
+                    .font(.system(size: 20, weight: .bold, design: .default))
                     .tracking(-0.45)
                     .foregroundStyle(Color.black)
                     .lineLimit(2)
@@ -249,7 +249,7 @@ struct IumrahServicesView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     VStack(alignment: .leading, spacing: 8) {
                         Text(IumrahServicesCopy.sectionTitle(settings.language))
-                            .font(.system(size: 31, weight: .bold, design: .rounded))
+                            .font(.system(size: 31, weight: .bold, design: .default))
                             .tracking(-0.7)
                             .foregroundStyle(.primary)
                         Text(IumrahServicesCopy.pageSubtitle(settings.language))
@@ -410,7 +410,7 @@ struct IumrahServicesView: View {
                 .foregroundStyle(.secondary)
                 .lineLimit(2)
             Text(duration)
-                .font(.system(size: 22, weight: .bold, design: .rounded))
+                .font(.system(size: 22, weight: .bold, design: .default))
                 .foregroundStyle(.primary)
                 .minimumScaleFactor(0.75)
                 .lineLimit(1)

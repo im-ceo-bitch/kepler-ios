@@ -71,7 +71,7 @@ struct IumrahAppearanceView: View {
                             )
 
                             Text(appearance.title(settings.language))
-                                .font(.system(size: 16, weight: .semibold, design: .rounded))
+                                .font(.system(size: 16, weight: .semibold, design: .default))
                                 .foregroundStyle(.primary)
 
                             Spacer(minLength: 10)
@@ -238,7 +238,7 @@ struct IumrahAppearanceView: View {
     private func sectionTitle(_ title: String, subtitle: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title)
-                .font(.system(size: 22, weight: .bold, design: .rounded))
+                .font(.system(size: 22, weight: .bold, design: .default))
                 .tracking(-0.25)
             Text(subtitle)
                 .font(.subheadline)

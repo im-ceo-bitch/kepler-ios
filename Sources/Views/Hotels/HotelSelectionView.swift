@@ -131,7 +131,7 @@ struct HotelSelectionView: View {
             LazyVStack(spacing: 18) {
                 VStack(alignment: .leading, spacing: 9) {
                     Text(role == .makkah ? FlowCopy.text(.hotelSelectionTitleMakkah, settings.language) : FlowCopy.text(.hotelSelectionTitleMadinah, settings.language))
-                        .font(.system(size: 32, weight: .bold, design: .rounded))
+                        .font(.system(size: 32, weight: .bold, design: .default))
                         .tracking(-0.7)
                     Text(FlowCopy.text(.hotelSelectionBody, settings.language))
                         .font(.body)

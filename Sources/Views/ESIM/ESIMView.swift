@@ -76,7 +76,7 @@ struct ESIMView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("iumrah eSIM")
-                .font(.system(size: 34, weight: .bold, design: .rounded))
+                .font(.system(size: 34, weight: .bold, design: .default))
                 .tracking(-0.8)
             Text(copy(.headerSubtitle))
                 .font(.subheadline)
@@ -98,7 +98,7 @@ struct ESIMView: View {
 
             VStack(alignment: .leading, spacing: 14) {
                 Text(copy(.introTitle))
-                    .font(.system(size: 28, weight: .bold, design: .rounded))
+                    .font(.system(size: 28, weight: .bold, design: .default))
                     .tracking(-0.45)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -116,7 +116,7 @@ struct ESIMView: View {
                     .fixedSize(horizontal: false, vertical: true)
 
                 Label(copy(.tariffsTitle), systemImage: "antenna.radiowaves.left.and.right")
-                    .font(.system(size: 15, weight: .semibold, design: .rounded))
+                    .font(.system(size: 15, weight: .semibold, design: .default))
                     .foregroundStyle(IumrahIconRole.connectivity.color)
             }
             .padding(22)
@@ -189,7 +189,7 @@ struct ESIMView: View {
             HStack {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(copy(.tariffsTitle))
-                        .font(.system(size: 24, weight: .bold, design: .rounded))
+                        .font(.system(size: 24, weight: .bold, design: .default))
                     Text(copy(.tariffsSubtitle))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
@@ -420,7 +420,7 @@ private struct ESIMProfileCard: View {
     private func metric(title: String, value: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title).font(.caption).foregroundStyle(.secondary)
-            Text(value).font(.system(size: 20, weight: .bold, design: .rounded))
+            Text(value).font(.system(size: 20, weight: .bold, design: .default))
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(14)
@@ -518,7 +518,7 @@ private struct ESIMUsageRing: View {
                     .rotationEffect(.degrees(-90))
                 VStack(spacing: 1) {
                     Text(dataText(profile.remainingMB))
-                        .font(.system(size: 15, weight: .bold, design: .rounded))
+                        .font(.system(size: 15, weight: .bold, design: .default))
                     Text(language == .turkish ? "Kalan" : "left")
                         .font(.caption2)
                         .foregroundStyle(.secondary)

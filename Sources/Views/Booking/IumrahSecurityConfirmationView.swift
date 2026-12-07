@@ -189,7 +189,7 @@ struct IumrahSecurityConfirmationView: View {
                 "Bron egasini tasdiqlash",
                 "Брон эгасини тасдиқлаш"
             ))
-            .font(.system(size: 29, weight: .bold, design: .rounded))
+            .font(.system(size: 29, weight: .bold, design: .default))
             .tracking(-0.5)
 
             Text(tr(
@@ -870,7 +870,7 @@ struct IumrahSecurityConfirmationView: View {
                                 .font(.caption.weight(.semibold))
                                 .foregroundStyle(.secondary)
                             Text(securityCountdown(remaining))
-                                .font(.system(size: 25, weight: .bold, design: .rounded))
+                                .font(.system(size: 25, weight: .bold, design: .default))
                                 .monospacedDigit()
                         }
                         Spacer()

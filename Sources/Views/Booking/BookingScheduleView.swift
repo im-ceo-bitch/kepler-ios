@@ -67,7 +67,7 @@ struct BookingScheduleView: View {
 
                 VStack(alignment: .leading, spacing: 5) {
                     Text("\(session.booking.route.originCode) → \(session.booking.route.outboundDestination)")
-                        .font(.system(size: 24, weight: .bold, design: .rounded))
+                        .font(.system(size: 24, weight: .bold, design: .default))
                         .tracking(-0.4)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)

@@ -40,10 +40,10 @@ enum IumrahFoundation {
     }
 
     enum TypeStyle {
-        static let eyebrow: Font = .system(.caption2, design: .rounded, weight: .bold)
-        static let hero: Font = .system(.largeTitle, design: .rounded, weight: .bold)
-        static let section: Font = .system(.title2, design: .rounded, weight: .bold)
-        static let title: Font = .system(.title3, design: .rounded, weight: .bold)
+        static let eyebrow: Font = .system(.caption2, design: .default, weight: .bold)
+        static let hero: Font = .system(.largeTitle, design: .default, weight: .bold)
+        static let section: Font = .system(.title2, design: .default, weight: .bold)
+        static let title: Font = .system(.title3, design: .default, weight: .bold)
         static let body: Font = .system(.body)
         static let caption: Font = .system(.caption, weight: .medium)
     }
@@ -115,7 +115,7 @@ struct IumrahFoundationFeature: View {
             Image(systemName: symbol)
                 .font(.system(size: 12, weight: .semibold))
             Text(title)
-                .font(.system(size: 12, weight: .semibold, design: .rounded))
+                .font(.system(size: 12, weight: .semibold, design: .default))
                 .lineLimit(1)
                 .minimumScaleFactor(0.82)
         }

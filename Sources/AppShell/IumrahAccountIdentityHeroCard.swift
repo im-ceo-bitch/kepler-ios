@@ -93,7 +93,7 @@ struct IumrahIdentityDomeCard: View {
                     .allowsHitTesting(false)
 
                     Text("iumrah ID")
-                        .font(.system(size: 22, weight: .semibold, design: .rounded))
+                        .font(.system(size: 22, weight: .semibold, design: .default))
                         .tracking(-0.35)
                         .foregroundStyle(.white)
                         .padding(.leading, 18)
@@ -120,7 +120,7 @@ struct IumrahIdentityDomeCard: View {
 
                 VStack(alignment: .leading, spacing: 0) {
                     Text("iumrah ID")
-                        .font(.system(size: 20, weight: .semibold, design: .rounded))
+                        .font(.system(size: 20, weight: .semibold, design: .default))
                         .tracking(-0.3)
                         .foregroundStyle(.white.opacity(0.96))
 
@@ -129,7 +129,7 @@ struct IumrahIdentityDomeCard: View {
                     if showsPublicIdentityQR {
                         HStack(alignment: .center, spacing: 18) {
                             Text(displayName)
-                                .font(.system(size: min(32.0, max(25.0, proxy.size.width * 0.078)), weight: .semibold, design: .rounded))
+                                .font(.system(size: min(32.0, max(25.0, proxy.size.width * 0.078)), weight: .semibold, design: .default))
                                 .tracking(-0.55)
                                 .foregroundStyle(.white)
                                 .lineLimit(2)
@@ -140,7 +140,7 @@ struct IumrahIdentityDomeCard: View {
                         }
                     } else {
                         Text(displayName)
-                            .font(.system(size: nameSize, weight: .semibold, design: .rounded))
+                            .font(.system(size: nameSize, weight: .semibold, design: .default))
                             .tracking(-0.5)
                             .foregroundStyle(.white)
                             .lineLimit(2)
@@ -155,7 +155,7 @@ struct IumrahIdentityDomeCard: View {
                                 Label(email, systemImage: "envelope.fill")
                             }
                         }
-                        .font(.system(size: 11.5, weight: .medium, design: .rounded))
+                        .font(.system(size: 11.5, weight: .medium, design: .default))
                         .foregroundStyle(.white.opacity(0.58))
                         .lineLimit(1)
                     }
@@ -169,10 +169,10 @@ struct IumrahIdentityDomeCard: View {
                     HStack(spacing: 10) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("iumrah ID")
-                                .font(.system(size: 11, weight: .medium, design: .rounded))
+                                .font(.system(size: 11, weight: .medium, design: .default))
                                 .foregroundStyle(.white.opacity(0.46))
                             Text(normalizedID(data.iumrahID))
-                                .font(.system(size: 17, weight: .semibold, design: .rounded))
+                                .font(.system(size: 17, weight: .semibold, design: .default))
                                 .monospacedDigit()
                                 .foregroundStyle(.white.opacity(0.92))
                         }

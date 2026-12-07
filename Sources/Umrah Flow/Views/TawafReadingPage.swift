@@ -34,12 +34,12 @@ struct TawafReadingPage: View {
                 VStack(spacing: 8) {
                     HStack {
                         Text(store.text("tawaf_title", fallback: "Tawaf").uppercased())
-                            .font(.system(size: 10, weight: .bold, design: .rounded))
+                            .font(.system(size: 10, weight: .bold, design: .default))
                             .tracking(1.25)
                             .foregroundStyle(palette.textSecondary)
                         Spacer()
                         Text("\(UmrahTawafCopy.round(store.guideLanguage)) \(flow.tawafRound)/7 · \(UmrahTawafCopy.page(store.guideLanguage)) \(flow.tawafReadingStep + 1)/7")
-                            .font(.system(size: 10, weight: .bold, design: .rounded))
+                            .font(.system(size: 10, weight: .bold, design: .default))
                             .foregroundStyle(palette.textSecondary)
                     }
                     .padding(.horizontal, 20)
@@ -103,7 +103,7 @@ struct TawafReadingPage: View {
         ScrollView(.vertical) {
             VStack(spacing: 18) {
                 Text(step.label.uppercased())
-                    .font(.system(size: 10, weight: .bold, design: .rounded))
+                    .font(.system(size: 10, weight: .bold, design: .default))
                     .tracking(1.2)
                     .foregroundStyle(palette.accent)
 
@@ -111,7 +111,7 @@ struct TawafReadingPage: View {
                 case .arabic:
                     UmrahAnimatedText(
                         text: step.primary,
-                        font: .system(size: arabicFontSize(step.primary), weight: .medium, design: .rounded),
+                        font: .system(size: arabicFontSize(step.primary), weight: .medium, design: .default),
                         foreground: palette.textPrimary,
                         alignment: .center,
                         lineSpacing: 11,
@@ -121,7 +121,7 @@ struct TawafReadingPage: View {
                 case .regular:
                     UmrahAnimatedText(
                         text: step.primary,
-                        font: .system(size: readingFontSize(step.primary), weight: .semibold, design: .rounded),
+                        font: .system(size: readingFontSize(step.primary), weight: .semibold, design: .default),
                         foreground: palette.textPrimary,
                         alignment: .center,
                         lineSpacing: 7
@@ -130,7 +130,7 @@ struct TawafReadingPage: View {
                     if let secondary = step.secondary, !secondary.isEmpty {
                         UmrahAnimatedText(
                             text: secondary,
-                            font: .system(size: readingFontSize(secondary) - 1, weight: .medium, design: .rounded),
+                            font: .system(size: readingFontSize(secondary) - 1, weight: .medium, design: .default),
                             foreground: palette.textSecondary,
                             alignment: .center,
                             lineSpacing: 7
@@ -160,18 +160,18 @@ struct TawafReadingPage: View {
             } label: {
                 VStack(spacing: 10) {
                     Text("\(max(0, 20 - flow.tawafZikrCount))")
-                        .font(.system(size: 54, weight: .light, design: .rounded))
+                        .font(.system(size: 54, weight: .light, design: .default))
                         .foregroundStyle(palette.textPrimary.opacity(0.20))
                         .contentTransition(.numericText())
 
                     Text(step.primary)
-                        .font(.system(size: 20, weight: .semibold, design: .rounded))
+                        .font(.system(size: 20, weight: .semibold, design: .default))
                         .foregroundStyle(palette.textPrimary)
                         .multilineTextAlignment(.center)
 
                     if let secondary = step.secondary, !secondary.isEmpty {
                         Text(secondary)
-                            .font(.system(size: 15, weight: .medium, design: .rounded))
+                            .font(.system(size: 15, weight: .medium, design: .default))
                             .foregroundStyle(palette.textSecondary)
                             .multilineTextAlignment(.center)
                     }
@@ -190,7 +190,7 @@ struct TawafReadingPage: View {
                 showsSunnahDua = true
             } label: {
                 Label(store.text("sunna_dua_btn", fallback: "Sunnah Dua"), systemImage: "hands.sparkles.fill")
-                    .font(.system(size: 13, weight: .semibold, design: .rounded))
+                    .font(.system(size: 13, weight: .semibold, design: .default))
                     .foregroundStyle(palette.textPrimary)
                     .padding(.horizontal, 16)
                     .frame(height: 44)

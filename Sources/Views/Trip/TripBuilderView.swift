@@ -153,7 +153,7 @@ struct TripBuilderView: View {
                 .tracking(1)
                 .foregroundStyle(.secondary)
             Text(L10n.text("trip_intro_title", settings.language))
-                .font(.system(size: 33, weight: .bold, design: .rounded))
+                .font(.system(size: 33, weight: .bold, design: .default))
                 .tracking(-0.7)
             Text(L10n.text("trip_intro_body", settings.language))
                 .font(.body)
@@ -243,7 +243,7 @@ struct TripBuilderView: View {
 
     private func routeCode(_ value: String) -> some View {
         Text(value)
-            .font(.system(size: 16, weight: .bold, design: .rounded))
+            .font(.system(size: 16, weight: .bold, design: .default))
             .monospaced()
             .frame(maxWidth: .infinity)
             .frame(height: 42)
@@ -387,7 +387,7 @@ struct TripBuilderView: View {
         HStack(spacing: 6) {
             if let systemImage { Image(systemName: systemImage).font(.caption.weight(.bold)) }
             Text(title)
-                .font(.system(size: 14, weight: .semibold, design: .rounded))
+                .font(.system(size: 14, weight: .semibold, design: .default))
                 .lineLimit(1)
                 .minimumScaleFactor(0.72)
         }
@@ -403,7 +403,7 @@ struct TripBuilderView: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
             Text(dateSummary(date))
-                .font(.system(size: 16, weight: .bold, design: .rounded))
+                .font(.system(size: 16, weight: .bold, design: .default))
                 .foregroundStyle(.primary)
         }
         .frame(minWidth: 88, alignment: .leading)
@@ -527,7 +527,7 @@ struct TripBuilderView: View {
                                 .font(.caption2.weight(.bold))
                                 .foregroundStyle(.secondary)
                             Text(dayNumber(date))
-                                .font(.system(size: 20, weight: .bold, design: .rounded))
+                                .font(.system(size: 20, weight: .bold, design: .default))
                             Text(shortMonth(date))
                                 .font(.caption2.weight(.semibold))
                                 .foregroundStyle(.secondary)
@@ -673,7 +673,7 @@ struct TripBuilderView: View {
 
                 VStack(alignment: .leading, spacing: 3) {
                     Text(curatedFlightsTitle)
-                        .font(.system(size: 19, weight: .bold, design: .rounded))
+                        .font(.system(size: 19, weight: .bold, design: .default))
                         .foregroundStyle(.primary)
                     Text(curatedFlightsSubtitle)
                         .font(.caption)
@@ -983,13 +983,13 @@ struct TripBuilderView: View {
                 .frame(width: 18)
 
             Text(origin)
-                .font(.system(size: 15, weight: .bold, design: .rounded))
+                .font(.system(size: 15, weight: .bold, design: .default))
                 .monospaced()
             Image(systemName: "arrow.right")
                 .font(.caption2.weight(.bold))
                 .foregroundStyle(.secondary)
             Text(destination)
-                .font(.system(size: 15, weight: .bold, design: .rounded))
+                .font(.system(size: 15, weight: .bold, design: .default))
                 .monospaced()
 
             Spacer(minLength: 8)
@@ -1418,7 +1418,7 @@ struct TripBuilderView: View {
                     VStack(alignment: .leading, spacing: 5) {
                         HStack(spacing: 8) {
                             Text(tier.title(settings.language))
-                                .font(.system(size: 22, weight: .bold, design: .rounded))
+                                .font(.system(size: 22, weight: .bold, design: .default))
                                 .foregroundStyle(.white)
                             if tier == .standard {
                                 Text(L10n.text("popular", settings.language))
@@ -1639,7 +1639,7 @@ struct TripBuilderView: View {
                     }
                     Spacer()
                     Text("−\(savings.percent)%")
-                        .font(.system(size: 23, weight: .bold, design: .rounded))
+                        .font(.system(size: 23, weight: .bold, design: .default))
                 }
 
                 HStack(alignment: .firstTextBaseline) {

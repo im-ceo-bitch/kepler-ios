@@ -388,7 +388,7 @@ struct PilgrimCheckoutView: View {
                     Text(isAvailabilityChecking
                          ? tr("We are checking availability", "Проверяем наличие", "Mavjudlik tekshirilmoqda", "Мавжудлик текширилмоқда")
                          : tr("Continue your booking", "Продолжите оформление", "Bronni davom ettiring", "Бронни давом эттиринг"))
-                        .font(.system(size: 29, weight: .bold, design: .rounded))
+                        .font(.system(size: 29, weight: .bold, design: .default))
                         .tracking(-0.5)
                     Text(isAvailabilityChecking
                          ? tr(

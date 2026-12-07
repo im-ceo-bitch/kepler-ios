@@ -47,7 +47,7 @@ struct BookingCheckoutView: View {
     private var summaryHero: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text(L10n.text("checkout_title", settings.language))
-                .font(.system(size: 30, weight: .bold, design: .rounded))
+                .font(.system(size: 30, weight: .bold, design: .default))
             Text(L10n.text("checkout_subtitle", settings.language))
                 .font(.body)
                 .foregroundStyle(.secondary)

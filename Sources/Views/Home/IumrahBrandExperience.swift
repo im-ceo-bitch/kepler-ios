@@ -43,14 +43,14 @@ private struct BrandSurface: ViewModifier {
 }
 private struct BrandCTA: View {
     let title: String; let action: () -> Void
-    var body: some View { Button(action: action) { HStack { Spacer(minLength:0); Text(title).font(.system(.subheadline,design:.rounded,weight:.semibold)).multilineTextAlignment(.center); Spacer(minLength:0); Image(systemName:"arrow.right") }.foregroundStyle(.black).padding(12).frame(minHeight:44).background(.white,in:Capsule()) }.buttonStyle(.plain) }
+    var body: some View { Button(action: action) { HStack { Spacer(minLength:0); Text(title).font(.system(.subheadline,design:.default,weight:.semibold)).multilineTextAlignment(.center); Spacer(minLength:0) }.foregroundStyle(.black).padding(12).frame(minHeight:44).background(.white,in:Capsule()) }.buttonStyle(.plain) }
 }
 struct IumrahSloganCard: View {
     @EnvironmentObject private var settings: AppSettingsStore
     var body: some View {
         VStack(alignment:.leading,spacing:14) {
-            Text("iumrah").font(.system(size:34,weight:.heavy,design:.rounded))
-            Text(BrandContent.slogan.value(settings.language)).font(.system(.title2,design:.rounded,weight:.bold)).fixedSize(horizontal:false,vertical:true)
+            Text("iumrah").font(.system(size:34,weight:.heavy,design:.default))
+            Text(BrandContent.slogan.value(settings.language)).font(.system(.title2,design:.default,weight:.bold)).fixedSize(horizontal:false,vertical:true)
             Text(BrandContent.subtitle.value(settings.language)).font(.subheadline).foregroundStyle(Color.white.opacity(0.72))
             Divider().overlay(Color.white.opacity(0.14))
             Text("iumrah.app").font(.caption).foregroundStyle(Color.white.opacity(0.6))
@@ -64,7 +64,7 @@ struct IumrahMissionCard: View {
     var body: some View {
         VStack(alignment:.leading,spacing:16) {
             Text(BrandContent.reasons[0].label.value(settings.language).uppercased()).font(.caption.weight(.medium)).foregroundStyle(Color.white.opacity(0.55))
-            Text(BrandContent.missionTitle.value(settings.language)).font(.system(.title2,design:.rounded,weight:.bold))
+            Text(BrandContent.missionTitle.value(settings.language)).font(.system(.title2,design:.default,weight:.bold))
             Text(BrandContent.mission.value(settings.language)).font(.subheadline).foregroundStyle(Color.white.opacity(0.75))
             Divider().overlay(Color.white.opacity(0.15))
             Text(BrandContent.missionEnd.value(settings.language)).font(.subheadline.weight(.medium))
@@ -101,7 +101,7 @@ struct WhyIumrahView: View {
     var onPrimary: (() -> Void)? = nil
     private func t(_ r:String,_ e:String,_ u:String)->String { BrandText(r,e,u).value(settings.language) }
     private func photo(_ asset:String)->some View { Image(asset).resizable().scaledToFill().frame(height:210).frame(maxWidth:.infinity).clipped().clipShape(RoundedRectangle(cornerRadius:18)) }
-    private func story(_ title:String,_ body:String,_ asset:String)->some View { VStack(alignment:.leading,spacing:12) { photo(asset); Text(title).font(.system(.title2,design:.rounded,weight:.bold)); Text(body).font(.body).foregroundStyle(.secondary) }.padding(16).frame(maxWidth:.infinity,alignment:.leading).background(Color.iumrahCardBackground,in:RoundedRectangle(cornerRadius:24)) }
+    private func story(_ title:String,_ body:String,_ asset:String)->some View { VStack(alignment:.leading,spacing:12) { photo(asset); Text(title).font(.system(.title2,design:.default,weight:.bold)); Text(body).font(.body).foregroundStyle(.secondary) }.padding(16).frame(maxWidth:.infinity,alignment:.leading).background(Color.iumrahCardBackground,in:RoundedRectangle(cornerRadius:24)) }
     var body: some View {
         ScrollView { LazyVStack(alignment:.leading,spacing:20) {
             heroSection
@@ -118,10 +118,10 @@ struct WhyIumrahView: View {
         }.padding(16) }.background(Color.iumrahPageBackground).navigationTitle(BrandContent.why.value(settings.language)).navigationBarTitleDisplayMode(.inline).toolbar { ToolbarItem(placement:.topBarTrailing) { Button { dismiss() } label:{ Image(systemName:"xmark") } } }
     }
     private var heroSection: some View {
-        VStack(alignment:.leading,spacing:14) { photo("AboutIumrahKaabaCorner"); Text(t("Возможно, именно так вы всегда хотели совершить умру.","Perhaps this is how you always wanted to perform Umrah.","Balki umrani aynan shunday ado etishni istagandirsiz.")).font(.system(.largeTitle,design:.rounded,weight:.bold)); Text(t("Вместе со своими близкими. Без спешки. Без необходимости подстраиваться под других.","With your loved ones. Without rushing or adapting to others.","Yaqinlaringiz bilan. Shoshilmasdan. Boshqalarga moslashmasdan.")).foregroundStyle(Color.white.opacity(0.75)) }.padding(18).modifier(BrandSurface())
+        VStack(alignment:.leading,spacing:14) { photo("AboutIumrahKaabaCorner"); Text(t("Возможно, именно так вы всегда хотели совершить умру.","Perhaps this is how you always wanted to perform Umrah.","Balki umrani aynan shunday ado etishni istagandirsiz.")).font(.system(.largeTitle,design:.default,weight:.bold)); Text(t("Вместе со своими близкими. Без спешки. Без необходимости подстраиваться под других.","With your loved ones. Without rushing or adapting to others.","Yaqinlaringiz bilan. Shoshilmasdan. Boshqalarga moslashmasdan.")).foregroundStyle(Color.white.opacity(0.75)) }.padding(18).modifier(BrandSurface())
     }
     private var transportSection: some View {
-        VStack(alignment:.leading,spacing:12) { Text(t("Ваш автомобиль. Ваш маршрут.","Your car. Your route.","Avtomobilingiz. Yo‘nalishingiz.")).font(.system(.title2,design:.rounded,weight:.bold)); Image("TransferCarnival").resizable().scaledToFit().frame(height:145).frame(maxWidth:.infinity); ForEach([t("Встреча в аэропорту","Airport pickup","Aeroportda kutib olish"),t("Индивидуальные трансферы","Private transfers","Shaxsiy transferlar"),t("Переезды между городами","Intercity travel","Shaharlar orasida safar"),t("Поездки по программе зияратов","Ziyarat trips","Ziyorat dasturi bo‘yicha safarlar")],id:\.self){ Label($0,systemImage:"checkmark.circle") } }.padding(18).frame(maxWidth:.infinity,alignment:.leading).background(Color.iumrahCardBackground,in:RoundedRectangle(cornerRadius:24))
+        VStack(alignment:.leading,spacing:12) { Text(t("Ваш автомобиль. Ваш маршрут.","Your car. Your route.","Avtomobilingiz. Yo‘nalishingiz.")).font(.system(.title2,design:.default,weight:.bold)); Image("TransferCarnival").resizable().scaledToFit().frame(height:145).frame(maxWidth:.infinity); ForEach([t("Встреча в аэропорту","Airport pickup","Aeroportda kutib olish"),t("Индивидуальные трансферы","Private transfers","Shaxsiy transferlar"),t("Переезды между городами","Intercity travel","Shaharlar orasida safar"),t("Поездки по программе зияратов","Ziyarat trips","Ziyorat dasturi bo‘yicha safarlar")],id:\.self){ Label($0,systemImage:"checkmark.circle") } }.padding(18).frame(maxWidth:.infinity,alignment:.leading).background(Color.iumrahCardBackground,in:RoundedRectangle(cornerRadius:24))
     }
     private var supportSection: some View {
         VStack(alignment:.leading,spacing:12) { Text(t("Вы не останетесь одни.","You are not alone.","Siz yolg‘iz qolmaysiz.")).font(.title2.bold()); Text("iumrah " + t("Поддержка","Support","Yordam")).foregroundStyle(.secondary); ForEach(Array([t("Создаёте путешествие","Create your journey","Safaringizni tuzasiz"),t("Проверяем наличие и стоимость","We check availability and price","Mavjudlik va narxni tekshiramiz"),t("Оформляем документы","Prepare documents","Hujjatlarni tayyorlaymiz"),t("Встречаем в Саудовской Аравии","Meet you in Saudi Arabia","Saudiya Arabistonida kutib olamiz"),t("Сопровождаем до возвращения домой","Support you until you return home","Uyga qaytguningizcha hamrohlik qilamiz")].enumerated()),id:\.offset) { item in HStack { Text("\(item.offset+1)").font(.headline.monospacedDigit()).frame(width:28,height:28).background(Color.secondary.opacity(0.12),in:Circle()); Text(item.element).font(.subheadline) } } }.padding(18).frame(maxWidth:.infinity,alignment:.leading).background(Color.iumrahCardBackground,in:RoundedRectangle(cornerRadius:24))
@@ -157,7 +157,7 @@ struct IumrahWelcomeOnboarding: View {
             TabView(selection:$page) { ForEach(0..<6){ i in ScrollView(showsIndicators:false) { VStack(alignment:.leading,spacing:16) {
                 if i == 3 { VStack(alignment:.leading,spacing:20){ ForEach(["airplane","bed.double","car.side","person.2"],id:\.self){ icon in Label(t(icon=="airplane" ? "Авиабилеты" : icon=="bed.double" ? "Отели" : icon=="car.side" ? "Трансфер" : "Персональный гид",icon=="airplane" ? "Flights" : icon=="bed.double" ? "Hotels" : icon=="car.side" ? "Transfer" : "Private guide",icon=="airplane" ? "Aviachiptalar" : icon=="bed.double" ? "Mehmonxonalar" : icon=="car.side" ? "Transfer" : "Shaxsiy gid"),systemImage:icon).font(.title3) } }.frame(maxWidth:.infinity,minHeight:200,alignment:.center) }
                 else { Image(["AboutIumrahKaabaCorner","AboutIumrahPilgrims","IumrahCareTeamHero","AboutIumrahKaabaTouch","MakkahBackground","AboutIumrahKaabaTouch"][i]).resizable().scaledToFill().frame(height:240).frame(maxWidth:.infinity).clipped().clipShape(RoundedRectangle(cornerRadius:22)) }
-                Text(titles[i]).font(.system(.largeTitle,design:.rounded,weight:.bold)); Text(details[i]).font(.body).foregroundStyle(Color.white.opacity(0.75))
+                Text(titles[i]).font(.system(.largeTitle,design:.default,weight:.bold)); Text(details[i]).font(.body).foregroundStyle(Color.white.opacity(0.75))
             }.padding(20) }.tag(i) } }.tabViewStyle(.page(indexDisplayMode:.never))
             BrandCTA(title:page == 5 ? t("Начать пользоваться iumrah","Start using iumrah","iumrah’dan foydalanishni boshlash") : t("Продолжить","Continue","Davom etish")) { if page == 5 { onFinish() } else { withAnimation(.easeInOut(duration:0.25)){page+=1}; IumrahHaptics.selection() } }.padding(.horizontal,20)
             HStack { Button { if page>0 { page-=1 } } label:{ Image(systemName:"chevron.left").frame(width:44,height:44) }.disabled(page==0); Spacer(); Text("\(page+1) / 6").font(.caption.monospacedDigit()); Spacer(); Button { if page<5 { page+=1 } } label:{ Image(systemName:"chevron.right").frame(width:44,height:44) }.disabled(page==5) }.padding(.horizontal,20)

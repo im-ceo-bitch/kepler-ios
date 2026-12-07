@@ -259,7 +259,7 @@ struct LegacyFinalPackageView: View {
         }
         .background(Color(red: 0.95, green: 0.95, blue: 0.96))
         .environment(\.colorScheme, .light)
-        .fontDesign(.rounded)
+        .fontDesign(.default)
         .tint(.black)
     }
     private enum ReviewSection: String, CaseIterable, Identifiable {
@@ -855,8 +855,8 @@ private extension LegacyFinalPackageView {
             }.frame(height: 168).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 12) {
                 Text(copy("Индивидуальная умра", "Individual Umrah", "Individual umra", "Индивидуал умра").uppercased() + " · " + journey.trip.packageTier.title(settings.language).uppercased())
-                    .font(.system(.caption2, design: .rounded, weight: .semibold)).foregroundStyle(Color.white.opacity(0.72))
-                Text(copy("Ваше путешествие", "Your journey", "Safaringiz", "Сафарингиз")).font(.system(.title2, design: .rounded, weight: .bold))
+                    .font(.system(.caption2, design: .default, weight: .semibold)).foregroundStyle(Color.white.opacity(0.72))
+                Text(copy("Ваше путешествие", "Your journey", "Safaringiz", "Сафарингиз")).font(.system(.title2, design: .default, weight: .bold))
                 Text(dateRange(journey.trip.departureDate, journey.trip.returnDate) + " · " + String(Calendar.current.component(.year, from: journey.trip.returnDate))).font(.subheadline).foregroundStyle(Color.white.opacity(0.8))
                 if let out = journey.selectedOutbound {
                     Text(out.origin + " → " + out.destination + (journey.selectedInbound.map { " · " + $0.origin + " → " + $0.destination } ?? ""))
@@ -876,7 +876,7 @@ private extension LegacyFinalPackageView {
     }
     func heroMetric(_ n: Int, _ title: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("\(n)").font(.system(.title2, design: .rounded, weight: .bold)).monospacedDigit()
+            Text("\(n)").font(.system(.title2, design: .default, weight: .bold)).monospacedDigit()
             Text(title).font(.caption2).foregroundStyle(Color.white.opacity(0.75)).fixedSize(horizontal: false, vertical: true)
         }.padding(10).frame(maxWidth: .infinity, minHeight: 68, alignment: .leading)
             .background(Color.white.opacity(0.09), in: RoundedRectangle(cornerRadius: 14))
@@ -886,12 +886,12 @@ private extension LegacyFinalPackageView {
         HStack(alignment: .bottom, spacing: 10) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(copy("За всех паломников", "For all pilgrims", "Barcha ziyoratchilar", "Барча зиёратчилар")).font(.caption).foregroundStyle(dark ? Color.white.opacity(0.72) : Color.secondary)
-                Text(totalText).font(.system(.title, design: .rounded, weight: .bold)).monospacedDigit().minimumScaleFactor(0.65).lineLimit(1)
+                Text(totalText).font(.system(.title, design: .default, weight: .bold)).monospacedDigit().minimumScaleFactor(0.65).lineLimit(1)
             }
             Spacer(minLength: 4)
             VStack(alignment: .trailing, spacing: 4) {
                 Text(copy("На человека", "Per person", "Kishi uchun", "Киши учун")).font(.caption).foregroundStyle(dark ? Color.white.opacity(0.72) : Color.secondary)
-                Text(perPersonText).font(.system(.title3, design: .rounded, weight: .bold)).monospacedDigit().minimumScaleFactor(0.65).lineLimit(1)
+                Text(perPersonText).font(.system(.title3, design: .default, weight: .bold)).monospacedDigit().minimumScaleFactor(0.65).lineLimit(1)
             }
         }
         if !journey.hasFinalGeneratorQuote, let previousTotal {
@@ -914,7 +914,7 @@ private extension LegacyFinalPackageView {
     var guestCard: some View {
         surface {
             HStack {
-                VStack(alignment: .leading, spacing: 4) { Text(copy("Паломники и размещение", "Guests and rooms", "Ziyoratchilar va xonalar", "Зиёратчилар ва хоналар")).font(.system(.headline, design: .rounded)); Text(partyText).font(.caption).foregroundStyle(.secondary) }
+                VStack(alignment: .leading, spacing: 4) { Text(copy("Паломники и размещение", "Guests and rooms", "Ziyoratchilar va xonalar", "Зиёратчилар ва хоналар")).font(.system(.headline, design: .default)); Text(partyText).font(.caption).foregroundStyle(.secondary) }
                 Spacer(minLength: 4)
                 capsuleAction(changeTitle) { guestDraft = TripSummaryGuestDraft(journey: journey); expandedSummary.insert("guest") }
             }
@@ -1070,7 +1070,7 @@ private extension LegacyFinalPackageView {
             HStack(alignment: .center, spacing: 8) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(title + " · " + flightHeaderDate(offer)).font(.caption).foregroundStyle(.secondary)
-                    Text(offer.airlinesSummary + " · " + offer.flightNumbersSummary).font(.system(.headline, design: .rounded)).fixedSize(horizontal: false, vertical: true)
+                    Text(offer.airlinesSummary + " · " + offer.flightNumbersSummary).font(.system(.headline, design: .default)).fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
                 capsuleAction(changeTitle) { editSession = TripSummaryEditSession(kind: .flights, journey: journey) }
@@ -1079,7 +1079,7 @@ private extension LegacyFinalPackageView {
             HStack(alignment: .center) {
                 if let fare = IumrahPackageDisplayPrices.flight(offer, outbound: journey.selectedOutbound, inbound: journey.selectedInbound, travelers: journey.trip.travelerCount) {
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(IumrahPackageDisplayPrices.money(fare.amount, currency: fare.currency, language: settings.language)).font(.system(.title3, design: .rounded, weight: .bold)).monospacedDigit()
+                        Text(IumrahPackageDisplayPrices.money(fare.amount, currency: fare.currency, language: settings.language)).font(.system(.title3, design: .default, weight: .bold)).monospacedDigit()
                         Text((fare.roundTrip ? copy("Туда и обратно · ", "Round trip · ", "Borish va qaytish · ", "Бориш ва қайтиш · ") : "") + copy("на человека", "per person", "kishi uchun", "киши учун")).font(.caption2).foregroundStyle(.secondary)
                     }
                 }
@@ -1247,9 +1247,9 @@ private extension LegacyFinalPackageView {
                 if let asset { Image(asset).resizable().scaledToFill().frame(width: 88, height: 88).clipShape(RoundedRectangle(cornerRadius: 16)) }
                 else { Image(systemName: icon).font(.title2).frame(width: 48, height: 48).background(Color(white: 0.94), in: RoundedRectangle(cornerRadius: 14)) }
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(title).font(.system(.headline, design: .rounded)).fixedSize(horizontal: false, vertical: true)
+                    Text(title).font(.system(.headline, design: .default)).fixedSize(horizontal: false, vertical: true)
                     Text(subtitle).font(.caption).foregroundStyle(.secondary)
-                    Text(componentText(codes)).font(.system(.title3, design: .rounded, weight: .bold)).monospacedDigit()
+                    Text(componentText(codes)).font(.system(.title3, design: .default, weight: .bold)).monospacedDigit()
                 }
                 Spacer(minLength: 4)
             }
@@ -1272,16 +1272,16 @@ private extension LegacyFinalPackageView {
     }
     var supportCard: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Label(copy("iumrah Поддержка", "iumrah Support", "iumrah Yordam", "iumrah Ёрдам"), systemImage: "headset").font(.system(.title3, design: .rounded, weight: .bold))
+            Label(copy("iumrah Поддержка", "iumrah Support", "iumrah Yordam", "iumrah Ёрдам"), systemImage: "headset").font(.system(.title3, design: .default, weight: .bold))
             Text(copy("На всех этапах путешествия.", "At every stage of your journey.", "Safarning barcha bosqichlarida.", "Сафарнинг барча босқичларида.")).font(.subheadline).foregroundStyle(Color.white.opacity(0.75))
             Divider().overlay(Color.white.opacity(0.2))
             HStack(alignment: .bottom) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(copy("Поддержка и комиссия", "Support and platform fee", "Yordam va platforma haqi", "Ёрдам ва платформа ҳақи")).font(.caption).foregroundStyle(Color.white.opacity(0.72))
-                    Text("9%").font(.system(.title, design: .rounded, weight: .bold))
+                    Text("9%").font(.system(.title, design: .default, weight: .bold))
                 }
                 Spacer(minLength: 8)
-                Text(publicPrice.map { usd($0.supportAmountUsd) } ?? "—").font(.system(.title3, design: .rounded, weight: .bold)).monospacedDigit()
+                Text(publicPrice.map { usd($0.supportAmountUsd) } ?? "—").font(.system(.title3, design: .default, weight: .bold)).monospacedDigit()
             }
             Button(copy("Задать вопрос", "Ask a question", "Savol berish", "Савол бериш")) { showPackageSupport = true }
                 .buttonStyle(TripReviewCapsuleStyle(outline: true, fillsWidth: true, dark: true))
@@ -1331,7 +1331,7 @@ private extension LegacyFinalPackageView {
             Text(label).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 4)
             Text(value).monospacedDigit().fontWeight(strong ? .bold : .medium).multilineTextAlignment(.trailing).fixedSize(horizontal: true, vertical: false)
-        }.font(.system(.subheadline, design: .rounded)).foregroundStyle(Color.black)
+        }.font(.system(.subheadline, design: .default)).foregroundStyle(Color.black)
     }
     var priceBreakdownCard: some View {
         surface {
@@ -1354,7 +1354,7 @@ private extension LegacyFinalPackageView {
     var chartCard: some View {
         surface {
             HStack {
-                Text(copy("Диаграмма стоимости", "Price distribution", "Narx diagrammasi", "Нарх диаграммаси")).font(.system(.headline, design: .rounded))
+                Text(copy("Диаграмма стоимости", "Price distribution", "Narx diagrammasi", "Нарх диаграммаси")).font(.system(.headline, design: .default))
                 Spacer(minLength: 4)
                 capsuleToggle("chart", expandedSummary.contains("chart") ? copy("Скрыть", "Hide", "Yashirish", "Яшириш") : copy("Смотреть", "View", "Ko‘rish", "Кўриш"))
             }
@@ -1417,7 +1417,7 @@ private extension LegacyFinalPackageView {
     }
     var summaryTotalCard: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("iumrah").font(.system(.title3, design: .rounded, weight: .bold))
+            Text("iumrah").font(.system(.title3, design: .default, weight: .bold))
             Text(copy("Индивидуальная умра", "Individual Umrah", "Individual umra", "Индивидуал умра") + " · " + "\(journey.trip.travelerCount) " + copy("паломников", "pilgrims", "ziyoratchi", "зиёратчи")).font(.caption).foregroundStyle(Color.white.opacity(0.75))
             summaryPricePair(dark: true)
         }.padding(16).frame(maxWidth: .infinity, alignment: .leading).foregroundStyle(Color.white).background(Color(white: 0.07), in: RoundedRectangle(cornerRadius: 24)).environment(\.colorScheme, .dark)
@@ -1450,7 +1450,7 @@ private extension LegacyFinalPackageView {
     var compactBookingBar: some View {
         HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 3) {
-                Text(totalText).font(.system(.title3, design: .rounded, weight: .bold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.65)
+                Text(totalText).font(.system(.title3, design: .default, weight: .bold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.65)
                 Text(perPersonText + " / " + copy("чел.", "person", "kishi", "киши")).font(.caption).foregroundStyle(.secondary)
             }.frame(maxWidth: .infinity, alignment: .leading)
             Button(copy("Забронировать", "Book", "Bron qilish", "Брон қилиш")) { handleBookTap() }
@@ -1585,13 +1585,13 @@ private extension LegacyFinalPackageView {
     @MainActor func prepareShareImage() {
         shareImageURL = nil
         let artwork = VStack(alignment: .leading, spacing: 22) {
-            Text("iumrah").font(.system(size: 42, weight: .bold, design: .rounded))
+            Text("iumrah").font(.system(size: 42, weight: .bold, design: .default))
             Image("AboutIumrahKaabaCorner").resizable().scaledToFill().frame(width: 480, height: 220).clipped().clipShape(RoundedRectangle(cornerRadius: 22))
-            Text(copy("Индивидуальная умра", "Individual Umrah", "Individual umra", "Индивидуал умра")).font(.system(size: 32, weight: .bold, design: .rounded))
+            Text(copy("Индивидуальная умра", "Individual Umrah", "Individual umra", "Индивидуал умра")).font(.system(size: 32, weight: .bold, design: .default))
             Text(dateRange(journey.trip.departureDate, journey.trip.returnDate)).font(.title3)
             Text(partyText).font(.title3)
             Divider().overlay(Color.white.opacity(0.3))
-            Text(totalText).font(.system(size: 48, weight: .bold, design: .rounded))
+            Text(totalText).font(.system(size: 48, weight: .bold, design: .default))
             Text("iumrah.app").font(.headline)
         }.padding(32).frame(width: 544, alignment: .leading).foregroundStyle(Color.white).background(Color.black).environment(\.colorScheme, .dark)
         let renderer = ImageRenderer(content: artwork)
@@ -1622,7 +1622,7 @@ private struct TripReviewCapsuleStyle: ButtonStyle {
     var primary = false
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(.subheadline, design: .rounded, weight: .semibold))
+            .font(.system(.subheadline, design: .default, weight: .semibold))
             .multilineTextAlignment(.center)
             .padding(.horizontal, 12).padding(.vertical, 9)
             .frame(maxWidth: fillsWidth ? .infinity : nil, minHeight: 44)

@@ -261,7 +261,7 @@ struct IumrahPolicyDetailView: View {
             IumrahIconBadge(systemName: kind.icon, role: kind.role, size: 52, symbolSize: 21, cornerRadius: 17)
             VStack(alignment: .leading, spacing: 5) {
                 Text(kind.title(settings.language))
-                    .font(.system(size: 25, weight: .bold, design: .rounded))
+                    .font(.system(size: 25, weight: .bold, design: .default))
                 Text(heroSubtitle)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)

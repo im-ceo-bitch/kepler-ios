@@ -66,7 +66,7 @@ struct IumrahBookingDomeCard: View {
             IumrahBookingDomeAnimation(paused: isFlipped)
             HStack(spacing: 7) {
                 Text("iumrah Booking")
-                    .font(.system(size: 18, weight: .semibold, design: .rounded))
+                    .font(.system(size: 18, weight: .semibold, design: .default))
                     .tracking(-0.25)
                 BookingActivityDots(paused: isFlipped)
             }
@@ -95,14 +95,14 @@ struct IumrahBookingDomeCard: View {
 
                 VStack(alignment: .leading, spacing: 0) {
                     Text("iumrah Booking")
-                        .font(.system(size: 18, weight: .semibold, design: .rounded))
+                        .font(.system(size: 18, weight: .semibold, design: .default))
                         .tracking(-0.25)
                         .foregroundStyle(.white.opacity(0.96))
 
                     Spacer(minLength: 16)
 
                     Text(travelerName)
-                        .font(.system(size: titleSize, weight: .semibold, design: .rounded))
+                        .font(.system(size: titleSize, weight: .semibold, design: .default))
                         .tracking(-0.55)
                         .foregroundStyle(.white)
                         .lineLimit(2)
@@ -116,13 +116,13 @@ struct IumrahBookingDomeCard: View {
 
                     HStack(alignment: .lastTextBaseline, spacing: 12) {
                         Text(BookingCardCopy.yourBookingID(language))
-                            .font(.system(size: 13, weight: .medium, design: .rounded))
+                            .font(.system(size: 13, weight: .medium, design: .default))
                             .foregroundStyle(.white.opacity(0.52))
 
                         Spacer(minLength: 8)
 
                         Text(bookingNumber)
-                            .font(.system(size: idSize, weight: .semibold, design: .rounded))
+                            .font(.system(size: idSize, weight: .semibold, design: .default))
                             .monospacedDigit()
                             .tracking(-0.8)
                             .foregroundStyle(.white)

@@ -251,7 +251,7 @@ private struct PrayerTimesCard: View {
                             .font(.caption.weight(.bold))
                             .foregroundStyle(.secondary)
                         Text(city.title(settings.language))
-                            .font(.system(size: 30, weight: .bold, design: .rounded))
+                            .font(.system(size: 30, weight: .bold, design: .default))
                             .tracking(-0.55)
                     }
                     Spacer(minLength: 8)
@@ -342,7 +342,7 @@ private struct PrayerTimesCard: View {
                     .font(.caption2.weight(.bold))
                     .foregroundStyle(.secondary)
                 Text(next.title(settings.language))
-                    .font(.system(size: 18, weight: .bold, design: .rounded))
+                    .font(.system(size: 18, weight: .bold, design: .default))
             }
 
             Spacer(minLength: 8)
@@ -432,7 +432,7 @@ private struct WeatherForecastCard: View {
                         .font(.caption.weight(.bold))
                         .foregroundStyle(.secondary)
                     Text(city.title(settings.language))
-                        .font(.system(size: 27, weight: .bold, design: .rounded))
+                        .font(.system(size: 27, weight: .bold, design: .default))
                 }
                 Spacer(minLength: 8)
                 if let forecast {
@@ -446,7 +446,7 @@ private struct WeatherForecastCard: View {
                             .font(.system(size: 34, weight: .semibold))
                         VStack(alignment: .trailing, spacing: 0) {
                             Text("\(Int(forecast.currentTemperature.rounded()))°")
-                                .font(.system(size: 40, weight: .semibold, design: .rounded))
+                                .font(.system(size: 40, weight: .semibold, design: .default))
                                 .tracking(-1.2)
                             Text(forecast.currentCondition.localized(settings.language))
                                 .font(.caption.weight(.medium))
@@ -1218,10 +1218,10 @@ struct JourneyTravelInfoScreen: View {
         ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 20) {
                 Text(title)
-                    .font(.system(size: 30, weight: .bold, design: .rounded))
+                    .font(.system(size: 30, weight: .bold, design: .default))
                     .foregroundStyle(.primary)
                 Text(subtitle)
-                    .font(.system(size: 14, weight: .medium, design: .rounded))
+                    .font(.system(size: 14, weight: .medium, design: .default))
                     .foregroundStyle(.secondary)
                 JourneyTravelInfoView(initialPage: initialPage)
             }
@@ -1300,7 +1300,7 @@ struct IumrahWeatherFullScreenView: View {
                             .font(.system(size: 36, weight: .regular))
                         if let forecast {
                             Text("\(Int(forecast.currentTemperature.rounded()))°")
-                                .font(.system(size: 104, weight: .ultraLight, design: .rounded))
+                                .font(.system(size: 104, weight: .ultraLight, design: .default))
                                 .minimumScaleFactor(0.7)
                             Text(forecast.currentCondition.localized(settings.language))
                                 .font(.title3.weight(.medium))

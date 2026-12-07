@@ -57,7 +57,7 @@ struct IumrahGuideCatalog: View {
         VStack(alignment: .leading, spacing: 14) {
             hero
             VStack(alignment: .leading, spacing: 6) {
-                Text(t("Ваши персональные гиды", "Your personal guides", "Shaxsiy gidlaringiz", "Шахсий гидларингиз")).font(.system(.title2, design: .rounded, weight: .bold)).accessibilityAddTraits(.isHeader)
+                Text(t("Ваши персональные гиды", "Your personal guides", "Shaxsiy gidlaringiz", "Шахсий гидларингиз")).font(.system(.title2, design: .default, weight: .bold)).accessibilityAddTraits(.isHeader)
                 Text(t("Познакомьтесь с командой до вылета. Один гид для вашей семьи.", "Meet the team before departure. One guide for your family.", "Parvozdan oldin jamoa bilan tanishing. Oilangiz uchun bitta gid.", "Парвоздан олдин жамоа билан танишинг. Оилангиз учун битта гид.")).font(.subheadline).foregroundStyle(.secondary)
             }
             if loading { HStack { Spacer(); ProgressView(); Spacer() }.padding(24) }
@@ -78,12 +78,12 @@ struct IumrahGuideCatalog: View {
             }
             if includeTeam && !team.isEmpty {
                 ForEach(team.filter { $0.isOwner }) { member in
-                    Text(t("Основатель проекта", "Founder", "Loyiha asoschisi", "Лойиҳа асосчиси")).font(.system(.title2, design: .rounded, weight: .bold))
+                    Text(t("Основатель проекта", "Founder", "Loyiha asoschisi", "Лойиҳа асосчиси")).font(.system(.title2, design: .default, weight: .bold))
                     IumrahTeamDirectoryCard(member: member, onDetails: { opened = member }) { chrome.navigate(to: .care) }
                 }
                 let staff = team.filter { !$0.isOwner }
                 if !staff.isEmpty {
-                    Text(t("Команда iumrah", "iumrah team", "iumrah jamoasi", "iumrah жамоаси")).font(.system(.title2, design: .rounded, weight: .bold))
+                    Text(t("Команда iumrah", "iumrah team", "iumrah jamoasi", "iumrah жамоаси")).font(.system(.title2, design: .default, weight: .bold))
                     ForEach(staff) { member in IumrahTeamDirectoryCard(member: member, onDetails: { opened = member }) { chrome.navigate(to: .care) } }
                 }
                 Label(t("Личные контакты назначенного гида доступны после подтверждения оплаты.", "Assigned guide contacts are available after payment confirmation.", "Biriktirilgan gid kontaktlari to‘lov tasdiqlangach ochiladi.", "Бириктирилган гид контактлари тўлов тасдиқлангач очилади."), systemImage: "lock.shield").font(.footnote).foregroundStyle(.secondary).guideSurface()
@@ -112,7 +112,7 @@ struct IumrahGuideCatalog: View {
     private var hero: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("iumrah · PERSONAL GUIDE").font(.caption2.weight(.semibold)).tracking(1.6).foregroundStyle(.white.opacity(0.62))
-            Text(t("Одна семья. Один персональный гид.", "One family. One personal guide.", "Bir oila. Bir shaxsiy gid.", "Бир оила. Бир шахсий гид.")).font(.system(.title2, design: .rounded, weight: .bold)).fixedSize(horizontal: false, vertical: true)
+            Text(t("Одна семья. Один персональный гид.", "One family. One personal guide.", "Bir oila. Bir shaxsiy gid.", "Бир оила. Бир шахсий гид.")).font(.system(.title2, design: .default, weight: .bold)).fixedSize(horizontal: false, vertical: true)
             Text(t("От встречи в аэропорту до завершения путешествия.", "From airport welcome to the end of your journey.", "Aeroportdagi uchrashuvdan safar yakunigacha.", "Аэропортдаги учрашувдан сафар якунигача.")).font(.subheadline).foregroundStyle(.white.opacity(0.74))
             Rectangle().fill(.white.opacity(0.18)).frame(height: 1)
             LazyVGrid(columns: [GridItem(.flexible(), alignment: .leading), GridItem(.flexible(), alignment: .leading)], alignment: .leading, spacing: 12) {
@@ -156,7 +156,7 @@ struct IumrahGuideCatalog: View {
     private var brandClosing: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("THE iumrah EXPERIENCE").font(.caption2.weight(.semibold)).tracking(2).foregroundStyle(.white.opacity(0.6))
-            Text(t("Одна семья. Один персональный гид.", "One family. One personal guide.", "Bir oila. Bir shaxsiy gid.", "Бир оила. Бир шахсий гид.")).font(.system(.title, design: .rounded, weight: .bold))
+            Text(t("Одна семья. Один персональный гид.", "One family. One personal guide.", "Bir oila. Bir shaxsiy gid.", "Бир оила. Бир шахсий гид.")).font(.system(.title, design: .default, weight: .bold))
             Text(t("Путешествуйте самостоятельно, но не в одиночку.", "Travel independently, but not alone.", "Mustaqil sayohat qiling, ammo yolg‘iz emas.", "Мустақил саёҳат қилинг, аммо ёлғиз эмас.")).foregroundStyle(.white.opacity(0.75))
             Rectangle().fill(.white.opacity(0.2)).frame(height: 1)
             Text(t("Ближе к своим близким. Ближе к поклонению.", "Closer to loved ones. Closer to worship.", "Yaqinlaringizga yaqinroq. Ibodatga yaqinroq.", "Яқинларингизга яқинроқ. Ибодатга яқинроқ.")).font(.footnote.weight(.semibold))
@@ -200,7 +200,7 @@ private struct IumrahTeamIdentity: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
             HStack(spacing: 5) {
-                Text(member.displayName).font(.system(.title3, design: .rounded, weight: .bold)).fixedSize(horizontal: false, vertical: true)
+                Text(member.displayName).font(.system(.title3, design: .default, weight: .bold)).fixedSize(horizontal: false, vertical: true)
                 Image(systemName: "checkmark.seal.fill").foregroundStyle(.blue).accessibilityHidden(true)
             }
             if member.isOwner { Text("Founder · iumrah").font(.subheadline.weight(.medium)) }
@@ -232,7 +232,7 @@ private struct IumrahTeamDirectoryCard: View {
                 Label(t("На связи для консультаций", "Available for consultations", "Maslahat uchun aloqada", "Маслаҳат учун алоқада"), systemImage: "message").font(.footnote.weight(.medium)).foregroundStyle(Color(red: 0.53, green: 0.79, blue: 0.63))
             }
             Button(action: onConsult) {
-                Text(t("Проконсультироваться", "Consult", "Maslahat olish", "Маслаҳат олиш")).font(.system(.subheadline, design: .rounded, weight: .semibold))
+                Text(t("Проконсультироваться", "Consult", "Maslahat olish", "Маслаҳат олиш")).font(.system(.subheadline, design: .default, weight: .semibold))
                     .frame(maxWidth: .infinity, minHeight: 44).foregroundStyle(.black).background(.white, in: Capsule())
                     .overlay { Capsule().strokeBorder(Color.black.opacity(member.isOwner ? 0 : 0.12), lineWidth: 1) }
             }.buttonStyle(IumrahDashboardPressStyle())
@@ -317,14 +317,14 @@ private struct IumrahGuideProfileCard: View {
     }
     private var detailsButton: some View {
         Button(action: onDetails) {
-            Text(t("Подробнее", "View profile", "Batafsil", "Батафсил")).font(.system(.subheadline, design: .rounded, weight: .semibold)).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 12).frame(maxWidth: .infinity, minHeight: 44)
+            Text(t("Подробнее", "View profile", "Batafsil", "Батафсил")).font(.system(.subheadline, design: .default, weight: .semibold)).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 12).frame(maxWidth: .infinity, minHeight: 44)
                 .foregroundStyle(.primary).background(Color.iumrahRaisedBackground, in: Capsule())
         }.buttonStyle(IumrahDashboardPressStyle())
     }
     private var selectionButton: some View {
         Button(action: onSelect) {
             Text(selected ? t("✓ Выбран", "✓ Selected", "✓ Tanlangan", "✓ Танланган") : t("Выбрать гида", "Choose guide", "Gid tanlash", "Гид танлаш"))
-                .font(.system(.subheadline, design: .rounded, weight: .semibold)).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 12).frame(maxWidth: .infinity, minHeight: 44).foregroundStyle(.white).background(.black, in: Capsule())
+                .font(.system(.subheadline, design: .default, weight: .semibold)).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 12).frame(maxWidth: .infinity, minHeight: 44).foregroundStyle(.white).background(.black, in: Capsule())
         }.buttonStyle(IumrahDashboardPressStyle()).disabled(guide.guideAvailable != true)
     }
 }
@@ -340,7 +340,7 @@ struct IumrahTeamAvatar: View {
                 HotelCachedImage(rawURL: url, placeholderSystemName: "person.crop.circle", thumbnailPixelDimension: 320)
                     .frame(width: size, height: size)
             } else {
-                Text(String(member.displayName.prefix(1)).uppercased()).font(.system(size: size * 0.38, weight: .semibold, design: .rounded)).foregroundStyle(.secondary)
+                Text(String(member.displayName.prefix(1)).uppercased()).font(.system(size: size * 0.38, weight: .semibold, design: .default)).foregroundStyle(.secondary)
             }
         }.frame(width: size, height: size).clipShape(Circle()).accessibilityHidden(true)
     }
@@ -354,7 +354,7 @@ private struct IumrahGuideIdentity: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline, spacing: 7) {
-                Text(guide.displayName).font(.system(.title3, design: .rounded, weight: .bold)).fixedSize(horizontal: false, vertical: true)
+                Text(guide.displayName).font(.system(.title3, design: .default, weight: .bold)).fixedSize(horizontal: false, vertical: true)
                 Image(systemName: "checkmark.seal.fill").foregroundStyle(.blue).accessibilityLabel(t("Профиль команды iumrah", "iumrah team profile", "iumrah jamoasi profili", "iumrah жамоаси профили"))
             }
             Text(guide.isHeadGuide == true ? t("Главный гид iumrah", "Head guide", "iumrah bosh gidi", "iumrah бош гиди") : t("Персональный гид iumrah", "Personal guide", "iumrah shaxsiy gidi", "iumrah шахсий гиди")).font(.subheadline).foregroundStyle(.secondary)
@@ -403,13 +403,13 @@ private struct IumrahGuideProfileSheet: View {
                     HStack(spacing: 12) {
                         if let years = guide.experienceYears, years > 0 {
                             VStack(spacing: 5) {
-                                Text(t("\(years) г.", "\(years) years", "\(years) yil", "\(years) йил")).font(.system(.title2, design: .rounded, weight: .bold))
+                                Text(t("\(years) г.", "\(years) years", "\(years) yil", "\(years) йил")).font(.system(.title2, design: .default, weight: .bold))
                                 Text(t("Опыт работы", "Experience", "Tajriba", "Тажриба")).font(.caption).foregroundStyle(.secondary)
                             }.frame(maxWidth: .infinity)
                             Divider().frame(height: 36)
                         }
                         VStack(spacing: 5) {
-                            Text(trip.scope.title(settings.language)).font(.system(.headline, design: .rounded, weight: .bold)).multilineTextAlignment(.center)
+                            Text(trip.scope.title(settings.language)).font(.system(.headline, design: .default, weight: .bold)).multilineTextAlignment(.center)
                             Text(t("Сопровождение", "Accompaniment", "Hamrohlik", "Ҳамроҳлик")).font(.caption).foregroundStyle(.secondary)
                         }.frame(maxWidth: .infinity)
                     }.guideSurface()
@@ -472,7 +472,7 @@ private struct IumrahGuideProgram: View {
     }
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(t("Что входит в сопровождение", "What accompaniment includes", "Hamrohlikka nimalar kiradi", "Ҳамроҳликка нималар киради")).font(.system(.headline, design: .rounded, weight: .bold)).accessibilityAddTraits(.isHeader)
+            Text(t("Что входит в сопровождение", "What accompaniment includes", "Hamrohlikka nimalar kiradi", "Ҳамроҳликка нималар киради")).font(.system(.headline, design: .default, weight: .bold)).accessibilityAddTraits(.isHeader)
             Text(t("Персональная забота на каждом этапе", "Personal care at every stage", "Har bosqichda shaxsiy g‘amxo‘rlik", "Ҳар босқичда шахсий ғамхўрлик")).font(.subheadline).foregroundStyle(.secondary)
             ForEach(steps.indices, id: \.self) { index in
                 let step = steps[index]

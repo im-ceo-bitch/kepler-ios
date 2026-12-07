@@ -28,14 +28,14 @@ struct InUmrahView: View {
 
                     UmrahAnimatedText(
                         text: store.text("home1_title", fallback: "Your Umrah"),
-                        font: .system(size: 28, weight: .bold, design: .rounded),
+                        font: .system(size: 28, weight: .bold, design: .default),
                         foreground: palette.textPrimary,
                         alignment: .center
                     )
 
                     UmrahAnimatedText(
                         text: store.text("home1_sub", fallback: "A step-by-step Umrah with the audio guide."),
-                        font: .system(size: 17, weight: .medium, design: .rounded),
+                        font: .system(size: 17, weight: .medium, design: .default),
                         foreground: palette.textSecondary,
                         alignment: .center
                     )
@@ -47,7 +47,7 @@ struct InUmrahView: View {
                         }
                     } label: {
                         Label(store.text("home1_btn", fallback: "Start Umrah"), systemImage: "play.fill")
-                            .font(.system(size: 15, weight: .bold, design: .rounded))
+                            .font(.system(size: 15, weight: .bold, design: .default))
                             .foregroundStyle(colorScheme == .dark ? .black : .white)
                             .padding(.horizontal, 22)
                             .frame(height: 54)

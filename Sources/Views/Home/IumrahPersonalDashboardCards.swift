@@ -31,11 +31,11 @@ struct IumrahDashboardBalanceCard: View {
         NavigationLink { IumrahBalanceVisualPage(language: settings.language) } label: {
             VStack(alignment: .leading, spacing: compact ? 9 : 17) {
                 HStack {
-                    Text("iumrah Balance").font(.system(.headline, design: .rounded)).foregroundStyle(subdued)
+                    Text("iumrah Balance").font(.system(.headline, design: .default)).foregroundStyle(subdued)
                     Spacer(minLength: 4)
                     Image(systemName: "wallet.bifold").font(.system(size: 24, weight: .medium)).accessibilityHidden(true)
                 }
-                Text(amount).font(.system(size: compact ? 32 : 42, weight: .semibold, design: .rounded))
+                Text(amount).font(.system(size: compact ? 32 : 42, weight: .semibold, design: .default))
                     .monospacedDigit().lineLimit(1).minimumScaleFactor(0.5)
                     .contentTransition(.numericText())
                     .animation(reduceMotion ? nil : .easeInOut(duration: 0.42), value: amount)
@@ -81,10 +81,10 @@ struct IumrahDashboardRewardsCard: View {
                     Spacer(minLength: 4)
                     Image(systemName: "arrow.up.right").font(.caption.weight(.semibold))
                 }
-                Text(level ?? "—").font(.system(size: compact ? 27 : 35, weight: .bold, design: .rounded))
+                Text(level ?? "—").font(.system(size: compact ? 27 : 35, weight: .bold, design: .default))
                     .lineLimit(1).minimumScaleFactor(0.55).contentTransition(.opacity)
                     .animation(reduceMotion ? nil : .easeInOut(duration: 0.35), value: level)
-                Text(IumrahServiceLabels.rewards(settings.language)).font(.system(.headline, design: .rounded)).fixedSize(horizontal: false, vertical: true)
+                Text(IumrahServiceLabels.rewards(settings.language)).font(.system(.headline, design: .default)).fixedSize(horizontal: false, vertical: true)
                 Text(caption).font(.subheadline).foregroundStyle(ink.opacity(0.83)).fixedSize(horizontal: false, vertical: true)
                 if !compact {
                     HStack(spacing: 5) {
@@ -116,8 +116,8 @@ struct IumrahDashboardFriendsTile: View {
         NavigationLink { IumrahFriendsVisualPage(language: settings.language) } label: {
             VStack(alignment: .leading, spacing: 12) {
                 HStack { Image(systemName: "gift").font(.system(size: 25, weight: .medium)); Spacer(minLength: 4); Image(systemName: "arrow.up.right").font(.caption.weight(.semibold)) }
-                Text("+$100").foregroundStyle(Color(red: 0.196, green: 0.588, blue: 0.357)).font(.system(size: 32, weight: .bold, design: .rounded)).lineLimit(1).minimumScaleFactor(0.55)
-                Text(c.t("Пригласите друга", "Invite a friend", "Do‘stingizni taklif qiling", "Дўстингизни таклиф қилинг")).font(.system(.headline, design: .rounded)).fixedSize(horizontal: false, vertical: true)
+                Text("+$100").foregroundStyle(Color(red: 0.196, green: 0.588, blue: 0.357)).font(.system(size: 32, weight: .bold, design: .default)).lineLimit(1).minimumScaleFactor(0.55)
+                Text(c.t("Пригласите друга", "Invite a friend", "Do‘stingizni taklif qiling", "Дўстингизни таклиф қилинг")).font(.system(.headline, design: .default)).fixedSize(horizontal: false, vertical: true)
                 Text(c.t("Бонус после оплаты подходящей поездки другом", "For each friend's first eligible paid trip", "Do‘stning birinchi mos to‘langan safari uchun", "Дўстнинг биринчи мос тўланган сафари учун")).font(.subheadline).foregroundStyle(ink.opacity(0.82)).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
             }.padding(18).frame(maxWidth: .infinity, minHeight: 184, maxHeight: .infinity, alignment: .topLeading).foregroundStyle(ink)
@@ -133,7 +133,7 @@ struct IumrahDashboardIdentityCard: View {
     var body: some View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: 13) {
-                HStack { Text("iumrah ID").font(.system(.title2, design: .rounded, weight: .bold)); Spacer(); Image(systemName: "qrcode.viewfinder").font(.title2) }
+                HStack { Text("iumrah ID").font(.system(.title2, design: .default, weight: .bold)); Spacer(); Image(systemName: "qrcode.viewfinder").font(.title2) }
                 IumrahWorldDotsMap(waveSpeed: 0.55, waveIntensity: 0.75, opacity: 0.55).frame(height: 110).frame(maxWidth: .infinity)
                 HStack(alignment: .center) {
                     Text(c.t("Ваша персональная карта паломника", "Your personal pilgrim card", "Shaxsiy ziyoratchi kartangiz", "Шахсий зиёратчи картангиз")).font(.subheadline).foregroundStyle(.white.opacity(0.78)).fixedSize(horizontal: false, vertical: true)
@@ -193,7 +193,7 @@ struct IumrahDashboardServiceTile: View {
         VStack(alignment: .leading, spacing: 9) {
             HStack { Image(systemName: symbol).font(.system(size: 26, weight: .medium)); Spacer(minLength: 4); Image(systemName: "arrow.up.right").font(.caption.weight(.semibold)) }
             Spacer(minLength: 3)
-            Text(title).font(.system(.headline, design: .rounded, weight: .bold)).fixedSize(horizontal: false, vertical: true)
+            Text(title).font(.system(.headline, design: .default, weight: .bold)).fixedSize(horizontal: false, vertical: true)
             Text(subtitle).font(.subheadline).foregroundStyle(palette.secondaryInk).fixedSize(horizontal: false, vertical: true)
         }.padding(16).frame(maxWidth: .infinity, minHeight: 130, alignment: .topLeading).foregroundStyle(palette.ink)
             .background(palette.surface, in: RoundedRectangle(cornerRadius: 23))
@@ -211,7 +211,7 @@ struct IumrahDashboardPhotoCard: View {
                 Image(image).resizable().scaledToFill().frame(width: geometry.size.width, height: geometry.size.height).clipped()
             }.frame(height: 172).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 12) {
-                Text(title).font(.system(.title2, design: .rounded, weight: .bold)).fixedSize(horizontal: false, vertical: true)
+                Text(title).font(.system(.title2, design: .default, weight: .bold)).fixedSize(horizontal: false, vertical: true)
                 Text(subtitle).font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 HStack { Text(actionTitle).font(.headline); Spacer(minLength: 4); Image(systemName: "arrow.up.right").font(.subheadline.weight(.semibold)) }.padding(.top, 4)
             }.padding(19).frame(maxWidth: .infinity, alignment: .leading)
@@ -250,7 +250,7 @@ struct IumrahDashboardTeamShowcase: View {
                 Text(c.t("Команда iumrah", "iumrah team", "iumrah jamoasi", "iumrah жамоаси")).font(.caption).foregroundStyle(.white.opacity(0.74)).frame(maxWidth: .infinity)
             }.padding(18).frame(maxWidth: .infinity, alignment: .leading).background(Color(white: 0.125)).environment(\.colorScheme, .dark)
             VStack(alignment: .leading, spacing: 12) {
-                Text(title).font(.system(.title2, design: .rounded, weight: .bold)).fixedSize(horizontal: false, vertical: true)
+                Text(title).font(.system(.title2, design: .default, weight: .bold)).fixedSize(horizontal: false, vertical: true)
                 Text(subtitle).font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 HStack { Text(actionTitle).font(.headline); Spacer(minLength: 4); Image(systemName: "arrow.up.right").font(.subheadline.weight(.semibold)) }
             }.padding(19).frame(maxWidth: .infinity, alignment: .leading)

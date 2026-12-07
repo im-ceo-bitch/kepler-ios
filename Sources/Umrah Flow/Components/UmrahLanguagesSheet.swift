@@ -84,12 +84,12 @@ struct UmrahLanguagesSheet: View {
                             .foregroundStyle(palette.accent)
 
                         Text(copy.title)
-                            .font(.system(size: 24, weight: .bold, design: .rounded))
+                            .font(.system(size: 24, weight: .bold, design: .default))
                             .foregroundStyle(palette.textPrimary)
                     }
 
                     Text(copy.subtitle)
-                        .font(.system(size: 13, weight: .medium, design: .rounded))
+                        .font(.system(size: 13, weight: .medium, design: .default))
                         .foregroundStyle(palette.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -131,7 +131,7 @@ struct UmrahLanguagesSheet: View {
                     Image(systemName: "waveform")
                         .font(.system(size: 14, weight: .bold))
                     Text(copy.start)
-                        .font(.system(size: 16, weight: .bold, design: .rounded))
+                        .font(.system(size: 16, weight: .bold, design: .default))
                 }
                 .foregroundStyle(colorScheme == .dark ? .black : .white)
                 .frame(maxWidth: .infinity)
@@ -158,7 +158,7 @@ struct UmrahLanguagesSheet: View {
         } label: {
             HStack(spacing: 9) {
                 Text(language.nativeName)
-                    .font(.system(size: 13, weight: .semibold, design: .rounded))
+                    .font(.system(size: 13, weight: .semibold, design: .default))
                     .foregroundStyle(isSelected ? (colorScheme == .dark ? Color.black : Color.white) : palette.textPrimary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.82)

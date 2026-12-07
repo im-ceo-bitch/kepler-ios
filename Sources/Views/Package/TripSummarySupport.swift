@@ -265,7 +265,7 @@ struct TripSummaryFlightOverview: View {
         formatter.setLocalizedDateFormatFromTemplate("d MMM HH:mm")
         return VStack(alignment: trailing ? .trailing : .leading, spacing: 4) {
             if !compactReview { Text(caption).font(.caption2).foregroundStyle(.secondary) }
-            Text(code).font(.system(.title2, design: .rounded, weight: .bold))
+            Text(code).font(.system(.title2, design: .default, weight: .bold))
             Text(formatter.string(from: date)).font(.caption).monospacedDigit().fixedSize(horizontal: false, vertical: true)
         }.frame(maxWidth: .infinity, alignment: trailing ? .trailing : .leading)
     }
@@ -289,7 +289,7 @@ struct TripSummaryHotelOverview: View {
                         .frame(width: compactReview ? 112 : 82, height: compactReview ? 112 : 86).clipped().clipShape(RoundedRectangle(cornerRadius: 16))
                     VStack(alignment: .leading, spacing: 5) {
                         Text(L10n.city(first.city == "madinah" ? "Madinah" : "Makkah", language) + " · \(TripStayWindow(checkIn: first.checkin, checkOut: first.checkout).nights) " + t("ночей", "nights", "tun", "тун")).font(.caption).foregroundStyle(.secondary)
-                        Text(first.hotel.name).font(.system(.headline, design: .rounded)).fixedSize(horizontal: false, vertical: true)
+                        Text(first.hotel.name).font(.system(.headline, design: .default)).fixedSize(horizontal: false, vertical: true)
                         if first.hotel.roundedStars > 0 { Text(String(repeating: "★", count: first.hotel.roundedStars)).font(.caption) }
                         else { Text(t("Категория не указана", "Unrated", "Toifasi ko‘rsatilmagan", "Тоифаси кўрсатилмаган")).font(.caption).foregroundStyle(.secondary) }
                         if compactReview { Text("\(rooms.count) " + t("ном. · ", "rooms · ", "xona · ", "хона · ") + "\(rooms.reduce(0) { $0 + $1.adults + $1.childrenAges.count }) " + t("гостей", "guests", "mehmon", "меҳмон")).font(.caption).foregroundStyle(.secondary) }

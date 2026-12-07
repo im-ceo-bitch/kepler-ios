@@ -127,7 +127,7 @@ struct CareHomeView: View {
                 "Umra safaringizni yig‘ish va rasmiylashtirishga yordam beramiz",
                 "Умра сафарингизни тузиш ва расмийлаштиришга ёрдам берамиз"
             ))
-            .font(.system(size: 27, weight: .bold, design: .rounded))
+            .font(.system(size: 27, weight: .bold, design: .default))
             .tracking(-0.5)
             .fixedSize(horizontal: false, vertical: true)
 
@@ -157,7 +157,7 @@ struct CareHomeView: View {
             VStack(alignment: .leading, spacing: 18) {
                 VStack(alignment: .leading, spacing: 7) {
                     Text("iumrah Care")
-                        .font(.system(size: 30, weight: .bold, design: .rounded))
+                        .font(.system(size: 30, weight: .bold, design: .default))
                         .tracking(-0.65)
 
                     Text(tr(
@@ -177,7 +177,7 @@ struct CareHomeView: View {
                             Spacer()
                             Image(systemName: "chevron.right")
                         }
-                        .font(.system(size: 15, weight: .semibold, design: .rounded))
+                        .font(.system(size: 15, weight: .semibold, design: .default))
                         .foregroundStyle(.primary)
                         .padding(13)
                         .background(neutralTileBackground, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
@@ -274,7 +274,7 @@ struct CareHomeView: View {
 
             VStack(spacing: 2) {
                 Text(title)
-                    .font(.system(size: 13.5, weight: .semibold, design: .rounded))
+                    .font(.system(size: 13.5, weight: .semibold, design: .default))
                     .foregroundStyle(enabled ? Color.primary : Color.secondary)
                     .lineLimit(1)
 
@@ -312,7 +312,7 @@ struct CareHomeView: View {
                     "Care faol safaringizga bog‘langan",
                     "Care фаол сафарингизга боғланган"
                 ))
-                .font(.system(size: 14.5, weight: .semibold, design: .rounded))
+                .font(.system(size: 14.5, weight: .semibold, design: .default))
 
                 HStack(spacing: 5) {
                     Text(L10n.format("booking_number_short", settings.language, session.displayBookingNumber))
@@ -397,7 +397,7 @@ struct CareHomeView: View {
                 .background(neutralIconBackground, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
 
             Text(title)
-                .font(.system(size: 15.5, weight: .semibold, design: .rounded))
+                .font(.system(size: 15.5, weight: .semibold, design: .default))
 
             Spacer(minLength: 0)
         }
@@ -479,7 +479,7 @@ struct CareHomeView: View {
 
             VStack(alignment: .leading, spacing: 5) {
                 Text(title)
-                    .font(.system(size: 15, weight: .semibold, design: .rounded))
+                    .font(.system(size: 15, weight: .semibold, design: .default))
                 Text(body)
                     .font(.system(size: 13.5))
                     .foregroundStyle(.secondary)
@@ -494,7 +494,7 @@ struct CareHomeView: View {
     private func sectionTitle(_ title: String, subtitle: String) -> some View {
         VStack(alignment: .leading, spacing: 5) {
             Text(title)
-                .font(.system(size: 24, weight: .bold, design: .rounded))
+                .font(.system(size: 24, weight: .bold, design: .default))
                 .tracking(-0.35)
             Text(subtitle)
                 .font(.system(size: 14))

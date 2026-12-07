@@ -338,7 +338,7 @@ struct IumrahPaidReceiptCard: View {
                     .font(.subheadline.weight(.semibold))
                 Spacer()
                 Text(amountText)
-                    .font(.system(size: 25, weight: .bold, design: .rounded).monospacedDigit())
+                    .font(.system(size: 25, weight: .bold, design: .default).monospacedDigit())
             }
 
             HStack(spacing: 10) {

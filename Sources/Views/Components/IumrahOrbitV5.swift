@@ -38,6 +38,7 @@ struct IumrahOrbitV5: View {
     var pinnedSymbol: String? = nil
     var mergeToCenter: Bool = false
     var pinRevealDuration: TimeInterval = 0.55
+    var centerText: String? = nil
 
     init(
         services: [IumrahOrbitV5Service] = IumrahOrbitV5Service.showcase,
@@ -51,7 +52,8 @@ struct IumrahOrbitV5: View {
         accessibilityTitle: String = "iumrah Account",
         pinnedSymbol: String? = nil,
         mergeToCenter: Bool = false,
-        pinRevealDuration: TimeInterval = 0.55
+        pinRevealDuration: TimeInterval = 0.55,
+        centerText: String? = nil
     ) {
         self.services = services
         self.diameter = diameter
@@ -65,6 +67,7 @@ struct IumrahOrbitV5: View {
         self.pinnedSymbol = pinnedSymbol
         self.mergeToCenter = mergeToCenter
         self.pinRevealDuration = max(0.15, pinRevealDuration)
+        self.centerText = centerText
     }
 
     @State private var visible = false
@@ -152,6 +155,11 @@ struct IumrahOrbitV5: View {
                     }
                 }
 
+                if let centerText {
+                    Text(centerText).font(.system(size: side * 0.14, weight: .bold))
+                        .foregroundStyle(foreground).minimumScaleFactor(0.65).lineLimit(1)
+                        .frame(width: side * 0.43).accessibilityHidden(true)
+                } else {
                 logo
                     .renderingMode(.template)
                     .resizable()
@@ -159,6 +167,7 @@ struct IumrahOrbitV5: View {
                     .foregroundStyle(foreground)
                     .frame(width: side * min(0.46, max(0.12, logoWidthFraction)))
                     .accessibilityHidden(true)
+                }
             }
             .frame(width: side, height: side)
         }

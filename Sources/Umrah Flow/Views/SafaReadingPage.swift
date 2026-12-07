@@ -34,12 +34,12 @@ struct SafaReadingPage: View {
                 VStack(spacing: 8) {
                     HStack {
                         Text(store.text("sai_title", fallback: "Safa & Marwa").uppercased())
-                            .font(.system(size: 10, weight: .bold, design: .rounded))
+                            .font(.system(size: 10, weight: .bold, design: .default))
                             .tracking(1.25)
                             .foregroundStyle(palette.textSecondary)
                         Spacer()
                         Text("\(flow.safaRound) / 7  ·  \(flow.safaReadingStep + 1) / 2")
-                            .font(.system(size: 10, weight: .bold, design: .rounded))
+                            .font(.system(size: 10, weight: .bold, design: .default))
                             .foregroundStyle(palette.textSecondary)
                     }
                     .padding(.horizontal, 20)
@@ -129,20 +129,20 @@ struct SafaReadingPage: View {
         ScrollView(.vertical) {
             VStack(spacing: 18) {
                 Text(label.uppercased())
-                    .font(.system(size: 10, weight: .bold, design: .rounded))
+                    .font(.system(size: 10, weight: .bold, design: .default))
                     .tracking(1.2)
                     .foregroundStyle(palette.accent)
 
                 if !title.isEmpty {
                     Text(title)
-                        .font(.system(size: 18, weight: .semibold, design: .rounded))
+                        .font(.system(size: 18, weight: .semibold, design: .default))
                         .foregroundStyle(palette.textSecondary)
                         .multilineTextAlignment(.center)
                 }
 
                 UmrahAnimatedText(
                     text: text,
-                    font: .system(size: text.count > 240 ? 20 : 23, weight: .semibold, design: .rounded),
+                    font: .system(size: text.count > 240 ? 20 : 23, weight: .semibold, design: .default),
                     foreground: palette.textPrimary,
                     alignment: .center,
                     lineSpacing: 7
@@ -151,7 +151,7 @@ struct SafaReadingPage: View {
                 if let arabic, !arabic.isEmpty {
                     UmrahAnimatedText(
                         text: arabic,
-                        font: .system(size: arabic.count > 180 ? 23 : 27, weight: .medium, design: .rounded),
+                        font: .system(size: arabic.count > 180 ? 23 : 27, weight: .medium, design: .default),
                         foreground: palette.textPrimary,
                         alignment: .center,
                         lineSpacing: 10,
@@ -165,7 +165,7 @@ struct SafaReadingPage: View {
                         showsSafaDua = true
                     } label: {
                         Label(store.text("sunna_dua_btn", fallback: "Sunnah Dua"), systemImage: "hands.sparkles.fill")
-                            .font(.system(size: 13, weight: .semibold, design: .rounded))
+                            .font(.system(size: 13, weight: .semibold, design: .default))
                             .foregroundStyle(palette.textPrimary)
                             .padding(.horizontal, 16)
                             .frame(height: 44)

@@ -23,7 +23,7 @@ private struct ShowcaseHero: View {
 
             VStack(alignment: .leading, spacing: 12) {
                 Text(title)
-                    .font(.system(size: 29, weight: .bold, design: .rounded))
+                    .font(.system(size: 29, weight: .bold, design: .default))
                     .tracking(-0.5)
                 Text(description)
                     .font(.subheadline)
@@ -266,7 +266,7 @@ private struct IumrahFriendsShowcaseCard: View {
                 VStack(alignment: .leading, spacing: 11) {
                     HStack(alignment: .firstTextBaseline) {
                         Text("iumrah Friends")
-                            .font(.system(size: 29, weight: .bold, design: .rounded))
+                            .font(.system(size: 29, weight: .bold, design: .default))
                             .tracking(-0.5)
                         Spacer(minLength: 8)
                         Image(systemName: "arrow.up.right")
@@ -365,7 +365,7 @@ private struct IumrahFriendsCalculatorCard: View {
                         .font(.caption.weight(.bold))
                         .foregroundStyle(.green)
                     Text(titleText)
-                        .font(.system(size: 22, weight: .bold, design: .rounded))
+                        .font(.system(size: 22, weight: .bold, design: .default))
                         .tracking(-0.3)
                 }
                 Spacer(minLength: 0)
@@ -405,7 +405,7 @@ private struct IumrahFriendsCalculatorCard: View {
                 .font(.caption.weight(.bold))
                 .foregroundStyle(.secondary)
             Text(titleText)
-                .font(.system(size: 30, weight: .bold, design: .rounded))
+                .font(.system(size: 30, weight: .bold, design: .default))
                 .tracking(-0.6)
             Text(bodyText)
                 .font(.subheadline)
@@ -499,7 +499,7 @@ private struct IumrahFriendsCalculatorCard: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(totalTitle).font(.caption.weight(.bold)).foregroundStyle(.secondary)
                         Text(money(quote.totalPackagePrice))
-                            .font(.system(size: 33, weight: .bold, design: .rounded))
+                            .font(.system(size: 33, weight: .bold, design: .default))
                             .tracking(-0.8)
                     }
                     Spacer()
@@ -822,7 +822,7 @@ struct HotelStorefrontCard: View {
                 VStack(alignment: .leading, spacing: 7) {
                     Text("iumrah Direct").font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
                     Text(hotel.name)
-                        .font(.system(size: 18, weight: .bold, design: .rounded))
+                        .font(.system(size: 18, weight: .bold, design: .default))
                         .tracking(-0.2)
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
@@ -850,7 +850,7 @@ struct HotelStorefrontCard: View {
                     if let quote {
                         HStack(alignment: .lastTextBaseline, spacing: 6) {
                             Text(money(quote.packageQuote.pricePerPerson))
-                                .font(.system(size: 25, weight: .bold, design: .rounded))
+                                .font(.system(size: 25, weight: .bold, design: .default))
                                 .tracking(-0.55)
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.78)
@@ -1103,7 +1103,7 @@ private struct StorefrontFlightOptionCard: View {
         VStack(alignment: .trailing, spacing: 2) {
             if let packagePreview {
                 Text(money(packagePreview.pricePerPerson))
-                    .font(.system(size: 22, weight: .bold, design: .rounded))
+                    .font(.system(size: 22, weight: .bold, design: .default))
                     .lineLimit(1)
                     .minimumScaleFactor(0.72)
                 Text(packagePerPersonText)
@@ -1120,7 +1120,7 @@ private struct StorefrontFlightOptionCard: View {
                     .multilineTextAlignment(.trailing)
             } else {
                 Text("—")
-                    .font(.system(size: 22, weight: .bold, design: .rounded))
+                    .font(.system(size: 22, weight: .bold, design: .default))
                 Text(packageUnavailableText)
                     .font(.caption2)
                     .foregroundStyle(.secondary)
@@ -1514,13 +1514,13 @@ struct StorefrontUmrahPackageDetailView: View {
                         .foregroundStyle(.white.opacity(0.9))
 
                     Text("\(currentOutboundLeg.origin) → \(currentOutboundLeg.destination) · \(currentInboundLeg.origin) → \(currentInboundLeg.destination)")
-                        .font(.system(size: 25, weight: .bold, design: .rounded))
+                        .font(.system(size: 25, weight: .bold, design: .default))
                         .foregroundStyle(.white)
                         .lineLimit(2)
 
                     HStack(alignment: .lastTextBaseline, spacing: 8) {
                         Text(money(currentQuote.pricePerPerson))
-                            .font(.system(size: 31, weight: .bold, design: .rounded))
+                            .font(.system(size: 31, weight: .bold, design: .default))
                             .foregroundStyle(.white)
                         Text(perPersonShort)
                             .font(.caption.weight(.semibold))
@@ -2104,7 +2104,7 @@ struct StorefrontUmrahPackageDetailView: View {
                     }
                     Spacer()
                     Text("−\(savings.percent)%")
-                        .font(.system(size: 23, weight: .bold, design: .rounded))
+                        .font(.system(size: 23, weight: .bold, design: .default))
                 }
 
                 HStack(alignment: .firstTextBaseline) {
@@ -2134,7 +2134,7 @@ struct StorefrontUmrahPackageDetailView: View {
 
             HStack(alignment: .lastTextBaseline) {
                 Text(money(currentQuote.totalPackagePrice))
-                    .font(.system(size: 36, weight: .bold, design: .rounded))
+                    .font(.system(size: 36, weight: .bold, design: .default))
                     .tracking(-0.7)
                 Spacer()
                 Text(totalForTravelersText)
@@ -3698,7 +3698,7 @@ struct StorefrontPackageInformationSheet: View {
             VStack(alignment: .leading, spacing: 8) {
                 IumrahIconBadge(systemName: headerIcon, role: headerRole, size: 50, symbolSize: 20, cornerRadius: 16)
                 Text(sheetTitle)
-                    .font(.system(size: 30, weight: .bold, design: .rounded))
+                    .font(.system(size: 30, weight: .bold, design: .default))
                     .tracking(-0.7)
                 Text(sheetSubtitle)
                     .font(.subheadline)
@@ -3726,7 +3726,7 @@ struct StorefrontPackageInformationSheet: View {
 
                 VStack(alignment: .leading, spacing: 8) {
                     Text(sheetTitle)
-                        .font(.system(size: 28, weight: .bold, design: .rounded))
+                        .font(.system(size: 28, weight: .bold, design: .default))
                         .foregroundStyle(.white)
                         .tracking(-0.6)
                     Text(sheetSubtitle)
@@ -4045,7 +4045,7 @@ struct HotelCareShowcaseCard: View {
 
             VStack(alignment: .leading, spacing: 11) {
                 Text("iumrah Care")
-                    .font(.system(size: 27, weight: .bold, design: .rounded))
+                    .font(.system(size: 27, weight: .bold, design: .default))
                 Text(L10n.text("hotel_care_card_body", language))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
@@ -4074,7 +4074,7 @@ struct HotelCareContactSheet: View {
             VStack(alignment: .leading, spacing: 18) {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("iumrah Care")
-                        .font(.system(size: 32, weight: .bold, design: .rounded))
+                        .font(.system(size: 32, weight: .bold, design: .default))
                     Text(L10n.text("hotel_care_prebook_body", settings.language))
                         .font(.subheadline)
                         .foregroundStyle(.secondary)

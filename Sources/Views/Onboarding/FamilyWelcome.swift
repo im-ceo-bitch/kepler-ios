@@ -35,7 +35,7 @@ struct FamilyWelcome: View {
                     Text(second
                          ? familyCopy(l,"Ваш гид рядом","Your own guide","Shaxsiy hamrohingiz","Шахсий ҳамроҳингиз")
                          : familyCopy(l,"Ваша семья. Ваша умра. Всё организовано.","Your family. Your Umrah. Everything arranged.","Oilangiz bilan Umra. Barchasi tayyor.","Оилангиз билан Умра. Барчаси тайёр."))
-                        .font(.system(.largeTitle, design: .rounded).bold())
+                        .font(.system(.largeTitle, design: .default).bold())
                     Text(second
                          ? familyCopy(l,"Гид встретит вас в аэропорту, поможет заселиться, проведёт по зияратам и будет рядом во время умры. В день отъезда проводит в аэропорт.","Your guide meets you at the airport, helps you check in, accompanies you on ziyarat and during Umrah, and sees you off at the airport.","Gid sizni aeroportda kutib oladi, mehmonxonaga joylashishda yordam beradi, ziyorat va Umrada hamroh bo‘ladi. Qaytishda aeroportgacha kuzatadi.","Гид сизни аэропортда кутиб олади, меҳмонхонага жойлашишда ёрдам беради, зиёрат ва Умрада ҳамроҳ бўлади. Қайтишда аэропортгача кузатади.")
                          : familyCopy(l,"Вы едете своей семьёй, без сборной группы. Мы организуем перелёт, визу, семейный номер, питание и отдельную машину.","Travel as a family with private transport. We arrange flights, visas, meals and your family room.","Katta guruhsiz, oilangiz bilan safar qiling. Parvoz, viza, oilaviy xona, ovqatlanish va alohida mashinani biz tashkil qilamiz.","Катта гуруҳсиз, оилангиз билан сафар қилинг. Парвоз, виза, оилавий хона, овқатланиш ва алоҳида машинани биз ташкил қиламиз."))

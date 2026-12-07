@@ -11,7 +11,7 @@ struct IumrahClientPackageMoment: View {
                 IumrahOrbitAssemblyMoment(services: services, logo: Image("HeaderWordmarkLight"),
                                           maxDiameter: 220, accessibilityTitle: "iumrah")
                 Text(copy("Ваши услуги в одном пакете", "Your services in one package", "Xizmatlaringiz bitta paketda", "Хизматларингиз битта пакетда"))
-                    .font(.system(size: 19, weight: .bold, design: .rounded))
+                    .font(.system(size: 19, weight: .bold, design: .default))
                     .multilineTextAlignment(.center)
                 Text(copy("Бронирование ещё не создано", "Booking has not been created yet", "Bron hali yaratilmagan", "Брон ҳали яратилмаган"))
                     .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)

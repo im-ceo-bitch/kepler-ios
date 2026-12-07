@@ -94,7 +94,7 @@ struct IumrahHomeBrandFooter: View {
             IumrahTeamProfileSheet(member: member) { selected = nil; chrome.navigate(to: .care) }
         }
     }
-    private func heading(_ icon: String, _ title: String) -> some View { Label(title, systemImage: icon).font(.system(.headline, design: .rounded, weight: .bold)) }
+    private func heading(_ icon: String, _ title: String) -> some View { Label(title, systemImage: icon).font(.system(.headline, design: .default, weight: .bold)) }
     private func row(_ icon: String, _ title: String, action: @escaping () -> Void) -> some View { Button(action: action) { Label(title, systemImage: icon).font(.subheadline).fixedSize(horizontal: false, vertical: true) }.buttonStyle(.plain) }
     @ViewBuilder private func link(_ icon: String, _ title: String, _ address: String) -> some View { if let url = URL(string: address) { Link(destination: url) { Label(title, systemImage: icon) } } }
 }

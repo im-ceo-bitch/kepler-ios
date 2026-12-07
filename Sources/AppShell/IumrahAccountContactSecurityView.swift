@@ -159,7 +159,7 @@ struct IumrahAccountContactSecurityView: View {
 
             VStack(spacing: 5) {
                 Text(headerTitle)
-                    .font(.system(size: 27, weight: .bold, design: .rounded))
+                    .font(.system(size: 27, weight: .bold, design: .default))
                     .multilineTextAlignment(.center)
                 Text(headerBody)
                     .font(.subheadline)
@@ -1027,7 +1027,7 @@ private struct IumrahAccountRecoveryHelpView: View {
                         .shadow(color: .black.opacity(0.14), radius: 18, y: 8)
 
                         Text(tr("Recover account access", "Восстановление доступа", "Akkauntga kirishni tiklash", "Аккаунтга киришни тиклаш"))
-                            .font(.system(size: 28, weight: .bold, design: .rounded))
+                            .font(.system(size: 28, weight: .bold, design: .default))
                             .multilineTextAlignment(.center)
 
                         Text(tr(
@@ -1164,7 +1164,7 @@ struct IumrahTrustedDeviceVerificationView: View {
                                 .foregroundStyle(.white)
                         }
                         Text(tr("Confirm this device", "Подтвердите это устройство", "Bu qurilmani tasdiqlang", "Бу қурилмани тасдиқланг"))
-                            .font(.system(size: 27, weight: .bold, design: .rounded))
+                            .font(.system(size: 27, weight: .bold, design: .default))
                         Text(tr(
                             "Re-verify the account owner. This device will become the protected device for sensitive account actions.",
                             "Повторно подтвердите владельца аккаунта. Это устройство станет защищённым для важных действий с аккаунтом.",

@@ -85,7 +85,7 @@ struct AirportGlobePickerView: View {
             .accessibilityLabel(L10n.text("airport_map_reset", settings.language))
 
             Text(L10n.text("airport_map_title", settings.language))
-                .font(.system(size: 17, weight: .semibold, design: .rounded))
+                .font(.system(size: 17, weight: .semibold, design: .default))
                 .lineLimit(1)
                 .frame(maxWidth: .infinity)
 
@@ -93,7 +93,7 @@ struct AirportGlobePickerView: View {
                 dismiss()
             } label: {
                 Text(L10n.text("close", settings.language))
-                    .font(.system(size: 16, weight: .semibold, design: .rounded))
+                    .font(.system(size: 16, weight: .semibold, design: .default))
                     .padding(.horizontal, 13)
                     .frame(height: 44)
             }
@@ -126,7 +126,7 @@ struct AirportGlobePickerView: View {
 
                 VStack(alignment: .leading, spacing: 3) {
                     Text(L10n.text("airport_map_hint_title", settings.language))
-                        .font(.system(size: 17, weight: .bold, design: .rounded))
+                        .font(.system(size: 17, weight: .bold, design: .default))
                     Text(mapHintText)
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -152,11 +152,11 @@ struct AirportGlobePickerView: View {
                 ZStack {
                     if let resolvedAirport {
                         Text(resolvedAirport.iata)
-                            .font(.system(size: 15, weight: .bold, design: .rounded))
+                            .font(.system(size: 15, weight: .bold, design: .default))
                             .monospaced()
                     } else if let code = point.displayCode {
                         Text(code)
-                            .font(.system(size: 15, weight: .bold, design: .rounded))
+                            .font(.system(size: 15, weight: .bold, design: .default))
                             .monospaced()
                     } else {
                         Image(systemName: "airplane")
@@ -169,7 +169,7 @@ struct AirportGlobePickerView: View {
 
                 VStack(alignment: .leading, spacing: 4) {
                     Text(resolvedAirport?.city ?? point.displayTitle)
-                        .font(.system(size: 20, weight: .bold, design: .rounded))
+                        .font(.system(size: 20, weight: .bold, design: .default))
                         .lineLimit(2)
 
                     Text(resolvedAirport?.subtitle ?? point.name)

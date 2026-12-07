@@ -17,7 +17,7 @@ struct UmrahCarePackageExplanationView: View {
 
                     VStack(alignment: .leading, spacing: 10) {
                         Text(title)
-                            .font(.system(size: 31, weight: .bold, design: .rounded))
+                            .font(.system(size: 31, weight: .bold, design: .default))
                             .tracking(-0.7)
                         Text(intro)
                             .font(.body)

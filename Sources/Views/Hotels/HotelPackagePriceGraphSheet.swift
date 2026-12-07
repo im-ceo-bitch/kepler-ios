@@ -62,7 +62,7 @@ struct HotelPackagePriceGraphSheet: View {
                 VStack(alignment: .leading, spacing: 25) {
                     VStack(alignment: .leading, spacing: 7) {
                         Text(localized("Готовые пакеты по датам", "Packages by date", "Sanalar bo‘yicha paketlar", "Саналар бўйича пакетлар", "Tarihe göre paketler", "Paket menurut tanggal", "Pakej mengikut tarikh"))
-                            .font(.system(size: 27, weight: .bold, design: .rounded))
+                            .font(.system(size: 27, weight: .bold, design: .default))
                         Text(localized("Актуальные опубликованные цены iumrah в долларах США", "Current published iumrah prices in US dollars", "iumrah e’lon qilgan joriy narxlar USDda", "iumrah эълон қилган жорий нархлар USDда", "Güncel yayınlanan iumrah fiyatları (USD)", "Harga iumrah terkini dalam USD", "Harga iumrah semasa dalam USD"))
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
@@ -122,7 +122,7 @@ struct HotelPackagePriceGraphSheet: View {
                                 .foregroundStyle(.secondary)
                             Text(money(quote.pricePerPersonUSD))
                                 .environment(\.layoutDirection, .leftToRight)
-                                .font(.system(size: 36, weight: .bold, design: .rounded))
+                                .font(.system(size: 36, weight: .bold, design: .default))
                                 .contentTransition(.numericText())
                             Text(localized("Стоимость готового пакета за одного паломника, включая перелёт, отель и услуги. Не цена за ночь в отеле.", "Complete package price per pilgrim, including flights, hotel and services. Not a room-night rate.", "Parvoz, mehmonxona va xizmatlar bilan bir ziyoratchi uchun tayyor paket narxi. Bir kechalik xona narxi emas.", "Парвоз, меҳмонхона ва хизматлар билан бир зиёратчи учун тайёр пакет нархи. Бир кечалик хона нархи эмас.", "Uçuş, otel ve hizmetler dahil kişi başı paket fiyatı. Gecelik oda fiyatı değildir.", "Harga paket per jemaah termasuk penerbangan, hotel, dan layanan; bukan tarif kamar per malam.", "Harga pakej seorang jemaah termasuk penerbangan, hotel dan perkhidmatan; bukan harga bilik semalam."))
                                 .font(.footnote)
@@ -237,7 +237,7 @@ struct HotelPackagePriceGraphSheet: View {
             VStack(spacing: 9) {
                 Text(quote.map { shortMoney($0.pricePerPersonUSD) } ?? "—")
                     .environment(\.layoutDirection, .leftToRight)
-                    .font(.system(size: 11, weight: .semibold, design: .rounded))
+                    .font(.system(size: 11, weight: .semibold, design: .default))
                     .monospacedDigit()
                     .foregroundStyle(selected ? Color.blue : Color.secondary)
                     .lineLimit(1)
@@ -247,7 +247,7 @@ struct HotelPackagePriceGraphSheet: View {
                     .frame(width: 43, height: amount.map { CGFloat(max(30.0, min(142.0, 142.0 * $0 / maximumPrice))) } ?? 7)
                     .frame(height: 145, alignment: .bottom)
                 Text(day.number)
-                    .font(.system(size: 15, weight: selected ? .bold : .medium, design: .rounded))
+                    .font(.system(size: 15, weight: selected ? .bold : .medium, design: .default))
                 Text(day.weekday)
                     .font(.caption2)
             }

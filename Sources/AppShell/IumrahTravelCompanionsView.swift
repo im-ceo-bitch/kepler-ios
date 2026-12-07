@@ -53,7 +53,7 @@ struct IumrahTravelCompanionsView: View {
     private var pageHeader: some View {
         VStack(alignment: .leading, spacing: 7) {
             Text(tr("Who is traveling with you", "Кто едет с Вами", "Siz bilan kim bormoqda", "Сиз билан ким бормоқда"))
-                .font(.system(size: 30, weight: .bold, design: .rounded))
+                .font(.system(size: 30, weight: .bold, design: .default))
                 .tracking(-0.65)
                 .fixedSize(horizontal: false, vertical: true)
 
@@ -90,7 +90,7 @@ struct IumrahTravelCompanionsView: View {
 
                     VStack(alignment: .leading, spacing: 4) {
                         Text(tr("Passport first", "Сначала паспорт", "Avval pasport", "Аввал паспорт"))
-                            .font(.system(size: 21, weight: .bold, design: .rounded))
+                            .font(.system(size: 21, weight: .bold, design: .default))
                         Text(tr(
                             "Use a photo of the passport page with the holder photo and all personal data visible.",
                             "Нужна передняя страница паспорта: фотография владельца и все данные должны полностью попадать в кадр.",
@@ -145,7 +145,7 @@ struct IumrahTravelCompanionsView: View {
         VStack(alignment: .leading, spacing: 12) {
             IumrahIconBadge(systemName: "person.crop.circle.badge.plus", role: .profile, size: 52, symbolSize: 22, cornerRadius: 17)
             Text(tr("No companions yet", "Попутчики пока не добавлены", "Hozircha hamrohlar yo‘q", "Ҳозирча ҳамроҳлар йўқ"))
-                .font(.system(size: 20, weight: .bold, design: .rounded))
+                .font(.system(size: 20, weight: .bold, design: .default))
             Text(tr(
                 "When your booking includes another traveler, their passport card will appear here automatically.",
                 "Когда в бронировании появится ещё один паломник, его карточка паспорта автоматически появится здесь.",
@@ -187,7 +187,7 @@ struct IumrahTravelCompanionsView: View {
                             .foregroundStyle(.secondary)
                             .textCase(.uppercase)
                         Text(travelerName(traveler))
-                            .font(.system(size: 21, weight: .bold, design: .rounded))
+                            .font(.system(size: 21, weight: .bold, design: .default))
                             .foregroundStyle(.primary)
                             .lineLimit(2)
                         Text(item.tripTitle)
@@ -226,7 +226,7 @@ struct IumrahTravelCompanionsView: View {
                     Spacer()
                     Image(systemName: "arrow.forward")
                 }
-                .font(.system(size: 16, weight: .bold, design: .rounded))
+                .font(.system(size: 16, weight: .bold, design: .default))
                 .foregroundStyle(.white)
                 .padding(.horizontal, 18)
                 .frame(height: 52)

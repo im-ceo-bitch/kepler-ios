@@ -93,7 +93,7 @@ struct UmrahRoundSwipeControl: View {
                             )
                             .rotationEffect(.degrees(-90))
                         Text("\(round)")
-                            .font(.system(size: 18, weight: .bold, design: .rounded))
+                            .font(.system(size: 18, weight: .bold, design: .default))
                             .foregroundStyle(.white)
                     }
                     .frame(width: 58, height: 58)
@@ -101,7 +101,7 @@ struct UmrahRoundSwipeControl: View {
                 }
 
                 Text(label)
-                    .font(.system(size: 11, weight: .bold, design: .rounded))
+                    .font(.system(size: 11, weight: .bold, design: .default))
                     .foregroundStyle(.white.opacity(isEnabled ? 0.52 : 0.30))
                     .lineLimit(2)
                     .padding(.leading, 92)

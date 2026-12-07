@@ -196,7 +196,7 @@ struct TransferSelectionView: View {
             Text(isVIP
                  ? localized("VIP трансфер", "VIP transfer", "VIP transfer", "VIP трансфер")
                  : localized("Выберите подходящий трансфер", "Choose your transfer class", "Transfer turini tanlang", "Трансфер турини танланг"))
-                .font(.system(size: isVIP ? 38 : 32, weight: .bold, design: .rounded))
+                .font(.system(size: isVIP ? 38 : 32, weight: .bold, design: .default))
                 .tracking(-0.9)
 
             Text("\(routeTitle) · \(dateRangeTitle)")
@@ -220,7 +220,7 @@ struct TransferSelectionView: View {
                         .tracking(0.85)
                         .foregroundStyle(.secondary)
                     Text(selectedVehicle.modelName)
-                        .font(.system(size: 28, weight: .bold, design: .rounded))
+                        .font(.system(size: 28, weight: .bold, design: .default))
                         .tracking(-0.45)
                         .contentTransition(.opacity)
                 }
@@ -839,12 +839,12 @@ private struct TransferStageBackground: View {
     var body: some View {
         ZStack {
             Text(number)
-                .font(.system(size: 156, weight: .black, design: .rounded))
+                .font(.system(size: 156, weight: .black, design: .default))
                 .foregroundStyle((vip ? Color.white : Color.primary).opacity(vip ? 0.055 : 0.035))
                 .offset(x: parallax * 0.42, y: -58)
 
             Text(label)
-                .font(.system(size: label == "VIP" ? 104 : 72, weight: .black, design: .rounded))
+                .font(.system(size: label == "VIP" ? 104 : 72, weight: .black, design: .default))
                 .minimumScaleFactor(0.55)
                 .lineLimit(1)
                 .foregroundStyle((vip ? Color.white : Color.primary).opacity(vip ? 0.12 : 0.06))

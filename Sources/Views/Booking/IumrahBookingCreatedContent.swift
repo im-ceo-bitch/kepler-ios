@@ -57,12 +57,12 @@ struct IumrahBookingCreatedContent: View {
         VStack(spacing: 0) {
             HStack(alignment: .firstTextBaseline) {
                 Text("iumrah")
-                    .font(.system(size: 26, weight: .semibold, design: .rounded))
+                    .font(.system(size: 26, weight: .semibold, design: .default))
                     .tracking(-0.8)
                 Spacer(minLength: 8)
                 if let number = current.bookingNumber, number > 0 {
                     Text("#" + String(format: "%04d", number))
-                        .font(.system(.subheadline, design: .rounded).weight(.semibold).monospacedDigit())
+                        .font(.system(.subheadline, design: .default).weight(.semibold).monospacedDigit())
                         .foregroundStyle(.white.opacity(0.85))
                 }
             }
@@ -89,7 +89,7 @@ struct IumrahBookingCreatedContent: View {
                             .font(.caption)
                             .foregroundStyle(.white.opacity(0.65))
                         Text(current.booking.totalUsd, format: .currency(code: "USD"))
-                            .font(.system(size: 24, weight: .semibold, design: .rounded).monospacedDigit())
+                            .font(.system(size: 24, weight: .semibold, design: .default).monospacedDigit())
                             .lineLimit(1)
                             .minimumScaleFactor(0.6)
                     }
@@ -133,7 +133,7 @@ struct IumrahBookingCreatedContent: View {
             .frame(width: 64, height: 64)
             .accessibilityHidden(true)
             Text(t(.created))
-                .font(.system(.title2, design: .rounded).weight(.bold))
+                .font(.system(.title2, design: .default).weight(.bold))
                 .multilineTextAlignment(.center)
                 .accessibilityAddTraits(.isHeader)
             Text(t(current.isCheckingAvailability ? .noPayment : .updatedBody))
@@ -158,7 +158,7 @@ struct IumrahBookingCreatedContent: View {
                                 .font(.subheadline.weight(.semibold))
                             if let remaining, remaining > 0 {
                                 Text(String(format: "%02d:%02d", remaining / 60, remaining % 60))
-                                    .font(.system(size: 32, weight: .semibold, design: .rounded).monospacedDigit())
+                                    .font(.system(size: 32, weight: .semibold, design: .default).monospacedDigit())
                                     .contentTransition(.numericText())
                                     .accessibilityLabel(t(.estimate))
                             } else if remaining == nil {

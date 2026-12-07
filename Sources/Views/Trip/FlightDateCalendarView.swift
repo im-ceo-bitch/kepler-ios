@@ -180,7 +180,7 @@ struct FlightDateCalendarView: View {
     private func monthSection(_ month: Date) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             Text(monthTitle(month))
-                .font(.system(size: 25, weight: .bold, design: .rounded))
+                .font(.system(size: 25, weight: .bold, design: .default))
 
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: 7), spacing: 0) {
                 ForEach(weekdayTitles, id: \.self) { title in
@@ -218,7 +218,7 @@ struct FlightDateCalendarView: View {
             select(day)
         } label: {
             Text(String(calendar.component(.day, from: day)))
-                .font(.system(size: 16, weight: (isDeparture || isReturn) ? .bold : .medium, design: .rounded))
+                .font(.system(size: 16, weight: (isDeparture || isReturn) ? .bold : .medium, design: .default))
                 .frame(maxWidth: .infinity)
                 .frame(height: 48)
                 .background {
@@ -254,7 +254,7 @@ struct FlightDateCalendarView: View {
                 IumrahHaptics.selection()
             } label: {
                 Text(copy(.reset))
-                    .font(.system(size: 16, weight: .bold, design: .rounded))
+                    .font(.system(size: 16, weight: .bold, design: .default))
                     .frame(width: 108, height: 56)
             }
             .buttonStyle(.plain)
@@ -268,7 +268,7 @@ struct FlightDateCalendarView: View {
                 applySelection()
             } label: {
                 Text(copy(.chooseDates))
-                    .font(.system(size: 16, weight: .bold, design: .rounded))
+                    .font(.system(size: 16, weight: .bold, design: .default))
                     .foregroundStyle(Color.white)
                     .frame(maxWidth: .infinity)
                     .frame(height: 56)
@@ -322,7 +322,7 @@ struct FlightDateCalendarView: View {
 
                 VStack(alignment: .leading, spacing: 8) {
                     Text(copy(.noDirectTitle))
-                        .font(.system(size: 25, weight: .bold, design: .rounded))
+                        .font(.system(size: 25, weight: .bold, design: .default))
                     Text(copy(.noDirectPopupBody))
                         .font(.body)
                         .foregroundStyle(.secondary)
@@ -337,7 +337,7 @@ struct FlightDateCalendarView: View {
                     IumrahHaptics.selection()
                 } label: {
                     Text(copy(.chooseDirectDates))
-                        .font(.system(size: 16, weight: .bold, design: .rounded))
+                        .font(.system(size: 16, weight: .bold, design: .default))
                         .frame(maxWidth: .infinity)
                         .frame(height: 56)
                 }
@@ -356,7 +356,7 @@ struct FlightDateCalendarView: View {
                     dismiss()
                 } label: {
                     Text(copy(.continueFlexible))
-                        .font(.system(size: 16, weight: .bold, design: .rounded))
+                        .font(.system(size: 16, weight: .bold, design: .default))
                         .frame(maxWidth: .infinity)
                         .frame(height: 56)
                 }

@@ -64,11 +64,11 @@ struct UmrahAdvisorHomeCard: View {
 
                     VStack(alignment: .leading, spacing: 2) {
                         Text(IumrahServiceLabels.advisor(settings.language))
-                            .font(.system(size: 15, weight: .bold, design: .rounded))
+                            .font(.system(size: 15, weight: .bold, design: .default))
                             .foregroundStyle(.white)
 
                         Text(copy.voiceGuide)
-                            .font(.system(size: 11, weight: .medium, design: .rounded))
+                            .font(.system(size: 11, weight: .medium, design: .default))
                             .foregroundStyle(.white.opacity(0.58))
                             .lineLimit(1)
                     }
@@ -79,7 +79,7 @@ struct UmrahAdvisorHomeCard: View {
                         Image(systemName: "globe")
                             .font(.system(size: 10.5, weight: .semibold))
                         Text(copy.languages)
-                            .font(.system(size: 10.5, weight: .semibold, design: .rounded))
+                            .font(.system(size: 10.5, weight: .semibold, design: .default))
                     }
                     .foregroundStyle(.white.opacity(0.66))
                     .padding(.horizontal, 10)
@@ -93,14 +93,14 @@ struct UmrahAdvisorHomeCard: View {
                 Spacer(minLength: 16)
 
                 Text(copy.title)
-                    .font(.system(size: 29, weight: .bold, design: .rounded))
+                    .font(.system(size: 29, weight: .bold, design: .default))
                     .tracking(-0.55)
                     .foregroundStyle(.white)
                     .lineLimit(2)
                     .minimumScaleFactor(0.86)
 
                 Text(copy.subtitle)
-                    .font(.system(size: 14, weight: .medium, design: .rounded))
+                    .font(.system(size: 14, weight: .medium, design: .default))
                     .foregroundStyle(.white.opacity(0.62))
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
@@ -112,7 +112,7 @@ struct UmrahAdvisorHomeCard: View {
                     Image(systemName: "waveform")
                         .font(.system(size: 13, weight: .bold))
                     Text(copy.button)
-                        .font(.system(size: 16, weight: .bold, design: .rounded))
+                        .font(.system(size: 16, weight: .bold, design: .default))
                     Image(systemName: "arrow.forward")
                         .font(.system(size: 12, weight: .bold))
                 }

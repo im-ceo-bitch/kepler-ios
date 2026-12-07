@@ -30,7 +30,7 @@ struct HomeEmotionalJourneyPrompt: View {
     var body: some View {
         HStack(alignment: .center, spacing: 14) {
             Text(HomeEmotionalCopy.promptTitle(settings.language))
-                .font(.system(size: 21, weight: .bold, design: .rounded))
+                .font(.system(size: 21, weight: .bold, design: .default))
                 .tracking(-0.35)
                 .foregroundStyle(.primary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -248,14 +248,14 @@ struct HomeEmotionalJourneyFullscreen: View {
             if let story = activeStory, captionVisible {
                 VStack(alignment: .leading, spacing: 9) {
                     Text(story.title(language))
-                        .font(.system(size: 29, weight: .semibold, design: .rounded))
+                        .font(.system(size: 29, weight: .semibold, design: .default))
                         .tracking(-0.65)
                         .foregroundStyle(.white)
                         .fixedSize(horizontal: false, vertical: true)
 
                     if let subtitle = story.subtitle(language) {
                         Text(subtitle)
-                            .font(.system(size: 18, weight: .medium, design: .rounded))
+                            .font(.system(size: 18, weight: .medium, design: .default))
                             .tracking(-0.15)
                             .foregroundStyle(.white.opacity(0.82))
                             .fixedSize(horizontal: false, vertical: true)

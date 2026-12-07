@@ -264,7 +264,7 @@ struct IumrahFlightDiscoveryView: View {
                     "Kerakli yo‘nalishni topmadingizmi?",
                     "Керакли йўналишни топмадингизми?"
                 ))
-                .font(.system(size: 22, weight: .bold, design: .rounded))
+                .font(.system(size: 22, weight: .bold, design: .default))
 
                 Text(tr(
                     "Для разных маршрутов можно перейти к нашему партнёру Aviasales. В iumrah Flights мы рекомендуем прямые рейсы, чтобы поездка была проще и комфортнее.",
@@ -319,7 +319,7 @@ struct IumrahFlightDiscoveryView: View {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(tr("Рекомендует iumrah", "iumrah recommends", "iumrah tavsiya qiladi", "iumrah тавсия қилади"))
-                        .font(.system(size: 24, weight: .bold, design: .rounded))
+                        .font(.system(size: 24, weight: .bold, design: .default))
                     Text(tr(
                         "Только опубликованные прямые рейсы из базы iumrah. Выберите рейс туда и обратный рейс отдельно.",
                         "Only published non-stop flights from the iumrah database. Choose outbound and return separately.",
@@ -603,7 +603,7 @@ struct IumrahFlightDiscoveryView: View {
                     .tracking(0.4)
                     .foregroundStyle(.secondary)
                 Text(title)
-                    .font(.system(size: 20, weight: .bold, design: .rounded))
+                    .font(.system(size: 20, weight: .bold, design: .default))
                     .foregroundStyle(.primary)
                     .lineLimit(1)
                 Text(code.uppercased())
@@ -871,7 +871,7 @@ struct IumrahFlightDiscoveryView: View {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(tr("Выгодные даты рядом", "Nearby cheaper dates", "Yaqin qulay sanalar", "Яқин қулай саналар"))
-                        .font(.system(size: 24, weight: .bold, design: .rounded))
+                        .font(.system(size: 24, weight: .bold, design: .default))
                     Text(tr(
                         "Если дата гибкая — сравните недавно найденные цены.",
                         "If your dates are flexible, compare recently found fares.",
@@ -904,7 +904,7 @@ struct IumrahFlightDiscoveryView: View {
                                         .font(.subheadline.weight(.semibold))
                                         .foregroundStyle(.primary)
                                     Text(money(day.price))
-                                        .font(.system(size: 20, weight: .bold, design: .rounded))
+                                        .font(.system(size: 20, weight: .bold, design: .default))
                                         .foregroundStyle(.primary)
                                     HStack(spacing: 5) {
                                         AirlineLogoView(airlineCode: day.airlineCode, size: 20)
@@ -2766,7 +2766,7 @@ private struct FlightDiscoveryMonthGrid: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text(monthTitle)
-                .font(.system(size: 27, weight: .bold, design: .rounded))
+                .font(.system(size: 27, weight: .bold, design: .default))
 
             LazyVGrid(columns: columns, spacing: 10) {
                 ForEach(weekdaySymbols, id: \.self) { value in
@@ -2800,7 +2800,7 @@ private struct FlightDiscoveryMonthGrid: View {
         } label: {
             VStack(spacing: 3) {
                 Text("\(Calendar.current.component(.day, from: date))")
-                    .font(.system(size: 17, weight: isSelected ? .bold : .medium, design: .rounded))
+                    .font(.system(size: 17, weight: isSelected ? .bold : .medium, design: .default))
                     .foregroundStyle(isPast ? Color.secondary.opacity(0.4) : Color.primary)
                 if let price {
                     Text("$\(Int(price.rounded()))")

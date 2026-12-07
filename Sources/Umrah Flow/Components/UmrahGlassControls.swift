@@ -65,7 +65,7 @@ struct UmrahRitualModeBar: View {
                 Image(systemName: icon)
                     .font(.system(size: 11, weight: .bold))
                 Text(title)
-                    .font(.system(size: 12, weight: .semibold, design: .rounded))
+                    .font(.system(size: 12, weight: .semibold, design: .default))
                     .lineLimit(1)
             }
             .foregroundStyle(selected ? (colorScheme == .dark ? Color.black : Color.white) : palette.textSecondary)

@@ -174,7 +174,7 @@ struct IumrahOrbitIconRing: View {
                     .overlay {
                         ZStack {
                             Text("iumrah")
-                                .font(.system(size: diameter * 0.096, weight: .bold, design: .rounded))
+                                .font(.system(size: diameter * 0.096, weight: .bold, design: .default))
                                 .tracking(-0.65)
                                 .foregroundStyle(foreground)
                                 .opacity(mode == .assembling ? 1 - completed : 1)
@@ -272,7 +272,7 @@ struct IumrahOrbitPackageAssemblyCard: View {
             .accessibilityIdentifier("iumrah.orbit.package.assembly")
 
             Text(copy("Всё объединяется в один пакет", "Everything becomes one package", "Barcha xizmatlar bitta paketda", "Барча хизматлар битта пакетда"))
-                .font(.system(size: 19, weight: .bold, design: .rounded))
+                .font(.system(size: 19, weight: .bold, design: .default))
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.white)
             Text(copy("Ваши выбранные услуги · бронирование ещё не создано", "Your selected services · booking not created yet", "Tanlangan xizmatlaringiz · bron hali yaratilmagan", "Танланган хизматларингиз · брон ҳали яратилмаган"))

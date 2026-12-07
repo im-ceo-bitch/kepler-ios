@@ -24,6 +24,7 @@ struct IumrahHomeStorefrontShelf<Content: View>: View {
 /// Shared geometry for editorial cards. Compact activities are 70% in both axes.
 enum IumrahHomeCardGeometry {
     static let radius: CGFloat = 32
+    static let mediaHeight: CGFloat = 192
     static func width(_ viewport: CGFloat, accessibility: Bool, compact: Bool = false) -> CGFloat {
         min(viewport, max(1, min(accessibility ? 460 : 360, viewport * (accessibility ? 1 : 0.88)))) * (compact ? 0.7 : 1)
     }
@@ -48,18 +49,16 @@ struct IumrahHomeEditorialCard<Media: View>: View {
             GeometryReader { proxy in
                 media().frame(width: proxy.size.width, height: proxy.size.height).clipped()
             }
-            .frame(height: 192 * scale)
+            .frame(height: IumrahHomeCardGeometry.mediaHeight * scale)
             .background(Color(white: 0.93))
             .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: compact ? 4 : 8) {
+            VStack(alignment: .leading, spacing: compact ? 5 : 10) {
                 HStack(spacing: 5) {
-                    Image(systemName: symbol).accessibilityHidden(true)
                     Text(eyebrow).lineLimit(2)
                     Spacer(minLength: 0)
-                    Image(systemName: "arrow.up.forward").accessibilityHidden(true)
-                }.font(compact ? .caption2.weight(.semibold) : .caption.weight(.semibold)).foregroundStyle(Color.black.opacity(0.62))
-                Text(title).font(.system(compact ? .headline : .title2, design: .rounded, weight: .bold)).foregroundStyle(Color.black).lineLimit(compact ? 2 : 3).minimumScaleFactor(0.8)
-                Text(subtitle).font(compact ? .caption : .subheadline).foregroundStyle(Color.black.opacity(0.68)).lineLimit(compact ? 2 : 3).minimumScaleFactor(0.85)
+                }.font(compact ? .caption.weight(.medium) : .subheadline.weight(.medium)).foregroundStyle(Color.black.opacity(0.62))
+                Text(title).font(.system(compact ? .title3 : .title, design: .default, weight: .bold)).foregroundStyle(Color.black).lineLimit(compact ? 2 : 3).minimumScaleFactor(0.8)
+                Text(subtitle).font(compact ? .subheadline : .body).foregroundStyle(Color.black.opacity(0.68)).lineLimit(compact ? 2 : 3).minimumScaleFactor(0.85)
                 Spacer(minLength: 0)
             }
             .padding(compact ? 12 : 18)
@@ -90,5 +89,35 @@ struct IumrahHomeStorefrontCard: View {
                 Image(image).resizable().scaledToFill().frame(width: proxy.size.width, height: proxy.size.height).clipped()
             }
         }
+    }
+}
+
+/// Same storefront geometry; the animation occupies approximately 90% of the card.
+struct IumrahHomeOrbitCard: View {
+    let title: String
+    var centerText: String? = nil
+    var services: [IumrahOrbitV5Service] = IumrahOrbitV5Service.showcase
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @ScaledMetric(relativeTo: .body) private var panelHeight: CGFloat = 192
+    @ScaledMetric(relativeTo: .headline) private var titleHeight: CGFloat = 40
+    var body: some View {
+        let height = IumrahHomeCardGeometry.mediaHeight + panelHeight
+        let footer = max(height * 0.10, titleHeight)
+        VStack(spacing: 0) {
+            GeometryReader { proxy in
+                IumrahOrbitV5(services: services, diameter: min(340, min(proxy.size.width - 12, proxy.size.height - 8)), lightOnDark: true, logo: Image("HeaderWordmarkDark"), accessibilityTitle: title, centerText: centerText)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }.frame(height: max(100, height - footer)).accessibilityHidden(true)
+            Text(title).font(.headline.weight(.semibold)).foregroundStyle(.white)
+                .lineLimit(typeSize.isAccessibilitySize ? 3 : 2).minimumScaleFactor(0.8)
+                .multilineTextAlignment(.center).padding(.horizontal, 14)
+                .frame(maxWidth: .infinity, minHeight: footer)
+        }
+        .containerRelativeFrame(.horizontal) { width, _ in IumrahHomeCardGeometry.width(width, accessibility: typeSize.isAccessibilitySize) }
+        .background(Color.black)
+        .clipShape(RoundedRectangle(cornerRadius: IumrahHomeCardGeometry.radius, style: .continuous))
+        .contentShape(RoundedRectangle(cornerRadius: IumrahHomeCardGeometry.radius, style: .continuous))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel([title, centerText].compactMap { $0 }.joined(separator: ", "))
     }
 }

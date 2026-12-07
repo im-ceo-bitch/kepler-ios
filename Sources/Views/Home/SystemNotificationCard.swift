@@ -38,7 +38,7 @@ struct SystemNotificationCard: View {
 
                     if !notification.isRead {
                         Text(tr("NEW", "НОВОЕ", "YANGI", "ЯНГИ"))
-                            .font(.system(size: 9, weight: .black, design: .rounded))
+                            .font(.system(size: 9, weight: .black, design: .default))
                             .tracking(0.6)
                             .foregroundStyle(.white)
                             .padding(.horizontal, 8)
@@ -66,14 +66,14 @@ struct SystemNotificationCard: View {
 
                 VStack(alignment: .leading, spacing: 7) {
                     Text(notification.title)
-                        .font(.system(size: 20, weight: .bold, design: .rounded))
+                        .font(.system(size: 20, weight: .bold, design: .default))
                         .tracking(-0.3)
                         .foregroundStyle(.white)
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
 
                     Text(notification.body)
-                        .font(.system(size: 14, weight: .regular, design: .rounded))
+                        .font(.system(size: 14, weight: .regular, design: .default))
                         .foregroundStyle(Color.white.opacity(0.80))
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)

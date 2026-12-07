@@ -86,10 +86,10 @@ struct IumrahTelegramConnectCard: View {
 
                 VStack(alignment: .leading, spacing: 5) {
                     Text(title)
-                        .font(.system(size: style == .compact ? 16 : 18, weight: .bold, design: .rounded))
+                        .font(.system(size: style == .compact ? 16 : 18, weight: .bold, design: .default))
                         .foregroundStyle(primaryText)
                     Text(bodyText)
-                        .font(.system(size: style == .compact ? 13 : 14, weight: .regular, design: .rounded))
+                        .font(.system(size: style == .compact ? 13 : 14, weight: .regular, design: .default))
                         .foregroundStyle(secondaryText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -130,7 +130,7 @@ struct IumrahTelegramConnectCard: View {
                             .font(.system(size: 12, weight: .bold))
                     }
                 }
-                .font(.system(size: 15, weight: .bold, design: .rounded))
+                .font(.system(size: 15, weight: .bold, design: .default))
                 .foregroundStyle(.white)
                 .padding(.horizontal, 16)
                 .frame(maxWidth: .infinity)
@@ -295,7 +295,7 @@ struct IumrahTelegramEntryCard: View {
 
                     VStack(alignment: .leading, spacing: 10) {
                         Text(title)
-                            .font(.system(size: 26, weight: .bold, design: .rounded))
+                            .font(.system(size: 26, weight: .bold, design: .default))
                             .tracking(-0.45)
                             .foregroundStyle(.black)
                         Text(bodyText)
@@ -309,7 +309,7 @@ struct IumrahTelegramEntryCard: View {
                             Image(systemName: "chevron.forward")
                                 .font(.system(size: 12, weight: .bold))
                         }
-                        .font(.system(size: 15, weight: .bold, design: .rounded))
+                        .font(.system(size: 15, weight: .bold, design: .default))
                         .foregroundStyle(.white)
                         .padding(.horizontal, 16)
                         .frame(height: 50)
@@ -330,7 +330,7 @@ struct IumrahTelegramEntryCard: View {
 
                     VStack(alignment: .leading, spacing: 5) {
                         Text(title)
-                            .font(.system(size: 17, weight: .bold, design: .rounded))
+                            .font(.system(size: 17, weight: .bold, design: .default))
                             .foregroundStyle(.primary)
                         Text(shortBody)
                             .font(.caption)
@@ -399,7 +399,7 @@ struct IumrahTelegramIntegrationView: View {
 
                 VStack(alignment: .leading, spacing: 9) {
                     Text(pageTitle)
-                        .font(.system(size: 31, weight: .bold, design: .rounded))
+                        .font(.system(size: 31, weight: .bold, design: .default))
                         .tracking(-0.7)
                     Text(pageBody)
                         .font(.body)

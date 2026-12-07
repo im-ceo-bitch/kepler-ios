@@ -90,7 +90,7 @@ struct UmrahTawafProgressRing: View {
                 .animation(.easeInOut(duration: 0.25), value: completed)
             VStack(spacing: 0) {
                 Text("\(completed)")
-                    .font(.system(size: 22, weight: .bold, design: .rounded))
+                    .font(.system(size: 22, weight: .bold, design: .default))
                     .contentTransition(.numericText())
                 Text("/ 7")
                     .font(.system(size: 10, weight: .medium))

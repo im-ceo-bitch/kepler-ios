@@ -56,7 +56,7 @@ struct IumrahStoryView: View {
                     "Sizga mos shaxsiy Umra",
                     "Сизга мос шахсий Умра"
                 ))
-                .font(.system(size: 28, weight: .bold, design: .rounded))
+                .font(.system(size: 28, weight: .bold, design: .default))
                 .tracking(-0.55)
                 .foregroundStyle(.white)
                 .fixedSize(horizontal: false, vertical: true)
@@ -95,7 +95,7 @@ struct IumrahStoryView: View {
                 "Bitta safar. Bitta tushunarli tizim.",
                 "Битта сафар. Битта тушунарли тизим."
             ))
-            .font(.system(size: 28, weight: .bold, design: .rounded))
+            .font(.system(size: 28, weight: .bold, design: .default))
             .tracking(-0.5)
             .fixedSize(horizontal: false, vertical: true)
 
@@ -105,7 +105,7 @@ struct IumrahStoryView: View {
                 "Parvoz, mehmonxona, transfer, yo‘l-yo‘riq, Care va safar holati bir joyda bog‘langan.",
                 "Парвоз, меҳмонхона, трансфер, йўл-йўриқ, Care ва сафар ҳолати бир жойда боғланган."
             ))
-            .font(.system(size: 16, design: .rounded))
+            .font(.system(size: 16, design: .default))
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
         }
@@ -132,7 +132,7 @@ struct IumrahStoryView: View {
                 .font(.system(size: 16, weight: .semibold))
                 .foregroundStyle(.secondary)
             Text(value)
-                .font(.system(size: 30, weight: .bold, design: .rounded))
+                .font(.system(size: 30, weight: .bold, design: .default))
             Text(label)
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.secondary)
@@ -163,7 +163,7 @@ struct IumrahStoryView: View {
     private var principles: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(tr("What matters to us", "Что для нас важно", "Biz uchun muhim", "Биз учун муҳим"))
-                .font(.system(size: 26, weight: .bold, design: .rounded))
+                .font(.system(size: 26, weight: .bold, design: .default))
 
             principle(icon: "eye.fill", title: tr("Transparency", "Прозрачность", "Shaffoflik", "Шаффофлик"), body: tr("Clear status and clear next actions.", "Понятный статус и следующий шаг.", "Aniq holat va keyingi qadam.", "Аниқ ҳолат ва кейинги қадам."))
             principle(icon: "person.2.fill", title: tr("Personal format", "Персональный формат", "Shaxsiy format", "Шахсий формат"), body: tr("A journey for you, your family or friends.", "Поездка для Вас, семьи или друзей.", "Siz, oila yoki do‘stlar uchun safar.", "Сиз, оила ёки дўстлар учун сафар."))
@@ -206,7 +206,7 @@ struct IumrahStoryView: View {
     private var closingCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(tr("Built around the pilgrim", "Создано вокруг паломника", "Ziyoratchi uchun yaratilgan", "Зиёратчи учун яратилган"))
-                .font(.system(size: 27, weight: .bold, design: .rounded))
+                .font(.system(size: 27, weight: .bold, design: .default))
                 .tracking(-0.45)
             Text(tr(
                 "Technology matters only when it makes the journey clearer, calmer and more personal.",
@@ -229,7 +229,7 @@ struct IumrahStoryView: View {
                 .tracking(1.0)
                 .foregroundStyle(.secondary)
             Text(title)
-                .font(.system(size: 25, weight: .bold, design: .rounded))
+                .font(.system(size: 25, weight: .bold, design: .default))
                 .tracking(-0.4)
                 .fixedSize(horizontal: false, vertical: true)
             Text(body)

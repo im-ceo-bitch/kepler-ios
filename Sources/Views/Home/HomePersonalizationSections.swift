@@ -177,13 +177,14 @@ struct HomeRewardsOffersSection: View {
         }
     }
     private var tierCard: some View {
-        IumrahHomeStorefrontCard(image: "GiftCardJourney", eyebrow: IumrahServiceLabels.rewards(settings.language), title: c.t("Ваши привилегии", "Your benefits", "Imtiyozlaringiz", "Имтиёзларингиз"), subtitle: c.t("Узнайте условия программы лояльности", "Explore loyalty program details", "Sodiqlik dasturi shartlari", "Содиқлик дастури шартлари"), symbol: "star")
+        IumrahHomeOrbitCard(title: c.t("Ваши привилегии", "Your benefits", "Imtiyozlaringiz", "Имтиёзларингиз"), services: [.init(id: "star", symbol: "star.fill"), .init(id: "gift", symbol: "gift.fill"), .init(id: "crown", symbol: "crown.fill")])
     }
     private var referralCard: some View {
-        IumrahHomeStorefrontCard(image: "GiftCardTogether", eyebrow: c.t("Приглашения", "Referrals", "Takliflar", "Таклифлар"), title: c.t("Пригласите друга", "Invite a friend", "Do‘stingizni taklif qiling", "Дўстингизни таклиф қилинг"), subtitle: c.t("Узнайте условия вознаграждения", "See referral conditions", "Mukofot shartlari", "Мукофот шартлари"), symbol: "person.2")
+        IumrahHomeOrbitCard(title: c.t("Пригласите друга", "Invite a friend", "Do‘stingizni taklif qiling", "Дўстингизни таклиф қилинг"), centerText: "$100", services: [.init(id: "friends", symbol: "person.2.fill"), .init(id: "gift", symbol: "gift.fill")])
+            .accessibilityHint(c.t("Бонус при выполнении условий программы", "Reward subject to program terms", "Bonus dastur shartlariga muvofiq", "Бонус дастур шартларига мувофиқ"))
     }
     private var offerCard: some View {
-        IumrahHomeStorefrontCard(image: "GiftCardKaaba", eyebrow: c.t("Предложения", "Offers", "Takliflar", "Таклифлар"), title: c.t("Специальные предложения", "Special offers", "Maxsus takliflar", "Махсус таклифлар"), subtitle: c.t("Откройте доступные преимущества", "Explore available benefits", "Mavjud imtiyozlarni ko‘ring", "Мавжуд имтиёзларни кўринг"), symbol: "tag")
+        IumrahHomeOrbitCard(title: c.t("Специальные предложения", "Special offers", "Maxsus takliflar", "Махсус таклифлар"), services: [.init(id: "tag", symbol: "tag.fill"), .init(id: "percent", symbol: "percent"), .init(id: "gift", symbol: "gift.fill")])
     }
     @MainActor private func load() async {
         guard account.isAuthenticated, let token = account.bearerToken else { dashboard = nil; owner = nil; return }

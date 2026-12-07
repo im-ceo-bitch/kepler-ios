@@ -147,7 +147,7 @@ struct IumrahPrayerTimesView: View {
                             .font(.system(size: 10, weight: .bold))
                         VStack(spacing: 3) {
                             Text(state.place.name)
-                                .font(.system(size: 14, weight: .semibold, design: .rounded))
+                                .font(.system(size: 14, weight: .semibold, design: .default))
                                 .lineLimit(1)
                             Text(hijriDateLabel(Date()))
                                 .font(.system(size: 10, weight: .medium))
@@ -188,7 +188,7 @@ struct IumrahPrayerTimesView: View {
             IumrahHaptics.selection()
         } label: {
             Text(label)
-                .font(.system(size: 12, weight: .semibold, design: .rounded))
+                .font(.system(size: 12, weight: .semibold, design: .default))
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 8)
@@ -213,12 +213,12 @@ struct IumrahPrayerTimesView: View {
                     Text(upcoming.map { timeText($0.date) } ?? "--:--")
                         .monospacedDigit()
                 }
-                .font(.system(size: 13, weight: .medium, design: .rounded))
+                .font(.system(size: 13, weight: .medium, design: .default))
                 .foregroundStyle(.white.opacity(0.90))
                 .lineLimit(1)
 
                 Text(upcoming.map { countdown($0.date, since: context.date) } ?? "--:--:--")
-                    .font(.system(size: 60, weight: .light, design: .rounded))
+                    .font(.system(size: 60, weight: .light, design: .default))
                     .monospacedDigit()
                     .contentTransition(.numericText(countsDown: true))
                     .lineLimit(1)
@@ -261,7 +261,7 @@ struct IumrahPrayerTimesView: View {
                                         .foregroundStyle(.white.opacity(0.70))
                                 }
                                 Text(timeText(prayerTime))
-                                    .font(.system(size: 14, weight: kind == active ? .bold : .semibold, design: .rounded))
+                                    .font(.system(size: 14, weight: kind == active ? .bold : .semibold, design: .default))
                                     .monospacedDigit()
                                     .environment(\.layoutDirection, .leftToRight)
                             }
@@ -280,7 +280,7 @@ struct IumrahPrayerTimesView: View {
                             .font(.system(size: 12, weight: .semibold))
                         Spacer()
                         Text(countdown(upcoming.date, since: context.date))
-                            .font(.system(size: 13, weight: .semibold, design: .rounded))
+                            .font(.system(size: 13, weight: .semibold, design: .default))
                             .monospacedDigit()
                             .environment(\.layoutDirection, .leftToRight)
                     }
@@ -306,7 +306,7 @@ struct IumrahPrayerTimesView: View {
     private var qiblaContent: some View {
         VStack(spacing: 24) {
             Text(ui("Qibla", "Кибла", "Qibla", "القبلة"))
-                .font(.system(size: 26, weight: .semibold, design: .rounded))
+                .font(.system(size: 26, weight: .semibold, design: .default))
             ZStack {
                 Circle().strokeBorder(Color.white.opacity(0.72), lineWidth: 2)
                 ForEach(0..<72, id: \.self) { tick in
@@ -321,7 +321,7 @@ struct IumrahPrayerTimesView: View {
                     Spacer()
                     Text("S").offset(y: 91)
                 }
-                .font(.system(size: 11, weight: .medium, design: .rounded))
+                .font(.system(size: 11, weight: .medium, design: .default))
                 Image(systemName: "location.north.fill")
                     .font(.system(size: 85, weight: .ultraLight))
                     .foregroundStyle(.white)
@@ -392,7 +392,7 @@ struct IumrahPrayerTimesView: View {
                         Text(showingSchedule
                             ? ui("Full schedule", "Календарь", "Taqvim", "التقويم")
                             : ui("Prayer times", "Расписание", "Jadval", "مواقيت الصلاة"))
-                            .font(.system(size: 12, weight: .semibold, design: .rounded))
+                            .font(.system(size: 12, weight: .semibold, design: .default))
                             .foregroundStyle(.white)
                             .padding(.horizontal, 18)
                             .frame(height: 42)
@@ -446,7 +446,7 @@ struct IumrahPrayerTimesView: View {
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 5) {
                 Text(ui("Daily schedule", "Расписание на день", "Kunlik jadval", "الجدول اليومي"))
-                    .font(.system(size: 19, weight: .bold, design: .rounded))
+                    .font(.system(size: 19, weight: .bold, design: .default))
                 Text(dateLabel(chosenDate))
                     .font(.system(size: 12))
                     .foregroundStyle(.secondary)
@@ -475,7 +475,7 @@ struct IumrahPrayerTimesView: View {
                                 .frame(width: 32)
                                 .foregroundStyle(Color.teal)
                             Text(prayerTitle(kind))
-                                .font(.system(size: 15, weight: .semibold, design: .rounded))
+                                .font(.system(size: 15, weight: .semibold, design: .default))
                             Spacer()
                             if state.preference(for: kind).enabled {
                                 Image(systemName: "bell.fill")
@@ -483,7 +483,7 @@ struct IumrahPrayerTimesView: View {
                                     .foregroundStyle(.green)
                             }
                             Text(timeText(time))
-                                .font(.system(size: 16, weight: .semibold, design: .rounded))
+                                .font(.system(size: 16, weight: .semibold, design: .default))
                                 .monospacedDigit()
                                 .environment(\.layoutDirection, .leftToRight)
                         }
@@ -503,7 +503,7 @@ struct IumrahPrayerTimesView: View {
     private var additionalPrayers: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(ui("Additional prayers", "Дополнительные молитвы", "Qo‘shimcha namozlar", "صلوات إضافية"))
-                .font(.system(size: 18, weight: .semibold, design: .rounded))
+                .font(.system(size: 18, weight: .semibold, design: .default))
             ForEach([IumrahPrayerKind.duha, .tahajjud]) { kind in
                 if let time = schedule.date(for: kind) {
                     Button { editingPrayer = kind } label: {
@@ -1062,7 +1062,7 @@ private struct IumrahPrayerNotificationSheet: View {
                 .background(Color.orange.opacity(0.09), in: RoundedRectangle(cornerRadius: 20))
             VStack(alignment: .leading, spacing: 3) {
                 Text(kind.title)
-                    .font(.system(size: 29, weight: .bold, design: .rounded))
+                    .font(.system(size: 29, weight: .bold, design: .default))
                 Text(prayerText(settings.language, "Configure reminder and sound", "Напоминание и звук", "Eslatma va ovoz", "Эслатма ва овоз"))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)

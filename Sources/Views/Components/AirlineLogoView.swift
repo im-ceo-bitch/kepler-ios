@@ -67,7 +67,7 @@ struct AirlineLogoView: View {
         Group {
             if let verifiedCode {
                 Text(verifiedCode)
-                    .font(.system(size: size * 0.28, weight: .bold, design: .rounded))
+                    .font(.system(size: size * 0.28, weight: .bold, design: .default))
                     .foregroundStyle(.primary)
                     .minimumScaleFactor(0.7)
             } else {

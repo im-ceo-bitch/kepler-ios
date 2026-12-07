@@ -192,7 +192,7 @@ struct OnboardingFlowView: View {
 
             if page == pageCount - 1 {
                 Text(L10n.text("onboarding_bismillah", settings.language))
-                    .font(.system(size: 13.5, weight: .semibold, design: .rounded))
+                    .font(.system(size: 13.5, weight: .semibold, design: .default))
                     .foregroundStyle(Color.secondary)
                     .transition(.opacity)
             }
@@ -570,7 +570,7 @@ struct OnboardingFlowView: View {
                     .offset(y: introWordmarkOffset)
 
                 Text(L10n.text("onboarding_intro_line", settings.language))
-                    .font(.system(size: 16, weight: .medium, design: .rounded))
+                    .font(.system(size: 16, weight: .medium, design: .default))
                     .foregroundStyle(Color.white.opacity(0.76))
                     .opacity(introCaptionOpacity)
 
@@ -819,7 +819,7 @@ private struct OnboardingCinematicPage<Scene: View>: View {
                             .foregroundStyle(Color.secondary)
 
                         Text(title)
-                            .font(.system(size: compact ? 33 : 36, weight: .bold, design: .rounded))
+                            .font(.system(size: compact ? 33 : 36, weight: .bold, design: .default))
                             .tracking(-0.95)
                             .foregroundStyle(Color.primary)
                             .lineSpacing(0)
@@ -827,14 +827,14 @@ private struct OnboardingCinematicPage<Scene: View>: View {
                             .fixedSize(horizontal: false, vertical: true)
 
                         Text(bodyText)
-                            .font(.system(size: compact ? 16 : 17, weight: .regular, design: .rounded))
+                            .font(.system(size: compact ? 16 : 17, weight: .regular, design: .default))
                             .foregroundStyle(Color.secondary)
                             .lineSpacing(2)
                             .minimumScaleFactor(0.92)
                             .fixedSize(horizontal: false, vertical: true)
 
                         Text(footnote)
-                            .font(.system(size: compact ? 12.5 : 13.5, weight: .semibold, design: .rounded))
+                            .font(.system(size: compact ? 12.5 : 13.5, weight: .semibold, design: .default))
                             .foregroundStyle(Color.secondary.opacity(0.80))
                             .lineLimit(2)
                             .minimumScaleFactor(0.88)
@@ -920,7 +920,7 @@ private struct OnboardingBuilderMock: View {
                         .font(.caption.weight(.medium))
                         .foregroundStyle(Color.secondary)
                     Text("TAS")
-                        .font(.system(size: 23, weight: .bold, design: .rounded))
+                        .font(.system(size: 23, weight: .bold, design: .default))
                 }
                 Spacer()
                 Image(systemName: "chevron.forward")
@@ -1014,7 +1014,7 @@ private struct OnboardingPackageMock: View {
                 }
 
                 Text("4 100 $")
-                    .font(.system(size: 48, weight: .bold, design: .rounded))
+                    .font(.system(size: 48, weight: .bold, design: .default))
                     .foregroundStyle(.white)
                     .tracking(-1.2)
 
@@ -1107,7 +1107,7 @@ private struct OnboardingJourneyMock: View {
                         .tracking(1.1)
                         .foregroundStyle(Color.secondary)
                     Text(L10n.status("AVAILABILITY_CHECK", settings.language))
-                        .font(.system(size: 22, weight: .bold, design: .rounded))
+                        .font(.system(size: 22, weight: .bold, design: .default))
                         .lineLimit(2)
                 }
                 Spacer()
@@ -1134,7 +1134,7 @@ private struct OnboardingJourneyMock: View {
                         .font(.caption2.weight(.semibold))
                         .foregroundStyle(Color.secondary)
                     Text("2 050 $")
-                        .font(.system(size: 25, weight: .bold, design: .rounded))
+                        .font(.system(size: 25, weight: .bold, design: .default))
                 }
                 Spacer()
                 Label("2", systemImage: "person.2.fill")
@@ -1208,7 +1208,7 @@ private struct OnboardingCareMock: View {
             .cinematicReveal(isActive, delay: 0.02, y: 14)
 
             Text("iumrah Care")
-                .font(.system(size: 27, weight: .bold, design: .rounded))
+                .font(.system(size: 27, weight: .bold, design: .default))
                 .foregroundStyle(.white)
                 .cinematicReveal(isActive, delay: 0.06, y: 14)
 

@@ -58,7 +58,7 @@ struct IumrahGuideTransferView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 7) {
             Text(tr("Your team in Saudi Arabia", "Ваша команда в Саудии", "Saudiya jamoangiz", "Саудия жамоангиз"))
-                .font(.system(size: 31, weight: .bold, design: .rounded))
+                .font(.system(size: 31, weight: .bold, design: .default))
                 .tracking(-0.6)
             Text(tr(
                 "Your lead guide, iumrah founder and confirmed transfer details are kept together for the airport meeting.",
@@ -222,7 +222,7 @@ struct IumrahGuideTransferView: View {
                 HStack(alignment: .firstTextBaseline) {
                     VStack(alignment: .leading, spacing: 3) {
                         Text(vehicle.modelName)
-                            .font(.system(size: 21, weight: .bold, design: .rounded))
+                            .font(.system(size: 21, weight: .bold, design: .default))
                         Text(tr("Your selected transfer vehicle", "Выбранный автомобиль трансфера", "Tanlangan transfer avtomobili", "Танланган трансфер автомобили"))
                             .font(.caption)
                             .foregroundStyle(.secondary)
@@ -393,7 +393,7 @@ struct IumrahGuideTransferView: View {
     private func verifiedName(_ value: String) -> some View {
         HStack(spacing: 6) {
             Text(value)
-                .font(.system(size: 22, weight: .bold, design: .rounded))
+                .font(.system(size: 22, weight: .bold, design: .default))
                 .lineLimit(1)
                 .minimumScaleFactor(0.78)
             Image(systemName: "checkmark.seal.fill")

@@ -71,7 +71,7 @@ struct IumrahPublishedFlightCarousel: View {
     var body: some View {
         let flights = catalog.flights(trip, direction: direction, selected: selected, other: other)
         VStack(alignment: .leading, spacing: 12) {
-            if showTitle { Text(t("Прямые рейсы", "Direct flights", "To‘g‘ri reyslar", "Тўғри рейслар")).font(.system(.title2, design: .rounded, weight: .bold)) }
+            if showTitle { Text(t("Прямые рейсы", "Direct flights", "To‘g‘ri reyslar", "Тўғри рейслар")).font(.system(.title2, design: .default, weight: .bold)) }
             if flights.isEmpty {
                 if catalog.failures.contains(trip.originCode.uppercased()) {
                     Button(t("Обновить рейсы", "Refresh flights", "Reyslarni yangilash", "Рейсларни янгилаш")) { Task { await catalog.load(trip, force: true) } }.buttonStyle(.bordered)
@@ -362,9 +362,8 @@ struct IumrahAllPublishedFlightBoard: View {
             if let onAllFlights {
                 Button(action: onAllFlights) {
                     HStack(spacing: 7) {
-                        Label(title, systemImage: direction == 0 ? "airplane.departure" : "airplane.arrival").font(.system(size: 26, weight: .bold, design: .rounded)).tracking(-0.5)
+                        Text(title).font(.system(size: 23, weight: .bold, design: .default)).tracking(-0.5)
                             .fixedSize(horizontal: false, vertical: true)
-                        Image(systemName: "chevron.right").font(.system(size: 17, weight: .semibold))
                     }.foregroundStyle(.primary).frame(maxWidth: .infinity, alignment: .leading)
                 }.buttonStyle(.plain)
             }
@@ -412,10 +411,8 @@ struct IumrahAllPublishedFlightBoard: View {
     private func terminalCard(_ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             VStack(spacing: 12) {
-                Image(systemName: "arrow.right").font(.system(size: 24, weight: .semibold))
-                    .frame(width: 56, height: 56).background(.white.opacity(0.12), in: Circle())
                 Text(t("Все авиабилеты", "All flight tickets", "Barcha aviachiptalar", "Барча авиачипталар"))
-                    .font(.system(.title2, design: .rounded, weight: .bold)).multilineTextAlignment(.center)
+                    .font(.system(.title2, design: .default, weight: .bold)).multilineTextAlignment(.center)
                 Text(t("Перейти к выбору рейсов", "Go to flight selection", "Reyslarni tanlashga o‘tish", "Рейсларни танлашга ўтиш"))
                     .font(.footnote).foregroundStyle(.white.opacity(0.7)).multilineTextAlignment(.center)
             }.padding(16).frame(maxWidth: .infinity).frame(height: max(IumrahFlightResultCard.standardHeight, terminalHeight))

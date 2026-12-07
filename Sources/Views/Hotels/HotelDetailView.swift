@@ -282,7 +282,7 @@ struct HotelDetailView: View {
             }
 
             Text(hotel.name)
-                .font(.system(size: 31, weight: .bold, design: .rounded))
+                .font(.system(size: 31, weight: .bold, design: .default))
                 .tracking(-0.9)
                 .fixedSize(horizontal: false, vertical: true)
 
@@ -337,7 +337,7 @@ struct HotelDetailView: View {
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
                     VStack(alignment: .leading, spacing: 3) {
                         Text(L10n.text("hotel_detail_package_options_title", settings.language))
-                            .font(.system(size: 19, weight: .bold, design: .rounded))
+                            .font(.system(size: 19, weight: .bold, design: .default))
                         Text(L10n.format(
                             "hotel_detail_package_options_subtitle_fmt",
                             settings.language,
@@ -451,7 +451,7 @@ struct HotelDetailView: View {
             }
 
             Text(packageVariantDateRange(preview))
-                .font(.system(size: 22, weight: .bold, design: .rounded))
+                .font(.system(size: 22, weight: .bold, design: .default))
                 .tracking(-0.45)
                 .foregroundStyle(accent.text)
                 .lineLimit(2)
@@ -460,7 +460,7 @@ struct HotelDetailView: View {
             HStack(alignment: .lastTextBaseline, spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(money(preview.pricePerPerson))
-                        .font(.system(size: 32, weight: .bold, design: .rounded))
+                        .font(.system(size: 32, weight: .bold, design: .default))
                         .tracking(-0.9)
                         .foregroundStyle(.black)
                         .lineLimit(1)
@@ -474,7 +474,7 @@ struct HotelDetailView: View {
 
                 VStack(alignment: .trailing, spacing: 3) {
                     Text("\(travelers)")
-                        .font(.system(size: 23, weight: .bold, design: .rounded))
+                        .font(.system(size: 23, weight: .bold, design: .default))
                         .foregroundStyle(.black)
                     Text(packageTravelersLabel)
                         .font(.caption.weight(.semibold))
@@ -701,7 +701,7 @@ struct HotelDetailView: View {
             if let rating = detail.rating {
                 VStack(spacing: 4) {
                     Text(String(format: "%.1f", rating))
-                        .font(.system(size: 26, weight: .bold, design: .rounded))
+                        .font(.system(size: 26, weight: .bold, design: .default))
                     Text(ratingTitle(rating))
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(.secondary)
@@ -810,7 +810,7 @@ struct HotelDetailView: View {
 
                 VStack(alignment: .leading, spacing: 3) {
                     Text(localizedRoomCategoryName(option.category))
-                        .font(.system(size: 21, weight: .bold, design: .rounded))
+                        .font(.system(size: 21, weight: .bold, design: .default))
                         .lineLimit(2)
                     Text(roomCategoryBody(option.category))
                         .font(.footnote)
@@ -957,7 +957,7 @@ struct HotelDetailView: View {
                 VStack(alignment: .leading, spacing: 9) {
                     HStack(alignment: .top, spacing: 8) {
                         Text(localizedRoomName(room.name))
-                            .font(.system(size: 18, weight: .bold, design: .rounded))
+                            .font(.system(size: 18, weight: .bold, design: .default))
                             .tracking(-0.2)
                             .lineLimit(2)
                             .fixedSize(horizontal: false, vertical: true)
@@ -1250,7 +1250,7 @@ struct HotelDetailView: View {
 
     private func sectionTitle(_ text: String) -> some View {
         Text(text)
-            .font(.system(size: 26, weight: .bold, design: .rounded))
+            .font(.system(size: 26, weight: .bold, design: .default))
             .tracking(-0.4)
     }
 
@@ -1550,7 +1550,7 @@ private struct ReceptionClock: View {
                     .minimumScaleFactor(0.72)
 
                 Text(timeText(context.date))
-                    .font(.system(size: 19, weight: .bold, design: .rounded).monospacedDigit())
+                    .font(.system(size: 19, weight: .bold, design: .default).monospacedDigit())
                     .lineLimit(1)
             }
             .padding(.horizontal, 8)

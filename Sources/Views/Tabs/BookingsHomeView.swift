@@ -245,7 +245,7 @@ struct BookingsHomeView: View {
             VStack(alignment: .leading, spacing: 5) {
                 Text(activeEyebrow).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
                 Text("\(session.booking.route.originCode) → \(session.booking.route.outboundDestination)")
-                    .font(.system(size: 34, weight: .bold, design: .rounded))
+                    .font(.system(size: 34, weight: .bold, design: .default))
                     .tracking(-0.9).lineLimit(1).minimumScaleFactor(0.72)
                 Text("\(L10n.date(session.booking.input.startDate, settings.language)) – \(L10n.date(session.booking.input.endDate, settings.language))")
                     .font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
@@ -462,7 +462,7 @@ struct BookingsHomeView: View {
                     VStack(alignment: .leading, spacing: 5) {
                         HStack(spacing: 6) {
                             Text(guide.displayName.isEmpty ? localized("Ваш гид", "Your guide", "Gidingiz", "Гидингиз") : guide.displayName)
-                                .font(.system(size: 21, weight: .bold, design: .rounded))
+                                .font(.system(size: 21, weight: .bold, design: .default))
                                 .foregroundStyle(.primary)
                             Image(systemName: "checkmark.seal.fill")
                                 .font(.system(size: 16, weight: .semibold))
@@ -573,7 +573,7 @@ struct BookingsHomeView: View {
                 )
                 VStack(alignment: .leading, spacing: 5) {
                     Text(title)
-                        .font(.system(size: 20, weight: .bold, design: .rounded))
+                        .font(.system(size: 20, weight: .bold, design: .default))
                         .foregroundStyle(enabled ? Color.primary : Color.secondary)
                     Text(body)
                         .font(.subheadline)
@@ -938,7 +938,7 @@ struct BookingsHomeView: View {
             VStack(alignment: .leading, spacing: 10) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(effectiveStage.title)
-                        .font(.system(size: active ? 18 : 17, weight: active ? .bold : .semibold, design: .rounded))
+                        .font(.system(size: active ? 18 : 17, weight: active ? .bold : .semibold, design: .default))
                         .foregroundStyle(future ? Color(uiColor: .secondaryLabel) : Color.primary)
                         .fixedSize(horizontal: false, vertical: true)
 
@@ -1012,7 +1012,7 @@ struct BookingsHomeView: View {
 
                 VStack(alignment: .leading, spacing: 4) {
                     Text(activeCardTitle(session, fallback: stage.cardTitle))
-                        .font(.system(size: 20, weight: .bold, design: .rounded))
+                        .font(.system(size: 20, weight: .bold, design: .default))
                         .tracking(-0.25)
                         .fixedSize(horizontal: false, vertical: true)
                     Text(activeCardBody(session, fallback: stage.cardBody))
@@ -1088,7 +1088,7 @@ struct BookingsHomeView: View {
                             Text(phase.isAvailability && expired
                                  ? localized("Проверяем", "Checking", "Tekshirilmoqda", "Текширилмоқда")
                                  : lifecycleCountdown(remaining))
-                                .font(.system(size: 31, weight: .bold, design: .rounded))
+                                .font(.system(size: 31, weight: .bold, design: .default))
                                 .monospacedDigit()
                                 .tracking(-0.7)
                                 .contentTransition(.numericText())
@@ -1701,12 +1701,12 @@ struct BookingsHomeView: View {
                     .accessibilityHidden(true)
 
                 Text(emptyBookingTitle)
-                    .font(.system(size: 23, weight: .bold, design: .rounded))
+                    .font(.system(size: 23, weight: .bold, design: .default))
                     .multilineTextAlignment(.center)
                     .foregroundStyle(.primary)
 
                 Text(emptyBookingNote)
-                    .font(.system(size: 15, design: .rounded))
+                    .font(.system(size: 15, design: .default))
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
@@ -1768,7 +1768,7 @@ struct BookingsHomeView: View {
                 .font(.system(size: 17, weight: .medium))
                 .frame(width: 23)
             Text(title)
-                .font(.system(size: 15, weight: .medium, design: .rounded))
+                .font(.system(size: 15, weight: .medium, design: .default))
             Spacer()
             Image(systemName: "chevron.right")
                 .font(.caption.weight(.semibold))
@@ -1795,11 +1795,11 @@ struct BookingsHomeView: View {
 
             VStack(alignment: .leading, spacing: 5) {
                 Text(emptyBookingTitle)
-                    .font(.system(size: 17, weight: .bold, design: .rounded))
+                    .font(.system(size: 17, weight: .bold, design: .default))
                     .foregroundStyle(.primary)
 
                 Text(emptyBookingNote)
-                    .font(.system(size: 14.5, weight: .regular, design: .rounded))
+                    .font(.system(size: 14.5, weight: .regular, design: .default))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -1898,13 +1898,13 @@ struct BookingsHomeView: View {
 
                     VStack(alignment: .leading, spacing: 8) {
                         Text(title)
-                            .font(.system(size: 31, weight: .bold, design: .rounded))
+                            .font(.system(size: 31, weight: .bold, design: .default))
                             .tracking(-0.75)
                             .foregroundStyle(dark ? .white : .black)
                             .fixedSize(horizontal: false, vertical: true)
 
                         Text(body)
-                            .font(.system(size: 15, weight: .regular, design: .rounded))
+                            .font(.system(size: 15, weight: .regular, design: .default))
                             .foregroundStyle(dark ? Color.white.opacity(0.68) : Color.black.opacity(0.62))
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -1940,7 +1940,7 @@ struct BookingsHomeView: View {
     private func sectionHeader(title: String, trailing: String?) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
             Text(title)
-                .font(.system(size: 24, weight: .bold, design: .rounded))
+                .font(.system(size: 24, weight: .bold, design: .default))
                 .tracking(-0.35)
             Spacer(minLength: 8)
             if let trailing {

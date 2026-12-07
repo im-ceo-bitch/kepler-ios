@@ -84,7 +84,7 @@ struct CareContactInfoView: View {
                 .shadow(color: .black.opacity(0.10), radius: 16, y: 8)
 
             Text("iumrah Care")
-                .font(.system(size: 30, weight: .bold, design: .rounded))
+                .font(.system(size: 30, weight: .bold, design: .default))
                 .tracking(-0.55)
                 .foregroundStyle(Color.primary)
                 .multilineTextAlignment(.center)
@@ -313,7 +313,7 @@ struct CareContactInfoView: View {
         VStack(alignment: .leading, spacing: 28) {
             VStack(alignment: .leading, spacing: 14) {
                 Text(tr("Chat background", "Фон чата", "Chat foni", "Чат фони"))
-                    .font(.system(size: 20, weight: .bold, design: .rounded))
+                    .font(.system(size: 20, weight: .bold, design: .default))
                     .foregroundStyle(Color.primary)
 
                 LazyVGrid(
@@ -332,7 +332,7 @@ struct CareContactInfoView: View {
 
             VStack(alignment: .leading, spacing: 15) {
                 Text(tr("Suggestions", "Предложения", "Takliflar", "Таклифлар"))
-                    .font(.system(size: 20, weight: .bold, design: .rounded))
+                    .font(.system(size: 20, weight: .bold, design: .default))
                     .foregroundStyle(Color.primary)
 
                 LazyVGrid(

@@ -112,7 +112,7 @@ struct IumrahInteractiveGlobe: View {
             }
 
             Text(code)
-                .font(.system(size: 10, weight: .bold, design: .rounded))
+                .font(.system(size: 10, weight: .bold, design: .default))
                 .foregroundStyle(.white)
                 .padding(.horizontal, 7)
                 .padding(.vertical, 4)
@@ -138,7 +138,7 @@ struct IumrahInteractiveGlobe: View {
             }
 
             Text("Makkah")
-                .font(.system(size: 11, weight: .bold, design: .rounded))
+                .font(.system(size: 11, weight: .bold, design: .default))
                 .foregroundStyle(.white)
                 .padding(.horizontal, 9)
                 .padding(.vertical, 5)

@@ -59,9 +59,9 @@ struct IumrahWorldDotsHeaderBackground: View {
             IumrahWorldDotsHeaderBackground()
             VStack(alignment: .leading, spacing: 18) {
                 Text("iumrah PROJECT")
-                    .font(.system(size: 28, weight: .bold, design: .rounded))
+                    .font(.system(size: 28, weight: .bold, design: .default))
                 Text("Отеллар")
-                    .font(.system(size: 35, weight: .bold, design: .rounded))
+                    .font(.system(size: 35, weight: .bold, design: .default))
             }
             .foregroundStyle(.white)
             .padding(22)
@@ -71,7 +71,7 @@ struct IumrahWorldDotsHeaderBackground: View {
         ZStack(alignment: .leading) {
             IumrahWorldDotsHeaderBackground()
             Text("iumrah PROJECT")
-                .font(.system(size: 26, weight: .bold, design: .rounded))
+                .font(.system(size: 26, weight: .bold, design: .default))
                 .foregroundStyle(.white)
                 .padding(22)
         }

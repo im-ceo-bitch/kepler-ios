@@ -13,7 +13,7 @@ struct UmrahHomeView: View {
                     IumrahIconBadge(systemName: "book.closed.fill", role: .umrah, size: 64, symbolSize: 28, cornerRadius: 22)
 
                     Text(L10n.text("tab_umrah", settings.language))
-                        .font(.system(size: 30, weight: .bold, design: .rounded))
+                        .font(.system(size: 30, weight: .bold, design: .default))
                         .tracking(-0.5)
 
                     Text(L10n.text("umrah_coming", settings.language))

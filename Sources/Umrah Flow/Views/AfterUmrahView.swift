@@ -29,14 +29,14 @@ struct AfterUmrahView: View {
 
                         UmrahAnimatedText(
                             text: store.text("home2_3title", fallback: "Umrah completed"),
-                            font: .system(size: 30, weight: .bold, design: .rounded),
+                            font: .system(size: 30, weight: .bold, design: .default),
                             foreground: palette.textPrimary,
                             alignment: .center
                         )
 
                         UmrahAnimatedText(
                             text: store.text("home2_3_subtitle", fallback: "May Allah accept your Umrah and your duas."),
-                            font: .system(size: 17, weight: .medium, design: .rounded),
+                            font: .system(size: 17, weight: .medium, design: .default),
                             foreground: palette.textSecondary,
                             alignment: .center,
                             lineSpacing: 5
@@ -47,7 +47,7 @@ struct AfterUmrahView: View {
                             onFinish()
                         } label: {
                             Label(UmrahFlowCopy.done(store.guideLanguage), systemImage: "checkmark")
-                                .font(.system(size: 15, weight: .bold, design: .rounded))
+                                .font(.system(size: 15, weight: .bold, design: .default))
                                 .foregroundStyle(colorScheme == .dark ? .black : .white)
                                 .padding(.horizontal, 22)
                                 .frame(height: 54)
@@ -62,7 +62,7 @@ struct AfterUmrahView: View {
                             }
                         } label: {
                             Text(store.text("home_3_btn3", fallback: "Start another Umrah"))
-                                .font(.system(size: 13, weight: .semibold, design: .rounded))
+                                .font(.system(size: 13, weight: .semibold, design: .default))
                                 .foregroundStyle(palette.textPrimary)
                                 .padding(.horizontal, 18)
                                 .frame(height: 46)

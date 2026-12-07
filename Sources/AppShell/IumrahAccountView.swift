@@ -266,7 +266,7 @@ struct IumrahAccountView: View {
                     .foregroundStyle(.white).frame(width: 54, height: 54)
                     .background(.white.opacity(0.10), in: Circle())
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(displayName(profile)).font(.system(.title3, design: .rounded, weight: .bold)).lineLimit(2)
+                    Text(displayName(profile)).font(.system(.title3, design: .default, weight: .bold)).lineLimit(2)
                     if let tier = account.dashboardRewards?.tier, ["member", "plus", "elite"].contains(tier.lowercased()) {
                         Text("iumrah " + tier.capitalized).font(.subheadline).foregroundStyle(.white.opacity(0.78))
                     }
@@ -505,7 +505,7 @@ struct IumrahAccountView: View {
     ) -> some View {
         VStack(alignment: .leading, spacing: 9) {
             Text(title)
-                .font(.system(size: 18, weight: .bold, design: .rounded))
+                .font(.system(size: 18, weight: .bold, design: .default))
                 .foregroundStyle(.primary)
                 .padding(.horizontal, 3)
             VStack(spacing: 0) { content() }
@@ -663,7 +663,7 @@ struct IumrahAccountView: View {
                 HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("iumrah ID")
-                            .font(.system(size: 28, weight: .bold, design: .rounded))
+                            .font(.system(size: 28, weight: .bold, design: .default))
                             .foregroundStyle(.black)
                         Text(tr("PERMANENT PILGRIM ACCOUNT", "ПОСТОЯННЫЙ АККАУНТ ПАЛОМНИКА", "DOIMIY ZIYORATCHI AKKAUNTI", "ДОИМИЙ ЗИЁРАТЧИ АККАУНТИ"))
                             .font(.system(size: 9, weight: .bold))
@@ -732,7 +732,7 @@ struct IumrahAccountView: View {
             HStack(spacing: 20) {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("iumrah ID")
-                        .font(.system(size: 26, weight: .bold, design: .rounded))
+                        .font(.system(size: 26, weight: .bold, design: .default))
                         .foregroundStyle(.black)
                     Text(tr("Digital pilgrim identity", "Цифровая ID-карта паломника", "Raqamli ziyoratchi ID", "Рақамли зиёратчи ID"))
                         .font(.caption.weight(.semibold))
@@ -847,7 +847,7 @@ struct IumrahAccountView: View {
                 .font(.caption.weight(.bold))
                 .foregroundStyle(.black.opacity(0.46))
             Text(value)
-                .font(.system(size: 21, weight: .bold, design: .rounded))
+                .font(.system(size: 21, weight: .bold, design: .default))
                 .foregroundStyle(.black)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
@@ -895,7 +895,7 @@ struct IumrahAccountView: View {
 
                 VStack(alignment: .leading, spacing: 4) {
                     Text(tr("iumrah ID in Apple Wallet", "iumrah ID в Apple Wallet", "iumrah ID Apple Wallet’da", "iumrah ID Apple Wallet’да"))
-                        .font(.system(size: 18, weight: .bold, design: .rounded))
+                        .font(.system(size: 18, weight: .bold, design: .default))
                     Text(tr(
                         "Keep your digital pilgrim ID and QR code available from Wallet.",
                         "Храните цифровую ID-карту паломника и QR-код прямо в Wallet.",
@@ -915,7 +915,7 @@ struct IumrahAccountView: View {
                     ProgressView()
                         .tint(.white)
                     Text(tr("Preparing Wallet", "Подготавливаем Wallet", "Wallet tayyorlanmoqda", "Wallet тайёрланмоқда"))
-                        .font(.system(size: 16, weight: .semibold, design: .rounded))
+                        .font(.system(size: 16, weight: .semibold, design: .default))
                 }
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity, minHeight: 52)
@@ -928,7 +928,7 @@ struct IumrahAccountView: View {
                         Image(systemName: "apple.logo")
                             .font(.system(size: 19, weight: .semibold))
                         Text("Wallet")
-                            .font(.system(size: 17, weight: .semibold, design: .rounded))
+                            .font(.system(size: 17, weight: .semibold, design: .default))
                     }
                     .frame(maxWidth: .infinity)
                 }
@@ -941,7 +941,7 @@ struct IumrahAccountView: View {
                     Image(systemName: "apple.logo")
                     Text(tr("Wallet unavailable", "Wallet недоступен", "Wallet mavjud emas", "Wallet мавжуд эмас"))
                 }
-                .font(.system(size: 16, weight: .semibold, design: .rounded))
+                .font(.system(size: 16, weight: .semibold, design: .default))
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, minHeight: 52)
                 .background(Color.iumrahRaisedBackground, in: RoundedRectangle(cornerRadius: 15, style: .continuous))
@@ -967,7 +967,7 @@ struct IumrahAccountView: View {
                             .font(.caption.weight(.bold))
                             .foregroundStyle(.secondary)
                         Text("\(session.booking.route.originCode) → \(session.booking.route.outboundDestination)")
-                            .font(.system(size: 23, weight: .bold, design: .rounded))
+                            .font(.system(size: 23, weight: .bold, design: .default))
                         Text(L10n.format("booking_number_short", settings.language, session.displayBookingNumber))
                             .font(.caption.monospaced().weight(.semibold))
                             .foregroundStyle(.secondary)
@@ -1008,7 +1008,7 @@ struct IumrahAccountView: View {
                 HStack(alignment: .center, spacing: 12) {
                     VStack(alignment: .leading, spacing: 3) {
                         Text(tr("My trips", "Мои поездки", "Safarlarim", "Сафарларим"))
-                            .font(.system(size: 25, weight: .bold, design: .rounded))
+                            .font(.system(size: 25, weight: .bold, design: .default))
                             .foregroundStyle(.primary)
                         Text(tr("Current and previous journeys", "Активные и прошлые поездки", "Faol va oldingi safarlar", "Фаол ва олдинги сафарлар"))
                             .font(.caption)
@@ -1107,7 +1107,7 @@ struct IumrahAccountView: View {
 
                 VStack(alignment: .leading, spacing: 5) {
                     Text(displayName(profile))
-                        .font(.system(size: 21, weight: .bold, design: .rounded))
+                        .font(.system(size: 21, weight: .bold, design: .default))
                         .foregroundStyle(.white)
                         .lineLimit(1)
 
@@ -1173,7 +1173,7 @@ struct IumrahAccountView: View {
 
                     VStack(alignment: .leading, spacing: 4) {
                         Text(tr("Who is traveling with you", "Кто едет с Вами", "Siz bilan kim bormoqda", "Сиз билан ким бормоқда"))
-                            .font(.system(size: 19, weight: .bold, design: .rounded))
+                            .font(.system(size: 19, weight: .bold, design: .default))
                             .foregroundStyle(.primary)
 
                         Text(tr(
@@ -1281,7 +1281,7 @@ struct IumrahAccountView: View {
                 VStack(spacing: 16) {
                     VStack(alignment: .leading, spacing: 7) {
                         Text(tr("Account details", "Данные аккаунта", "Akkaunt ma’lumotlari", "Аккаунт маълумотлари"))
-                            .font(.system(size: 30, weight: .bold, design: .rounded))
+                            .font(.system(size: 30, weight: .bold, design: .default))
                         Text(tr("These details are reused for future iumrah trips.", "Эти данные будут использоваться для Ваших следующих поездок iumrah.", "Bu ma’lumotlar keyingi iumrah safarlarida ishlatiladi.", "Бу маълумотлар кейинги iumrah сафарларида ишлатилади."))
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
@@ -1592,7 +1592,7 @@ struct IumrahAccountView: View {
             IumrahIconBadge(systemName: "person.crop.circle.badge.key.fill", role: .security, size: 54, symbolSize: 25, cornerRadius: 18)
 
             Text(tr("Your permanent iumrah account", "Ваш постоянный аккаунт iumrah", "Doimiy iumrah akkauntingiz", "Доимий iumrah аккаунтингиз"))
-                .font(.system(size: 27, weight: .bold, design: .rounded))
+                .font(.system(size: 27, weight: .bold, design: .default))
             Text(tr("Sign in once to restore all trips after reinstalling the app and automatically link future bookings to the same ID.", "Войдите один раз, чтобы восстанавливать все поездки после переустановки приложения и автоматически привязывать новые брони к одному ID.", "Ilovani qayta o‘rnatgandan keyin barcha safarlarni tiklash va yangi bronlarni bitta ID ga bog‘lash uchun kiring.", "Иловани қайта ўрнатгандан кейин барча сафарларни тиклаш ва янги бронларни битта ID га боғлаш учун киринг."))
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
@@ -1608,7 +1608,7 @@ struct IumrahAccountView: View {
                                accessibilityTitle: "iumrah Account", isActive: chrome.currentTab == .account)
                 .accessibilityIdentifier("iumrah.orbit.account.v5")
             Text(tr("One account for all iumrah services", "Один аккаунт для всех сервисов iumrah", "Barcha iumrah xizmatlari uchun bitta akkaunt", "Барча iumrah хизматлари учун битта аккаунт"))
-                .font(.system(size: 25, weight: .bold, design: .rounded))
+                .font(.system(size: 25, weight: .bold, design: .default))
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
             Text(tr("Manage your trips, documents and bookings in one place.", "Управляйте поездками, документами и бронированиями в одном месте.", "Safarlar, hujjatlar va bronlarni bir joyda boshqaring.", "Сафарлар, ҳужжатлар ва бронларни бир жойда бошқаринг."))

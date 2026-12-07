@@ -48,7 +48,7 @@ struct CareChatMessageRow: View {
                 }
                 Text(timestampText)
             }
-            .font(.system(size: 10.5, weight: .medium, design: .rounded))
+            .font(.system(size: 10.5, weight: .medium, design: .default))
             .foregroundStyle(wallpaperActive ? Color.white.opacity(0.82) : Color.secondary)
             .padding(.horizontal, 7)
             .frame(maxWidth: .infinity, alignment: isMine ? .trailing : .leading)

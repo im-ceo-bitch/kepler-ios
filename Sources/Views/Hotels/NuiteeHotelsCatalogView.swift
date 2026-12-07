@@ -686,7 +686,7 @@ struct NuiteeHotelListingCard: View {
                 }
                 VStack(alignment: .leading, spacing: 6) {
                     Text(hotel.name)
-                        .font(.system(size: 16, weight: .bold, design: .rounded))
+                        .font(.system(size: 16, weight: .bold, design: .default))
                         .lineLimit(2)
                     HStack(spacing: 7) {
                         if hotel.roundedStars > 0 {
@@ -708,7 +708,7 @@ struct NuiteeHotelListingCard: View {
                     if let rate = hotel.minimumRate, rate.currency.uppercased() == "USD", rate.price.isFinite, rate.price > 0 {
                         Text(hotel.rateStatus == "cached" || rate.verifiedAt.map({ Date().timeIntervalSince($0) >= 300 }) == true ? NuiteeCopy.text("Последняя цена", "Oxirgi narx", "Last price", settings.language) : NuiteeCopy.text("От", "Dan", "From", settings.language)).font(.caption2).foregroundStyle(.secondary)
                         Text(NuiteeHotelService.usd(rate.price))
-                            .font(.system(size: 23, weight: .bold, design: .rounded))
+                            .font(.system(size: 23, weight: .bold, design: .default))
                             .lineLimit(1).minimumScaleFactor(0.7)
                         Text("\(nights) " + NuiteeCopy.text("ночь · 1 номер · ", "tun · 1 xona · ", "nights · 1 room · ", settings.language) + "\(adults + childrenCount) " + NuiteeCopy.text("гостя", "mehmon", "guests", settings.language))
                             .font(.caption2).foregroundStyle(.secondary)
@@ -853,7 +853,7 @@ struct NuiteeHotelDetailView: View {
             LazyVStack(alignment: .leading, spacing: 24) {
                 collage
                 VStack(alignment: .leading, spacing: 9) {
-                    Text(hotel.name).font(.system(size: 30, weight: .bold, design: .rounded))
+                    Text(hotel.name).font(.system(size: 30, weight: .bold, design: .default))
                     if hotel.roundedStars > 0 {
                         Text(String(repeating: "★", count: hotel.roundedStars)).foregroundStyle(Color.primary)
                     }
@@ -1208,7 +1208,7 @@ struct NuiteeHotelDetailView: View {
     }
 
     private func sectionTitle(_ value: String) -> some View {
-        Text(value).font(.system(size: 22, weight: .bold, design: .rounded))
+        Text(value).font(.system(size: 22, weight: .bold, design: .default))
     }
     private func dateISO(_ date: Date) -> String {
         let f = DateFormatter()
@@ -1458,7 +1458,7 @@ private struct NuiteeRoomDetailsPage: View {
                     }
                     }
                     Text(NuiteeHotelService.usd(rate.price))
-                        .font(.system(size: 30, weight: .bold, design: .rounded))
+                        .font(.system(size: 30, weight: .bold, design: .default))
                     Text("\(nights) " + NuiteeCopy.text("ночей · 1 номер", "tun · 1 xona", "nights · 1 room", settings.language))
                         .font(.caption).foregroundStyle(.secondary)
                     Text(NuiteeCopy.text("Наличие и стоимость проверим после заявки, до оплаты", "Mavjudlik va narx arizadan keyin, to‘lovdan oldin tekshiriladi", "We check availability and price after your request, before payment", settings.language))

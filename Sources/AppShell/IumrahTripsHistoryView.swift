@@ -106,7 +106,7 @@ struct IumrahTripsHistoryView: View {
 
                 VStack(alignment: .leading, spacing: 5) {
                     Text("\(session.booking.route.originCode) → \(session.booking.route.outboundDestination)")
-                        .font(.system(size: 22, weight: .bold, design: .rounded))
+                        .font(.system(size: 22, weight: .bold, design: .default))
                         .foregroundStyle(.primary)
                     Text("\(L10n.date(session.booking.input.startDate, settings.language)) — \(L10n.date(session.booking.input.endDate, settings.language))")
                         .font(.subheadline)

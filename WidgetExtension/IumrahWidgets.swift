@@ -159,11 +159,11 @@ private struct IumrahActiveTripWidgetView: View {
             Spacer(minLength: 8)
 
             Text("\(daysUntil(booking.startDate))")
-                .font(.system(size: 43, weight: .black, design: .rounded))
+                .font(.system(size: 43, weight: .black, design: .default))
                 .foregroundStyle(.white)
                 .minimumScaleFactor(0.68)
             Text(IumrahWidgetL10n.daysUntilTrip.uppercased())
-                .font(.system(size: 9, weight: .bold, design: .rounded))
+                .font(.system(size: 9, weight: .bold, design: .default))
                 .tracking(0.8)
                 .foregroundStyle(.white.opacity(0.7))
 
@@ -180,7 +180,7 @@ private struct IumrahActiveTripWidgetView: View {
                 IumrahPremiumWordmark(inverted: true)
                 Spacer(minLength: 0)
                 Text(IumrahWidgetL10n.activeUmrah)
-                    .font(.system(size: 12, weight: .semibold, design: .rounded))
+                    .font(.system(size: 12, weight: .semibold, design: .default))
                     .foregroundStyle(.white.opacity(0.68))
                 route(booking, size: .regular)
                 IumrahStatusPill(status: booking.status, dark: true)
@@ -190,7 +190,7 @@ private struct IumrahActiveTripWidgetView: View {
 
             VStack(alignment: .trailing, spacing: 0) {
                 Text("\(daysUntil(booking.startDate))")
-                    .font(.system(size: 58, weight: .black, design: .rounded))
+                    .font(.system(size: 58, weight: .black, design: .default))
                     .foregroundStyle(.white)
                     .minimumScaleFactor(0.75)
                 Text(IumrahWidgetL10n.days)
@@ -219,14 +219,14 @@ private struct IumrahActiveTripWidgetView: View {
             HStack(alignment: .bottom) {
                 VStack(alignment: .leading, spacing: 7) {
                     Text(IumrahWidgetL10n.activeUmrah)
-                        .font(.system(size: 13, weight: .semibold, design: .rounded))
+                        .font(.system(size: 13, weight: .semibold, design: .default))
                         .foregroundStyle(.white.opacity(0.68))
                     route(booking, size: .hero)
                 }
                 Spacer()
                 VStack(alignment: .trailing, spacing: -2) {
                     Text("\(daysUntil(booking.startDate))")
-                        .font(.system(size: 64, weight: .black, design: .rounded))
+                        .font(.system(size: 64, weight: .black, design: .default))
                         .foregroundStyle(.white)
                     Text(IumrahWidgetL10n.daysUntilTrip)
                         .font(.caption.weight(.bold))
@@ -265,9 +265,9 @@ private struct IumrahActiveTripWidgetView: View {
 
     private func routeFont(_ size: RouteSize) -> Font {
         switch size {
-        case .compact: return .system(size: 17, weight: .bold, design: .rounded)
-        case .regular: return .system(size: 22, weight: .bold, design: .rounded)
-        case .hero: return .system(size: 31, weight: .black, design: .rounded)
+        case .compact: return .system(size: 17, weight: .bold, design: .default)
+        case .regular: return .system(size: 22, weight: .bold, design: .default)
+        case .hero: return .system(size: 31, weight: .black, design: .default)
         }
     }
 
@@ -277,12 +277,12 @@ private struct IumrahActiveTripWidgetView: View {
                 Image(systemName: icon)
                 Text(title)
             }
-            .font(.system(size: 9, weight: .bold, design: .rounded))
+            .font(.system(size: 9, weight: .bold, design: .default))
             .foregroundStyle(.white.opacity(0.6))
             .textCase(.uppercase)
 
             Text(value)
-                .font(.system(size: 14, weight: .bold, design: .rounded))
+                .font(.system(size: 14, weight: .bold, design: .default))
                 .foregroundStyle(.white)
                 .lineLimit(1)
         }
@@ -316,14 +316,14 @@ private struct IumrahBookingStatusWidgetView: View {
 
                     Text(IumrahWidgetL10n.status(booking.status))
                         .font(family == .systemSmall
-                              ? .system(size: 20, weight: .bold, design: .rounded)
-                              : .system(size: 24, weight: .bold, design: .rounded))
+                              ? .system(size: 20, weight: .bold, design: .default)
+                              : .system(size: 24, weight: .bold, design: .default))
                         .foregroundStyle(.primary)
                         .lineLimit(2)
 
                     if family == .systemMedium {
                         Text(IumrahWidgetL10n.nextAction(booking.status))
-                            .font(.system(size: 12, weight: .medium, design: .rounded))
+                            .font(.system(size: 12, weight: .medium, design: .default))
                             .foregroundStyle(.secondary)
                             .lineLimit(2)
 
@@ -404,9 +404,9 @@ private struct IumrahPlannedUmrahWidgetView: View {
             Spacer(minLength: 6)
 
             Text("\(daysUntil(trip.startDate))")
-                .font(.system(size: 43, weight: .black, design: .rounded))
+                .font(.system(size: 43, weight: .black, design: .default))
             Text(IumrahWidgetL10n.daysUntilUmrah.uppercased())
-                .font(.system(size: 9, weight: .bold, design: .rounded))
+                .font(.system(size: 9, weight: .bold, design: .default))
                 .tracking(0.7)
                 .foregroundStyle(.white.opacity(0.76))
 
@@ -424,11 +424,11 @@ private struct IumrahPlannedUmrahWidgetView: View {
                 IumrahPremiumWordmark(inverted: true)
                 Spacer(minLength: 6)
                 Text(IumrahWidgetL10n.nextUmrah.uppercased())
-                    .font(.system(size: 9, weight: .bold, design: .rounded))
+                    .font(.system(size: 9, weight: .bold, design: .default))
                     .tracking(0.7)
                     .foregroundStyle(.white.opacity(0.68))
                 Text(trip.title)
-                    .font(.system(size: 21, weight: .bold, design: .rounded))
+                    .font(.system(size: 21, weight: .bold, design: .default))
                     .lineLimit(2)
                 Label(IumrahWidgetL10n.date(trip.startDate, abbreviated: false), systemImage: "calendar")
                     .font(.caption2.weight(.bold))
@@ -439,7 +439,7 @@ private struct IumrahPlannedUmrahWidgetView: View {
 
             VStack(alignment: .trailing, spacing: -2) {
                 Text("\(daysUntil(trip.startDate))")
-                    .font(.system(size: 58, weight: .black, design: .rounded))
+                    .font(.system(size: 58, weight: .black, design: .default))
                 Text(IumrahWidgetL10n.days)
                     .font(.caption.weight(.bold))
                     .foregroundStyle(.white.opacity(0.72))
@@ -463,12 +463,12 @@ private struct IumrahPlannedUmrahWidgetView: View {
             Spacer(minLength: 8)
 
             Text(trip.title)
-                .font(.system(size: 27, weight: .bold, design: .rounded))
+                .font(.system(size: 27, weight: .bold, design: .default))
                 .lineLimit(2)
 
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text("\(daysUntil(trip.startDate))")
-                    .font(.system(size: 70, weight: .black, design: .rounded))
+                    .font(.system(size: 70, weight: .black, design: .default))
                 Text(IumrahWidgetL10n.daysUntilUmrah)
                     .font(.subheadline.weight(.bold))
                     .foregroundStyle(.white.opacity(0.78))
@@ -534,7 +534,7 @@ private struct IumrahIdentityWidgetView: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Text("iumrah ID")
-                    .font(.system(size: 16, weight: .bold, design: .rounded))
+                    .font(.system(size: 16, weight: .bold, design: .default))
                     .foregroundStyle(.white)
                 Spacer()
                 Image(systemName: "wave.3.right")
@@ -549,7 +549,7 @@ private struct IumrahIdentityWidgetView: View {
             Spacer(minLength: 0)
 
             Text(identity.displayName)
-                .font(.system(size: 13, weight: .bold, design: .rounded))
+                .font(.system(size: 13, weight: .bold, design: .default))
                 .foregroundStyle(.white)
                 .lineLimit(1)
             Text(identity.iumrahID)
@@ -568,14 +568,14 @@ private struct IumrahIdentityWidgetView: View {
                         .frame(width: 34, height: 34)
                         .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
                     Text("iumrah ID")
-                        .font(.system(size: 18, weight: .bold, design: .rounded))
+                        .font(.system(size: 18, weight: .bold, design: .default))
                         .foregroundStyle(.white)
                 }
 
                 Spacer(minLength: 0)
 
                 Text(identity.displayName)
-                    .font(.system(size: 22, weight: .bold, design: .rounded))
+                    .font(.system(size: 22, weight: .bold, design: .default))
                     .foregroundStyle(.white)
                     .lineLimit(1)
 
@@ -643,9 +643,9 @@ private struct IumrahCountdownWidgetView: View {
                     .padding(3)
                 VStack(spacing: -1) {
                     Text(targetDate == nil ? "—" : "\(days)")
-                        .font(.system(size: 20, weight: .black, design: .rounded))
+                        .font(.system(size: 20, weight: .black, design: .default))
                     Text(IumrahWidgetL10n.shortDays.uppercased())
-                        .font(.system(size: 7, weight: .bold, design: .rounded))
+                        .font(.system(size: 7, weight: .bold, design: .default))
                 }
             }
             .widgetURL(destination)
@@ -687,7 +687,7 @@ private struct IumrahPremiumWordmark: View {
                 .frame(width: 24, height: 24)
                 .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
             Text("iumrah")
-                .font(.system(size: 15, weight: .bold, design: .rounded))
+                .font(.system(size: 15, weight: .bold, design: .default))
                 .foregroundStyle(inverted ? .white : .primary)
         }
     }
@@ -711,7 +711,7 @@ private struct IumrahStatusPill: View {
 
     var body: some View {
         Label(IumrahWidgetL10n.status(status), systemImage: IumrahWidgetPalette.statusSymbol(status))
-            .font(.system(size: 10, weight: .bold, design: .rounded))
+            .font(.system(size: 10, weight: .bold, design: .default))
             .foregroundStyle(dark ? .white : IumrahWidgetPalette.statusColor(status))
             .padding(.horizontal, 9)
             .padding(.vertical, 7)
@@ -795,7 +795,7 @@ private struct IumrahPremiumEmptyState: View {
                 }
                 Spacer(minLength: 0)
                 Text(title)
-                    .font(.system(size: 19, weight: .bold, design: .rounded))
+                    .font(.system(size: 19, weight: .bold, design: .default))
                     .foregroundStyle(dark ? .white : .primary)
                     .lineLimit(2)
                 Text(subtitle)

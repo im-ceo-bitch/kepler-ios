@@ -101,7 +101,7 @@ struct AirportRouteMapPickerView: View {
                 .accessibilityLabel(L10n.text("airport_map_reset", settings.language))
 
                 Text(tr("Карта аэропортов", "Airports map", "Aeroportlar xaritasi", "Аэропортлар харитаси"))
-                    .font(.system(size: 17, weight: .semibold, design: .rounded))
+                    .font(.system(size: 17, weight: .semibold, design: .default))
                     .lineLimit(1)
                     .frame(maxWidth: .infinity)
 
@@ -109,7 +109,7 @@ struct AirportRouteMapPickerView: View {
                     dismiss()
                 } label: {
                     Text(L10n.text("close", settings.language))
-                        .font(.system(size: 16, weight: .semibold, design: .rounded))
+                        .font(.system(size: 16, weight: .semibold, design: .default))
                         .padding(.horizontal, 12)
                         .frame(height: 44)
                 }
@@ -231,11 +231,11 @@ struct AirportRouteMapPickerView: View {
         } label: {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title.uppercased())
-                    .font(.system(size: 9, weight: .bold, design: .rounded))
+                    .font(.system(size: 9, weight: .bold, design: .default))
                     .tracking(0.35)
                     .foregroundStyle(.secondary)
                 Text((airport?.iata ?? fallback).uppercased())
-                    .font(.system(size: 18, weight: .bold, design: .rounded))
+                    .font(.system(size: 18, weight: .bold, design: .default))
                     .monospaced()
                     .foregroundStyle(.primary)
                 Text(airport?.city ?? tr("Выберите", "Choose", "Tanlang", "Танланг"))
@@ -261,7 +261,7 @@ struct AirportRouteMapPickerView: View {
                 ZStack {
                     if let code = resolvedAirport?.iata ?? point.displayCode {
                         Text(code.uppercased())
-                            .font(.system(size: 15, weight: .bold, design: .rounded))
+                            .font(.system(size: 15, weight: .bold, design: .default))
                             .monospaced()
                     } else {
                         Image(systemName: "airplane")
@@ -274,7 +274,7 @@ struct AirportRouteMapPickerView: View {
 
                 VStack(alignment: .leading, spacing: 4) {
                     Text(resolvedAirport?.city ?? point.displayTitle)
-                        .font(.system(size: 20, weight: .bold, design: .rounded))
+                        .font(.system(size: 20, weight: .bold, design: .default))
                         .lineLimit(2)
                     Text(resolvedAirport?.subtitle ?? point.name)
                         .font(.subheadline)

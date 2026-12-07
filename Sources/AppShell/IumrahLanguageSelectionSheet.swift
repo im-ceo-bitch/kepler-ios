@@ -67,12 +67,12 @@ struct IumrahLanguageSelectionSheet: View {
 
             VStack(alignment: .leading, spacing: 8) {
                 Text(pageTitle)
-                    .font(.system(size: 30, weight: .bold, design: .rounded))
+                    .font(.system(size: 30, weight: .bold, design: .default))
                     .tracking(-0.65)
                     .fixedSize(horizontal: false, vertical: true)
 
                 Text(pageSubtitle)
-                    .font(.system(size: 15, weight: .regular, design: .rounded))
+                    .font(.system(size: 15, weight: .regular, design: .default))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -112,14 +112,14 @@ struct IumrahLanguageSelectionSheet: View {
         } label: {
             HStack(spacing: 13) {
                 Text(option.flag)
-                    .font(.system(size: 11, weight: .bold, design: .rounded))
+                    .font(.system(size: 11, weight: .bold, design: .default))
                     .foregroundStyle(Color.white)
                     .frame(width: 42, height: 42)
                     .background(languageColor(option.language), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(option.nativeName)
-                        .font(.system(size: 16, weight: .semibold, design: .rounded))
+                        .font(.system(size: 16, weight: .semibold, design: .default))
                         .foregroundStyle(.primary)
                     Text(option.subtitle)
                         .font(.caption)
@@ -188,7 +188,7 @@ struct IumrahLanguageSelectionSheet: View {
                 dismiss()
             } label: {
                 Text(confirmButtonTitle)
-                    .font(.system(size: 17, weight: .semibold, design: .rounded))
+                    .font(.system(size: 17, weight: .semibold, design: .default))
                     .frame(maxWidth: .infinity)
                     .frame(height: 56)
             }

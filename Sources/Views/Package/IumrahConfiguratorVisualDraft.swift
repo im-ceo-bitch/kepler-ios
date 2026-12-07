@@ -99,7 +99,7 @@ struct IumrahConfiguratorServicesView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text(t("Дополнительные услуги", "Additional services", "Qo‘shimcha xizmatlar"))
-                .font(.system(size: 25, weight: .bold, design: .rounded))
+                .font(.system(size: 25, weight: .bold, design: .default))
             Text(t("Выберите нужное. Это визуальный черновик: стоимость и подтверждение будут подключены позже.", "Choose what you need. Pricing and confirmation are not connected yet.", "Kerakli xizmatlarni tanlang. Narx va tasdiqlash keyin ulanadi."))
                 .font(.subheadline).foregroundStyle(.secondary)
 
@@ -204,7 +204,7 @@ struct IumrahConfiguratorSummaryView: View {
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 6) {
                 Text(t("Ваша индивидуальная умра", "Your personalized Umrah", "Sizning shaxsiy umrangiz"))
-                    .font(.system(size: 26, weight: .bold, design: .rounded))
+                    .font(.system(size: 26, weight: .bold, design: .default))
                 Text(t("Состав поездки · подробный просмотр", "Trip components · detailed preview", "Safar tarkibi · batafsil ko‘rish"))
                     .font(.subheadline).foregroundStyle(.secondary)
             }
@@ -265,7 +265,7 @@ struct IumrahConfiguratorSummaryView: View {
     private func summarySectionHeader(_ title: String, icon: String, stage: HotelsShowcaseBoard) -> some View {
         HStack {
             Label(title, systemImage: icon)
-                .font(.system(size: 19, weight: .bold, design: .rounded))
+                .font(.system(size: 19, weight: .bold, design: .default))
             Spacer()
             Button { onSelectStage(stage) } label: {
                 Label(t("Изменить", "Edit", "O‘zgartirish"), systemImage: "arrow.up.right")
@@ -290,7 +290,7 @@ struct IumrahConfiguratorSummaryView: View {
                 Spacer()
                 Image(systemName: "checkmark.circle.fill").foregroundStyle(.black)
             }
-            Text(route).font(.system(size: 23, weight: .bold, design: .rounded))
+            Text(route).font(.system(size: 23, weight: .bold, design: .default))
             Text("\(carrier) · \(number)").font(.subheadline)
             Label(date, systemImage: "calendar").font(.caption).foregroundStyle(.secondary)
             if let returning, !returning.isEmpty {

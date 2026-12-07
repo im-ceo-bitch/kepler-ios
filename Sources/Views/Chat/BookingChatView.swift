@@ -359,7 +359,7 @@ struct BookingChatView: View {
 
             VStack(spacing: 7) {
                 Text(L10n.text("chat_empty_title", settings.language))
-                    .font(.system(size: 28, weight: .bold, design: .rounded))
+                    .font(.system(size: 28, weight: .bold, design: .default))
                     .foregroundStyle(conversationPrimary)
                     .multilineTextAlignment(.center)
 
@@ -416,7 +416,7 @@ struct BookingChatView: View {
 
                     HStack(spacing: 5) {
                         Text(messageTimeLabel(pending.createdAt))
-                            .font(.system(size: 10.5, weight: .medium, design: .rounded))
+                            .font(.system(size: 10.5, weight: .medium, design: .default))
                             .monospacedDigit()
                         ProgressView()
                             .controlSize(.mini)

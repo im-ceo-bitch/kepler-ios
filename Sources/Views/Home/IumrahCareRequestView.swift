@@ -100,7 +100,7 @@ struct IumrahCareRequestView: View {
             }
 
             Text(introTitle)
-                .font(.system(size: 31, weight: .bold, design: .rounded))
+                .font(.system(size: 31, weight: .bold, design: .default))
                 .tracking(-0.7)
                 .fixedSize(horizontal: false, vertical: true)
 
@@ -119,7 +119,7 @@ struct IumrahCareRequestView: View {
                     Image(systemName: "arrow.up.right")
                         .font(.system(size: 12, weight: .bold))
                 }
-                .font(.system(size: 17, weight: .bold, design: .rounded))
+                .font(.system(size: 17, weight: .bold, design: .default))
                 .foregroundStyle(.white)
                 .padding(.horizontal, 18)
                 .frame(maxWidth: .infinity)
@@ -361,7 +361,7 @@ struct IumrahCareRequestView: View {
             }
 
             Text(successTitle)
-                .font(.system(size: 27, weight: .bold, design: .rounded))
+                .font(.system(size: 27, weight: .bold, design: .default))
                 .tracking(-0.5)
             Text(successBody)
                 .font(.subheadline)

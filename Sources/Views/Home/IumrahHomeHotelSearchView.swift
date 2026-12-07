@@ -163,7 +163,7 @@ struct IumrahHomeHotelSearchView: View {
             }
             .disabled(value.wrappedValue <= minimum)
             Text("\(value.wrappedValue)")
-                .font(.system(size: 15, weight: .semibold, design: .rounded))
+                .font(.system(size: 15, weight: .semibold, design: .default))
                 .monospacedDigit()
                 .frame(minWidth: 28)
             Button {

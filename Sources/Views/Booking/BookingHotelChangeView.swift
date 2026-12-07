@@ -20,7 +20,7 @@ struct BookingHotelChangeView: View {
                 LazyVStack(spacing: 18) {
                     VStack(alignment: .leading, spacing: 8) {
                         Text(L10n.text("booking_change_hotel_title", settings.language))
-                            .font(.system(size: 30, weight: .bold, design: .rounded))
+                            .font(.system(size: 30, weight: .bold, design: .default))
                         Text(L10n.text("booking_change_hotel_body", settings.language))
                             .font(.subheadline)
                             .foregroundStyle(.secondary)

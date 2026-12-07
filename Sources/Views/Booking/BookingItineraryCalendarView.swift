@@ -161,7 +161,7 @@ struct BookingItineraryCalendarView: View {
         HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(title)
-                    .font(.system(size: presentation == .fullScreen ? 27 : 25, weight: .bold, design: .rounded))
+                    .font(.system(size: presentation == .fullScreen ? 27 : 25, weight: .bold, design: .default))
                     .tracking(-0.4)
                 Text(subtitle)
                     .font(.caption)
@@ -274,7 +274,7 @@ struct BookingItineraryCalendarView: View {
         } label: {
             VStack(spacing: 4) {
                 Text(Self.dayNumber(day))
-                    .font(.system(size: today && selected ? 20 : 18, weight: .bold, design: .rounded))
+                    .font(.system(size: today && selected ? 20 : 18, weight: .bold, design: .default))
                     .monospacedDigit()
                 Text(Self.weekday(day, locale: settings.language.localeIdentifier))
                     .font(.caption2.weight(.semibold))
@@ -302,7 +302,7 @@ struct BookingItineraryCalendarView: View {
             if let time = item.timeLocal, !time.isEmpty {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(time)
-                        .font(.system(size: 14, weight: .bold, design: .rounded))
+                        .font(.system(size: 14, weight: .bold, design: .default))
                         .monospacedDigit()
                     if let end = item.endTimeLocal, !end.isEmpty, end != time {
                         Text(end)
@@ -362,7 +362,7 @@ struct BookingItineraryCalendarView: View {
         return HStack(alignment: .top, spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(item.timeLocal ?? "—")
-                    .font(.system(size: 17, weight: .bold, design: .rounded))
+                    .font(.system(size: 17, weight: .bold, design: .default))
                     .monospacedDigit()
                     .foregroundStyle(.primary)
                 if let end = item.endTimeLocal, !end.isEmpty, end != item.timeLocal {
@@ -416,7 +416,7 @@ struct BookingItineraryCalendarView: View {
 
                     VStack(alignment: .leading, spacing: 4) {
                         Text(item.title)
-                            .font(.system(size: 16, weight: .bold, design: .rounded))
+                            .font(.system(size: 16, weight: .bold, design: .default))
                             .fixedSize(horizontal: false, vertical: true)
                         if !item.subtitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                             Text(item.subtitle)

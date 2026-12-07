@@ -31,7 +31,7 @@ struct IumrahFriendsAnimatedCard: View {
             VStack(alignment: .leading, spacing: 15) {
                 HStack {
                     Text("iumrah FRIENDS")
-                        .font(.system(.caption, design: .rounded, weight: .semibold))
+                        .font(.system(.caption, design: .default, weight: .semibold))
                         .tracking(1.6)
                         .foregroundStyle(.white.opacity(0.65))
                     Spacer(minLength: 8)
@@ -48,18 +48,18 @@ struct IumrahFriendsAnimatedCard: View {
                     .allowsHitTesting(false)
                 VStack(alignment: .leading, spacing: 8) {
                     Text(headline)
-                        .font(.system(.title, design: .rounded, weight: .bold))
+                        .font(.system(.title, design: .default, weight: .bold))
                         .foregroundStyle(.white)
                         .fixedSize(horizontal: false, vertical: true)
                     Text(terms)
-                        .font(.system(.subheadline, design: .rounded))
+                        .font(.system(.subheadline, design: .default))
                         .foregroundStyle(.white.opacity(0.72))
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 HStack(spacing: 8) {
                     Spacer(minLength: 0)
                     Text(actionTitle)
-                        .font(.system(.body, design: .rounded, weight: .semibold))
+                        .font(.system(.body, design: .default, weight: .semibold))
                     Image(systemName: "arrow.right")
                         .font(.system(.subheadline, weight: .semibold))
                     Spacer(minLength: 0)
@@ -192,12 +192,12 @@ private struct IumrahFriendsCoupon: View {
             HStack(spacing: 0) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("$100")
-                        .font(.system(size: 30, weight: .bold, design: .rounded))
+                        .font(.system(size: 30, weight: .bold, design: .default))
                         .tracking(-1)
                         .monospacedDigit()
                     Spacer(minLength: 1)
                     Text("iumrah FRIENDS")
-                        .font(.system(size: 8, weight: .semibold, design: .rounded))
+                        .font(.system(size: 8, weight: .semibold, design: .default))
                         .tracking(0.5)
                         .foregroundStyle(ink.opacity(0.72))
                 }

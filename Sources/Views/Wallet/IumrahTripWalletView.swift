@@ -17,7 +17,7 @@ struct IumrahTripWalletEntry: View {
                 HStack(alignment: .firstTextBaseline) {
                     VStack(alignment: .leading, spacing: 3) {
                         Text("iumrah Wallet")
-                            .font(.system(size: 22, weight: .bold, design: .rounded))
+                            .font(.system(size: 22, weight: .bold, design: .default))
                             .foregroundStyle(.primary)
                         Text(tr(
                             "Your ID, boarding passes and hotels",
@@ -162,7 +162,7 @@ private struct IumrahTripWalletScreen: View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("iumrah Wallet")
-                    .font(.system(size: 20, weight: .bold, design: .rounded))
+                    .font(.system(size: 20, weight: .bold, design: .default))
                     .foregroundStyle(.primary)
                 Text(pageSubtitle)
                     .font(.caption)
@@ -298,7 +298,7 @@ private struct IumrahTripWalletScreen: View {
 
                     VStack(alignment: .trailing, spacing: 2) {
                         Text(flight.airline)
-                            .font(.system(size: 13, weight: .bold, design: .rounded))
+                            .font(.system(size: 13, weight: .bold, design: .default))
                             .foregroundStyle(.black)
                             .lineLimit(1)
                         Text(flight.flightNumber)
@@ -415,18 +415,18 @@ private struct IumrahTripWalletScreen: View {
     private func routeAirportDetailed(code: String, date: Date, terminal: String, trailing: Bool) -> some View {
         VStack(alignment: trailing ? .trailing : .leading, spacing: 3) {
             Text(code)
-                .font(.system(size: 38, weight: .bold, design: .rounded))
+                .font(.system(size: 38, weight: .bold, design: .default))
                 .foregroundStyle(.black)
             Text(timeString(date))
                 .font(.system(size: 16, weight: .semibold, design: .monospaced))
                 .foregroundStyle(.black)
             Text(airportName(code))
-                .font(.system(size: 9.5, weight: .semibold, design: .rounded))
+                .font(.system(size: 9.5, weight: .semibold, design: .default))
                 .foregroundStyle(.black.opacity(0.54))
                 .lineLimit(2)
                 .multilineTextAlignment(trailing ? .trailing : .leading)
             Text("T \(terminal)")
-                .font(.system(size: 9.5, weight: .bold, design: .rounded))
+                .font(.system(size: 9.5, weight: .bold, design: .default))
                 .foregroundStyle(.black.opacity(0.42))
         }
         .frame(maxWidth: 116, alignment: trailing ? .trailing : .leading)
@@ -501,7 +501,7 @@ private struct IumrahTripWalletScreen: View {
                     .foregroundStyle(.white.opacity(0.70))
 
                 Text(hotel.hotelName)
-                    .font(.system(size: 22, weight: .bold, design: .rounded))
+                    .font(.system(size: 22, weight: .bold, design: .default))
                     .foregroundStyle(.white)
                     .lineLimit(2)
                     .minimumScaleFactor(0.86)

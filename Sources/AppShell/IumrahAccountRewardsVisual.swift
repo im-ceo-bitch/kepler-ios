@@ -70,7 +70,7 @@ private struct AccountRewardsCTA: View {
     let title: String
     var body: some View {
         Text(title)
-            .font(.system(.body, design: .rounded, weight: .semibold))
+            .font(.system(.body, design: .default, weight: .semibold))
             .multilineTextAlignment(.center)
             .foregroundStyle(Color.iumrahPrimaryButtonText)
             .frame(maxWidth: .infinity, minHeight: 52)
@@ -114,11 +114,11 @@ struct IumrahAccountBalanceEntry: View {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 12) {
                     AccountRewardsGlassIcon(symbol: "wallet.bifold.fill", color: .blue)
-                    Text("iumrah Balance").font(.system(.title3, design: .rounded, weight: .bold))
+                    Text("iumrah Balance").font(.system(.title3, design: .default, weight: .bold))
                     Spacer(minLength: 4)
                     AccountRewardsGlassIcon(symbol: "arrow.up.right", size: 34)
                 }
-                Text(rewardMoney(live?.availableCreditUsd)).font(.system(size: 38, weight: .bold, design: .rounded)).monospacedDigit()
+                Text(rewardMoney(live?.availableCreditUsd)).font(.system(size: 38, weight: .bold, design: .default)).monospacedDigit()
                     
                 Text(c.available).font(.subheadline).foregroundStyle(.secondary)
                 Divider()
@@ -162,7 +162,7 @@ struct IumrahAccountRewardsCarousel<Identity: View>: View {
                     GeometryReader { proxy in
                         VStack(alignment: .leading, spacing: 4) {
                             HStack {
-                                Text(IumrahServiceLabels.rewards(language)).font(.system(.headline, design: .rounded, weight: .semibold))
+                                Text(IumrahServiceLabels.rewards(language)).font(.system(.headline, design: .default, weight: .semibold))
                                 Spacer()
                                 AccountRewardsGlassIcon(symbol: "arrow.up.right", color: .white, size: 32)
                             }
@@ -172,7 +172,7 @@ struct IumrahAccountRewardsCarousel<Identity: View>: View {
                                 .allowsHitTesting(false)
                             Spacer(minLength: 0)
                             Text(c.t("Your privileges", "Ваши преимущества", "Imtiyozlaringiz", "Имтиёзларингиз"))
-                                .font(.system(.title3, design: .rounded, weight: .bold))
+                                .font(.system(.title3, design: .default, weight: .bold))
                             Text(c.t("Travel and unlock new benefits", "Путешествуйте и открывайте новые возможности", "Sayohat qiling va yangi imtiyozlarni oching", "Саёҳат қилинг ва янги имтиёзларни очинг"))
                                 .font(.caption).foregroundStyle(.white.opacity(0.72)).lineLimit(2)
                         }
@@ -222,9 +222,9 @@ struct IumrahAccountFriendsEntry: View {
             HStack(spacing: 14) {
                 AccountRewardsGlassIcon(symbol: "gift.fill", color: .purple, size: 50)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("+$100").font(.system(.title2, design: .rounded, weight: .bold)).foregroundStyle(.green)
+                    Text("+$100").font(.system(.title2, design: .default, weight: .bold)).foregroundStyle(.green)
                     Text(c.t("Invite a friend", "Пригласите друга", "Do‘stingizni taklif qiling", "Дўстингизни таклиф қилинг"))
-                        .font(.system(.headline, design: .rounded, weight: .bold))
+                        .font(.system(.headline, design: .default, weight: .bold))
                     Text(c.t("After your friend pays for an eligible first Umrah", "После оплаты первой подходящей Умры другом", "Do‘stingiz birinchi mos Umrasini to‘lagach", "Дўстингиз биринчи мос Умрасини тўлагач"))
                         .font(.caption).foregroundStyle(.secondary)
                 }
@@ -265,7 +265,7 @@ struct IumrahBalanceVisualPage: View {
                     Spacer()
                     AccountRewardsGlassIcon(symbol: "wallet.bifold.fill", color: .white)
                 }
-                Text(rewardMoney(live?.availableCreditUsd)).font(.system(size: 42, weight: .bold, design: .rounded)).foregroundStyle(.white)
+                Text(rewardMoney(live?.availableCreditUsd)).font(.system(size: 42, weight: .bold, design: .default)).foregroundStyle(.white)
 
                 Divider().overlay(Color.white.opacity(0.16))
                 HStack {
@@ -287,7 +287,7 @@ struct IumrahBalanceVisualPage: View {
                 }.buttonStyle(.plain)
             }
             Text(c.t("Transaction history", "История операций", "Amallar tarixi", "Амаллар тарихи"))
-                .font(.system(.title2, design: .rounded, weight: .bold))
+                .font(.system(.title2, design: .default, weight: .bold))
             if let transactions = live?.transactions, !transactions.isEmpty {
                 ForEach(transactions) { tx in
                     HStack(spacing: 12) {
@@ -360,7 +360,7 @@ struct IumrahRewardsVisualPage: View {
         AccountRewardsPage(title: IumrahServiceLabels.rewards(language)) {
             VStack(spacing: 8) {
                 IumrahOrbitAdaptive(maxDiameter: 230, logo: Image(systemName: "star.fill"), services: rewardOrbitServices, lightOnDark: true, accessibilityTitle: IumrahServiceLabels.rewards(language))
-                Text(c.t("Travel more. Unlock more.", "Путешествуйте. Открывайте больше.", "Ko‘proq sayohat, ko‘proq imtiyoz.", "Кўпроқ саёҳат, кўпроқ имтиёз.")).font(.system(.title2, design: .rounded, weight: .bold)).foregroundStyle(.white)
+                Text(c.t("Travel more. Unlock more.", "Путешествуйте. Открывайте больше.", "Ko‘proq sayohat, ko‘proq imtiyoz.", "Кўпроқ саёҳат, кўпроқ имтиёз.")).font(.system(.title2, design: .default, weight: .bold)).foregroundStyle(.white)
                     .multilineTextAlignment(.center)
                 Text(c.t("Benefits for journeys and recommendations", "Преимущества за поездки и рекомендации", "Safarlar va tavsiyalar uchun imtiyozlar", "Сафарлар ва тавсиялар учун имтиёзлар"))
                     .font(.subheadline).foregroundStyle(.white.opacity(0.72)).multilineTextAlignment(.center)
@@ -390,7 +390,7 @@ struct IumrahRewardsVisualPage: View {
             HStack(spacing: 12) {
                 AccountRewardsGlassIcon(symbol: symbol, color: color, size: 48)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(name).font(.system(.title3, design: .rounded, weight: .bold))
+                    Text(name).font(.system(.title3, design: .default, weight: .bold))
                     Text(c.t("Level", "Уровень", "Daraja", "Даража") + " " + level).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
                 }
                 Spacer()
@@ -431,11 +431,11 @@ struct IumrahFriendsVisualPage: View {
         AccountRewardsPage(title: "iumrah Friends") {
             VStack(spacing: 14) {
                 IumrahOrbitAdaptive(maxDiameter: 245, logo: Image(systemName: "gift.fill"), services: rewardOrbitServices, lightOnDark: true, accessibilityTitle: "iumrah Friends")
-                Text(c.t("A good journey starts with an invitation.", "Доброе путешествие начинается с приглашения.", "Yaxshi safar taklifdan boshlanadi.", "Яхши сафар таклифдан бошланади.")).font(.system(.title2, design: .rounded, weight: .bold)).multilineTextAlignment(.center)
+                Text(c.t("A good journey starts with an invitation.", "Доброе путешествие начинается с приглашения.", "Yaxshi safar taklifdan boshlanadi.", "Яхши сафар таклифдан бошланади.")).font(.system(.title2, design: .default, weight: .bold)).multilineTextAlignment(.center)
                 Text(c.t("Invite loved ones and earn rewards after confirmed payment.", "Приглашайте близких и получайте вознаграждения после подтверждения оплаты.", "Yaqinlaringizni taklif qiling va to‘lov tasdiqlangach mukofot oling.", "Яқинларингизни таклиф қилинг ва тўлов тасдиқлангач мукофот олинг.")).font(.subheadline).foregroundStyle(.white.opacity(0.72)).multilineTextAlignment(.center)
                 if let link = live?.invitation?.url, let url = URL(string: link) {
                     ShareLink(item: url, message: Text(c.t("Join me on iumrah — organize your private Umrah.", "Приглашаю вас в iumrah — организуйте свою индивидуальную Умру.", "Sizni iumrah’ga taklif qilaman.", "Сизни iumrah’га таклиф қиламан."))) {
-                        Text(c.invite).font(.system(.body, design: .rounded, weight: .semibold))
+                        Text(c.invite).font(.system(.body, design: .default, weight: .semibold))
                             .foregroundStyle(.black).frame(maxWidth: .infinity, minHeight: 52)
                             .background(.white, in: RoundedRectangle(cornerRadius: 16))
                     }.buttonStyle(.plain)
@@ -453,7 +453,7 @@ struct IumrahFriendsVisualPage: View {
                 if referrals.isEmpty { Text(c.t("No invited friends yet", "Пока нет приглашённых друзей", "Hali takliflar yo‘q", "Ҳали таклифлар йўқ")).foregroundStyle(.secondary).iumrahCard() }
                 ForEach(referrals) { friend in friendCard(friend) }
             } else { AccountRewardsPreviewNote(copy: c) }
-            Text(c.t("How it will work", "Как это будет работать", "Qanday ishlaydi", "Қандай ишлайди")).font(.system(.title2, design: .rounded, weight: .bold))
+            Text(c.t("How it will work", "Как это будет работать", "Qanday ishlaydi", "Қандай ишлайди")).font(.system(.title2, design: .default, weight: .bold))
             VStack(alignment: .leading, spacing: 16) {
                 explanation("square.and.arrow.up", c.t("Share your personal invitation", "Поделитесь персональным приглашением", "Shaxsiy taklifingizni ulashing", "Шахсий таклифингизни улашинг"))
                 explanation("airplane", c.t("Your friend pays for an eligible trip", "Друг оплачивает подходящую поездку", "Do‘stingiz safar uchun to‘lov qiladi", "Дўстингиз сафар учун тўлов қилади"))
@@ -520,7 +520,7 @@ struct IumrahAccountSavedHotelsEntry: View {
             HStack(spacing: 14) {
                 AccountRewardsGlassIcon(symbol: "heart.fill", color: .red)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(title).font(.system(.title3, design: .rounded, weight: .bold))
+                    Text(title).font(.system(.title3, design: .default, weight: .bold))
                     Text(c.t("Your favorite stays", "Ваши избранные отели", "Sevimli mehmonxonalaringiz", "Севимли меҳмонхоналарингиз"))
                         .font(.subheadline).foregroundStyle(.secondary)
                 }

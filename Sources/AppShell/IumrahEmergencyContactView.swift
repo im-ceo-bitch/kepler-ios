@@ -53,7 +53,7 @@ struct IumrahEmergencyContactView: View {
                     .foregroundStyle(.white)
 
                 Text(tr("One contact for every trip", "Один контакт для всех поездок", "Har bir safar uchun bitta kontakt", "Ҳар бир сафар учун битта контакт"))
-                    .font(.system(size: 27, weight: .bold, design: .rounded))
+                    .font(.system(size: 27, weight: .bold, design: .default))
                     .foregroundStyle(.white)
 
                 Text(tr(

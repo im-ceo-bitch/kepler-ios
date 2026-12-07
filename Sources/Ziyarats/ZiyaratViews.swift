@@ -52,7 +52,7 @@ struct ZiyaratJourneyView: View {
                 HStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(copy.text("Места посещения", "Places to visit", "Ziyorat joylari", "Зиёрат жойлари"))
-                            .font(.system(.title2, design: .rounded, weight: .bold))
+                            .font(.system(.title2, design: .default, weight: .bold))
                         Text(copy.text(
                             "История, фотографии и навигация",
                             "History, photographs and directions",
@@ -131,7 +131,7 @@ struct ZiyaratJourneyView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 7) {
             Text("iumrah Ziyarats")
-                .font(.system(.largeTitle, design: .rounded, weight: .bold))
+                .font(.system(.largeTitle, design: .default, weight: .bold))
             Text(copy.text(
                 "Открывайте исторические места Мекки и Медины в удобном порядке.",
                 "Explore historic sites in Makkah and Madinah at your own pace.",
@@ -180,7 +180,7 @@ private struct ZiyaratPlaceRow: View {
 
             VStack(alignment: .leading, spacing: 5) {
                 Text(content.title.isEmpty ? place.title : content.title)
-                    .font(.system(.headline, design: .rounded, weight: .semibold))
+                    .font(.system(.headline, design: .default, weight: .semibold))
                     .lineLimit(2)
                     .foregroundStyle(.primary)
                 Text(content.shortDescription)
@@ -228,7 +228,7 @@ private struct ZiyaratPlaceDetailSheet: View {
                     }
 
                     Text(content.title.isEmpty ? place.title : content.title)
-                        .font(.system(.largeTitle, design: .rounded, weight: .bold))
+                        .font(.system(.largeTitle, design: .default, weight: .bold))
                         .fixedSize(horizontal: false, vertical: true)
                     if !place.titleArabic.isEmpty {
                         Text(place.titleArabic)
@@ -496,7 +496,7 @@ struct ZiyaratIncludedCatalogSheet: View {
                     }
                     .pickerStyle(.segmented)
                     Text(copy.text("Места вашей программы", "Places in your program", "Dasturingizdagi joylar", "Дастурингиздаги жойлар"))
-                        .font(.system(.title2, design: .rounded, weight: .bold))
+                        .font(.system(.title2, design: .default, weight: .bold))
                     if isLoading { ProgressView().controlSize(.small) }
                     LazyVStack(spacing: 12) {
                         ForEach(route.places) { place in

@@ -25,11 +25,11 @@ struct IumrahGiftCardPass: View {
             VStack(spacing: 0) {
                 HStack {
                     Text("iumrah")
-                        .font(.system(size: 16, weight: .bold, design: .rounded))
+                        .font(.system(size: 16, weight: .bold, design: .default))
                         .tracking(-0.2)
                     Spacer()
                     Text("$100")
-                        .font(.system(size: 15, weight: .bold, design: .rounded))
+                        .font(.system(size: 15, weight: .bold, design: .default))
                 }
                 .foregroundStyle(.white)
                 .shadow(color: .black.opacity(0.28), radius: 7, y: 2)
@@ -38,7 +38,7 @@ struct IumrahGiftCardPass: View {
 
                 VStack(spacing: 5) {
                     Text(localized("Gift Card", "Gift Card", "Gift Card", "Gift Card"))
-                        .font(.system(size: 27, weight: .bold, design: .rounded))
+                        .font(.system(size: 27, weight: .bold, design: .default))
                         .tracking(-0.65)
                         .multilineTextAlignment(.center)
                     Text(localized(
@@ -47,7 +47,7 @@ struct IumrahGiftCardPass: View {
                         "Umrah uchun $100",
                         "Умра учун $100"
                     ))
-                    .font(.system(size: 12, weight: .semibold, design: .rounded))
+                    .font(.system(size: 12, weight: .semibold, design: .default))
                     .foregroundStyle(.white.opacity(0.82))
 
                     Text("#\(gift.position)")

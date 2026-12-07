@@ -72,7 +72,7 @@ struct IumrahFlightResultCard: View {
                             Text(stops == 0 ? tr("Прямой", "Direct", "To‘g‘ri", "Тўғри") : tr("Пересадок: \(stops)", "Stops: \(stops)", "Transfer: \(stops)", "Трансфер: \(stops)"))
                                 .font(IumrahType.regular(11, relativeTo: .caption2)).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.7).multilineTextAlignment(.center)
                         }
-                    }.frame(width: 76).padding(.top, 2)
+                    }.frame(width: 86).padding(.top, 2)
                     endpoint(destination, time: arrival?.time, day: arrival?.day, trailing: true, estimated: arrival?.estimated == true)
                 }
                 Spacer(minLength: 0)
@@ -88,7 +88,6 @@ struct IumrahFlightResultCard: View {
                     } else {
                         Text(tr("Подробнее", "Details", "Batafsil", "Батафсил")).font(IumrahType.bold(15)).lineLimit(1).minimumScaleFactor(0.7)
                     }
-                    if onSelect == nil { Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(.secondary).accessibilityHidden(true) }
                 }.frame(height: 35)
             }
             .foregroundStyle(Color.primary).padding(14)

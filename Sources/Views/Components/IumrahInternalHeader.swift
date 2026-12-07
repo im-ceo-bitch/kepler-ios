@@ -84,7 +84,7 @@ private struct GeneratorProgressStrip: View {
                 if let currentPriceText {
                     VStack(alignment: .trailing, spacing: 1) {
                         Text(currentPriceLabel)
-                            .font(.system(size: 9, weight: .bold, design: .rounded))
+                            .font(.system(size: 9, weight: .bold, design: .default))
                             .tracking(0.7)
                             .foregroundStyle(.secondary)
                         Text(currentPriceText)

@@ -32,7 +32,7 @@ Allāhu akbar, Allāhu akbar, Allāhu akbar. Lā ilāha illallāhu waḥdahu lā
 
                     UmrahAnimatedText(
                         text: arabic,
-                        font: .system(size: 25, weight: .medium, design: .rounded),
+                        font: .system(size: 25, weight: .medium, design: .default),
                         foreground: palette.textPrimary,
                         alignment: .center,
                         lineSpacing: 10,
@@ -40,13 +40,13 @@ Allāhu akbar, Allāhu akbar, Allāhu akbar. Lā ilāha illallāhu waḥdahu lā
                     )
 
                     Text(transliteration)
-                        .font(.system(size: 17, weight: .medium, design: .rounded))
+                        .font(.system(size: 17, weight: .medium, design: .default))
                         .foregroundStyle(palette.textSecondary)
                         .multilineTextAlignment(.center)
                         .lineSpacing(6)
 
                     Text(store.text("overlay_safa_text1", fallback: "Repeat this remembrance, then make your own dua."))
-                        .font(.system(size: 14, weight: .medium, design: .rounded))
+                        .font(.system(size: 14, weight: .medium, design: .default))
                         .foregroundStyle(palette.textSecondary)
                         .multilineTextAlignment(.center)
                         .padding(.horizontal, 18)
@@ -59,7 +59,7 @@ Allāhu akbar, Allāhu akbar, Allāhu akbar. Lā ilāha illallāhu waḥdahu lā
                         dismiss()
                     } label: {
                         Text(store.text("complete_btn", fallback: UmrahFlowCopy.done(store.guideLanguage)))
-                            .font(.system(size: 16, weight: .bold, design: .rounded))
+                            .font(.system(size: 16, weight: .bold, design: .default))
                             .foregroundStyle(.white)
                             .frame(maxWidth: .infinity)
                             .frame(height: 56)
@@ -81,7 +81,7 @@ Allāhu akbar, Allāhu akbar, Allāhu akbar. Lā ilāha illallāhu waḥdahu lā
     private var header: some View {
         HStack(spacing: 14) {
             Text(store.text("overlay_safa_title", fallback: "Dua at Safa and Marwa"))
-                .font(.system(size: 23, weight: .bold, design: .rounded))
+                .font(.system(size: 23, weight: .bold, design: .default))
                 .foregroundStyle(palette.textPrimary)
                 .lineLimit(2)
 

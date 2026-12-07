@@ -237,7 +237,7 @@ struct BookingDetailView: View {
             HStack(alignment: .center) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(session.travelerName ?? L10n.text("booking_your_trip", settings.language))
-                        .font(.system(size: 27, weight: .bold, design: .rounded))
+                        .font(.system(size: 27, weight: .bold, design: .default))
                     Text(L10n.status(session.effectiveStatus, settings.language))
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.secondary)
@@ -275,7 +275,7 @@ struct BookingDetailView: View {
 
                         VStack(alignment: .leading, spacing: 3) {
                             Text(securityConfirmationDisplayTitle)
-                                .font(.system(size: 16, weight: .semibold, design: .rounded))
+                                .font(.system(size: 16, weight: .semibold, design: .default))
                                 .foregroundStyle(.primary)
                             Text(securityConfirmationSubtitle)
                                 .font(.caption)
@@ -312,7 +312,7 @@ struct BookingDetailView: View {
 
                         VStack(alignment: .leading, spacing: 3) {
                             Text(checkoutCTA)
-                                .font(.system(size: 16, weight: .semibold, design: .rounded))
+                                .font(.system(size: 16, weight: .semibold, design: .default))
                                 .lineLimit(2)
                                 .multilineTextAlignment(.leading)
 
@@ -376,7 +376,7 @@ struct BookingDetailView: View {
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(.primary)
                         Text(expired ? (phase.isAvailability ? localized("Проверяем", "Checking", "Tekshirilmoqda", "Текширилмоқда") : lifecycleOvertimeLabel) : lifecycleCountdown(remaining))
-                            .font(.system(size: 24, weight: .bold, design: .rounded).monospacedDigit())
+                            .font(.system(size: 24, weight: .bold, design: .default).monospacedDigit())
                             .foregroundStyle(tint)
                     }
 
@@ -680,7 +680,7 @@ struct BookingDetailView: View {
                         .font(.caption.weight(.bold))
                         .foregroundStyle(.secondary)
                     Text(hotelName.isEmpty ? L10n.text("booking_hotel_pending", settings.language) : hotelName)
-                        .font(.system(size: 20, weight: .bold, design: .rounded))
+                        .font(.system(size: 20, weight: .bold, design: .default))
                         .fixedSize(horizontal: false, vertical: true)
                     if let roomDisplayName, !roomDisplayName.isEmpty {
                         Label(roomDisplayName, systemImage: "bed.double.fill")
@@ -1169,7 +1169,7 @@ struct BookingDetailView: View {
 
                 VStack(alignment: .leading, spacing: 5) {
                     Text("iumrah Care")
-                        .font(.system(size: 20, weight: .bold, design: .rounded))
+                        .font(.system(size: 20, weight: .bold, design: .default))
                     Text(L10n.text("booking_care_body", settings.language))
                         .font(.subheadline)
                         .foregroundStyle(.white.opacity(0.76))
@@ -1437,7 +1437,7 @@ private struct BookingContactEditSheet: View {
             VStack(alignment: .leading, spacing: 18) {
                 VStack(alignment: .leading, spacing: 7) {
                     Text(L10n.text("booking_contact_edit_title", settings.language))
-                        .font(.system(size: 28, weight: .bold, design: .rounded))
+                        .font(.system(size: 28, weight: .bold, design: .default))
                     Text(L10n.text("booking_contact_edit_body", settings.language))
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
@@ -1744,7 +1744,7 @@ struct IumrahCompactBookingIdentity: View {
                     ZStack(alignment: .topLeading) {
                         RoundedRectangle(cornerRadius: 14).fill(Color.black)
                         IumrahBookingDomeAnimation(paused: true).padding(6)
-                        Text("iumrah").font(.system(size: 11, weight: .bold, design: .rounded)).foregroundStyle(.white).padding(8)
+                        Text("iumrah").font(.system(size: 11, weight: .bold, design: .default)).foregroundStyle(.white).padding(8)
                     }.frame(width: 108, height: 70).clipped()
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Booking ID Card").font(.subheadline.weight(.semibold))

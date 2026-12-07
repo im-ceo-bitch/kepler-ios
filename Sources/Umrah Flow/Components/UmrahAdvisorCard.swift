@@ -29,7 +29,7 @@ struct UmrahAdvisorCard: View {
                 HStack(alignment: .center, spacing: 12) {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(UmrahFlowCopy.advisorTitle(store.guideLanguage))
-                            .font(.system(size: 20, weight: .bold, design: .rounded))
+                            .font(.system(size: 20, weight: .bold, design: .default))
                             .foregroundStyle(.white)
                         Text(subtitle ?? UmrahFlowCopy.advisorSubtitle(store.guideLanguage))
                             .font(.caption.weight(.semibold))
@@ -80,7 +80,7 @@ struct UmrahAdvisorCard: View {
                         .foregroundStyle(.white.opacity(0.48))
                     Spacer()
                     Text("SUPABASE AUDIO")
-                        .font(.system(size: 9, weight: .bold, design: .rounded))
+                        .font(.system(size: 9, weight: .bold, design: .default))
                         .tracking(0.6)
                         .foregroundStyle(.white.opacity(0.30))
                 }

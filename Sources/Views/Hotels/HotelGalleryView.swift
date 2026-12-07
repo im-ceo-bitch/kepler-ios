@@ -64,7 +64,7 @@ struct HotelGalleryView: View {
                     Text(selectedCategory == "all"
                          ? "\(L10n.text("hotel_gallery_all", settings.language)) (\(filteredImages.count))"
                          : "\(categoryTitle(selectedCategory)) (\(filteredImages.count))")
-                        .font(.system(size: 27, weight: .bold, design: .rounded))
+                        .font(.system(size: 27, weight: .bold, design: .default))
 
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 5), count: 3), spacing: 5) {
                         ForEach(filteredImages) { image in

@@ -116,7 +116,7 @@ struct AccountNotificationsView: View {
                     }
                 }
                 Text(title)
-                    .font(.system(size: 11.5, weight: .semibold, design: .rounded))
+                    .font(.system(size: 11.5, weight: .semibold, design: .default))
                     .lineLimit(1)
                     .minimumScaleFactor(0.72)
             }
@@ -292,7 +292,7 @@ struct AccountNotificationsView: View {
     private func pageHeading(title: String, body: String) -> some View {
         VStack(alignment: .leading, spacing: 7) {
             Text(title)
-                .font(.system(size: 27, weight: .bold, design: .rounded))
+                .font(.system(size: 27, weight: .bold, design: .default))
                 .tracking(-0.45)
                 .fixedSize(horizontal: false, vertical: true)
             Text(body)
@@ -345,7 +345,7 @@ struct AccountNotificationsView: View {
                         "Safaringiz bo‘yicha barcha muhim xabarlar",
                         "Сафарингиз бўйича барча муҳим хабарлар"
                     ))
-                    .font(.system(size: 29, weight: .bold, design: .rounded))
+                    .font(.system(size: 29, weight: .bold, design: .default))
                     .tracking(-0.55)
                     .foregroundStyle(.white)
                     .fixedSize(horizontal: false, vertical: true)
@@ -425,7 +425,7 @@ struct AccountNotificationsView: View {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
-                        .font(.system(size: 24, weight: .bold, design: .rounded))
+                        .font(.system(size: 24, weight: .bold, design: .default))
                         .tracking(-0.35)
                     Text(subtitle)
                         .font(.caption)
@@ -467,7 +467,7 @@ struct AccountNotificationsView: View {
                 VStack(alignment: .leading, spacing: 5) {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         Text(notification.title)
-                            .font(.system(size: 17, weight: unread ? .bold : .semibold, design: .rounded))
+                            .font(.system(size: 17, weight: unread ? .bold : .semibold, design: .default))
                             .foregroundStyle(.primary)
                             .fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 6)

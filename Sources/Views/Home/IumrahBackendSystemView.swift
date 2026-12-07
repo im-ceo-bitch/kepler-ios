@@ -241,7 +241,7 @@ struct IumrahBackendSystemHomeCard: View {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .center) {
                     Text(IumrahBackendCopy.text(.homeEyebrow, settings.language))
-                        .font(.system(size: 12, weight: .semibold, design: .rounded))
+                        .font(.system(size: 12, weight: .semibold, design: .default))
                         .tracking(0.7)
                         .foregroundStyle(.white.opacity(0.62))
 
@@ -264,13 +264,13 @@ struct IumrahBackendSystemHomeCard: View {
 
                 VStack(alignment: .leading, spacing: 9) {
                     Text(IumrahBackendCopy.text(.homeTitle, settings.language))
-                        .font(.system(size: 28, weight: .bold, design: .rounded))
+                        .font(.system(size: 28, weight: .bold, design: .default))
                         .tracking(-0.65)
                         .foregroundStyle(.white)
                         .fixedSize(horizontal: false, vertical: true)
 
                     Text(IumrahBackendCopy.text(.homeBody, settings.language))
-                        .font(.system(size: 14, weight: .regular, design: .rounded))
+                        .font(.system(size: 14, weight: .regular, design: .default))
                         .foregroundStyle(.white.opacity(0.62))
                         .fixedSize(horizontal: false, vertical: true)
 
@@ -279,7 +279,7 @@ struct IumrahBackendSystemHomeCard: View {
                         Image(systemName: "chevron.forward")
                             .font(.caption.weight(.bold))
                     }
-                    .font(.system(size: 14, weight: .semibold, design: .rounded))
+                    .font(.system(size: 14, weight: .semibold, design: .default))
                     .foregroundStyle(.white.opacity(0.90))
                     .padding(.top, 4)
                 }
@@ -327,18 +327,18 @@ struct IumrahBackendSystemPresentationView: View {
             VStack(spacing: 0) {
                 VStack(alignment: .leading, spacing: 12) {
                     Text(IumrahBackendCopy.text(.pageEyebrow, settings.language))
-                        .font(.system(size: 11, weight: .semibold, design: .rounded))
+                        .font(.system(size: 11, weight: .semibold, design: .default))
                         .tracking(1.35)
                         .foregroundStyle(.white.opacity(0.46))
 
                     Text(IumrahBackendCopy.text(.pageTitle, settings.language))
-                        .font(.system(size: 38, weight: .bold, design: .rounded))
+                        .font(.system(size: 38, weight: .bold, design: .default))
                         .tracking(-1.2)
                         .foregroundStyle(.white)
                         .fixedSize(horizontal: false, vertical: true)
 
                     Text(IumrahBackendCopy.text(.pageBody, settings.language))
-                        .font(.system(size: 16, weight: .regular, design: .rounded))
+                        .font(.system(size: 16, weight: .regular, design: .default))
                         .foregroundStyle(.white.opacity(0.62))
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -372,12 +372,12 @@ struct IumrahBackendSystemPresentationView: View {
 
                 VStack(alignment: .leading, spacing: 14) {
                     Text(IumrahBackendCopy.text(.underHood, settings.language))
-                        .font(.system(size: 27, weight: .bold, design: .rounded))
+                        .font(.system(size: 27, weight: .bold, design: .default))
                         .tracking(-0.5)
                         .foregroundStyle(.white)
 
                     Text(IumrahBackendCopy.text(.underHoodBody, settings.language))
-                        .font(.system(size: 15, weight: .regular, design: .rounded))
+                        .font(.system(size: 15, weight: .regular, design: .default))
                         .foregroundStyle(.white.opacity(0.60))
                         .fixedSize(horizontal: false, vertical: true)
 
@@ -391,7 +391,7 @@ struct IumrahBackendSystemPresentationView: View {
                                     .iumrahGlass(in: RoundedRectangle(cornerRadius: 11, style: .continuous), tint: purple.opacity(0.27))
 
                                 Text(module.title(settings.language))
-                                    .font(.system(size: 13, weight: .semibold, design: .rounded))
+                                    .font(.system(size: 13, weight: .semibold, design: .default))
                                     .foregroundStyle(.white.opacity(0.86))
                                     .lineLimit(1)
 
@@ -418,13 +418,13 @@ struct IumrahBackendSystemPresentationView: View {
 
                 VStack(alignment: .leading, spacing: 12) {
                     Text(IumrahBackendCopy.text(.finalTitle, settings.language))
-                        .font(.system(size: 30, weight: .bold, design: .rounded))
+                        .font(.system(size: 30, weight: .bold, design: .default))
                         .tracking(-0.7)
                         .foregroundStyle(.white)
                         .fixedSize(horizontal: false, vertical: true)
 
                     Text(IumrahBackendCopy.text(.finalBody, settings.language))
-                        .font(.system(size: 15, weight: .regular, design: .rounded))
+                        .font(.system(size: 15, weight: .regular, design: .default))
                         .foregroundStyle(.white.opacity(0.60))
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -478,12 +478,12 @@ struct IumrahBackendSystemPresentationView: View {
                 .iumrahGlass(in: Circle(), tint: purple.opacity(0.26))
 
             Text(value)
-                .font(.system(size: 13, weight: .bold, design: .rounded))
+                .font(.system(size: 13, weight: .bold, design: .default))
                 .foregroundStyle(.white)
                 .fixedSize(horizontal: false, vertical: true)
 
             Text(body)
-                .font(.system(size: 10.5, weight: .regular, design: .rounded))
+                .font(.system(size: 10.5, weight: .regular, design: .default))
                 .foregroundStyle(.white.opacity(0.48))
                 .lineLimit(4)
                 .fixedSize(horizontal: false, vertical: true)
@@ -799,7 +799,7 @@ private struct IumrahBackendNodeView: View {
                 )
 
             Text(module.title(language))
-                .font(.system(size: compact ? 8.8 : 10.2, weight: .medium, design: .rounded))
+                .font(.system(size: compact ? 8.8 : 10.2, weight: .medium, design: .default))
                 .foregroundStyle(.white.opacity(0.52))
                 .lineLimit(1)
                 .minimumScaleFactor(0.72)

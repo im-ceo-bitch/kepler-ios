@@ -105,7 +105,7 @@ struct IumrahPasswordRecoveryView: View {
     private var emailContent: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text(tr("Reset with email", "Восстановление по почте", "Email orqali tiklash", "Email орқали тиклаш"))
-                .font(.system(size: 30, weight: .bold, design: .rounded))
+                .font(.system(size: 30, weight: .bold, design: .default))
             Text(tr(
                 "Enter the verified email connected to your iumrah account. We will send a six-digit code.",
                 "Введите подтверждённую почту, подключённую к аккаунту iumrah. Мы отправим шестизначный код.",
@@ -140,7 +140,7 @@ struct IumrahPasswordRecoveryView: View {
     private var codeContent: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text(tr("Confirm your email", "Подтвердите почту", "Emailni tasdiqlang", "Emailни тасдиқланг"))
-                .font(.system(size: 30, weight: .bold, design: .rounded))
+                .font(.system(size: 30, weight: .bold, design: .default))
             Text(tr(
                 "We sent a six-digit confirmation code to your email. Enter it below to continue to the password step.",
                 "Мы отправили шестизначный код подтверждения на вашу почту. Введите его ниже, чтобы перейти к смене пароля.",
@@ -190,7 +190,7 @@ struct IumrahPasswordRecoveryView: View {
     private var newPasswordContent: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text(tr("Create a new password", "Создайте новый пароль", "Yangi parol yarating", "Янги парол яратинг"))
-                .font(.system(size: 30, weight: .bold, design: .rounded))
+                .font(.system(size: 30, weight: .bold, design: .default))
 
             Text(tr(
                 "Your email is confirmed. Choose a new password for the iumrah account linked to \(email).",
@@ -238,7 +238,7 @@ struct IumrahPasswordRecoveryView: View {
     private var successContent: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text(tr("Password updated", "Пароль изменён", "Parol yangilandi", "Парол янгиланди"))
-                .font(.system(size: 30, weight: .bold, design: .rounded))
+                .font(.system(size: 30, weight: .bold, design: .default))
             Text(tr(
                 "All previous sessions were securely ended. Sign in again with your email or iumrah ID \(restoredID).",
                 "Все предыдущие сеансы безопасно завершены. Войдите снова по почте или iumrah ID \(restoredID).",

@@ -7,9 +7,9 @@ struct IumrahHomeSectionHeader: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 7) {
-            Label(title, systemImage: symbol)
-                .font(.system(size: 26, weight: .bold, design: .rounded))
-                .tracking(-0.8)
+            Text(title)
+                .font(.system(size: 23, weight: .bold, design: .default))
+                .tracking(-0.35)
                 .foregroundStyle(.primary)
                 .fixedSize(horizontal: false, vertical: true)
 
@@ -99,13 +99,13 @@ struct IumrahHomeAudienceSection: View {
             Spacer(minLength: 14)
 
             Text(item.title)
-                .font(.system(size: 23, weight: .bold, design: .rounded))
+                .font(.system(size: 23, weight: .bold, design: .default))
                 .tracking(-0.5)
                 .foregroundStyle(item.foreground)
                 .fixedSize(horizontal: false, vertical: true)
 
             Text(item.body)
-                .font(.system(size: 14, weight: .regular, design: .rounded))
+                .font(.system(size: 14, weight: .regular, design: .default))
                 .foregroundStyle(item.foreground.opacity(0.68))
                 .lineLimit(4)
                 .fixedSize(horizontal: false, vertical: true)
@@ -243,7 +243,7 @@ struct IumrahTransferServiceView: View {
             VStack(alignment: .leading, spacing: 22) {
                 VStack(alignment: .leading, spacing: 7) {
                     Text(localized("Выберите трансфер", "Choose your transfer", "Transferni tanlang", "Трансферни танланг"))
-                        .font(.system(size: 32, weight: .bold, design: .rounded))
+                        .font(.system(size: 32, weight: .bold, design: .default))
                         .tracking(-0.7)
                     Text(localized(
                         "Тот же выбор автомобиля и Haramain, который используется внутри iumrah Configurator.",
@@ -330,7 +330,7 @@ struct IumrahTransferServiceView: View {
                         .foregroundStyle(Color.secondary)
                     Spacer()
                     Text("0\(vehicles.firstIndex(of: vehicle).map { $0 + 1 } ?? 1)")
-                        .font(.system(size: 42, weight: .black, design: .rounded))
+                        .font(.system(size: 42, weight: .black, design: .default))
                         .foregroundStyle(Color.black.opacity(0.06))
                 }
                 .padding(.horizontal, 22)
@@ -348,7 +348,7 @@ struct IumrahTransferServiceView: View {
 
                 HStack {
                     Text(vehicle.modelName)
-                        .font(.system(size: 24, weight: .bold, design: .rounded))
+                        .font(.system(size: 24, weight: .bold, design: .default))
                         .foregroundStyle(Color.black)
                     Spacer()
                     Label("\(vehicle.passengerCapacity)", systemImage: "person.2.fill")
@@ -374,7 +374,7 @@ struct IumrahTransferServiceView: View {
                         .tracking(0.8)
                         .foregroundStyle(.secondary)
                     Text(selectedVehicle.modelName)
-                        .font(.system(size: 27, weight: .bold, design: .rounded))
+                        .font(.system(size: 27, weight: .bold, design: .default))
                 }
                 Spacer()
                 Label(localized("Доступен", "Available", "Mavjud", "Мавжуд"), systemImage: "checkmark.circle.fill")
@@ -683,7 +683,7 @@ struct HomeStorefrontFlightOptionCard: View {
         VStack(alignment: .trailing, spacing: 2) {
             if let packagePreview {
                 Text(money(packagePreview.pricePerPerson))
-                    .font(.system(size: 22, weight: .bold, design: .rounded))
+                    .font(.system(size: 22, weight: .bold, design: .default))
                     .lineLimit(1)
                     .minimumScaleFactor(0.72)
                 Text(packagePerPersonText)
@@ -700,7 +700,7 @@ struct HomeStorefrontFlightOptionCard: View {
                     .multilineTextAlignment(.trailing)
             } else {
                 Text("—")
-                    .font(.system(size: 22, weight: .bold, design: .rounded))
+                    .font(.system(size: 22, weight: .bold, design: .default))
                 Text(packageUnavailableText)
                     .font(.caption2)
                     .foregroundStyle(.secondary)

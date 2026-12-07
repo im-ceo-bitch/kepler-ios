@@ -83,7 +83,7 @@ struct IumrahPasswordSecurityView: View {
             .shadow(color: .black.opacity(0.14), radius: 16, y: 7)
 
             Text(tr("Password security", "Безопасность пароля", "Parol xavfsizligi", "Парол хавфсизлиги"))
-                .font(.system(size: 27, weight: .bold, design: .rounded))
+                .font(.system(size: 27, weight: .bold, design: .default))
             Text(tr(
                 "Use a password that you do not reuse on other services.",
                 "Используйте пароль, который не повторяется в других сервисах.",

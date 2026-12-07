@@ -336,7 +336,7 @@ struct UmrahPlanHomeEntryCard: View {
 
             VStack(spacing: 8) {
                 Text(PlanCopy.text(language, "Запланировать Umrah", "Plan your Umrah", "Umrani rejalashtiring", "Умрани режалаштиринг"))
-                    .font(.system(size: 30, weight: .bold, design: .rounded))
+                    .font(.system(size: 30, weight: .bold, design: .default))
                     .tracking(-0.5)
                     .multilineTextAlignment(.center)
                     .foregroundStyle(.primary)
@@ -347,7 +347,7 @@ struct UmrahPlanHomeEntryCard: View {
                     "Kelajakdagi sanalarni tanlang — iumrah safar yaqinlashgani sari tayyorgarlikni eslatib turadi.",
                     "Келажакдаги саналарни танланг — iumrah сафар яқинлашгани сари тайёргарликни эслатиб туради."
                 ))
-                .font(.system(size: 16, weight: .regular, design: .rounded))
+                .font(.system(size: 16, weight: .regular, design: .default))
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
@@ -358,7 +358,7 @@ struct UmrahPlanHomeEntryCard: View {
                 Spacer(minLength: 8)
                 Image(systemName: "arrow.forward")
             }
-            .font(.system(size: 16, weight: .bold, design: .rounded))
+            .font(.system(size: 16, weight: .bold, design: .default))
             .foregroundStyle(.white)
             .padding(.horizontal, 20)
             .frame(maxWidth: .infinity)
@@ -405,17 +405,17 @@ struct UmrahPlanHomeEntryCard: View {
                 Spacer()
 
                 Text(trip.title)
-                    .font(.system(size: 32, weight: .bold, design: .rounded))
+                    .font(.system(size: 32, weight: .bold, design: .default))
                     .tracking(-0.7)
                     .foregroundStyle(textColor)
 
                 Text(countdownText(trip))
-                    .font(.system(size: 14, weight: .semibold, design: .rounded))
+                    .font(.system(size: 14, weight: .semibold, design: .default))
                     .foregroundStyle(textColor.opacity(0.78))
                     .padding(.top, 4)
 
                 Text(PlanDate.formatRange(trip.startDate, trip.endDate, language: language))
-                    .font(.system(size: 14, weight: .medium, design: .rounded))
+                    .font(.system(size: 14, weight: .medium, design: .default))
                     .foregroundStyle(textColor.opacity(0.72))
                     .padding(.top, 3)
 
@@ -427,7 +427,7 @@ struct UmrahPlanHomeEntryCard: View {
                     Spacer()
                     Image(systemName: "chevron.forward")
                 }
-                .font(.system(size: 14.5, weight: .bold, design: .rounded))
+                .font(.system(size: 14.5, weight: .bold, design: .default))
                 .foregroundStyle(.black)
                 .padding(.horizontal, 16)
                 .frame(height: 48)
@@ -479,7 +479,7 @@ struct UmrahPlanReminderCenterView: View {
                         IumrahIconBadge(systemName: "bell.badge.fill", role: .notification, size: 48, symbolSize: 19, cornerRadius: 16)
                         VStack(alignment: .leading, spacing: 4) {
                             Text(PlanCopy.text(settings.language, "Напоминания о следующей поездке", "Next-trip reminders", "Keyingi safar eslatmalari", "Кейинги сафар эслатмалари"))
-                                .font(.system(size: 20, weight: .bold, design: .rounded))
+                                .font(.system(size: 20, weight: .bold, design: .default))
                             Text(PlanCopy.text(settings.language,
                                 "iumrah напомнит о подготовке заранее и будет делать это чаще по мере приближения поездки.",
                                 "iumrah reminds you early, then increases the cadence as your journey gets closer.",
@@ -621,7 +621,7 @@ struct UmrahPlanHubView: View {
         HStack(alignment: .center) {
             VStack(alignment: .leading, spacing: 5) {
                 Text(PlanCopy.text(settings.language, "Мои поездки", "My trips", "Safarlarim", "Сафарларим"))
-                    .font(.system(size: 34, weight: .bold, design: .rounded))
+                    .font(.system(size: 34, weight: .bold, design: .default))
                     .tracking(-0.7)
                 Text(String(Calendar.current.component(.year, from: store.trip?.startDate ?? Date())))
                     .font(.caption.weight(.bold))
@@ -649,7 +649,7 @@ struct UmrahPlanHubView: View {
     private var upcomingLabel: some View {
         HStack(spacing: 12) {
             Text(PlanCopy.text(settings.language, "Предстоящий", "Upcoming", "Kelgusi", "Келгуси"))
-                .font(.system(size: 16, weight: .medium, design: .rounded))
+                .font(.system(size: 16, weight: .medium, design: .default))
                 .foregroundStyle(.secondary)
             Rectangle().fill(Color.primary.opacity(0.18)).frame(height: 1)
         }
@@ -667,7 +667,7 @@ struct UmrahPlanHubView: View {
 
             VStack(spacing: 9) {
                 Text(PlanCopy.text(settings.language, "Организовать\nновую Umrah", "Plan a new\nUmrah", "Yangi Umrani\nrejalashtirish", "Янги Умрани\nрежалаштириш"))
-                    .font(.system(size: 31, weight: .bold, design: .rounded))
+                    .font(.system(size: 31, weight: .bold, design: .default))
                     .multilineTextAlignment(.center)
                     .tracking(-0.5)
                 Text(PlanCopy.text(settings.language,
@@ -676,7 +676,7 @@ struct UmrahPlanHubView: View {
                     "Kelajakdagi safarni yarating, sanalarni tanlang va tayyorgarlik eslatmalarini sozlang.",
                     "Келажакдаги сафарни яратинг, саналарни танланг ва тайёргарлик эслатмаларини созланг."
                 ))
-                .font(.system(size: 16, design: .rounded))
+                .font(.system(size: 16, design: .default))
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
             }
@@ -686,7 +686,7 @@ struct UmrahPlanHubView: View {
                 IumrahHaptics.soft()
             } label: {
                 Text(PlanCopy.text(settings.language, "Создать новую поездку", "Create a new trip", "Yangi safar yaratish", "Янги сафар яратиш"))
-                    .font(.system(size: 17, weight: .bold, design: .rounded))
+                    .font(.system(size: 17, weight: .bold, design: .default))
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity)
                     .frame(height: 58)
@@ -698,7 +698,7 @@ struct UmrahPlanHubView: View {
                 chrome.navigate(to: .booking)
             } label: {
                 Text(PlanCopy.text(settings.language, "Открыть мои бронирования", "Open my bookings", "Bronlarimni ochish", "Бронларимни очиш"))
-                    .font(.system(size: 16, weight: .bold, design: .rounded))
+                    .font(.system(size: 16, weight: .bold, design: .default))
                     .foregroundStyle(.primary)
                     .frame(maxWidth: .infinity)
                     .frame(height: 58)
@@ -748,14 +748,14 @@ struct UmrahPlanHubView: View {
                 Spacer()
 
                 Text(trip.title)
-                    .font(.system(size: 31, weight: .bold, design: .rounded))
+                    .font(.system(size: 31, weight: .bold, design: .default))
                     .tracking(-0.6)
                 Text(heroCountdown(trip))
-                    .font(.system(size: 14, weight: .semibold, design: .rounded))
+                    .font(.system(size: 14, weight: .semibold, design: .default))
                     .opacity(0.82)
                     .padding(.top, 5)
                 Text(PlanDate.formatRange(trip.startDate, trip.endDate, language: settings.language))
-                    .font(.system(size: 13.5, weight: .medium, design: .rounded))
+                    .font(.system(size: 13.5, weight: .medium, design: .default))
                     .opacity(0.76)
                     .padding(.top, 4)
 
@@ -771,7 +771,7 @@ struct UmrahPlanHubView: View {
                         Spacer()
                         Image(systemName: "chevron.forward")
                     }
-                    .font(.system(size: 14.5, weight: .bold, design: .rounded))
+                    .font(.system(size: 14.5, weight: .bold, design: .default))
                     .foregroundStyle(.black)
                     .padding(.horizontal, 16)
                     .frame(height: 50)
@@ -790,7 +790,7 @@ struct UmrahPlanHubView: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
                 Label(PlanCopy.text(settings.language, "Маршрут", "Route", "Yo‘nalish", "Йўналиш"), systemImage: "map.fill")
-                    .font(.system(size: 16, weight: .bold, design: .rounded))
+                    .font(.system(size: 16, weight: .bold, design: .default))
                 Spacer()
                 Text(PlanDate.shortDate(trip.startDate, language: settings.language))
                     .font(.caption.weight(.semibold))
@@ -804,9 +804,9 @@ struct UmrahPlanHubView: View {
                     .background(Color.primary.opacity(0.06), in: Circle())
                 VStack(alignment: .leading, spacing: 4) {
                     Text(PlanCopy.text(settings.language, "Добавить маршрут позже", "Add route later", "Yo‘nalishni keyinroq qo‘shish", "Йўналишни кейинроқ қўшиш"))
-                        .font(.system(size: 15.5, weight: .bold, design: .rounded))
+                        .font(.system(size: 15.5, weight: .bold, design: .default))
                     Text(PlanCopy.text(settings.language, "Сюда позже подключим выбранный пакет iumrah.", "Your selected iumrah package will appear here later.", "Keyinroq tanlangan iumrah paketi shu yerda ko‘rinadi.", "Кейинроқ танланган iumrah пакети шу ерда кўринади."))
-                        .font(.system(size: 13.5, design: .rounded))
+                        .font(.system(size: 13.5, design: .default))
                         .foregroundStyle(.secondary)
                 }
             }
@@ -820,7 +820,7 @@ struct UmrahPlanHubView: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
                 Text(PlanCopy.text(settings.language, "Какие уведомления вы получите", "What notifications you'll get", "Qanday bildirishnomalar olasiz", "Қандай билдиришномалар оласиз"))
-                    .font(.system(size: 22, weight: .bold, design: .rounded))
+                    .font(.system(size: 22, weight: .bold, design: .default))
                     .tracking(-0.3)
                 Spacer()
             }
@@ -838,7 +838,7 @@ struct UmrahPlanHubView: View {
                     Spacer()
                     Image(systemName: "slider.horizontal.3")
                 }
-                .font(.system(size: 15.5, weight: .bold, design: .rounded))
+                .font(.system(size: 15.5, weight: .bold, design: .default))
                 .foregroundStyle(.primary)
                 .padding(.horizontal, 18)
                 .frame(height: 54)
@@ -858,9 +858,9 @@ struct UmrahPlanHubView: View {
 
             VStack(alignment: .leading, spacing: 5) {
                 Text(UmrahPlanNotificationScheduler.notificationTitle(daysBefore: day, languageRaw: trip.languageRaw))
-                    .font(.system(size: 15.5, weight: .bold, design: .rounded))
+                    .font(.system(size: 15.5, weight: .bold, design: .default))
                 Text(UmrahPlanNotificationScheduler.notificationBody(daysBefore: day, startDate: trip.startDate, languageRaw: trip.languageRaw))
-                    .font(.system(size: 13.5, design: .rounded))
+                    .font(.system(size: 13.5, design: .default))
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
             }
@@ -877,7 +877,7 @@ struct UmrahPlanHubView: View {
                     .font(.system(size: 16, weight: .bold))
                     .foregroundStyle(Color(red: 1.0, green: 0.32, blue: 0.06))
                 Text(PlanCopy.text(settings.language, "Пакеты для вашей даты", "Packages for your dates", "Sanangiz uchun paketlar", "Санангиз учун пакетлар"))
-                    .font(.system(size: 17, weight: .bold, design: .rounded))
+                    .font(.system(size: 17, weight: .bold, design: .default))
                 Spacer()
                 Text(PlanCopy.text(settings.language, "Скоро", "Soon", "Tez orada", "Тез орада"))
                     .font(.caption.weight(.bold))
@@ -889,7 +889,7 @@ struct UmrahPlanHubView: View {
                 "Keyingi bosqichda Hotel First va Flight First ulanadi va iumrah mos paketni shu rejaning o‘zida ko‘rsatadi.",
                 "Кейинги босқичда Hotel First ва Flight First уланади ва iumrah мос пакетни шу режанинг ўзида кўрсатади."
             ))
-            .font(.system(size: 14.5, design: .rounded))
+            .font(.system(size: 14.5, design: .default))
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
         }
@@ -903,7 +903,7 @@ struct UmrahPlanHubView: View {
             showDeleteConfirmation = true
         } label: {
             Text(PlanCopy.text(settings.language, "Удалить план поездки", "Delete trip plan", "Safar rejasini o‘chirish", "Сафар режасини ўчириш"))
-                .font(.system(size: 15.5, weight: .semibold, design: .rounded))
+                .font(.system(size: 15.5, weight: .semibold, design: .default))
                 .frame(maxWidth: .infinity)
                 .frame(height: 54)
         }
@@ -971,7 +971,7 @@ private struct UmrahPlanEditorView: View {
                     Button(PlanCopy.text(settings.language, "Отмена", "Cancel", "Bekor qilish", "Бекор қилиш")) {
                         dismiss()
                     }
-                    .font(.system(size: 14.5, weight: .bold, design: .rounded))
+                    .font(.system(size: 14.5, weight: .bold, design: .default))
                     .foregroundStyle(.white)
                     .padding(.horizontal, 14)
                     .frame(height: 42)
@@ -982,7 +982,7 @@ private struct UmrahPlanEditorView: View {
                     Button(existingTrip == nil ? PlanCopy.text(settings.language, "Создать поездку", "Create trip", "Safar yaratish", "Сафар яратиш") : PlanCopy.text(settings.language, "Сохранить", "Save", "Saqlash", "Сақлаш")) {
                         save()
                     }
-                    .font(.system(size: 14.5, weight: .bold, design: .rounded))
+                    .font(.system(size: 14.5, weight: .bold, design: .default))
                     .foregroundStyle(.white)
                     .padding(.horizontal, 16)
                     .frame(height: 42)
@@ -995,14 +995,14 @@ private struct UmrahPlanEditorView: View {
 
                 VStack(spacing: 9) {
                     TextField("Umrah", text: $title)
-                        .font(.system(size: 32, weight: .bold, design: .rounded))
+                        .font(.system(size: 32, weight: .bold, design: .default))
                         .multilineTextAlignment(.center)
                         .foregroundStyle(.white)
                         .textInputAutocapitalization(.words)
                         .submitLabel(.done)
 
                     Text(PlanDate.formatRange(startDate, endDate, language: settings.language))
-                        .font(.system(size: 14, weight: .semibold, design: .rounded))
+                        .font(.system(size: 14, weight: .semibold, design: .default))
                         .foregroundStyle(.white.opacity(0.78))
                 }
                 .padding(.horizontal, 28)
@@ -1221,7 +1221,7 @@ private struct UmrahPlanReminderDraftView: View {
     private var reminderContent: some View {
         VStack(alignment: .leading, spacing: 18) {
             Toggle(PlanCopy.text(settings.language, "Напоминать о поездке", "Trip reminders", "Safar eslatmalari", "Сафар эслатмалари"), isOn: $notificationsEnabled)
-                .font(.system(size: 17, weight: .bold, design: .rounded))
+                .font(.system(size: 17, weight: .bold, design: .default))
 
             if notificationsEnabled {
                 reminderTimePicker
@@ -1246,7 +1246,7 @@ private struct UmrahPlanReminderDraftView: View {
         return HStack {
             VStack(alignment: .leading, spacing: 4) {
                 Text(PlanCopy.text(settings.language, "Время уведомлений", "Reminder time", "Eslatma vaqti", "Эслатма вақти"))
-                    .font(.system(size: 16, weight: .bold, design: .rounded))
+                    .font(.system(size: 16, weight: .bold, design: .default))
                 Text(PlanCopy.text(settings.language, "Все напоминания придут в это время.", "All reminders will arrive at this time.", "Barcha eslatmalar shu vaqtda keladi.", "Барча эслатмалар шу вақтда келади."))
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -1262,7 +1262,7 @@ private struct UmrahPlanReminderDraftView: View {
     private var reminderDaysPicker: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(PlanCopy.text(settings.language, "Когда напомнить", "When to remind", "Qachon eslatish", "Қачон эслатиш"))
-                .font(.system(size: 18, weight: .bold, design: .rounded))
+                .font(.system(size: 18, weight: .bold, design: .default))
 
             ForEach(Array(Set(UmrahPlanReminderPreset.defaultDays + reminderDays)).sorted(by: >), id: \.self) { day in
                 Toggle(isOn: Binding(
@@ -1276,7 +1276,7 @@ private struct UmrahPlanReminderDraftView: View {
                     }
                 )) {
                     Text(PlanCopy.daysBefore(day, language: settings.language))
-                        .font(.system(size: 15.5, weight: .semibold, design: .rounded))
+                        .font(.system(size: 15.5, weight: .semibold, design: .default))
                 }
                 .padding(.horizontal, 16)
                 .frame(minHeight: 52)
@@ -1286,7 +1286,7 @@ private struct UmrahPlanReminderDraftView: View {
             HStack(spacing: 12) {
                 Stepper(value: $customDays, in: 1...180) {
                     Text(PlanCopy.daysBefore(customDays, language: settings.language))
-                        .font(.system(size: 15, weight: .semibold, design: .rounded))
+                        .font(.system(size: 15, weight: .semibold, design: .default))
                 }
                 Button {
                     if !reminderDays.contains(customDays) { reminderDays.append(customDays) }
@@ -1339,7 +1339,7 @@ private struct UmrahPlanReminderSettingsView: View {
                             Text(PlanCopy.text(settings.language, "Отправить тестовое уведомление", "Send test notification", "Sinov bildirishnomasini yuborish", "Синов билдиришномасини юбориш"))
                             Spacer()
                         }
-                        .font(.system(size: 15.5, weight: .bold, design: .rounded))
+                        .font(.system(size: 15.5, weight: .bold, design: .default))
                         .foregroundStyle(.primary)
                         .padding(.horizontal, 17)
                         .frame(height: 56)
@@ -1349,7 +1349,7 @@ private struct UmrahPlanReminderSettingsView: View {
 
                     if let previewMessage {
                         Text(previewMessage)
-                            .font(.system(size: 13.5, design: .rounded))
+                            .font(.system(size: 13.5, design: .default))
                             .foregroundStyle(.secondary)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
@@ -1384,13 +1384,13 @@ private struct UmrahPlanReminderDraftViewContent: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             Toggle(PlanCopy.text(settings.language, "Напоминать о поездке", "Trip reminders", "Safar eslatmalari", "Сафар эслатмалари"), isOn: $trip.notificationsEnabled)
-                .font(.system(size: 17, weight: .bold, design: .rounded))
+                .font(.system(size: 17, weight: .bold, design: .default))
 
             if trip.notificationsEnabled {
                 HStack {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(PlanCopy.text(settings.language, "Время уведомлений", "Reminder time", "Eslatma vaqti", "Эслатма вақти"))
-                            .font(.system(size: 16, weight: .bold, design: .rounded))
+                            .font(.system(size: 16, weight: .bold, design: .default))
                         Text(PlanCopy.text(settings.language, "Все выбранные напоминания приходят в это время.", "All selected reminders arrive at this time.", "Tanlangan eslatmalar shu vaqtda keladi.", "Танланган эслатмалар шу вақтда келади."))
                             .font(.caption)
                             .foregroundStyle(.secondary)
@@ -1404,7 +1404,7 @@ private struct UmrahPlanReminderDraftViewContent: View {
 
                 VStack(alignment: .leading, spacing: 10) {
                     Text(PlanCopy.text(settings.language, "Расписание", "Schedule", "Jadval", "Жадвал"))
-                        .font(.system(size: 18, weight: .bold, design: .rounded))
+                        .font(.system(size: 18, weight: .bold, design: .default))
 
                     ForEach(Array(Set(UmrahPlanReminderPreset.defaultDays + trip.reminderDays)).sorted(by: >), id: \.self) { day in
                         Toggle(isOn: Binding(
@@ -1419,7 +1419,7 @@ private struct UmrahPlanReminderDraftViewContent: View {
                         )) {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(PlanCopy.daysBefore(day, language: settings.language))
-                                    .font(.system(size: 15.5, weight: .semibold, design: .rounded))
+                                    .font(.system(size: 15.5, weight: .semibold, design: .default))
                                 if day == 20 || day == 15 {
                                     Text(PlanCopy.text(settings.language, "С этого этапа напоминания становятся чаще", "Reminders become more frequent from here", "Shu bosqichdan eslatmalar tezlashadi", "Шу босқичдан эслатмалар тезлашади"))
                                         .font(.caption2)
@@ -1435,7 +1435,7 @@ private struct UmrahPlanReminderDraftViewContent: View {
                     HStack(spacing: 12) {
                         Stepper(value: $customDays, in: 1...180) {
                             Text(PlanCopy.daysBefore(customDays, language: settings.language))
-                                .font(.system(size: 15, weight: .semibold, design: .rounded))
+                                .font(.system(size: 15, weight: .semibold, design: .default))
                         }
                         Button {
                             if !trip.reminderDays.contains(customDays) { trip.reminderDays.append(customDays) }

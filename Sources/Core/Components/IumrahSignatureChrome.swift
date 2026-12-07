@@ -64,7 +64,7 @@ struct IumrahSignaturePinnedBar: View {
             if showsHeading {
                 VStack(alignment: .leading, spacing: 5) {
                     Text(title)
-                        .font(.system(size: 27, weight: .bold, design: .rounded))
+                        .font(.system(size: 27, weight: .bold, design: .default))
                         .foregroundStyle(.white)
                         .lineLimit(1)
                         .minimumScaleFactor(0.65)
@@ -113,7 +113,7 @@ struct IumrahSignaturePinnedBar: View {
     private var compactControls: some View {
         HStack(spacing: 10) {
             Text(title.isEmpty ? "iumrah" : title)
-                .font(.system(size: 18, weight: .bold, design: .rounded))
+                .font(.system(size: 18, weight: .bold, design: .default))
                 .foregroundStyle(.white)
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
@@ -243,7 +243,7 @@ struct IumrahSignatureThreeTabs: View {
                     let active = selectedID == tab.id
                     Button { onSelect(tab.id) } label: {
                         Text(tab.title)
-                            .font(.system(size: 13, weight: .semibold, design: .rounded))
+                            .font(.system(size: 13, weight: .semibold, design: .default))
                             .lineLimit(1)
                             .padding(.horizontal, 15)
                             .frame(height: 40)

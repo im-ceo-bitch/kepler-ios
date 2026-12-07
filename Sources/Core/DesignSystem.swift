@@ -84,14 +84,10 @@ extension Color {
 /// Every style scales with the user's Dynamic Type size.
 enum IumrahType {
     static func regular(_ size: CGFloat, relativeTo textStyle: Font.TextStyle = .body) -> Font {
-        UIFont(name: "Lato-Regular", size: size) == nil
-          ? .system(textStyle, design: .default, weight: .regular)
-          : .custom("Lato-Regular", size: size, relativeTo: textStyle)
+        .system(size: UIFontMetrics(forTextStyle: .body).scaledValue(for: size), weight: .regular, design: .default)
     }
     static func bold(_ size: CGFloat, relativeTo textStyle: Font.TextStyle = .headline) -> Font {
-        UIFont(name: "Lato-Bold", size: size) == nil
-          ? .system(textStyle, design: .default, weight: .bold)
-          : .custom("Lato-Bold", size: size, relativeTo: textStyle)
+        .system(size: UIFontMetrics(forTextStyle: .headline).scaledValue(for: size), weight: .bold, design: .default)
     }
     static var display: Font { bold(34, relativeTo: .largeTitle) }
     static var screenTitle: Font { bold(28, relativeTo: .largeTitle) }
@@ -370,7 +366,7 @@ struct IumrahPrimaryButtonStyle: ButtonStyle {
         configuration.label
             .labelStyle(.titleOnly)
             .multilineTextAlignment(.center)
-            .font(.system(size: 16, weight: .semibold, design: .rounded))
+            .font(.system(size: 16, weight: .semibold, design: .default))
             .padding(.horizontal, 18)
             .frame(maxWidth: .infinity)
             .frame(height: IumrahDesign.controlHeight)
@@ -387,7 +383,7 @@ struct IumrahPrimaryButtonStyle: ButtonStyle {
 struct IumrahSecondaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: 16, weight: .semibold, design: .rounded))
+            .font(.system(size: 16, weight: .semibold, design: .default))
             .padding(.horizontal, 18)
             .frame(maxWidth: .infinity)
             .frame(height: IumrahDesign.controlHeight)

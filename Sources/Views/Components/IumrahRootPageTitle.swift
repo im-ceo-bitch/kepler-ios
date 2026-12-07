@@ -40,7 +40,7 @@ struct IumrahRootPageTitle: View {
                     brandImage(width: 180 * brandScale)
                 } else {
                     Text(title)
-                        .font(.system(size: 38, weight: .bold, design: .rounded))
+                        .font(.system(size: 38, weight: .bold, design: .default))
                         .tracking(-1.0)
                         .foregroundStyle(lightStyle ? Color.white : Color.primary)
                         .lineLimit(1)
@@ -145,7 +145,7 @@ struct IumrahRootPageTitle: View {
 
     private var unreadDot: some View {
         Text(clientNotifications.unreadCount > 9 ? "9+" : "\(clientNotifications.unreadCount)")
-            .font(.system(size: 9, weight: .bold, design: .rounded))
+            .font(.system(size: 9, weight: .bold, design: .default))
             .foregroundStyle(.white)
             .padding(.horizontal, clientNotifications.unreadCount > 9 ? 5 : 0)
             .frame(minWidth: 16, minHeight: 16)
@@ -192,7 +192,7 @@ struct MakkahClockView: View {
                     .minimumScaleFactor(0.76)
 
                 Text(timeString(context.date))
-                    .font(.system(size: 20, weight: .bold, design: .rounded))
+                    .font(.system(size: 20, weight: .bold, design: .default))
                     .monospacedDigit()
             }
             .foregroundStyle(lightStyle ? Color.white.opacity(0.96) : Color.secondary)

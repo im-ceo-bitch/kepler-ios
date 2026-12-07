@@ -126,7 +126,7 @@ struct UmrahVoiceStepScreen: View {
                                     .font(.system(size: 14, weight: .bold))
                             }
                             Text(voiceStatus)
-                                .font(.system(size: 12, weight: .semibold, design: .rounded))
+                                .font(.system(size: 12, weight: .semibold, design: .default))
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.8)
                         }
@@ -140,7 +140,7 @@ struct UmrahVoiceStepScreen: View {
                     .padding(.bottom, 18)
                     if audio.currentKey == audioKey, let error = audio.lastError {
                         Text(error)
-                            .font(.system(size: 11, weight: .medium, design: .rounded))
+                            .font(.system(size: 11, weight: .medium, design: .default))
                             .foregroundStyle(.secondary)
                             .multilineTextAlignment(.center)
                             .padding(.horizontal, 24)
@@ -197,7 +197,7 @@ struct UmrahVoiceStepScreen: View {
 
             HStack(spacing: 9) {
                 Text(kicker.uppercased())
-                    .font(.system(size: 10, weight: .bold, design: .rounded))
+                    .font(.system(size: 10, weight: .bold, design: .default))
                     .tracking(1.25)
                     .foregroundStyle(palette.textSecondary)
                     .lineLimit(1)
@@ -208,7 +208,7 @@ struct UmrahVoiceStepScreen: View {
                         .fill(palette.textSecondary.opacity(0.45))
                         .frame(width: 3, height: 3)
                     Text(counterText)
-                        .font(.system(size: 10, weight: .bold, design: .rounded))
+                        .font(.system(size: 10, weight: .bold, design: .default))
                         .foregroundStyle(palette.textSecondary)
                 }
             }
@@ -216,7 +216,7 @@ struct UmrahVoiceStepScreen: View {
             if !title.isEmpty {
                 UmrahAnimatedText(
                     text: title,
-                    font: .system(size: 17, weight: .semibold, design: .rounded),
+                    font: .system(size: 17, weight: .semibold, design: .default),
                     foreground: palette.accent,
                     alignment: .center,
                     lineSpacing: 3
@@ -230,7 +230,7 @@ struct UmrahVoiceStepScreen: View {
             } label: {
                 UmrahAnimatedText(
                     text: text,
-                    font: .system(size: bodyFontSize, weight: isArabic ? .medium : .semibold, design: .rounded),
+                    font: .system(size: bodyFontSize, weight: isArabic ? .medium : .semibold, design: .default),
                     foreground: palette.textPrimary,
                     alignment: alignment,
                     lineSpacing: isArabic ? 8 : 5,
@@ -243,7 +243,7 @@ struct UmrahVoiceStepScreen: View {
 
             if allowsTextCycling {
                 Label(UmrahFlowCopy.tapToChange(store.guideLanguage), systemImage: "hand.tap")
-                    .font(.system(size: 10.5, weight: .medium, design: .rounded))
+                    .font(.system(size: 10.5, weight: .medium, design: .default))
                     .foregroundStyle(palette.textSecondary.opacity(0.78))
                     .padding(.top, 1)
             }
@@ -254,7 +254,7 @@ struct UmrahVoiceStepScreen: View {
                     onSecondaryAction()
                 } label: {
                     Label(secondaryActionTitle, systemImage: secondaryActionSymbol)
-                        .font(.system(size: 13, weight: .semibold, design: .rounded))
+                        .font(.system(size: 13, weight: .semibold, design: .default))
                         .foregroundStyle(palette.textPrimary)
                         .padding(.horizontal, 17)
                         .frame(height: 44)

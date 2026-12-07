@@ -30,10 +30,10 @@ struct UmrahFlowNavigatorSheet: View {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(UmrahFlowCopy.chooseStage(store.guideLanguage))
-                        .font(.system(size: 23, weight: .bold, design: .rounded))
+                        .font(.system(size: 23, weight: .bold, design: .default))
                         .foregroundStyle(palette.textPrimary)
                     Text(stageTitle(flow.stage))
-                        .font(.system(size: 13, weight: .medium, design: .rounded))
+                        .font(.system(size: 13, weight: .medium, design: .default))
                         .foregroundStyle(palette.textSecondary)
                 }
                 Spacer()
@@ -67,7 +67,7 @@ struct UmrahFlowNavigatorSheet: View {
                     dismiss()
                 } label: {
                     Text(store.text("navigate_button", fallback: "Go"))
-                        .font(.system(size: 16, weight: .bold, design: .rounded))
+                        .font(.system(size: 16, weight: .bold, design: .default))
                         .foregroundStyle(colorScheme == .dark ? .black : .white)
                         .frame(maxWidth: .infinity)
                         .frame(height: 56)
@@ -80,7 +80,7 @@ struct UmrahFlowNavigatorSheet: View {
                     onExit()
                 } label: {
                     Text(UmrahFlowCopy.leaveUmrah(store.guideLanguage))
-                        .font(.system(size: 15, weight: .semibold, design: .rounded))
+                        .font(.system(size: 15, weight: .semibold, design: .default))
                         .foregroundStyle(palette.danger)
                         .frame(maxWidth: .infinity)
                         .frame(height: 52)
@@ -113,7 +113,7 @@ struct UmrahFlowNavigatorSheet: View {
                     .iumrahGlass(in: Circle(), interactive: true, tint: selected ? palette.accent.opacity(0.56) : nil)
 
                 Text(stageTitle(stage))
-                    .font(.system(size: 15, weight: .semibold, design: .rounded))
+                    .font(.system(size: 15, weight: .semibold, design: .default))
                     .foregroundStyle(palette.textPrimary)
 
                 Spacer()

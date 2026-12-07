@@ -155,7 +155,7 @@ struct HomeDashboardView: View {
             HStack(spacing: 14) {
                 Image(systemName: "bookmark.fill").font(.title2).foregroundStyle(Color(red: 0.24, green: 0.38, blue: 0.64))
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(c.t("Сохранённые путешествия", "Saved journeys", "Saqlangan safarlar", "Сақланган сафарлар")).font(.system(.headline, design: .rounded))
+                    Text(c.t("Сохранённые путешествия", "Saved journeys", "Saqlangan safarlar", "Сақланган сафарлар")).font(.system(.headline, design: .default))
                     Text(c.t("Продолжите сборку и проверьте актуальную цену", "Resume planning and check the latest price", "Tuzishni davom ettiring va narxni tekshiring", "Тузишни давом эттиринг ва нархни текширинг")).font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 4)
@@ -259,7 +259,7 @@ struct HomeDashboardView: View {
                                         .font(.system(size: 17, weight: .medium))
                                         .frame(width: 25)
                                     Text(homeServiceName(kind))
-                                        .font(.system(size: 13, weight: .semibold, design: .rounded))
+                                        .font(.system(size: 13, weight: .semibold, design: .default))
                                         .fixedSize(horizontal: false, vertical: true)
                                 }
                                 .foregroundStyle(.primary)
@@ -375,7 +375,6 @@ struct HomeDashboardView: View {
                     HStack(spacing: 10) {
                         Text(dashboardCopy.t("Продолжить к отелям", "Continue to hotels", "Mehmonxonalarga o‘tish", "Меҳмонхоналарга ўтиш"))
                             .lineLimit(2).multilineTextAlignment(.center).minimumScaleFactor(0.85)
-                        Image(systemName: "arrow.right")
                     }
                 }.buttonStyle(IumrahPrimaryButtonStyle())
                 .accessibilityIdentifier("iumrah.home.continueToHotels")
@@ -492,7 +491,7 @@ struct HomeDashboardView: View {
 
             VStack(alignment: .leading, spacing: 5) {
                 Text(L10n.status(session.effectiveStatus, settings.language))
-                    .font(.system(size: 30, weight: .bold, design: .rounded))
+                    .font(.system(size: 30, weight: .bold, design: .default))
                     .tracking(-0.6)
                     .foregroundStyle(Color.black)
 
@@ -533,7 +532,7 @@ struct HomeDashboardView: View {
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(Color.black.opacity(0.50))
                     Text(money(session.booking.perPilgrimUsd))
-                        .font(.system(size: 27, weight: .bold, design: .rounded))
+                        .font(.system(size: 27, weight: .bold, design: .default))
                         .foregroundStyle(Color.black)
                 }
                 Spacer()
@@ -660,7 +659,7 @@ struct HomeDashboardView: View {
                     .foregroundStyle(.white.opacity(0.86))
 
                     Text(ziyaratsHomeTitle)
-                        .font(.system(size: 28, weight: .bold, design: .rounded))
+                        .font(.system(size: 28, weight: .bold, design: .default))
                         .tracking(-0.6)
                         .foregroundStyle(.white)
 
@@ -718,7 +717,7 @@ struct HomeDashboardView: View {
 
         return VStack(spacing: 0) {
             Text("From the world to Mecca")
-                .font(.system(size: 28, weight: .bold, design: .rounded))
+                .font(.system(size: 28, weight: .bold, design: .default))
                 .tracking(-0.7)
                 .foregroundStyle(.primary)
                 .multilineTextAlignment(.center)
@@ -864,7 +863,7 @@ struct HomeDashboardView: View {
                     .foregroundStyle(.secondary)
 
                 Text(title)
-                    .font(.system(size: 24, weight: .bold, design: .rounded))
+                    .font(.system(size: 24, weight: .bold, design: .default))
                     .tracking(-0.45)
                     .foregroundStyle(.primary)
                     .lineLimit(2)
@@ -1101,13 +1100,13 @@ struct HomeDashboardView: View {
     private var philosophyCard: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("iumrah")
-                .font(.system(size: 18, weight: .bold, design: .rounded))
+                .font(.system(size: 18, weight: .bold, design: .default))
                 .padding(.horizontal, 14)
                 .frame(height: 36)
                 .background(Color.iumrahRaisedBackground)
                 .clipShape(Capsule())
             Text(L10n.text("home_philosophy_title", settings.language))
-                .font(.system(size: 28, weight: .bold, design: .rounded))
+                .font(.system(size: 28, weight: .bold, design: .default))
             Text(L10n.text("home_philosophy_body", settings.language))
                 .font(.body)
                 .foregroundStyle(.secondary)
@@ -1132,7 +1131,7 @@ struct HomeDashboardView: View {
             }
 
             Text(L10n.text("home_connected_title", settings.language))
-                .font(.system(size: 27, weight: .bold, design: .rounded))
+                .font(.system(size: 27, weight: .bold, design: .default))
             Text(L10n.text("home_connected_body", settings.language))
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
@@ -1285,7 +1284,7 @@ struct HomeDashboardView: View {
 
                 VStack(alignment: .leading, spacing: 12) {
                     Text("iumrah Care")
-                        .font(.system(size: 28, weight: .bold, design: .rounded))
+                        .font(.system(size: 28, weight: .bold, design: .default))
                         .tracking(-0.55)
                     Text(L10n.text("hotel_care_card_body", settings.language))
                         .font(.subheadline)
@@ -1299,7 +1298,7 @@ struct HomeDashboardView: View {
                         Image(systemName: "chevron.right")
                             .font(.system(size: 12, weight: .bold))
                     }
-                    .font(.system(size: 15, weight: .semibold, design: .rounded))
+                    .font(.system(size: 15, weight: .semibold, design: .default))
                     .padding(.horizontal, 16)
                     .frame(height: 52)
                     .background(Color.iumrahPrimaryButtonBackground, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
@@ -1344,7 +1343,7 @@ struct HomeDashboardView: View {
                             .textCase(.uppercase)
                             .foregroundStyle(.white.opacity(0.76))
                         Text(homeAboutCardTitle)
-                            .font(.system(size: 27, weight: .bold, design: .rounded))
+                            .font(.system(size: 27, weight: .bold, design: .default))
                             .tracking(-0.55)
                             .foregroundStyle(.white)
                     }
@@ -1354,14 +1353,14 @@ struct HomeDashboardView: View {
 
                 VStack(alignment: .leading, spacing: 15) {
                     Text(homeSinceBody)
-                        .font(.system(size: 15, weight: .regular, design: .rounded))
+                        .font(.system(size: 15, weight: .regular, design: .default))
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
 
                     HStack(spacing: 10) {
                         Text(homeAboutCTA)
                     }.frame(maxWidth: .infinity)
-                    .font(.system(size: 15.5, weight: .semibold, design: .rounded))
+                    .font(.system(size: 15.5, weight: .semibold, design: .default))
                     .foregroundStyle(Color.iumrahPrimaryButtonText)
                     .padding(.horizontal, 17)
                     .frame(maxWidth: .infinity)
@@ -1456,12 +1455,12 @@ struct HomeDashboardView: View {
 
                 VStack(alignment: .leading, spacing: 12) {
                     Text("Sunday Umrah Club")
-                        .font(.system(size: 29, weight: .bold, design: .rounded))
+                        .font(.system(size: 29, weight: .bold, design: .default))
                         .tracking(-0.6)
                         .foregroundStyle(.black)
 
                     Text(sundayClubProductBody)
-                        .font(.system(size: 15, weight: .regular, design: .rounded))
+                        .font(.system(size: 15, weight: .regular, design: .default))
                         .foregroundStyle(.black.opacity(0.60))
                         .lineLimit(4)
                         .fixedSize(horizontal: false, vertical: true)
@@ -1471,7 +1470,7 @@ struct HomeDashboardView: View {
                     HStack(spacing: 8) {
                         Text(sundayClubProductCTA)
                     }.frame(maxWidth: .infinity)
-                    .font(.system(size: 15.5, weight: .bold, design: .rounded))
+                    .font(.system(size: 15.5, weight: .bold, design: .default))
                     .foregroundStyle(.white)
                     .padding(.horizontal, 17)
                     .frame(maxWidth: .infinity)
@@ -1542,7 +1541,7 @@ struct HomeDashboardView: View {
                             Image(systemName: "waveform.badge.mic")
                                 .font(.system(size: 13, weight: .bold))
                             Text(IumrahServiceLabels.advisor(settings.language))
-                                .font(.system(size: 13, weight: .bold, design: .rounded))
+                                .font(.system(size: 13, weight: .bold, design: .default))
                                 .tracking(0.45)
                         }
                         .foregroundStyle(.white.opacity(0.92))
@@ -1579,13 +1578,13 @@ struct HomeDashboardView: View {
 
                     VStack(alignment: .leading, spacing: 9) {
                         Text(homeAdvisorProductTitle)
-                            .font(.system(size: 28, weight: .bold, design: .rounded))
+                            .font(.system(size: 28, weight: .bold, design: .default))
                             .tracking(-0.65)
                             .foregroundStyle(.white)
                             .fixedSize(horizontal: false, vertical: true)
 
                         Text(homeAdvisorProductBody)
-                            .font(.system(size: 14, weight: .regular, design: .rounded))
+                            .font(.system(size: 14, weight: .regular, design: .default))
                             .foregroundStyle(.white.opacity(0.70))
                             .lineLimit(3)
                             .fixedSize(horizontal: false, vertical: true)
@@ -1593,7 +1592,7 @@ struct HomeDashboardView: View {
                         HStack(spacing: 8) {
                             Text(homeAdvisorProductCTA)
                         }.frame(maxWidth: .infinity)
-                        .font(.system(size: 15, weight: .bold, design: .rounded))
+                        .font(.system(size: 15, weight: .bold, design: .default))
                         .foregroundStyle(.black)
                         .padding(.horizontal, 17)
                         .frame(maxWidth: .infinity)
@@ -1638,7 +1637,7 @@ struct HomeDashboardView: View {
 
             VStack(alignment: .leading, spacing: 14) {
                 Text(title)
-                    .font(.system(size: 28, weight: .bold, design: .rounded))
+                    .font(.system(size: 28, weight: .bold, design: .default))
                     .tracking(-0.6)
                     .fixedSize(horizontal: false, vertical: true)
 
@@ -1649,7 +1648,7 @@ struct HomeDashboardView: View {
 
                 if let statusText, !statusText.isEmpty {
                     Text(statusText)
-                        .font(.system(size: 12.5, weight: .semibold, design: .rounded))
+                        .font(.system(size: 12.5, weight: .semibold, design: .default))
                         .foregroundStyle(accent)
                         .padding(.horizontal, 11)
                         .frame(height: 30)
@@ -1668,7 +1667,7 @@ struct HomeDashboardView: View {
                     Image(systemName: "arrow.right")
                         .font(.system(size: 13, weight: .bold))
                 }
-                .font(.system(size: 15.5, weight: .semibold, design: .rounded))
+                .font(.system(size: 15.5, weight: .semibold, design: .default))
                 .foregroundStyle(Color.iumrahPrimaryButtonText)
                 .padding(.horizontal, 17)
                 .frame(maxWidth: .infinity)
@@ -1772,7 +1771,7 @@ struct HomeDashboardView: View {
                     .foregroundStyle(.secondary)
 
                 Text(personalUmrahFAQTitle)
-                    .font(.system(size: 29, weight: .bold, design: .rounded))
+                    .font(.system(size: 29, weight: .bold, design: .default))
                     .tracking(-0.6)
 
                 Text(personalUmrahFAQSubtitle)
@@ -1792,7 +1791,7 @@ struct HomeDashboardView: View {
                         VStack(alignment: .leading, spacing: 0) {
                             HStack(alignment: .center, spacing: 12) {
                                 Text(item.question)
-                                    .font(.system(size: 16, weight: .semibold, design: .rounded))
+                                    .font(.system(size: 16, weight: .semibold, design: .default))
                                     .foregroundStyle(.primary)
                                     .multilineTextAlignment(.leading)
                                     .fixedSize(horizontal: false, vertical: true)

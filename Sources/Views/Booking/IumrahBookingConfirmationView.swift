@@ -142,7 +142,7 @@ struct IumrahBookingConfirmationView: View {
     private var introduction: some View {
         VStack(alignment: .leading, spacing: 7) {
             Text(copy("Подтвердите бронирование", "Confirm your booking", "Ziyoratchi ma’lumotlarini tasdiqlang", "Зиёратчи маълумотларини тасдиқланг", "تأكيد بيانات المعتمر"))
-                .font(.system(size: 25, weight: .bold, design: .rounded))
+                .font(.system(size: 25, weight: .bold, design: .default))
             Text(copy("Укажите имя и фамилию как в загранпаспорте и контакт для уведомлений.",
                       "Enter your passport name and a contact for booking updates.",
                       "Pasportdagi ism va familiyangizni hamda aloqa ma’lumotini kiriting.",

@@ -20,7 +20,7 @@ struct SectionHeader: View {
                     .tracking(0.7)
             }
             Text(title)
-                .font(.system(size: 32, weight: .bold, design: .rounded))
+                .font(.system(size: 32, weight: .bold, design: .default))
                 .tracking(-0.7)
             if let subtitle {
                 Text(subtitle)

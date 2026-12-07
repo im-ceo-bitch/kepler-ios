@@ -90,7 +90,7 @@ struct IumrahFlightsView: View {
     private var globeHero: some View {
         VStack(spacing: 0) {
             Text("iumrah Flights")
-                .font(.system(size: 34, weight: .bold, design: .rounded))
+                .font(.system(size: 34, weight: .bold, design: .default))
                 .tracking(-0.9)
                 .foregroundStyle(.primary)
                 .frame(maxWidth: .infinity)
@@ -131,13 +131,13 @@ struct IumrahFlightsView: View {
                 VStack(spacing: 18) {
                     VStack(spacing: 8) {
                         Text(IumrahFlightsCopy.text(.heroTitle, settings.language))
-                            .font(.system(size: 36, weight: .bold, design: .rounded))
+                            .font(.system(size: 36, weight: .bold, design: .default))
                             .tracking(-1.0)
                             .foregroundStyle(.primary)
                             .multilineTextAlignment(.center)
 
                         Text(IumrahFlightsCopy.text(.heroBody, settings.language))
-                            .font(.system(size: 16, weight: .medium, design: .rounded))
+                            .font(.system(size: 16, weight: .medium, design: .default))
                             .foregroundStyle(.secondary)
                             .multilineTextAlignment(.center)
                             .fixedSize(horizontal: false, vertical: true)
@@ -182,7 +182,7 @@ struct IumrahFlightsView: View {
             )
 
             Text(IumrahFlightsCopy.text(.liveTitle, settings.language))
-                .font(.system(size: 30, weight: .bold, design: .rounded))
+                .font(.system(size: 30, weight: .bold, design: .default))
                 .tracking(-0.6)
 
             Text(IumrahFlightsCopy.text(.liveBody, settings.language))
@@ -286,7 +286,7 @@ struct IumrahFlightsView: View {
 
     private func airportCode(_ code: String) -> some View {
         Text(code.uppercased())
-            .font(.system(size: 28, weight: .bold, design: .rounded))
+            .font(.system(size: 28, weight: .bold, design: .default))
             .tracking(0.5)
             .foregroundStyle(.primary)
     }
@@ -297,7 +297,7 @@ struct IumrahFlightsView: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
             Text(value)
-                .font(.system(size: 20, weight: .bold, design: .rounded).monospacedDigit())
+                .font(.system(size: 20, weight: .bold, design: .default).monospacedDigit())
         }
     }
 
@@ -308,7 +308,7 @@ struct IumrahFlightsView: View {
             sectionEyebrow(icon: "bell.fill", text: IumrahFlightsCopy.text(.notificationEyebrow, settings.language))
 
             Text(IumrahFlightsCopy.text(.notificationTitle, settings.language))
-                .font(.system(size: 29, weight: .bold, design: .rounded))
+                .font(.system(size: 29, weight: .bold, design: .default))
                 .tracking(-0.5)
 
             Text(IumrahFlightsCopy.text(.notificationBody, settings.language))
@@ -389,7 +389,7 @@ struct IumrahFlightsView: View {
             }
 
             Text(IumrahFlightsCopy.text(.searchTitle, settings.language))
-                .font(.system(size: 29, weight: .bold, design: .rounded))
+                .font(.system(size: 29, weight: .bold, design: .default))
 
             Text(
                 hasAccess
@@ -527,7 +527,7 @@ struct IumrahFlightsView: View {
             }
 
             Text(IumrahFlightsCopy.text(.friendsTitle, settings.language))
-                .font(.system(size: 30, weight: .bold, design: .rounded))
+                .font(.system(size: 30, weight: .bold, design: .default))
                 .tracking(-0.6)
 
             Text(IumrahFlightsCopy.text(.friendsBody, settings.language))
@@ -615,7 +615,7 @@ struct IumrahFlightsView: View {
             )
 
             Text(IumrahFlightsCopy.text(.principleTitle, settings.language))
-                .font(.system(size: 30, weight: .bold, design: .rounded))
+                .font(.system(size: 30, weight: .bold, design: .default))
                 .tracking(-0.6)
 
             Text(IumrahFlightsCopy.text(.principleBody, settings.language))
@@ -696,7 +696,7 @@ struct IumrahFlightsView: View {
                 .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(.blue)
             Text(text)
-                .font(.system(size: 10, weight: .semibold, design: .rounded))
+                .font(.system(size: 10, weight: .semibold, design: .default))
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)

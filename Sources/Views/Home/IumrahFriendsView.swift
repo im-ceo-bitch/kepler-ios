@@ -146,11 +146,11 @@ struct IumrahGiftCardsView: View {
     private var welcomeCopy: some View {
         VStack(spacing: 8) {
             Text(tr("Welcome to", "Добро пожаловать в", "Xush kelibsiz", "Хуш келибсиз"))
-                .font(.system(size: 13, weight: .semibold, design: .rounded))
+                .font(.system(size: 13, weight: .semibold, design: .default))
                 .foregroundStyle(.white.opacity(0.58))
 
             Text("iumrah Gift Card")
-                .font(.system(size: 32, weight: .bold, design: .rounded))
+                .font(.system(size: 32, weight: .bold, design: .default))
                 .tracking(-0.9)
                 .foregroundStyle(.white)
 
@@ -160,7 +160,7 @@ struct IumrahGiftCardsView: View {
                 "Yaqin insoningizga birinchi mos Umrah broni uchun $100 Gift Card ulashing.",
                 "Яқин инсонингизга биринчи мос Умра брони учун $100 Gift Card улашинг."
             ))
-            .font(.system(size: 14, weight: .regular, design: .rounded))
+            .font(.system(size: 14, weight: .regular, design: .default))
             .foregroundStyle(.white.opacity(0.62))
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
@@ -184,7 +184,7 @@ struct IumrahGiftCardsView: View {
                     }
                     Text(tr("Share Gift Card", "Поделиться Gift Card", "Gift Card ulashish", "Gift Card улашиш"))
                 }
-                .font(.system(size: 15, weight: .semibold, design: .rounded))
+                .font(.system(size: 15, weight: .semibold, design: .default))
                 .foregroundStyle(.black)
                 .padding(.horizontal, 20)
                 .frame(height: 46)
@@ -200,7 +200,7 @@ struct IumrahGiftCardsView: View {
                 chrome.navigate(to: .account)
             } label: {
                 Text(tr("Open iumrah account", "Открыть аккаунт iumrah", "iumrah akkauntini ochish", "iumrah аккаунтини очиш"))
-                    .font(.system(size: 15, weight: .semibold, design: .rounded))
+                    .font(.system(size: 15, weight: .semibold, design: .default))
                     .foregroundStyle(.black)
                     .padding(.horizontal, 20)
                     .frame(height: 46)
@@ -243,7 +243,7 @@ struct IumrahGiftCardsView: View {
                 VStack(spacing: 20) {
                     VStack(spacing: 6) {
                         Text(tr("Choose a Gift Card", "Выберите Gift Card", "Gift Card tanlang", "Gift Card танланг"))
-                            .font(.system(size: 28, weight: .bold, design: .rounded))
+                            .font(.system(size: 28, weight: .bold, design: .default))
                             .tracking(-0.6)
                         Text(tr(
                             "Choose one card, then send it with the system Share menu.",
@@ -412,16 +412,16 @@ private struct GiftWelcomeArtwork: View {
             VStack(spacing: 0) {
                 HStack {
                     Text("iumrah")
-                        .font(.system(size: 15, weight: .bold, design: .rounded))
+                        .font(.system(size: 15, weight: .bold, design: .default))
                     Spacer()
                     Text("$100")
-                        .font(.system(size: 14, weight: .bold, design: .rounded))
+                        .font(.system(size: 14, weight: .bold, design: .default))
                 }
 
                 Spacer()
 
                 Text(localized("Gift Card", "Gift Card", "Gift Card", "Gift Card"))
-                    .font(.system(size: 25, weight: .bold, design: .rounded))
+                    .font(.system(size: 25, weight: .bold, design: .default))
                     .tracking(-0.5)
                 Text(localized("For Umrah", "Для Умры", "Umrah uchun", "Умра учун"))
                     .font(.caption.weight(.semibold))

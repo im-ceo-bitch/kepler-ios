@@ -29,7 +29,7 @@ struct UmrahFlowHeader: View {
                         .frame(width: 94, height: 30)
                         .accessibilityLabel("iumrah Project")
                     Text("FLOW")
-                        .font(.system(size: 10, weight: .semibold, design: .rounded))
+                        .font(.system(size: 10, weight: .semibold, design: .default))
                         .tracking(1.1)
                         .foregroundStyle(secondary)
                 }
@@ -53,7 +53,7 @@ struct UmrahFlowHeader: View {
                 Spacer(minLength: 12)
                 VStack(alignment: .trailing, spacing: 4) {
                     Text("\(Int((normalized * 100).rounded()))%")
-                        .font(.system(size: 23, weight: .semibold, design: .rounded))
+                        .font(.system(size: 23, weight: .semibold, design: .default))
                         .monospacedDigit()
                         .foregroundStyle(primary)
                     Text(UmrahTawafCopy.routeProgress(language))

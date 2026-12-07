@@ -164,7 +164,7 @@ struct IumrahUserDataView: View {
                 Image(systemName: icon)
                     .font(.system(size: 13, weight: .semibold))
                 Text(title)
-                    .font(.system(size: 13, weight: .semibold, design: .rounded))
+                    .font(.system(size: 13, weight: .semibold, design: .default))
                     .lineLimit(1)
                     .minimumScaleFactor(0.82)
             }
@@ -202,7 +202,7 @@ struct IumrahUserDataView: View {
                     "iumrah akkauntingiz",
                     "iumrah аккаунтингиз"
                  ))
-                .font(.system(size: 29, weight: .bold, design: .rounded))
+                .font(.system(size: 29, weight: .bold, design: .default))
                 .tracking(-0.5)
                 .contentTransition(.opacity)
 

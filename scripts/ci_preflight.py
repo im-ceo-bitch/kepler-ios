@@ -57,6 +57,40 @@ if compiler:
                                  text=True, capture_output=True, check=False)
         check(checked.returncode == 0,
               "ArabicLocalization type check failed:\n" + checked.stderr[-8000:])
+# Local Swift packages are not part of Sources/. Parse each module separately.
+# On the real macOS runner, type-check NativeComposerKit with the iPhoneOS SDK
+# (Linux swift test only exercises the platform-independent motion maths).
+package_root = repo("Packages")
+if compiler and package_root.is_dir():
+    for package in sorted(package_root.iterdir()):
+        for module in sorted((package / "Sources").glob("*")):
+            sources = sorted(module.rglob("*.swift"))
+            if not sources:
+                continue
+            parsed = subprocess.run([compiler, "-frontend", "-parse", "-target",
+                                     "arm64-apple-ios17.0", *map(str, sources)],
+                                    cwd=ROOT, text=True, capture_output=True, check=False)
+            check(parsed.returncode == 0, f"Package {module.name} parse failed:\n" + parsed.stderr[-8000:])
+            if parsed.returncode == 0:
+                print(f"Package {module.name}: {len(sources)} Swift sources parsed for iOS")
+    composer_sources = sorted(repo("Packages/NativeComposerKit/Sources/NativeComposerKit").rglob("*.swift"))
+    if composer_sources and sys.platform == "darwin":
+        sdk = subprocess.run(["xcrun", "--sdk", "iphoneos", "--show-sdk-path"],
+                             cwd=ROOT, text=True, capture_output=True, check=False)
+        check(sdk.returncode == 0 and bool(sdk.stdout.strip()), "iPhoneOS SDK unavailable: " + sdk.stderr)
+        if sdk.returncode == 0 and sdk.stdout.strip():
+            # This package has no generated resource accessor or external dependency.
+            # Use the same language mode and minimum deployment target as Package.swift.
+            checked = subprocess.run(["xcrun", "--sdk", "iphoneos", "swiftc", "-typecheck",
+                                      "-sdk", sdk.stdout.strip(), "-target", "arm64-apple-ios17.0",
+                                      "-swift-version", "5", "-module-name", "NativeComposerKit",
+                                      "-parse-as-library", *map(str, composer_sources)],
+                                     cwd=ROOT, text=True, capture_output=True, check=False)
+            check(checked.returncode == 0, "NativeComposerKit iOS typecheck failed:\n" + checked.stderr[-16000:])
+            if checked.returncode == 0:
+                print("NativeComposerKit: iPhoneOS SDK semantic typecheck PASS")
+    elif composer_sources:
+        print("NativeComposerKit: iPhoneOS SDK semantic typecheck unavailable on this platform")
 settings = content(repo("Sources/AppShell/AppSettingsStore.swift"))
 enum = re.search(r"\benum\s+Language\s*:\s*String\s*,[^\{]*\{(.*?)\n\s*var id:", settings, re.S)
 check(bool(enum), "AppSettingsStore.Language enum is missing")

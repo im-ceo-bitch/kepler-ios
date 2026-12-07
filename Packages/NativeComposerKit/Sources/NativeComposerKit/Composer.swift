@@ -115,72 +115,51 @@
       configuration.showCamera || configuration.showPhotos || configuration.showFiles
         || configuration.showPlugins
     }
+    // Keep each SwiftUI result-builder expression small enough for the iOS compiler.
+    // The morph remains a single persistent view; no type erasure or identity changes.
     var body: some View {
-      ComposerMorph(
-        width: Double(availableWidth), expansion: expanded ? 1 : 0, textHeight: Double(textHeight),
-        attachmentHeight: attachmentHeight, sendVisibility: ready || isGenerating ? 1 : 0,
-        showMicrophone: configuration.showMicrophone, recordingVisibility: recorder.active ? 1 : 0
-      ) { g, progress, sendProgress in
-        ZStack(alignment: .topLeading) {
-          ZStack(alignment: .topLeading) { base(g, progress: progress, sendProgress: sendProgress) }
-            .blur(radius: local && !reducedTransparency ? 6 : 0).allowsHitTesting(
-              !local && !recorder.active
-            ).accessibilityHidden(local || recorder.active || portal.panel == .menu)
-          if local {
-            RoundedRectangle(cornerRadius: g.radius).fill(.regularMaterial).mask(
-              LinearGradient(
-                stops: [
-                  .init(color: .clear, location: 0),
-                  .init(color: .black.opacity(0.25), location: 0.25),
-                  .init(color: .black, location: 0.8),
-                ], startPoint: .top, endPoint: .bottom)
-            ).opacity(reducedTransparency ? 0 : 0.8)
-              .frame(
-                width: max(0, availableWidth - CGFloat(2 * g.inset)), height: CGFloat(g.height)
-              ).position(x: availableWidth / 2, y: CGFloat(g.height / 2)).allowsHitTesting(false)
-            if portal.panel == .model {
-              modelSelector.frame(width: max(1, availableWidth - 48)).position(
-                x: availableWidth / 2, y: max(46, CGFloat(g.height) - 43)
-              ).transition(.scale(scale: 0.92, anchor: .bottom).combined(with: .opacity))
-            }
-            if portal.panel == .attachments {
-              attachmentPanel.frame(width: max(1, availableWidth - 32)).position(
-                x: availableWidth / 2, y: max(48, CGFloat(g.height) - 51)
-              ).transition(.scale(scale: 0.95, anchor: .bottom).combined(with: .opacity))
-            }
-          }
-          if recorder.active {
-            voiceBar.frame(width: max(1, availableWidth - CGFloat(2 * g.inset) - 8), height: 46)
-              .background(surface, in: Capsule()).position(
-                x: availableWidth / 2, y: CGFloat(g.plus.midY)
-              ).transition(.opacity)
-          }
-          if portal.panel == .menu {
-            Color.clear.contentShape(Rectangle()).onTapGesture { portal.dismiss() }
-              .accessibilityHidden(true)
-          }
-          if portal.panel == .menu && !hosted {
-            let w = min(CGFloat(260), max(1, availableWidth - 16))
-            let h = CGFloat(portal.menuActions.count) * 58 + 16
-            ComposerMenu(actions: portal.menuActions, glass: portal.useGlass, width: w).position(
-              x: min(CGFloat(g.inset) + w / 2, availableWidth - w / 2),
-              y: CGFloat(g.plus.midY) - h / 2 + 14
-            ).transition(.scale(scale: 0.16, anchor: .bottomLeading).combined(with: .opacity))
-              .zIndex(10)
-          }
-        }.frame(height: CGFloat(g.height)).frame(maxWidth: .infinity)
-      }
-      .background {
-        GeometryReader { proxy in
-          Color.clear.onAppear { availableWidth = proxy.size.width }.onChange(of: proxy.size.width)
-          { _, w in availableWidth = w }
+      pickerSurface
+      .accessibilityAction(.escape) {
+        if portal.panel != .none {
+          portal.dismiss()
+        } else if recorder.active {
+          recorder.cancel()
+        } else {
+          focused = false
         }
       }
-      .animation(motion, value: expanded).animation(motion, value: attachments.count).animation(
-        motion, value: textHeight
-      ).animation(motion, value: portal.panel).animation(motion, value: ready).animation(
-        motion, value: isGenerating
-      ).animation(motion, value: recorder.active)
+      .onChange(of: focused) { _, new in if !new && portal.panel != .none { portal.dismiss() } }
+      .onChange(of: attachments.count) { _, count in
+        if count == 0 && portal.panel == .attachments { portal.dismiss() }
+      }
+      .onChange(of: models) { _, items in
+        if !items.indices.contains(model) {
+          model = max(0, min(model, items.count - 1))
+          portal.dismiss()
+        }
+      }
+      .onAppear {
+        recorder.onError = { message in
+          error = message
+          focused = focusBeforeVoice
+        }
+      }
+      .onDisappear {
+        importTask?.cancel()
+        importing = false
+        recorder.cancel()
+        recorder.onError = { _ in }
+        portal.dismiss()
+      }
+      .onChange(of: scenePhase) { _, phase in
+        if phase == .background {
+          recorder.cancel()
+          portal.dismiss()
+        }
+      }
+    }
+    private var pickerSurface: some View {
+      animatedSurface
       .photosPicker(
         isPresented: $photoPicker, selection: $photos, maxSelectionCount: max(1, remaining),
         matching: .images
@@ -220,44 +199,124 @@
       } message: {
         Text(error ?? "")
       }
-      .accessibilityAction(.escape) {
-        if portal.panel != .none {
-          portal.dismiss()
-        } else if recorder.active {
-          recorder.cancel()
-        } else {
-          focused = false
+    }
+    private var animatedSurface: some View {
+      morphSurface
+      .background {
+        GeometryReader { proxy in
+          Color.clear.onAppear { availableWidth = proxy.size.width }.onChange(of: proxy.size.width)
+          { _, w in availableWidth = w }
         }
       }
-      .onChange(of: focused) { _, new in if !new && portal.panel != .none { portal.dismiss() } }
-      .onChange(of: attachments.count) { _, count in
-        if count == 0 && portal.panel == .attachments { portal.dismiss() }
+      .animation(motion, value: expanded).animation(motion, value: attachments.count).animation(
+        motion, value: textHeight
+      ).animation(motion, value: portal.panel).animation(motion, value: ready).animation(
+        motion, value: isGenerating
+      ).animation(motion, value: recorder.active)
+    }
+    private var morphSurface: some View {
+      ComposerMorph(
+        width: Double(availableWidth), expansion: expanded ? 1 : 0, textHeight: Double(textHeight),
+        attachmentHeight: attachmentHeight, sendVisibility: ready || isGenerating ? 1 : 0,
+        showMicrophone: configuration.showMicrophone, recordingVisibility: recorder.active ? 1 : 0
+      ) { geometry, progress, sendProgress in
+        morphLayers(geometry, progress: progress, sendProgress: sendProgress)
       }
-      .onChange(of: models) { _, items in
-        if !items.indices.contains(model) {
-          model = max(0, min(model, items.count - 1))
-          portal.dismiss()
+    }
+    private func morphLayers(
+      _ g: ComposerGeometry, progress: Double, sendProgress: Double
+    ) -> some View {
+      ZStack(alignment: .topLeading) {
+        baseLayer(g, progress: progress, sendProgress: sendProgress)
+        localPanelLayer(g)
+        recordingLayer(g)
+        menuLayer(g)
+      }
+      .frame(height: CGFloat(g.height))
+      .frame(maxWidth: .infinity)
+    }
+    private func baseLayer(
+      _ g: ComposerGeometry, progress: Double, sendProgress: Double
+    ) -> some View {
+      ZStack(alignment: .topLeading) {
+        base(g, progress: progress, sendProgress: sendProgress)
+      }
+      .blur(radius: local && !reducedTransparency ? 6 : 0)
+      .allowsHitTesting(!local && !recorder.active)
+      .accessibilityHidden(local || recorder.active || portal.panel == .menu)
+    }
+    @ViewBuilder private func localPanelLayer(_ g: ComposerGeometry) -> some View {
+      if local {
+        localBackdrop(g)
+        if portal.panel == .model {
+          positionedModelSelector(g)
+        }
+        if portal.panel == .attachments {
+          positionedAttachmentPanel(g)
         }
       }
-      .onAppear {
-        recorder.onError = { message in
-          error = message
-          focused = focusBeforeVoice
+    }
+    private func localBackdrop(_ g: ComposerGeometry) -> some View {
+      let radius = CGFloat(g.radius)
+      let width = max(0, availableWidth - 2 * CGFloat(g.inset))
+      let height = CGFloat(g.height)
+      let stops: [Gradient.Stop] = [
+        .init(color: .clear, location: 0),
+        .init(color: .black.opacity(0.25), location: 0.25),
+        .init(color: .black, location: 0.8),
+      ]
+      return RoundedRectangle(cornerRadius: radius)
+        .fill(.regularMaterial)
+        .mask(LinearGradient(stops: stops, startPoint: .top, endPoint: .bottom))
+        .opacity(reducedTransparency ? 0 : 0.8)
+        .frame(width: width, height: height)
+        .position(x: availableWidth / 2, y: height / 2)
+        .allowsHitTesting(false)
+    }
+    private func positionedModelSelector(_ g: ComposerGeometry) -> some View {
+      let width: CGFloat = max(1, availableWidth - 48)
+      let y: CGFloat = max(46, CGFloat(g.height) - 43)
+      return modelSelector
+        .frame(width: width)
+        .position(x: availableWidth / 2, y: y)
+        .transition(.scale(scale: 0.92, anchor: .bottom).combined(with: .opacity))
+    }
+    private func positionedAttachmentPanel(_ g: ComposerGeometry) -> some View {
+      let width: CGFloat = max(1, availableWidth - 32)
+      let y: CGFloat = max(48, CGFloat(g.height) - 51)
+      return attachmentPanel
+        .frame(width: width)
+        .position(x: availableWidth / 2, y: y)
+        .transition(.scale(scale: 0.95, anchor: .bottom).combined(with: .opacity))
+    }
+    @ViewBuilder private func recordingLayer(_ g: ComposerGeometry) -> some View {
+      if recorder.active {
+        let width: CGFloat = max(1, availableWidth - 2 * CGFloat(g.inset) - 8)
+        voiceBar
+          .frame(width: width, height: 46)
+          .background(surface, in: Capsule())
+          .position(x: availableWidth / 2, y: CGFloat(g.plus.midY))
+          .transition(.opacity)
+      }
+    }
+    @ViewBuilder private func menuLayer(_ g: ComposerGeometry) -> some View {
+      if portal.panel == .menu {
+        Color.clear.contentShape(Rectangle()).onTapGesture { portal.dismiss() }
+          .accessibilityHidden(true)
+        if !hosted {
+          positionedMenu(g)
         }
       }
-      .onDisappear {
-        importTask?.cancel()
-        importing = false
-        recorder.cancel()
-        recorder.onError = { _ in }
-        portal.dismiss()
-      }
-      .onChange(of: scenePhase) { _, phase in
-        if phase == .background {
-          recorder.cancel()
-          portal.dismiss()
-        }
-      }
+    }
+    private func positionedMenu(_ g: ComposerGeometry) -> some View {
+      let width: CGFloat = min(260, max(1, availableWidth - 16))
+      let height: CGFloat = CGFloat(portal.menuActions.count) * 58 + 16
+      let x: CGFloat = min(CGFloat(g.inset) + width / 2, availableWidth - width / 2)
+      let y: CGFloat = CGFloat(g.plus.midY) - height / 2 + 14
+      return ComposerMenu(actions: portal.menuActions, glass: portal.useGlass, width: width)
+        .position(x: x, y: y)
+        .transition(.scale(scale: 0.16, anchor: .bottomLeading).combined(with: .opacity))
+        .zIndex(10)
     }
     @ViewBuilder private func base(_ g: ComposerGeometry, progress: Double, sendProgress: Double)
       -> some View

@@ -1,15 +1,15 @@
-# Single Apple Silicon runner: preflight -> signed Release archive -> IPA export -> TestFlight.
+# Single Intel x86_64 runner: preflight -> signed Release archive -> IPA export -> TestFlight.
 # Do not add a second build-only job: archive already compiles the application.
-name: iumrah | TestFlight | Apple Silicon | New Team
+name: iumrah | TestFlight | Intel | New Team
 
 on:
   workflow_dispatch:
     inputs:
       release_version:
-        description: 'App Store version, e.g. 2.1.0 (must not be lower than repo)'
+        description: 'App Store version, e.g. 2.1.11 (must not be lower than repo)'
         type: string
         required: true
-        default: '2.1.0'
+        default: '2.1.11'
       wait_for_processing:
         description: 'Wait for Apple processing (optional; slower)'
         type: boolean
@@ -25,14 +25,14 @@ concurrency:
 
 jobs:
   testflight_upload:
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 90
     env:
       APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
       ASC_API_KEY_P8: ${{ secrets.ASC_API_KEY_P8 }}
-      MARKETING_VERSION: ${{ inputs.release_version || '2.1.0' }}
+      MARKETING_VERSION: ${{ inputs.release_version || '2.1.11' }}
     steps:
       - uses: actions/checkout@v4
       - name: Repository preflight (Swift parsing + assets + locales)
@@ -47,10 +47,10 @@ jobs:
           for name in ASC_KEY_ID ASC_ISSUER_ID ASC_API_KEY_P8; do
             test -n "${!name:-}" || { echo "Missing GitHub secret $name"; exit 1; }
           done
-          if [ "$(uname -m)" != arm64 ]; then echo 'Wrong runner: Apple Silicon arm64 required'; exit 1; fi
+          if [ "$(uname -m)" != x86_64 ]; then echo 'Wrong runner: Intel x86_64 required'; exit 1; fi
           xcodebuild -version | grep -E '^Xcode 26\.'
           echo "xcode_build=$(xcodebuild -version | awk '/^Build version / {print $3}')" >> "$GITHUB_OUTPUT"
-          echo "Apple Silicon: $(sysctl -n hw.ncpu) logical CPUs; $(sysctl -n hw.memsize) bytes RAM"
+          echo "Intel x86_64: $(sysctl -n hw.ncpu) logical CPUs; $(sysctl -n hw.memsize) bytes RAM"
           df -h "$RUNNER_TEMP"
           python3 scripts/ci_apple_transfer_check.py
           python3 - <<'PYCODE'
@@ -302,7 +302,7 @@ jobs:
         run: |
           echo "### Uploaded iumrah $MARKETING_VERSION ($BUILD_NUMBER)" >> "$GITHUB_STEP_SUMMARY"
           echo "Apple Team: HVT4U96286 / App: 6759577859 / com.iumrah.app" >> "$GITHUB_STEP_SUMMARY"
-          echo "Runner: Apple Silicon arm64 / macos-26" >> "$GITHUB_STEP_SUMMARY"
+          echo "Runner: Intel x86_64 / macos-26-intel" >> "$GITHUB_STEP_SUMMARY"
           echo "SwiftPM cache hit: ${{ steps.spm_cache.outputs.cache-hit }}" >> "$GITHUB_STEP_SUMMARY"
           echo "IPA size: $(du -h "$IPA_PATH" | awk '{print $1}')" >> "$GITHUB_STEP_SUMMARY"
           if [ -f "$RUNNER_TEMP/iumrah-archive.log" ]; then

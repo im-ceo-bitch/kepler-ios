@@ -96,7 +96,7 @@ struct HomeRecentActivitySection: View {
     }
 }
 
-private struct HomeRecentHotelDestination: View {
+struct HomeRecentHotelDestination: View {
     let visit: HomeHotelVisit
     var body: some View {
         let today = Calendar.current.startOfDay(for: Date())

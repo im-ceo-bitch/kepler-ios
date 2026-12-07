@@ -69,6 +69,9 @@ struct HomeDashboardView: View {
                 Text(dashboardCopy.t("Проверьте даты, маршрут, класс и наличие опубликованного тарифа. Выберите совместимые рейсы.", "Check dates, route, cabin and published fare. Choose compatible flights.", "Sana, yo‘nalish, klass va tarifni tekshiring. Mos reyslarni tanlang.", "Сана, йўналиш, класс ва тарифни текширинг. Мос рейсларни танланг."))
             }
             .onChange(of: journey.trip) { _, next in publishedSelection.reconcile(next) }
+            .onAppear { consumeSidebarActivity() }
+            .onChange(of: chrome.sidebarActivityRoute) { _, _ in consumeSidebarActivity() }
+            .onChange(of: chrome.currentTab) { _, _ in consumeSidebarActivity() }
             .navigationDestination(isPresented: $showAboutProject) {
                 WhyIumrahView(onPrimary: { showAboutProject = false; journeySearchExpanded = true; focusJourneySearchRevision += 1 })
             }
@@ -392,6 +395,27 @@ struct HomeDashboardView: View {
     private func continuePublishedFlights() {
         guard publishedSelection.commit(journey) else { IumrahHaptics.error(); publishedSelectionError = true; return }
         showPublishedHotels = true
+    }
+
+    private func consumeSidebarActivity() {
+        guard chrome.currentTab == .home, let route = chrome.sidebarActivityRoute else { return }
+        chrome.sidebarActivityRoute = nil
+        // Re-read the current owner-scoped snapshot; a stale route must not cross accounts.
+        let activity = HomePersonalizationStore.shared.snapshot(owner: HomePersonalizationStore.owner(account))
+        switch route {
+        case .smart(let draft):
+            guard activity.smart == draft else { return }
+            smartPresentation = SmartPresentation(draft: draft)
+        case .flight(let trip):
+            guard activity.flightSearch == trip else { return }
+            publishedSelection.clear()
+            journey.resetAfterTripChange()
+            journey.clearStagedUmrahFlights()
+            journey.trip = trip
+            journey.trip.saudiArrivalDate = nil
+            journey.packageFlightPath = .publishedDirect
+            showGuidedFlightSelection = true
+        }
     }
 
     private func startNewSmart() {

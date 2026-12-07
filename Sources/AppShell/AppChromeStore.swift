@@ -13,6 +13,11 @@ struct HotelConfiguratorDeepLink: Hashable {
     var inboundOptionID: String? = nil
 }
 
+enum SidebarActivityRoute: Equatable {
+    case smart(HomeSmartDraft)
+    case flight(TripDraft)
+}
+
 enum AppTab: Hashable {
     case home
     case hotels
@@ -62,6 +67,7 @@ final class AppChromeStore: ObservableObject {
     @Published var isNotificationsPresented = false
     @Published var shouldOpenUmrahPlan = false
     @Published var homeActivityRequested = false
+    @Published var sidebarActivityRoute: SidebarActivityRoute?
     @Published private(set) var internalNavigationDepth = 0
 
     func navigate(to tab: AppTab) {
@@ -170,18 +176,19 @@ final class AppChromeStore: ObservableObject {
         navigate(to: .home)
     }
 
+    func resumeSidebarActivity(_ route: SidebarActivityRoute) {
+        closeSidebar()
+        navigate(to: .home)
+        sidebarActivityRoute = route
+    }
+
     func openSidebar() {
-        withAnimation(.spring(response: 0.34, dampingFraction: 0.88)) {
-            isSidebarOpen = true
-        }
+        guard !isImmersiveMode else { return }
+        isSidebarOpen = true // NavigationOverlayKit owns frame-by-frame motion.
         IumrahHaptics.selection()
     }
 
-    func closeSidebar() {
-        withAnimation(.spring(response: 0.30, dampingFraction: 0.92)) {
-            isSidebarOpen = false
-        }
-    }
+    func closeSidebar() { isSidebarOpen = false }
 
     func presentESIM() {
         closeSidebar()

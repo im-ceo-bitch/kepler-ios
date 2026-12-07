@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Platform-adaptive app chrome.
 ///
-/// iPhone / narrow iPad windows keep the existing TabView + drawer unchanged.
+/// iPhone / narrow iPad windows retain TabView inside NavigationOverlayKit.
 /// Regular-width iPad and Mac switch to the system NavigationSplitView model so
 /// the app behaves like a first-class large-screen application rather than a
 /// stretched phone interface.

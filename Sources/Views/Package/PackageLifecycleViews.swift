@@ -104,6 +104,8 @@ struct SavedPackageThreadView: View {
     @MainActor private func send() async {guard !sending,let value else{return}; sending=true;defer{sending=false};do{self.value=try await TripSummaryLifecycle.send(receipt,credential,.init(revision:value.revision,body:draft,requestID:requestID,requestRooms:value.roomRequest == nil ? requestedRooms : nil));draft="";requestID=UUID().uuidString;error=nil}catch{self.error=error.localizedDescription}}
 }
 struct SavedJourneysView: View {
+    let initialPackageID: String?
+    init(initialPackageID: String? = nil) { self.initialPackageID = initialPackageID }
     @EnvironmentObject private var settings: AppSettingsStore
     @EnvironmentObject private var bookings: BookingStore
     @State private var entries:[SavedPackageEntry]=[]; @State private var selected:SavedPackageEntry?; @State private var restored:JourneyStore?; @State private var error:String?
@@ -118,5 +120,5 @@ struct SavedJourneysView: View {
         if let error {Text(error).font(.caption).foregroundStyle(.red)}
         WhyIumrahCarousel(primaryTitle: t("Продолжить бронирование","Continue booking","Bronni davom ettirish","Бронни давом эттириш"), onPrimary: { if entries.count == 1, let entry = entries.first, entry.receipt.status != "converted", let draft = entry.credential.draft(entry.id) { restored = draft.restore(); selected = entry } })
     }.padding(20)}.navigationTitle(t("Сохранённые путешествия","Saved journeys","Saqlangan safarlar","Сақланган сафарлар")).task{await load()}.refreshable{await load()}.navigationDestination(isPresented:Binding(get:{selected != nil},set:{if !$0{selected=nil;restored=nil}})){if let selected,let restored{FinalPackageView(restoration:selected).environmentObject(restored)}} }
-    @MainActor private func load() async { var next:[SavedPackageEntry]=[];for (credential,receipt) in TripSummaryOwnerCredential.all(){if let id=credential.pendingLink(receipt.packageID),let booking=bookings.booking(id:id){try? await TripSummaryLifecycle.link(receipt:receipt,credential:credential,booking:booking)};do{let fresh=try await TripSummaryLifecycle.read(receipt,credential);credential.record(fresh);next.append(.init(credential:credential,receipt:fresh))}catch{next.append(.init(credential:credential,receipt:receipt));self.error=error.localizedDescription}};entries=next.filter{$0.receipt.status != "converted"} }
+    @MainActor private func load() async { var next:[SavedPackageEntry]=[];for (credential,receipt) in TripSummaryOwnerCredential.all(){if let initialPackageID, receipt.packageID != initialPackageID { continue };if let id=credential.pendingLink(receipt.packageID),let booking=bookings.booking(id:id){try? await TripSummaryLifecycle.link(receipt:receipt,credential:credential,booking:booking)};do{let fresh=try await TripSummaryLifecycle.read(receipt,credential);credential.record(fresh);next.append(.init(credential:credential,receipt:fresh))}catch{next.append(.init(credential:credential,receipt:receipt));self.error=error.localizedDescription}};entries=next.filter{$0.receipt.status != "converted" && (initialPackageID == nil || $0.id == initialPackageID)} }
 }

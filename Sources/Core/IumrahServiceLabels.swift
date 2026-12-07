@@ -60,6 +60,16 @@ enum IumrahServiceLabels {
         }
     }
     private static let homePhrases: [String: [String]] = [
+        "My trips": ["Seyahatlerim", "رحلاتي", "Perjalanan saya", "Perjalanan saya"],
+        "Umrah guide": ["Umre rehberi", "دليل العمرة", "Panduan umrah", "Panduan umrah"],
+        "Pinned": ["Sabitlenenler", "المثبتة", "Disematkan", "Disematkan"],
+        "Show all": ["Tümünü göster", "عرض الكل", "Lihat semua", "Lihat semua"],
+        "Recent": ["Son işlemler", "الأخيرة", "Terbaru", "Terkini"],
+        "No saved trips": ["Kayıtlı seyahat yok", "لا توجد رحلات محفوظة", "Tidak ada perjalanan tersimpan", "Tiada perjalanan disimpan"],
+        "No recent activity yet": ["Henüz son işlem yok", "لا يوجد نشاط حديث", "Belum ada aktivitas terbaru", "Belum ada aktiviti terkini"],
+        "All activity": ["Tüm geçmiş", "كل النشاط", "Semua aktivitas", "Semua aktiviti"],
+        "Create trip": ["Seyahat oluştur", "إنشاء رحلة", "Buat perjalanan", "Cipta perjalanan"],
+        "Saved trip": ["Kayıtlı seyahat", "رحلة محفوظة", "Perjalanan tersimpan", "Perjalanan disimpan"],
         "Why we created iumrah": ["iumrah neden kuruldu", "لماذا أنشأنا iumrah", "Mengapa kami membuat iumrah", "Mengapa kami mencipta iumrah"],
         "Our mission": ["Misyonumuz", "رسالتنا", "Misi kami", "Misi kami"],
         "Our geography": ["Hizmet bölgelerimiz", "مناطق خدماتنا", "Wilayah layanan kami", "Kawasan perkhidmatan kami"],

@@ -9,13 +9,14 @@ card=read('Sources/Views/Home/HomeStorefrontCarousel.swift'); smart=read('Source
 order=['.id("journey-search")','publishedFlightSection','SmartConfiguratorHomeCard','WhyIumrahCarousel','dashboardPlanningSection','dashboardServicesSection','HomeDestinationsSection','HomeRewardsOffersSection','HomeRecentActivitySection','IumrahHomeBrandFooter']
 assert [layout.index(x) for x in order]==sorted(layout.index(x) for x in order)
 assert layout.count('SmartConfiguratorHomeCard')==1
-assert 'IumrahOrbitV5' in smart and 'background(Color.black)' in smart and 'background(.white' not in smart and 'IumrahHomeCardGeometry.width' in smart
-assert 'IumrahHomeCardGeometry.radius' in smart and 'IumrahHomeCardGeometry.radius' in card
+orbit=card.split('struct IumrahHomeOrbitCard:',1)[1]
+assert 'IumrahHomeOrbitCard' in smart and 'IumrahOrbitV5' in orbit and 'background(Color.black)' in orbit and 'background(.white' not in orbit and 'IumrahHomeCardGeometry.width' in orbit
+assert 'IumrahHomeCardGeometry.radius' in orbit and 'IumrahHomeCardGeometry.radius' in card
 assert recent.count('compact: true')>=4 and 'HomeRecentHotelDestination(visit: visit)' in recent
 assert 'IumrahHomeStorefrontCard' in why.split('struct WhyIumrahCarousel:',1)[1].split('struct WhyIumrahView:',1)[0]
 assert all(x in footer for x in ['IumrahWorldDotsMap','HeaderWordmarkDark','ChatService().loadTeamProfiles()','members.prefix(3)','IumrahTeamProfileSheet(member: member)','the iumrah team','3–5 лет служим паломникам','Узбекистан, Ташкент','Саудовская Аравия','background(Color.black)','IumrahPolicyDetailView','mailto:support@iumrah.app'])
 assert 'value.members.filter { $0.active && $0.publicVisible }' in read('Sources/Services/ChatService.swift')
-assert all(x in sidebar for x in ['SavedJourneysView()','HomeWhyAndPreferencesSection(showsWhy: false)','IumrahBalanceVisualPage','IumrahRewardsVisualPage','IumrahLanguageSelectionSheet','IumrahAccountSecurityView','IumrahUserDataView','UmrahAdvisorHomeCard','if account.isAuthenticated','chrome.openHomeActivity()'])
+assert all(x in sidebar for x in ['SavedJourneysView(initialPackageID: id)','HomeWhyAndPreferencesSection(showsWhy: false)','IumrahBalanceVisualPage','IumrahRewardsVisualPage','IumrahLanguageSelectionSheet','IumrahAccountSecurityView','IumrahUserDataView','UmrahAdvisorHomeCard','if account.isAuthenticated','chrome.openHomeActivity()'])
 assert all(x not in sidebar for x in ['go(.home)','go(.booking)','go(.care)'])
 for name in ['MakkahBackground','AboutIumrahPilgrims','IumrahCareTeamHero','TransferCarnival','IumrahConfiguratorHero','IumrahFlightsHomeCard','AboutIumrahKaabaTouch','GiftCardTogether','GiftCardJourney','GiftCardKaaba','HeaderWordmarkDark']:
     assert (root/'Resources/Assets.xcassets'/f'{name}.imageset'/'Contents.json').exists(),name

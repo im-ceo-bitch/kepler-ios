@@ -1,12 +1,12 @@
 import SwiftUI
+import NativeSplashKit
 
 struct IumrahLaunchLink: Equatable {
     let id = UUID()
     let url: URL
 }
 
-/// Present the system's static launch image, then hand off immediately to
-/// RootView. The gate prevents repeated haptics and splash re-entry in scenes.
+/// One cold-launch blur reveal. Deep links, quick actions and returning scenes bypass it.
 @MainActor
 private enum IumrahLaunchGate {
     static var claimed = false
@@ -20,6 +20,7 @@ private enum IumrahLaunchGate {
 struct IumrahLaunchExperience<Content: View>: View {
     private let contentBuilder: (IumrahLaunchLink?) -> Content
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ObservedObject private var quickActions = IumrahQuickActionCenter.shared
     @State private var contentMounted = false
     @State private var splashVisible = true
@@ -42,6 +43,7 @@ struct IumrahLaunchExperience<Content: View>: View {
             if splashVisible {
                 IumrahSignatureLaunchLayer()
                     .ignoresSafeArea()
+                    .transition(.opacity)
                     .zIndex(1000)
                     .accessibilityHidden(true)
             }
@@ -81,14 +83,16 @@ struct IumrahLaunchExperience<Content: View>: View {
             return
         }
         hasStarted = true
-        contentMounted = true
-        // One render opportunity; no artificial sleep, animated stages or timers.
-        await Task.yield()
+        // Keep system permission prompts and onboarding behind the splash gate.
+        // The package's original timing; never replay on foreground return.
+        if !reduceMotion {
+            do { try await Task.sleep(for: .seconds(SplashTiming.minimumDuration)) }
+            catch { finish(); return }
+        } else { await Task.yield() }
         guard !Task.isCancelled, scenePhase == .active, splashVisible else {
             finish()
             return
         }
-        IumrahHaptics.soft()
-        finish()
+        withAnimation(reduceMotion ? nil : .easeInOut(duration: SplashTiming.exitDuration)) { finish() }
     }
 }

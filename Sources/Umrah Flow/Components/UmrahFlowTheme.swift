@@ -197,7 +197,7 @@ enum UmrahFlowCopy {
     }
 
     static func advisorTitle(_ language: UmrahGuideLanguage) -> String {
-        "iumrah Advisor"
+        advisorSubtitle(language)
     }
 
     static func advisorSubtitle(_ language: UmrahGuideLanguage) -> String {
@@ -215,18 +215,33 @@ enum UmrahFlowCopy {
         }
     }
 
+    static func preparingVoiceGuide(_ language: UmrahGuideLanguage) -> String {
+        switch language {
+        case .russian: return "Подготовка голосового гида…"
+        case .english: return "Preparing audio guide…"
+        case .uzbek: return "Ovozli gid tayyorlanmoqda…"
+        case .kazakh: return "Дауыстық гид дайындалуда…"
+        case .indonesian: return "Menyiapkan panduan audio…"
+        case .turkish: return "Sesli rehber hazırlanıyor…"
+        case .arabic: return "جارٍ إعداد الدليل الصوتي…"
+        case .malay: return "Menyediakan panduan audio…"
+        case .bengali: return "অডিও গাইড প্রস্তুত হচ্ছে…"
+        case .french: return "Préparation du guide vocal…"
+        }
+    }
+
     static func advisorSpeaking(_ language: UmrahGuideLanguage) -> String {
         switch language {
-        case .russian: return "Advisor говорит"
-        case .english: return "Advisor speaking"
-        case .uzbek: return "Advisor gapiryapti"
-        case .kazakh: return "Advisor сөйлеп тұр"
-        case .indonesian: return "Advisor sedang berbicara"
-        case .turkish: return "Advisor konuşuyor"
-        case .arabic: return "Advisor يتحدث"
-        case .malay: return "Advisor sedang bercakap"
-        case .bengali: return "Advisor কথা বলছে"
-        case .french: return "Advisor parle"
+        case .russian: return "Голосовой гид говорит"
+        case .english: return "Audio guide speaking"
+        case .uzbek: return "Ovozli gid gapiryapti"
+        case .kazakh: return "Дауыстық гид сөйлеп тұр"
+        case .indonesian: return "Panduan audio sedang berbicara"
+        case .turkish: return "Sesli rehber konuşuyor"
+        case .arabic: return "الدليل الصوتي يتحدث"
+        case .malay: return "Panduan audio sedang bercakap"
+        case .bengali: return "অডিও গাইড কথা বলছে"
+        case .french: return "Le guide vocal parle"
         }
     }
 

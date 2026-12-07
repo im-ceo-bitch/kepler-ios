@@ -46,7 +46,7 @@ struct UmrahStartView: View {
 
     private var fallbackText: String {
         switch flow.startPhase {
-        case 0: return "Prepare your intention and begin Umrah calmly. Advisor will guide you step by step."
+        case 0: return "Prepare your intention and begin Umrah calmly. The audio guide will accompany you step by step."
         case 1: return "Enter the Masjid al-Haram with attention, keeping your intention clear."
         case 2: return "Move toward the beginning of Tawaf and follow the guidance for the first round."
         default: return "When you are ready, continue to Tawaf."

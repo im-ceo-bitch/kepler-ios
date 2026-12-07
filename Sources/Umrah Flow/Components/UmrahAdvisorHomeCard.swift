@@ -63,7 +63,7 @@ struct UmrahAdvisorHomeCard: View {
                         .iumrahGlass(in: Circle(), tint: Color.white.opacity(0.10))
 
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("iumrah Advisor")
+                        Text(IumrahServiceLabels.advisor(settings.language))
                             .font(.system(size: 15, weight: .bold, design: .rounded))
                             .foregroundStyle(.white)
 
@@ -145,7 +145,7 @@ struct UmrahAdvisorHomeCard: View {
         case .russian:
             return (
                 "Начать Умру",
-                "Advisor проведёт Вас голосом через Таваф, Сафа и Марва и завершение Умры.",
+                "Голосовой гид проведёт Вас голосом через Таваф, Сафа и Марва и завершение Умры.",
                 "Начать",
                 "10 языков",
                 "Голосовой гид для Умры"
@@ -153,17 +153,21 @@ struct UmrahAdvisorHomeCard: View {
         case .turkish:
             return (
                 "Umreye başla",
-                "Advisor, tavaftan Safa ile Merve arasındaki sa'ye ve umrenin tamamlanmasına kadar size sesli rehberlik eder.",
+                "Sesli rehber, tavaftan Safa ile Merve arasındaki sa'ye ve umrenin tamamlanmasına kadar size sesli rehberlik eder.",
                 "Başla",
                 "10 dil",
                 "Umre için sesli rehber"
             )
         case .arabic:
             return ("ابدأ العمرة", "يرافقك الدليل الصوتي في الطواف والسعي بين الصفا والمروة حتى إتمام العمرة.", "ابدأ", "10 لغات", "دليل صوتي للعمرة")
-        case .indonesian, .malay, .english:
+        case .indonesian:
+            return ("Mulai umrah", "Panduan audio menemani Anda saat tawaf, sai, dan menyelesaikan umrah.", "Mulai", "10 bahasa", "Panduan audio umrah")
+        case .malay:
+            return ("Mulakan umrah", "Panduan audio menemani anda ketika tawaf, sai dan menyelesaikan umrah.", "Mula", "10 bahasa", "Panduan audio umrah")
+        case .english:
             return (
                 "Start Umrah",
-                "Advisor guides you by voice through Tawaf, Safa & Marwa and the completion of Umrah.",
+                "The audio guide accompanies you by voice through Tawaf, Safa & Marwa and the completion of Umrah.",
                 "Start",
                 "10 languages",
                 "Voice guide for Umrah"
@@ -171,7 +175,7 @@ struct UmrahAdvisorHomeCard: View {
         case .uzbek:
             return (
                 "Umrani boshlash",
-                "Advisor Tavof, Safo va Marva hamda Umrani yakunlashgacha ovoz bilan kuzatadi.",
+                "Ovozli gid Tavof, Safo va Marva hamda Umrani yakunlashgacha ovoz bilan kuzatadi.",
                 "Boshlash",
                 "10 til",
                 "Umra uchun ovozli gid"
@@ -179,7 +183,7 @@ struct UmrahAdvisorHomeCard: View {
         case .uzbekCyrillic:
             return (
                 "Умрани бошлаш",
-                "Advisor Тавоф, Сафо ва Марва ҳамда Умрани якунлашгача овоз билан кузатади.",
+                "Овозли гид Тавоф, Сафо ва Марва ҳамда Умрани якунлашгача овоз билан кузатади.",
                 "Бошлаш",
                 "10 тил",
                 "Умра учун овозли гид"

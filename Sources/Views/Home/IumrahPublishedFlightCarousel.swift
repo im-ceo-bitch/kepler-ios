@@ -362,7 +362,7 @@ struct IumrahAllPublishedFlightBoard: View {
             if let onAllFlights {
                 Button(action: onAllFlights) {
                     HStack(spacing: 7) {
-                        Text(title).font(.system(size: 26, weight: .bold, design: .rounded)).tracking(-0.5)
+                        Label(title, systemImage: direction == 0 ? "airplane.departure" : "airplane.arrival").font(.system(size: 26, weight: .bold, design: .rounded)).tracking(-0.5)
                             .fixedSize(horizontal: false, vertical: true)
                         Image(systemName: "chevron.right").font(.system(size: 17, weight: .semibold))
                     }.foregroundStyle(.primary).frame(maxWidth: .infinity, alignment: .leading)
@@ -419,7 +419,7 @@ struct IumrahAllPublishedFlightBoard: View {
                 Text(t("Перейти к выбору рейсов", "Go to flight selection", "Reyslarni tanlashga o‘tish", "Рейсларни танлашга ўтиш"))
                     .font(.footnote).foregroundStyle(.white.opacity(0.7)).multilineTextAlignment(.center)
             }.padding(16).frame(maxWidth: .infinity).frame(height: max(IumrahFlightResultCard.standardHeight, terminalHeight))
-                .foregroundStyle(.white).background(Color(white: 0.125), in: RoundedRectangle(cornerRadius: 22))
+                .foregroundStyle(.white).background(Color(white: 0.125), in: RoundedRectangle(cornerRadius: IumrahHomeCardGeometry.radius))
         }.buttonStyle(.plain).accessibilityIdentifier("iumrah.home.allTickets.\(direction ?? 0)")
     }
 
@@ -441,7 +441,7 @@ struct IumrahAllPublishedFlightsPage: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 16) {
-                IumrahHomeSectionHeader(title: IumrahFlightCopy.text(settings.language, "Прямые рейсы", "Direct flights", "To‘g‘ridan-to‘g‘ri reyslar", "Тўғридан-тўғри рейслар"))
+                IumrahHomeSectionHeader(title: IumrahFlightCopy.text(settings.language, "Прямые рейсы", "Direct flights", "To‘g‘ridan-to‘g‘ri reyslar", "Тўғридан-тўғри рейслар"), symbol: "airplane")
                 IumrahAllPublishedFlightBoard(selection: selection, horizontal: false, onOpen: { detail = $0 })
             }.padding(.horizontal, IumrahDesign.pagePadding).padding(.bottom, 40)
         }.background(Color.iumrahPageBackground)

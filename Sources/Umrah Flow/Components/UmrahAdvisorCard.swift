@@ -28,10 +28,10 @@ struct UmrahAdvisorCard: View {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(alignment: .center, spacing: 12) {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("iumrah Advisor")
+                        Text(UmrahFlowCopy.advisorTitle(store.guideLanguage))
                             .font(.system(size: 20, weight: .bold, design: .rounded))
                             .foregroundStyle(.white)
-                        Text(subtitle ?? "Voice Guide")
+                        Text(subtitle ?? UmrahFlowCopy.advisorSubtitle(store.guideLanguage))
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(.white.opacity(0.48))
                     }
@@ -75,7 +75,7 @@ struct UmrahAdvisorCard: View {
                     Circle()
                         .fill(store.audioURL(for: audioKey) == nil ? Color.white.opacity(0.28) : Color.green.opacity(0.92))
                         .frame(width: 6, height: 6)
-                    Text(store.audioURL(for: audioKey) == nil ? "Preparing voice guide…" : (isCurrentPlaying ? "Advisor is speaking" : "Tap to listen"))
+                    Text(store.audioURL(for: audioKey) == nil ? UmrahFlowCopy.preparingVoiceGuide(store.guideLanguage) : (isCurrentPlaying ? UmrahFlowCopy.advisorSpeaking(store.guideLanguage) : UmrahFlowCopy.tapToListen(store.guideLanguage)))
                         .font(.caption2.weight(.semibold))
                         .foregroundStyle(.white.opacity(0.48))
                     Spacer()

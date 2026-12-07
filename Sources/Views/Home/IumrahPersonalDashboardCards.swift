@@ -5,7 +5,7 @@ import SwiftUI
 struct IumrahDashboardCopy {
     let language: AppSettingsStore.Language
     func t(_ ru: String, _ en: String, _ uz: String, _ cy: String) -> String {
-        IumrahFlightCopy.text(language, ru, en, uz, cy)
+        IumrahServiceLabels.text(language, ru, en, uz, cy)
     }
 }
 
@@ -51,7 +51,7 @@ struct IumrahDashboardBalanceCard: View {
             .foregroundStyle(ink).padding(compact ? 18 : 23)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background {
-                RoundedRectangle(cornerRadius: 26).fill(Color(white: 0.067))
+                RoundedRectangle(cornerRadius: IumrahHomeCardGeometry.radius).fill(Color(white: 0.067))
             }
         }.buttonStyle(IumrahDashboardPressStyle()).accessibilityIdentifier("iumrah.dashboard.balance")
     }
@@ -84,7 +84,7 @@ struct IumrahDashboardRewardsCard: View {
                 Text(level ?? "—").font(.system(size: compact ? 27 : 35, weight: .bold, design: .rounded))
                     .lineLimit(1).minimumScaleFactor(0.55).contentTransition(.opacity)
                     .animation(reduceMotion ? nil : .easeInOut(duration: 0.35), value: level)
-                Text("iumrah Rewards").font(.system(.headline, design: .rounded)).fixedSize(horizontal: false, vertical: true)
+                Text(IumrahServiceLabels.rewards(settings.language)).font(.system(.headline, design: .rounded)).fixedSize(horizontal: false, vertical: true)
                 Text(caption).font(.subheadline).foregroundStyle(ink.opacity(0.83)).fixedSize(horizontal: false, vertical: true)
                 if !compact {
                     HStack(spacing: 5) {

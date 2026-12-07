@@ -2,7 +2,6 @@ import SwiftUI
 
 struct HomeDashboardView: View {
     @EnvironmentObject private var chrome: AppChromeStore
-    @Environment(\.dynamicTypeSize) private var dashboardTypeSize
     @EnvironmentObject private var settings: AppSettingsStore
     @EnvironmentObject private var bookings: BookingStore
     @EnvironmentObject private var account: IumrahAccountStore
@@ -86,14 +85,35 @@ struct HomeDashboardView: View {
             }, searchCardOverlap: 40, helpContext: "home.default", scrollingRefresh: true, header: {
                 IumrahHomeJourneySearchHero(onSearch: { showGuidedFlightSelection = true }, presentation: .header, searchExpanded: $journeySearchExpanded)
             }, content: {
-                LazyVStack(spacing: 20) {
+                LazyVStack(spacing: 26) {
                     IumrahHomeJourneySearchHero(onSearch: { publishedSelection.clear(); showGuidedFlightSelection = true }, presentation: .search, searchExpanded: $journeySearchExpanded, flightsSelected: publishedSelection.canContinue(journey.trip), onContinue: continuePublishedFlights)
                         .padding(.horizontal, -IumrahDesign.pagePadding)
                         .id("journey-search")
                 publishedFlightSection
+                IumrahHomeSectionHeader(title: IumrahServiceLabels.smart(settings.language), symbol: "sparkles")
+                IumrahHomeStorefrontShelf { SmartConfiguratorHomeCard(onOpen: startNewSmart) }
+                WhyIumrahCarousel(onPrimary: { focusJourneySearchRevision += 1; journeySearchExpanded = true })
                 if let session = activeSession { activeBookingCard(session) }
                 if account.isAuthenticated { IumrahDashboardBalanceCard(compact: true) }
-                SmartConfiguratorHomeCard(onOpen: startNewSmart)
+                if !clientNotifications.homeNotifications.isEmpty {
+                    SystemNotificationsCarouselView(
+                        notifications: Array(clientNotifications.homeNotifications.prefix(5)),
+                        onOpen: { openSystemNotification($0) },
+                        onDismiss: { dismissSystemNotification($0) }
+                    )
+                }
+                dashboardSavedJourneyLink
+                dashboardPlanningSection.modifier(IumrahDashboardEntryMotion())
+                dashboardServicesSection.modifier(IumrahDashboardEntryMotion())
+                NavigationLink { IumrahTelegramIntegrationView(preferredBookingID: bookings.sessions.first?.id) } label: {
+                    Label(dashboardCopy.t("Уведомления о поездке в Telegram", "Trip updates in Telegram", "Telegram orqali safar xabarlari", "Telegram орқали сафар хабарлари"), systemImage: "paperplane")
+                        .font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity, alignment: .leading).padding(16)
+                        .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: IumrahHomeCardGeometry.radius))
+                }.buttonStyle(.plain)
+                HomeAvailablePackagesSection(showsFallback: false, startSmart: { startNewSmart() })
+                HomeDestinationsSection()
+                HomeRewardsOffersSection()
+                HomeWhyAndPreferencesSection(showsWhy: false)
                 HomeRecentActivitySection(resumeSmart: { draft in
                     smartPresentation = SmartPresentation(draft: draft)
                 }, repeatFlight: { trip in
@@ -104,39 +124,19 @@ struct HomeDashboardView: View {
                     journey.trip.saudiArrivalDate = nil
                     journey.packageFlightPath = .publishedDirect
                     showGuidedFlightSelection = true
-                })
-                if !clientNotifications.homeNotifications.isEmpty {
-                    SystemNotificationsCarouselView(
-                        notifications: Array(clientNotifications.homeNotifications.prefix(5)),
-                        onOpen: { openSystemNotification($0) },
-                        onDismiss: { dismissSystemNotification($0) }
-                    )
-                }
-                dashboardSavedJourneyLink
-                dashboardPlanningSection.modifier(IumrahDashboardEntryMotion())
-                IumrahFriendsAnimatedCard(language: settings.language)
-                dashboardServicesSection.modifier(IumrahDashboardEntryMotion())
-                dashboardGuideShowcase
-                IumrahDashboardRewardsCard()
-                HomeAvailablePackagesSection(showsFallback: false, startSmart: { startNewSmart() })
-                HomeDestinationsSection()
-                homeIncludedServicesSection
-                homeBenefitsSection
-                WhyIumrahCarousel(onPrimary: { focusJourneySearchRevision += 1; journeySearchExpanded = true })
-                IumrahMissionCard()
-                dashboardCareCard
-                IumrahSloganCard()
+                }).id("home-recent-activity")
+                IumrahHomeBrandFooter(openSmart: startNewSmart)
+                    .padding(.horizontal, -IumrahDesign.pagePadding)
             }
-            // Same adaptive page-column rule as Account/Gear. Padding is part of
-            // the column first; the outer frame then clamps the whole tree to the viewport.
             .padding(.horizontal, IumrahDesign.pagePadding)
-            // The first hero starts flush below the iPhone status-bar safe area.
-            // A top gap exposes the page background between the status bar and hero.
-            .padding(.bottom, 46)
             .frame(maxWidth: .infinity, alignment: .topLeading)
             })
             .background(Color.iumrahPageBackground.ignoresSafeArea(edges: .bottom))
-            .onAppear { consumeHeaderBuildRequest() }
+            .onAppear { consumeHeaderBuildRequest(); if chrome.homeActivityRequested { chrome.homeActivityRequested = false; scrollProxy.scrollTo("home-recent-activity", anchor: .top) } }
+            .onChange(of: chrome.homeActivityRequested) { _, requested in
+                guard requested else { return }; chrome.homeActivityRequested = false
+                withAnimation(.easeInOut(duration: 0.28)) { scrollProxy.scrollTo("home-recent-activity", anchor: .top) }
+            }
             .onChange(of: chrome.shouldOpenUmrahPlan) { _, _ in consumeHeaderBuildRequest() }
             .onChange(of: focusJourneySearchRevision) { _, _ in
                 withAnimation(.easeInOut(duration: 0.28)) {
@@ -149,9 +149,6 @@ struct HomeDashboardView: View {
 
 
     private var dashboardCopy: IumrahDashboardCopy { .init(language: settings.language) }
-    private var dashboardColumns: [GridItem] {
-        Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .top), count: dashboardTypeSize.isAccessibilitySize ? 1 : 2)
-    }
     private var dashboardSavedJourneyLink: some View {
         let c = dashboardCopy
         return NavigationLink { SavedJourneysView() } label: {
@@ -164,42 +161,60 @@ struct HomeDashboardView: View {
                 Spacer(minLength: 4)
                 Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
             }.foregroundStyle(.primary).padding(16).frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 22))
+                .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: IumrahHomeCardGeometry.radius))
         }.buttonStyle(IumrahDashboardPressStyle()).accessibilityIdentifier("iumrah.home.dashboard.saved")
     }
     private var dashboardPlanningSection: some View {
         let c = dashboardCopy
-        return VStack(alignment: .leading, spacing: 12) {
-            IumrahHomeSectionHeader(title: c.t("Организуйте свою умру", "Plan your Umrah", "Umrangizni rejalashtiring", "Умрангизни режалаштиринг"))
-            Button {
-                journeySearchExpanded = true
-                focusJourneySearchRevision += 1
-            } label: {
-                IumrahDashboardPhotoCard(image: "MakkahBackground", title: c.t("Ваша умра. Ваш выбор.", "Your Umrah. Your choice.", "Umrangiz. Tanlovingiz.", "Умрангиз. Танловингиз."), subtitle: c.t("Соберите индивидуальное путешествие для своей семьи.", "Build a private journey for your family.", "Oilangiz uchun individual safar tuzing.", "Оилангиз учун индивидуал сафар тузинг."), actionTitle: c.t("Собрать умру", "Build your Umrah", "Umra tuzish", "Умра тузиш"))
-            }.buttonStyle(IumrahDashboardPressStyle())
-            LazyVGrid(columns: dashboardColumns, spacing: 12) {
+        let category = c.t("Планирование", "Planning", "Rejalashtirish", "Режалаштириш")
+        return VStack(alignment: .leading, spacing: 14) {
+            IumrahHomeSectionHeader(title: c.t("Организуйте свою умру", "Plan your Umrah", "Umrangizni rejalashtiring", "Умрангизни режалаштиринг"), symbol: "calendar")
+            IumrahHomeStorefrontShelf {
+                Button {
+                    journeySearchExpanded = true
+                    focusJourneySearchRevision += 1
+                } label: {
+                    IumrahHomeStorefrontCard(image: "MakkahBackground", eyebrow: category, title: c.t("Ваша умра. Ваш выбор.", "Your Umrah. Your choice.", "Umrangiz. Tanlovingiz.", "Умрангиз. Танловингиз."), subtitle: c.t("Соберите индивидуальное путешествие для своей семьи.", "Build a private journey for your family.", "Oilangiz uchun individual safar tuzing.", "Оилангиз учун индивидуал сафар тузинг."))
+                }.buttonStyle(IumrahDashboardPressStyle())
+                    .accessibilityIdentifier("iumrah.home.planner.official")
                 Button { chrome.openHotels(board: .flights) } label: {
-                    IumrahDashboardServiceTile(symbol: "slider.horizontal.3", title: c.t("Ручной подбор", "Manual planner", "Qo‘lda tanlash", "Қўлда танлаш"), subtitle: c.t("Полная свобода выбора", "Full control of your choices", "To‘liq tanlov erkinligi", "Тўлиқ танлов эркинлиги"), tone: .white)
+                    IumrahHomeStorefrontCard(image: "IumrahConfiguratorHero", eyebrow: category, title: c.t("Ручной подбор", "Manual planner", "Qo‘lda tanlash", "Қўлда танлаш"), subtitle: c.t("Полная свобода выбора рейсов, отелей и услуг.", "Full control of flights, hotels and services.", "Reyslar, mehmonxonalar va xizmatlarni erkin tanlang.", "Рейслар, меҳмонхоналар ва хизматларни эркин танланг."))
                 }.buttonStyle(IumrahDashboardPressStyle())
-                Button { startNewSmart() } label: {
-                    IumrahDashboardServiceTile(symbol: "sparkles", title: c.t("Smart подбор", "Smart planner", "Smart tanlov", "Smart танлов"), subtitle: c.t("Персональные варианты", "Personalized options", "Shaxsiy variantlar", "Шахсий вариантлар"), tone: .graphite)
-                }.buttonStyle(IumrahDashboardPressStyle())
+                    .accessibilityIdentifier("iumrah.home.planner.manual")
             }
         }.accessibilityIdentifier("iumrah.home.dashboard.planners")
     }
+
     private var dashboardServicesSection: some View {
         let c = dashboardCopy
-        return VStack(alignment: .leading, spacing: 12) {
-            IumrahHomeSectionHeader(title: c.t("Всё для вашего путешествия", "Everything for your journey", "Safaringiz uchun hamma narsa", "Сафарингиз учун ҳамма нарса"))
-            LazyVGrid(columns: dashboardColumns, spacing: 12) {
-                Button { chrome.openHotels(board: .flights) } label: { IumrahDashboardServiceTile(symbol: "airplane", title: c.t("Авиабилеты", "Flights", "Aviachiptalar", "Авиачипталар"), subtitle: c.t("Прямые рейсы", "Direct flights", "To‘g‘ridan-to‘g‘ri reyslar", "Тўғридан-тўғри рейслар"), tone: .white) }.buttonStyle(IumrahDashboardPressStyle())
-                Button { chrome.openHotels(board: .hotels) } label: { IumrahDashboardServiceTile(symbol: "bed.double", title: c.t("Отели", "Hotels", "Mehmonxonalar", "Меҳмонхоналар"), subtitle: c.t("Мекка и Медина", "Makkah and Madinah", "Makka va Madina", "Макка ва Мадина"), tone: .silver) }.buttonStyle(IumrahDashboardPressStyle())
-                Button { chrome.openHotels(board: .transfer) } label: { IumrahDashboardServiceTile(symbol: "car", title: c.t("Трансфер", "Transfer", "Transfer", "Трансфер"), subtitle: c.t("Личный автомобиль", "Private vehicle", "Shaxsiy avtomobil", "Шахсий автомобиль"), tone: .silver) }.buttonStyle(IumrahDashboardPressStyle())
-                Button { chrome.openHotels(board: .guide) } label: { IumrahDashboardServiceTile(symbol: "person.2", title: c.t("Гиды и команда", "Guides & team", "Gidlar va jamoa", "Гидлар ва жамоа"), subtitle: c.t("Один гид на семью", "One guide per family", "Har oilaga bitta gid", "Ҳар оилага битта гид"), tone: .graphite) }.buttonStyle(IumrahDashboardPressStyle())
-                Button { showZiyarats = true } label: { IumrahDashboardServiceTile(symbol: "map", title: c.t("Зияраты", "Ziyarats", "Ziyoratlar", "Зиёратлар"), subtitle: c.t("Исторические места", "Historic places", "Tarixiy joylar", "Тарихий жойлар"), tone: .white) }.buttonStyle(IumrahDashboardPressStyle())
-                NavigationLink { ESIMView() } label: { IumrahDashboardServiceTile(symbol: "simcard", title: "iumrah Mobile", subtitle: c.t("Оставайтесь на связи", "Stay connected", "Aloqada qoling", "Алоқада қолинг"), tone: .silver) }.buttonStyle(IumrahDashboardPressStyle())
+        return VStack(alignment: .leading, spacing: 14) {
+            IumrahHomeSectionHeader(title: c.t("Всё для вашего путешествия", "Everything for your journey", "Safaringiz uchun hamma narsa", "Сафарингиз учун ҳамма нарса"), symbol: "suitcase")
+            IumrahHomeStorefrontShelf {
+                Button { chrome.openHotels(board: .flights) } label: { storefrontService(.flights) }
+                    .buttonStyle(IumrahDashboardPressStyle())
+                Button { chrome.openHotels(board: .hotels) } label: { storefrontService(.hotels, image: "IumrahHotelsShowcaseHero") }
+                    .buttonStyle(IumrahDashboardPressStyle())
+                Button { chrome.openHotels(board: .transfer) } label: { storefrontService(.transfer) }
+                    .buttonStyle(IumrahDashboardPressStyle())
+                Button { chrome.openHotels(board: .guide) } label: { storefrontService(.guide, image: "IumrahCareTeamHero") }
+                    .buttonStyle(IumrahDashboardPressStyle())
+                Button { showZiyarats = true } label: { storefrontService(.ziyarat) }
+                    .buttonStyle(IumrahDashboardPressStyle())
+                NavigationLink { ESIMView() } label: {
+                    IumrahHomeStorefrontCard(image: "IumrahESIMHomeCard", eyebrow: c.t("Связь", "Connectivity", "Aloqa", "Алоқа"), title: c.t("Мобильный интернет", "Mobile internet", "Mobil internet", "Мобил интернет"), subtitle: c.t("Оставайтесь на связи во время путешествия.", "Stay connected throughout your journey.", "Safar davomida aloqada qoling.", "Сафар давомида алоқада қолинг."))
+                }.buttonStyle(IumrahDashboardPressStyle())
+                NavigationLink { IumrahServicesView(initialService: .visa) } label: { storefrontService(.visa) }
+                    .buttonStyle(IumrahDashboardPressStyle())
+                NavigationLink { IumrahServicesView(initialService: .haramain) } label: { storefrontService(.haramain) }
+                    .buttonStyle(IumrahDashboardPressStyle())
             }
         }.accessibilityIdentifier("iumrah.home.dashboard.services")
+    }
+
+    private func storefrontService(_ kind: IumrahServiceKind, image: String? = nil) -> some View {
+        let copy = IumrahServicesCopy.content(kind, language: settings.language)
+        return IumrahHomeStorefrontCard(image: image ?? kind.imageName, eyebrow: copy.category, title: copy.name, subtitle: copy.short, symbol: kind.icon)
+            .accessibilityIdentifier("iumrah.home.service.\(kind.rawValue)")
     }
     private var dashboardGuideShowcase: some View {
         let c = dashboardCopy
@@ -233,27 +248,28 @@ struct HomeDashboardView: View {
                     "Xizmatlarni o‘zingiz tanlang. Tarkib va narx bron qilishdan oldin ko‘rsatiladi.",
                     "Хизматларни ўзингиз танланг. Таркиб ва нарх брон қилишдан олдин кўрсатилади."))
                     .font(.subheadline).foregroundStyle(.secondary)
-                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
-                    ForEach([IumrahServiceKind.visa, .flights, .hotels, .transfer, .guide, .ziyarat], id: \.self) { kind in
-                        NavigationLink {
-                            IumrahServicesView(initialService: kind)
-                        } label: {
-                            HStack(spacing: 10) {
-                                Image(systemName: kind.icon)
-                                    .font(.system(size: 17, weight: .medium))
-                                    .frame(width: 25)
-                                Text(homeServiceName(kind))
-                                    .font(.system(size: 13, weight: .semibold, design: .rounded))
-                                    .lineLimit(2)
-                                Spacer(minLength: 0)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    LazyHStack(spacing: 10) {
+                        ForEach([IumrahServiceKind.visa, .flights, .hotels, .transfer, .guide, .ziyarat], id: \.self) { kind in
+                            NavigationLink {
+                                IumrahServicesView(initialService: kind)
+                            } label: {
+                                HStack(spacing: 10) {
+                                    Image(systemName: kind.icon)
+                                        .font(.system(size: 17, weight: .medium))
+                                        .frame(width: 25)
+                                    Text(homeServiceName(kind))
+                                        .font(.system(size: 13, weight: .semibold, design: .rounded))
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
+                                .foregroundStyle(.primary)
+                                .frame(minHeight: 54, alignment: .leading)
+                                .padding(.horizontal, 10)
+                                .background(Color.iumrahRaisedBackground,
+                                            in: RoundedRectangle(cornerRadius: 15, style: .continuous))
                             }
-                            .foregroundStyle(.primary)
-                            .frame(maxWidth: .infinity, minHeight: 54, alignment: .leading)
-                            .padding(.horizontal, 10)
-                            .background(Color.iumrahRaisedBackground,
-                                        in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+                            .buttonStyle(.plain)
                         }
-                        .buttonStyle(.plain)
                     }
                 }
                 NavigationLink {
@@ -308,7 +324,7 @@ struct HomeDashboardView: View {
                 NavigationLink {
                     IumrahRewardsVisualPage(language: settings.language)
                 } label: {
-                    homeBenefitsRow("star", title: "iumrah Rewards", subtitle: IumrahFlightCopy.text(settings.language,
+                    homeBenefitsRow("star", title: IumrahServiceLabels.rewards(settings.language), subtitle: IumrahFlightCopy.text(settings.language,
                         "Преимущества и уровни программы", "Rewards and membership levels",
                         "Afzalliklar va dastur darajalari", "Афзалликлар ва дастур даражалари"))
                 }
@@ -545,9 +561,9 @@ struct HomeDashboardView: View {
         }
         .padding(20)
         .background(Color.white.opacity(0.96))
-        .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: IumrahHomeCardGeometry.radius, style: .continuous))
         .overlay {
-            RoundedRectangle(cornerRadius: 30, style: .continuous)
+            RoundedRectangle(cornerRadius: IumrahHomeCardGeometry.radius, style: .continuous)
                 .strokeBorder(Color.white.opacity(0.38), lineWidth: 1)
         }
     }
@@ -1525,7 +1541,7 @@ struct HomeDashboardView: View {
                         HStack(spacing: 8) {
                             Image(systemName: "waveform.badge.mic")
                                 .font(.system(size: 13, weight: .bold))
-                            Text("iumrah Advisor")
+                            Text(IumrahServiceLabels.advisor(settings.language))
                                 .font(.system(size: 13, weight: .bold, design: .rounded))
                                 .tracking(0.45)
                         }
@@ -1703,15 +1719,7 @@ struct HomeDashboardView: View {
         }
     }
 
-    private var homeAdvisorProductTitle: String {
-        switch settings.language {
-        case .russian: return "Голосовой iumrah Advisor"
-        case .english, .turkish, .indonesian, .malay, .arabic: return "Voice iumrah Advisor"
-        case .uzbek: return "Ovozli iumrah Advisor"
-        case .uzbekCyrillic: return "Овозли iumrah Advisor"
-        }
-    }
-
+    private var homeAdvisorProductTitle: String { IumrahServiceLabels.advisor(settings.language) }
     private var homeAdvisorProductBody: String {
         switch settings.language {
         case .russian: return "Пошаговый голосовой гид по Умре с поддержкой нескольких языков, чтобы паломник не оставался один во время ритуалов."
@@ -1722,14 +1730,8 @@ struct HomeDashboardView: View {
     }
 
     private var homeAdvisorProductCTA: String {
-        switch settings.language {
-        case .russian: return "Открыть Advisor"
-        case .english, .turkish, .indonesian, .malay, .arabic: return "Open Advisor"
-        case .uzbek: return "Advisorni ochish"
-        case .uzbekCyrillic: return "Advisorни очиш"
-        }
+        IumrahServiceLabels.text(settings.language, "Открыть голосовой гид", "Open audio guide", "Ovozli gidni ochish", "Овозли гидни очиш")
     }
-
     private var homeAboutCTA: String {
         switch settings.language {
         case .russian: return "Открыть страницу проекта"

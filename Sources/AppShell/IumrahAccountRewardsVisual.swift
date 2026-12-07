@@ -162,12 +162,12 @@ struct IumrahAccountRewardsCarousel<Identity: View>: View {
                     GeometryReader { proxy in
                         VStack(alignment: .leading, spacing: 4) {
                             HStack {
-                                Text("iumrah Rewards").font(.system(.headline, design: .rounded, weight: .semibold))
+                                Text(IumrahServiceLabels.rewards(language)).font(.system(.headline, design: .rounded, weight: .semibold))
                                 Spacer()
                                 AccountRewardsGlassIcon(symbol: "arrow.up.right", color: .white, size: 32)
                             }
                             Spacer(minLength: 0)
-                            IumrahOrbitV5(services: rewardOrbitServices, diameter: min(112, proxy.size.height * 0.48), isActive: selected == 1, lightOnDark: true, logo: Image(systemName: "star.fill"), accessibilityTitle: "iumrah Rewards")
+                            IumrahOrbitV5(services: rewardOrbitServices, diameter: min(112, proxy.size.height * 0.48), isActive: selected == 1, lightOnDark: true, logo: Image(systemName: "star.fill"), accessibilityTitle: IumrahServiceLabels.rewards(language))
                                 .frame(maxWidth: .infinity)
                                 .allowsHitTesting(false)
                             Spacer(minLength: 0)
@@ -198,7 +198,7 @@ struct IumrahAccountRewardsCarousel<Identity: View>: View {
                             .frame(minWidth: 30, minHeight: 30)
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel(index == 0 ? "iumrah ID" : "iumrah Rewards")
+                    .accessibilityLabel(index == 0 ? "iumrah ID" : IumrahServiceLabels.rewards(language))
                     .accessibilityAddTraits(selected == index ? .isSelected : [])
                 }
             }
@@ -357,9 +357,9 @@ struct IumrahRewardsVisualPage: View {
     let language: AppSettingsStore.Language
     private var c: AccountRewardsCopy { .init(language: language) }
     var body: some View {
-        AccountRewardsPage(title: "iumrah Rewards") {
+        AccountRewardsPage(title: IumrahServiceLabels.rewards(language)) {
             VStack(spacing: 8) {
-                IumrahOrbitAdaptive(maxDiameter: 230, logo: Image(systemName: "star.fill"), services: rewardOrbitServices, lightOnDark: true, accessibilityTitle: "iumrah Rewards")
+                IumrahOrbitAdaptive(maxDiameter: 230, logo: Image(systemName: "star.fill"), services: rewardOrbitServices, lightOnDark: true, accessibilityTitle: IumrahServiceLabels.rewards(language))
                 Text(c.t("Travel more. Unlock more.", "Путешествуйте. Открывайте больше.", "Ko‘proq sayohat, ko‘proq imtiyoz.", "Кўпроқ саёҳат, кўпроқ имтиёз.")).font(.system(.title2, design: .rounded, weight: .bold)).foregroundStyle(.white)
                     .multilineTextAlignment(.center)
                 Text(c.t("Benefits for journeys and recommendations", "Преимущества за поездки и рекомендации", "Safarlar va tavsiyalar uchun imtiyozlar", "Сафарлар ва тавсиялар учун имтиёзлар"))

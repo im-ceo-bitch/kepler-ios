@@ -207,7 +207,7 @@ struct SmartConfiguratorFlow: View {
             }
             Spacer(minLength: 0)
             VStack(spacing: 2) {
-                Text("iumrah Smart").font(.headline)
+                Text(IumrahServiceLabels.smart(settings.language)).font(.headline)
                 Text(t("Персональная поездка", "Personal journey", "Shaxsiy safar", "Шахсий сафар"))
                     .font(.caption2).foregroundStyle(.white.opacity(0.7))
             }
@@ -269,7 +269,7 @@ struct SmartConfiguratorFlow: View {
             IumrahOrbitV5(services: store.result.map { IumrahOrbitV5Service.selectedForJourney($0) } ?? IumrahOrbitV5Service.showcase,
                           diameter: side, rotationDuration: 22, revealDuration: 4.5,
                           logo: Image("HeaderWordmarkLight"), logoWidthFraction: 0.38,
-                          accessibilityTitle: "iumrah Smart", pinnedSymbol: step == .assembly ? nil : orbitSymbol,
+                          accessibilityTitle: IumrahServiceLabels.smart(settings.language), pinnedSymbol: step == .assembly ? nil : orbitSymbol,
                           mergeToCenter: false, pinRevealDuration: 1.2)
                 .frame(width: side, height: side)
                 .accessibilityHidden(true)
@@ -686,21 +686,27 @@ extension EnvironmentValues {
 
 struct SmartConfiguratorHomeCard: View {
     @EnvironmentObject private var settings: AppSettingsStore
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @ScaledMetric(relativeTo: .body) private var panelHeight: CGFloat = 192
     let onOpen: () -> Void
-    private func t(_ ru: String, _ en: String, _ uz: String, _ cy: String) -> String { IumrahFlightCopy.text(settings.language, ru, en, uz, cy) }
+    init(onOpen: @escaping () -> Void) { self.onOpen = onOpen }
     var body: some View {
         Button(action: onOpen) {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack { Text("iumrah Smart").font(.headline); Spacer(); Image(systemName: "arrow.up.right").font(.subheadline.weight(.semibold)).frame(width: 40, height: 40).iumrahGlass(in: Circle(), interactive: true, allowsStaticGlass: true) }
+            VStack(alignment: .leading, spacing: 0) {
                 GeometryReader { proxy in
-                    IumrahOrbitV5(diameter: min(320, min(proxy.size.width, proxy.size.height)), lightOnDark: true, logo: Image("HeaderWordmarkDark"), accessibilityTitle: "iumrah Smart")
+                    IumrahOrbitV5(diameter: min(250, min(proxy.size.width, proxy.size.height)), lightOnDark: true, logo: Image("HeaderWordmarkDark"), accessibilityTitle: IumrahServiceLabels.smart(settings.language))
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
-                }.frame(height: 310)
-                Text(t("Расскажите о своих планах. Остальное сделаем мы.", "Tell us your plans. We'll do the rest.", "Rejalaringizni ayting. Qolganini biz qilamiz.", "Режаларингизни айтинг. Қолганини биз қиламиз.")).font(.system(size: 24, weight: .bold, design: .rounded))
-                Text(t("Подберём рейсы, отели и услуги в один пакет.", "We'll match flights, hotels and services in one package.", "Reyslar, mehmonxonalar va xizmatlarni bitta paketga jamlaymiz.", "Рейслар, меҳмонхоналар ва хизматларни битта пакетга жамлаймиз.")).font(.subheadline).foregroundStyle(.white.opacity(0.72))
-                Text(t("Собрать мою Умру", "Build my Umrah", "Umramni tayyorlash", "Умрамни тайёрлаш")).font(.headline).foregroundStyle(.black)
-                    .frame(maxWidth: .infinity).padding(.vertical, 14).background(.white, in: RoundedRectangle(cornerRadius: 16))
-            }.padding(20).foregroundStyle(.white).background(.black, in: RoundedRectangle(cornerRadius: 28)).environment(\.colorScheme, .dark)
-        }.buttonStyle(.plain).accessibilityIdentifier("iumrah.smart.home")
+                }.frame(height: 192).accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 10) {
+                    Label(IumrahServiceLabels.smart(settings.language), systemImage: "sparkles").font(.system(.title2, design: .rounded, weight: .bold))
+                    Text(IumrahServiceLabels.text(settings.language, "Подберём путешествие по вашим предпочтениям.", "Find a journey that suits your preferences.", "Istaklaringizga mos safarni tanlaymiz.", "Истакларингизга мос сафарни танлаймиз.")).font(.subheadline).foregroundStyle(.white.opacity(0.72))
+                    Spacer(minLength: 0)
+                }.padding(18).frame(maxWidth: .infinity, alignment: .topLeading).frame(height: panelHeight, alignment: .topLeading)
+            }.foregroundStyle(.white).background(Color.black)
+                .clipShape(RoundedRectangle(cornerRadius: IumrahHomeCardGeometry.radius, style: .continuous))
+                .environment(\.colorScheme, .dark)
+        }.buttonStyle(.plain)
+            .containerRelativeFrame(.horizontal) { width, _ in IumrahHomeCardGeometry.width(width, accessibility: typeSize.isAccessibilitySize) }
+            .accessibilityIdentifier("iumrah.smart.home")
     }
 }

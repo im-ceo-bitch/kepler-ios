@@ -7,7 +7,7 @@ struct SystemNotificationCard: View {
 
     @EnvironmentObject private var settings: AppSettingsStore
 
-    private let cardCorner: CGFloat = 28
+    private let cardCorner: CGFloat = IumrahHomeCardGeometry.radius
     private let cardHeight: CGFloat = 184
 
     var body: some View {

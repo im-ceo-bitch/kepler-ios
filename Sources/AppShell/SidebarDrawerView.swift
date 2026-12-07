@@ -27,6 +27,8 @@ struct SidebarDrawerHost<Content: View>: View {
                     .frame(maxHeight: .infinity, alignment: .top)
                     .offset(x: chrome.isSidebarOpen ? 0 : -min(proxy.size.width * 0.78, 380))
                     .shadow(color: .black.opacity(chrome.isSidebarOpen ? 0.22 : 0), radius: 30, x: 12)
+                    .allowsHitTesting(chrome.isSidebarOpen)
+                    .accessibilityHidden(!chrome.isSidebarOpen)
             }
             .animation(.spring(response: 0.34, dampingFraction: 0.88), value: chrome.isSidebarOpen)
         }
@@ -37,167 +39,91 @@ struct SidebarDrawerView: View {
     @Environment(\.colorScheme) private var colorScheme
     @EnvironmentObject private var chrome: AppChromeStore
     @EnvironmentObject private var settings: AppSettingsStore
-
+    @EnvironmentObject private var account: IumrahAccountStore
+    @State private var destination: Destination?
+    private enum Destination: String, Identifiable {
+        case saved, activity, balance, benefits, friends, language, appearance, security, data, about, advisor
+        var id: String { rawValue }
+    }
+    private func t(_ r: String, _ e: String, _ u: String, _ c: String) -> String { IumrahServiceLabels.text(settings.language, r, e, u, c) }
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(spacing: 12) {
             HStack {
-                Image(wordmarkAsset)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 160, height: 42, alignment: .leading)
-                    .accessibilityLabel("iumrah")
+                Image(colorScheme == .dark ? "HeaderWordmarkDark" : "HeaderWordmarkLight").resizable().scaledToFit().frame(width: 150, height: 44, alignment: .leading).accessibilityLabel("iumrah")
                 Spacer()
-                IumrahGlassIconButton(systemName: "xmark", size: 44,
-                    accessibilityLabel: L10n.text("cancel", settings.language)) { chrome.closeSidebar() }
-            }
-            .padding(.top, 16)
-
-            Text(copy(.subtitle))
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .padding(.top, 6)
-
-            VStack(spacing: 8) {
-                drawerRow(icon: "house.fill", title: copy(.home)) { go(.home) }
-                drawerRow(icon: "suitcase.fill", title: copy(.bookings)) { go(.booking) }
-                drawerRow(icon: "heart.fill", title: L10n.text("tab_care", settings.language)) { go(.care) }
-                drawerRow(icon: "person.crop.circle.fill", title: copy(.account)) { go(.account) }
-            }
-            .padding(.top, 22)
-
-            Button { chrome.presentESIM() } label: {
-                VStack(alignment: .leading, spacing: 16) {
-                    HStack {
-                        IumrahIconBadge(
-                            systemName: "simcard.fill",
-                            role: .connectivity,
-                            tint: .white,
-                            size: 52,
-                            symbolSize: 22,
-                            cornerRadius: 18
-                        )
-
-                        Spacer()
-                        Image(systemName: "arrow.up.right")
-                            .font(.system(size: 14, weight: .bold))
-                            .foregroundStyle(.white.opacity(0.7))
-                    }
-
-                    VStack(alignment: .leading, spacing: 5) {
-                        Text("iumrah eSIM")
-                            .font(.system(size: 22, weight: .bold, design: .rounded))
-                        Text(copy(.esimBody))
-                            .font(.subheadline)
-                            .foregroundStyle(.white.opacity(0.72))
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-
-                    Text(copy(.insidePackage))
-                        .font(.caption.weight(.bold))
-                        .padding(.horizontal, 12)
-                        .frame(height: 32)
-                        .background(Color.white.opacity(0.12), in: Capsule())
-                }
-                .foregroundStyle(.white)
-                .padding(18)
-                .background {
-                    RoundedRectangle(cornerRadius: 28, style: .continuous)
-                        .fill(LinearGradient(colors: [Color.iumrahCareDark, Color.iumrahGraphite], startPoint: .topLeading, endPoint: .bottomTrailing))
+                IumrahGlassIconButton(systemName: "xmark", size: 44, accessibilityLabel: L10n.text("cancel", settings.language)) { chrome.closeSidebar() }
+            }.padding(.top, 16)
+            ScrollView(showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 12) {
+                    Button { chrome.closeSidebar(); chrome.navigate(to: .account) } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: "person.crop.circle").font(.system(size: 40))
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(account.isAuthenticated ? t("Личный аккаунт", "Your account", "Shaxsiy hisob", "Шахсий ҳисоб") : t("Войти в аккаунт", "Sign in", "Hisobga kirish", "Ҳисобга кириш")).font(.headline)
+                                Text("iumrah ID").font(.caption).foregroundStyle(.secondary)
+                            }
+                            Spacer(minLength: 0)
+                            Image(systemName: "chevron.forward").font(.caption).foregroundStyle(.secondary)
+                        }.padding(14).background(Color.iumrahPageBackground, in: RoundedRectangle(cornerRadius: 24))
+                    }.buttonStyle(.plain)
+                    section("person", t("Личное пространство", "Personal space", "Shaxsiy makon", "Шахсий макон"))
+                    row("bookmark", t("Сохранённые путешествия", "Saved journeys", "Saqlangan safarlar", "Сақланган сафарлар")) { open(.saved) }
+                    row("clock", t("Недавние действия", "Recent activity", "So‘nggi harakatlar", "Сўнгги ҳаракатлар")) { chrome.closeSidebar(); chrome.openHomeActivity() }
+                    row("clock.arrow.circlepath", t("Управление рекомендациями", "Manage recommendations", "Tavsiyalarni boshqarish", "Тавсияларни бошқариш")) { open(.activity) }
+                    if account.isAuthenticated {
+                        row("folder", t("Личные данные", "Personal data", "Shaxsiy ma’lumotlar", "Шахсий маълумотлар")) { open(.data) }
+                        row("wallet.bifold", t("Баланс и платежи", "Balance and payments", "Balans va to‘lovlar", "Баланс ва тўловлар")) { open(.balance) }
+                        row("gift", IumrahServiceLabels.rewards(settings.language)) { open(.benefits) }
+                        row("person.2", t("Приглашения", "Referrals", "Takliflar", "Таклифлар")) { open(.friends) }
+                    } else { row("gift", IumrahServiceLabels.rewards(settings.language)) { chrome.closeSidebar(); chrome.navigate(to: .account) } }
+                    row("bell", t("Уведомления", "Notifications", "Bildirishnomalar", "Билдиришномалар")) { chrome.openNotifications() }
+                    Divider()
+                    section("gearshape", t("Настройки", "Settings", "Sozlamalar", "Созламалар"))
+                    row("globe", t("Язык", "Language", "Til", "Тил")) { open(.language) }
+                    row("circle.lefthalf.filled", t("Оформление", "Appearance", "Ko‘rinish", "Кўриниш")) { open(.appearance) }
+                    if account.isAuthenticated { row("shield", t("Безопасность", "Security", "Xavfsizlik", "Хавфсизлик")) { open(.security) } }
+                    Divider()
+                    section("questionmark.circle", t("Помощь и информация", "Help and information", "Yordam va ma’lumot", "Ёрдам ва маълумот"))
+                    row("headphones", IumrahServiceLabels.advisor(settings.language)) { open(.advisor) }
+                    row("simcard", t("Мобильный интернет", "Mobile internet", "Mobil internet", "Мобил интернет")) { chrome.presentESIM() }
+                    row("bubble.left.and.bubble.right", t("Связаться с нами", "Contact us", "Bog‘lanish", "Боғланиш")) { chrome.closeSidebar(); chrome.navigate(to: .care) }
+                    row("info.circle", t("О проекте iumrah", "About iumrah", "iumrah haqida", "iumrah ҳақида")) { open(.about) }
+                    if let url = URL(string: "https://iumrah.app") { ShareLink(item: url) { Label(t("Поделиться приложением", "Share app", "Ilovani ulashish", "Иловани улашиш"), systemImage: "square.and.arrow.up").font(.subheadline.weight(.medium)) }.padding(.vertical, 9) }
+                    Text("iumrah").font(.caption.weight(.semibold)).foregroundStyle(.secondary).frame(maxWidth: .infinity).padding(.vertical, 16)
                 }
             }
-            .buttonStyle(.plain)
-            .padding(.top, 18)
-
-            Spacer(minLength: 18)
-
-            Text(copy(.footer))
-                .font(.caption)
-                .foregroundStyle(.tertiary)
-                .padding(.bottom, 14)
-        }
-        .padding(.horizontal, 18)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background {
-            Color.iumrahCardBackground.opacity(0.98)
-                .ignoresSafeArea()
-        }
+        }.padding(.horizontal, 18).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(Color.iumrahCardBackground.ignoresSafeArea())
+            .sheet(item: $destination) { route in
+                NavigationStack {
+                    Group {
+                        switch route {
+                        case .saved: SavedJourneysView()
+                        case .activity: ScrollView { HomeWhyAndPreferencesSection(showsWhy: false).padding(16) }.navigationTitle(t("Управление рекомендациями", "Manage recommendations", "Tavsiyalarni boshqarish", "Тавсияларни бошқариш"))
+                        case .balance: IumrahBalanceVisualPage(language: settings.language)
+                        case .benefits: IumrahRewardsVisualPage(language: settings.language)
+                        case .friends: IumrahFriendsVisualPage(language: settings.language)
+                        case .language: IumrahLanguageSelectionSheet(currentLanguage: settings.language)
+                        case .appearance: IumrahAppearanceView()
+                        case .security: IumrahAccountSecurityView()
+                        case .data: IumrahUserDataView()
+                        case .about: WhyIumrahView()
+                        case .advisor: ScrollView { UmrahAdvisorHomeCard().padding(16) }.navigationTitle(IumrahServiceLabels.advisor(settings.language))
+                        }
+                    }.toolbar { ToolbarItem(placement: .topBarTrailing) { Button { destination = nil } label: { Image(systemName: "xmark") } } }
+                }
+            }
     }
-
-    private func drawerRow(icon: String, title: String, action: @escaping () -> Void) -> some View {
+    private func open(_ route: Destination) { destination = route }
+    private func section(_ icon: String, _ title: String) -> some View { Label(title, systemImage: icon).font(.caption.weight(.semibold)).foregroundStyle(.secondary).padding(.top, 8) }
+    private func row(_ icon: String, _ title: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            HStack(spacing: 14) {
-                Image(systemName: icon)
-                    .font(.system(size: 17, weight: .semibold))
-                    .frame(width: 24)
-                Text(title)
-                    .font(.headline)
-                Spacer()
-                Image(systemName: "chevron.forward")
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(.tertiary)
-            }
-            .padding(.horizontal, 14)
-            .frame(height: 52)
-            .iumrahGlass(in: RoundedRectangle(cornerRadius: 18, style: .continuous), interactive: true)
-        }
-        .buttonStyle(.plain)
-    }
-
-    private func go(_ tab: AppTab) {
-        chrome.closeSidebar()
-        chrome.navigate(to: tab)
-    }
-
-    private var wordmarkAsset: String {
-        colorScheme == .dark ? "HeaderWordmarkDark" : "HeaderWordmarkLight"
-    }
-
-    private enum CopyKey { case subtitle, home, bookings, account, esimBody, insidePackage, footer }
-    private func copy(_ key: CopyKey) -> String {
-        switch (settings.language, key) {
-        case (.russian, .subtitle): return "Ваша умра — в одном месте"
-        case (.russian, .home): return "Главная"
-        case (.russian, .bookings): return "Поездки"
-        case (.russian, .account): return "Профиль"
-        case (.russian, .esimBody): return "Активация и остаток интернета прямо в приложении."
-        case (.russian, .insidePackage): return "В СОСТАВЕ ПАКЕТА"
-        case (.russian, .footer): return "Independent Umrah · iumrah"
-        case (.turkish, .subtitle): return TurkishLocalization.phrase("Your Umrah in one place")
-        case (.arabic, .subtitle): return ArabicLocalization.phrase("Your Umrah in one place")
-        case (.indonesian, .subtitle), (.malay, .subtitle), (.english, .subtitle): return "Your Umrah in one place"
-        case (.turkish, .home): return TurkishLocalization.phrase("Home")
-        case (.arabic, .home): return ArabicLocalization.phrase("Home")
-        case (.indonesian, .home), (.malay, .home), (.english, .home): return "Home"
-        case (.turkish, .bookings): return TurkishLocalization.phrase("Trips")
-        case (.arabic, .bookings): return ArabicLocalization.phrase("Trips")
-        case (.indonesian, .bookings), (.malay, .bookings), (.english, .bookings): return "Trips"
-        case (.turkish, .account): return "Profil"
-        case (.arabic, .account): return "الملف الشخصي"
-        case (.indonesian, .account), (.malay, .account): return "Profil"
-        case (.english, .account): return "Profile"
-        case (.turkish, .esimBody): return TurkishLocalization.phrase("Activation and data balance directly in the app.")
-        case (.arabic, .esimBody): return ArabicLocalization.phrase("Activation and data balance directly in the app.")
-        case (.indonesian, .esimBody), (.malay, .esimBody), (.english, .esimBody): return "Activation and data balance directly in the app."
-        case (.turkish, .insidePackage): return TurkishLocalization.phrase("INCLUDED WITH PACKAGE")
-        case (.arabic, .insidePackage): return ArabicLocalization.phrase("INCLUDED WITH PACKAGE")
-        case (.indonesian, .insidePackage), (.malay, .insidePackage), (.english, .insidePackage): return "INCLUDED WITH PACKAGE"
-        case (.turkish, .footer): return TurkishLocalization.phrase("Independent Umrah · iumrah")
-        case (.arabic, .footer): return ArabicLocalization.phrase("Independent Umrah · iumrah")
-        case (.indonesian, .footer), (.malay, .footer), (.english, .footer): return "Independent Umrah · iumrah"
-        case (.uzbek, .subtitle): return "Umrangiz — bir joyda"
-        case (.uzbek, .home): return "Bosh sahifa"
-        case (.uzbek, .bookings): return "Safarlar"
-        case (.uzbek, .account): return "Profil"
-        case (.uzbek, .esimBody): return "Faollashtirish va internet qoldig‘i ilovaning o‘zida."
-        case (.uzbek, .insidePackage): return "PAKET TARKIBIDA"
-        case (.uzbek, .footer): return "Independent Umrah · iumrah"
-        case (.uzbekCyrillic, .subtitle): return "Умрангиз — бир жойда"
-        case (.uzbekCyrillic, .home): return "Бош саҳифа"
-        case (.uzbekCyrillic, .bookings): return "Сафарлар"
-        case (.uzbekCyrillic, .account): return "Профиль"
-        case (.uzbekCyrillic, .esimBody): return "Фаоллаштириш ва интернет қолдиғи илованинг ўзида."
-        case (.uzbekCyrillic, .insidePackage): return "ПАКЕТ ТАРКИБИДА"
-        case (.uzbekCyrillic, .footer): return "Independent Umrah · iumrah"
-        }
+            HStack(spacing: 12) {
+                Image(systemName: icon).frame(width: 23)
+                Text(title).font(.subheadline.weight(.medium)).fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.forward").font(.caption).foregroundStyle(.tertiary)
+            }.padding(.vertical, 9).frame(minHeight: 44).contentShape(Rectangle())
+        }.buttonStyle(.plain)
     }
 }

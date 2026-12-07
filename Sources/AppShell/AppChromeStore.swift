@@ -61,6 +61,7 @@ final class AppChromeStore: ObservableObject {
     @Published var isESIMPresented = false
     @Published var isNotificationsPresented = false
     @Published var shouldOpenUmrahPlan = false
+    @Published var homeActivityRequested = false
     @Published private(set) var internalNavigationDepth = 0
 
     func navigate(to tab: AppTab) {
@@ -162,6 +163,11 @@ final class AppChromeStore: ObservableObject {
         currentTab = .home
         requestedTab = .home
         IumrahHaptics.selection()
+    }
+
+    func openHomeActivity() {
+        homeActivityRequested = true
+        navigate(to: .home)
     }
 
     func openSidebar() {

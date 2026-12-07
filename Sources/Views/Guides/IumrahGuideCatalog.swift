@@ -242,7 +242,7 @@ private struct IumrahTeamDirectoryCard: View {
     }
 }
 
-private struct IumrahTeamProfileSheet: View {
+struct IumrahTeamProfileSheet: View {
     @EnvironmentObject private var settings: AppSettingsStore
     @Environment(\.dismiss) private var dismiss
     let member: IumrahPublicProfile
@@ -258,6 +258,12 @@ private struct IumrahTeamProfileSheet: View {
                         Spacer(minLength: 0)
                     }.padding(18).frame(maxWidth: .infinity, alignment: .leading)
                         .foregroundStyle(.white).background(Color(white: 0.08), in: RoundedRectangle(cornerRadius: 24)).environment(\.colorScheme, .dark)
+                    if member.roleKind.lowercased() == "guide" {
+                        VStack(alignment: .leading, spacing: 8) {
+                            if let years = member.experienceYears, years > 0 { Label(t("Опыт: \(years) г.", "Experience: \(years) years", "Tajriba: \(years) yil", "Тажриба: \(years) йил"), systemImage: "clock") }
+                            if let languages = member.languages, !languages.isEmpty { Label(languages.joined(separator: " · "), systemImage: "globe") }
+                        }.guideSurface()
+                    }
                     if !member.localizedBio(settings.language).isEmpty {
                         VStack(alignment: .leading, spacing: 10) {
                             Text(t("О сотруднике", "About", "Xodim haqida", "Ходим ҳақида")).font(.headline)
@@ -268,7 +274,7 @@ private struct IumrahTeamProfileSheet: View {
                     Button(t("Проконсультироваться через iumrah Care", "Consult through iumrah Care", "iumrah Care orqali maslahat olish", "iumrah Care орқали маслаҳат олиш"), action: onConsult).buttonStyle(IumrahPrimaryButtonStyle())
                 }.padding(18)
             }.background(Color.iumrahPageBackground)
-                .navigationTitle(t("Профиль сотрудника", "Team profile", "Xodim profili", "Ходим профили"))
+                .navigationTitle(t("Профиль", "Profile", "Profil", "Профиль"))
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbarBackground(Color.iumrahHeaderBackground, for: .navigationBar).toolbarBackground(.visible, for: .navigationBar).toolbarColorScheme(.dark, for: .navigationBar)
                 .toolbar { ToolbarItem(placement: .cancellationAction) { Button(t("Закрыть", "Close", "Yopish", "Ёпиш")) { dismiss() }.tint(.white) } }

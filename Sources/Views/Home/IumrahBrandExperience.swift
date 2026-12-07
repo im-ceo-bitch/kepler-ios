@@ -4,7 +4,7 @@ private struct BrandText {
     let ru: String, en: String, uz: String
     init(_ ru: String,_ en: String,_ uz: String) { self.ru=ru; self.en=en; self.uz=uz }
     func value(_ language: AppSettingsStore.Language) -> String {
-        switch language { case .russian: return ru; case .uzbek: return uz; case .uzbekCyrillic: return Self.cyrillic(uz); default: return en }
+        switch language { case .russian: return ru; case .uzbek: return uz; case .uzbekCyrillic: return Self.cyrillic(uz); default: return IumrahServiceLabels.text(language, ru, en, uz, Self.cyrillic(uz)) }
     }
     private static func cyrillic(_ input: String) -> String {
         // Deterministic Uzbek Latin → Cyrillic display. Brand name stays unchanged.
@@ -81,23 +81,14 @@ struct WhyIumrahCarousel: View {
     var onPrimary: (() -> Void)? = nil
     var body: some View {
         VStack(alignment:.leading,spacing:12) {
-            HStack { Text(BrandContent.why.value(settings.language)).font(.system(.title2,design:.rounded,weight:.bold)); Spacer(); Text("\((selected ?? 0)+1) / 8").font(.caption.monospacedDigit()).foregroundStyle(.secondary) }
-            ScrollView(.horizontal,showsIndicators:false) {
-                LazyHStack(spacing:12) {
-                    ForEach(BrandContent.reasons) { reason in
-                        VStack(alignment:.leading,spacing:12) {
-                            HStack { Text(reason.label.value(settings.language)).font(.caption).foregroundStyle(Color.white.opacity(0.65)); Spacer(); Image(systemName:reason.icon).font(.title2) }
-                            Spacer(minLength:0)
-                            Text(reason.title.value(settings.language)).font(.system(.title2,design:.rounded,weight:.bold)).fixedSize(horizontal:false,vertical:true)
-                            Text(reason.detail.value(settings.language)).font(.subheadline).foregroundStyle(Color.white.opacity(0.75)).fixedSize(horizontal:false,vertical:true)
-                            Spacer(minLength:0)
-                            if reason.id == 7 { BrandCTA(title:BrandContent.compare.value(settings.language)) { showing = true } }
-                            else { HStack { Text("iumrah").font(.headline); Spacer(); Text(String(format:"%02d / 08",reason.id+1)).font(.caption2).foregroundStyle(Color.white.opacity(0.5)) } }
-                        }.padding(18).frame(width:284).frame(minHeight:290,alignment:.leading).modifier(BrandSurface()).id(reason.id)
-                    }
-                }.scrollTargetLayout()
-            }.scrollTargetBehavior(.viewAligned).scrollPosition(id:$selected)
-            HStack(spacing:5) { ForEach(0..<8) { i in Capsule().fill(Color.primary.opacity(selected == i ? 0.65 : 0.18)).frame(width:selected == i ? 20 : 5,height:5) } }.frame(maxWidth:.infinity).accessibilityHidden(true)
+            IumrahHomeSectionHeader(title: BrandContent.why.value(settings.language), symbol: "heart")
+            IumrahHomeStorefrontShelf {
+                ForEach(BrandContent.reasons) { reason in
+                    Button { showing = true } label: {
+                        IumrahHomeStorefrontCard(image: ["MakkahBackground", "AboutIumrahPilgrims", "IumrahCareTeamHero", "TransferCarnival", "IumrahConfiguratorHero", "IumrahFlightsHomeCard", "AboutIumrahKaabaTouch", "GiftCardTogether"][reason.id], eyebrow: reason.label.value(settings.language), title: reason.title.value(settings.language), subtitle: reason.detail.value(settings.language), symbol: reason.icon)
+                    }.buttonStyle(.plain)
+                }
+            }
         }.sheet(isPresented:$showing,onDismiss:{ if performAfterDismiss { performAfterDismiss=false; onPrimary?() } }) {
             NavigationStack { WhyIumrahView(primaryTitle:primaryTitle,onPrimary:{ performAfterDismiss=true; showing=false }) }
         }

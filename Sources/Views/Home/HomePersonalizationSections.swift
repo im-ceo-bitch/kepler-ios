@@ -5,7 +5,7 @@ import SwiftUI
 private struct HomeSectionCopy {
     let language: AppSettingsStore.Language
     func t(_ ru: String, _ en: String, _ uz: String, _ cy: String) -> String {
-        IumrahFlightCopy.text(language, ru, en, uz, cy)
+        IumrahServiceLabels.text(language, ru, en, uz, cy)
     }
     func month(_ value: Date) -> String {
         let formatter = DateFormatter(); formatter.locale = Locale(identifier: language.localeIdentifier)
@@ -66,55 +66,30 @@ struct HomeRecentActivitySection: View {
         let data = activity
         if data.smart != nil || data.flightSearch != nil || !data.hotels.isEmpty || active != nil {
             VStack(alignment: .leading, spacing: 12) {
-                IumrahHomeSectionHeader(title: c.t("Недавние действия", "Recent activity", "So‘nggi harakatlar", "Сўнгги ҳаракатлар"))
-                ScrollView(.horizontal, showsIndicators: false) {
-                    LazyHStack(spacing: 12) {
-                        if let booking = active {
-                            Button { chrome.openBooking(id: booking.id) } label: {
-                                HomeSmallCard(symbol: "suitcase.fill", label: c.t("Ваша поездка", "Your journey", "Safaringiz", "Сафарингиз"), color: .green) {
-                                    Text("\(booking.booking.input.originCode) → \(booking.booking.input.arrivalAirportCode)").font(.title2.bold())
-                                    Text(L10n.status(booking.effectiveStatus, settings.language)).font(.subheadline).lineLimit(2)
-                                    Text(booking.displayBookingNumber).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
-                                }
-                            }.buttonStyle(.plain)
-                        }
-                        if let draft = data.smart {
-                            Button { resumeSmart(draft) } label: {
-                                HomeSmallCard(symbol: draft.wasAssembled ? "checkmark.seal.fill" : "sparkles", label: draft.wasAssembled ? c.t("Недавно собранный пакет", "Recently assembled package", "Yaqinda tuzilgan paket", "Яқинда тузилган пакет") : c.t("Незавершённая Умра", "Unfinished Umrah", "Tugallanmagan Umra", "Тугалланмаган Умра")) {
-                                    Text("iumrah Smart").font(.title3.bold())
-                                    Text(c.month(draft.preferences.month) + " · " + String(draft.preferences.duration) + " " + c.t("дн.", "days", "kun", "кун")).font(.caption).foregroundStyle(.secondary)
-                                    if !draft.wasAssembled {
-                                        ProgressView(value: Double(min(8, max(0, draft.step))), total: 8).tint(.primary)
-                                    }
-                                    Text(draft.wasAssembled ? c.t("Проверить пакет", "Recheck package", "Paketni tekshirish", "Пакетни текшириш") : c.t("Продолжить сборку", "Continue", "Davom etish", "Давом этиш")).font(.caption.weight(.semibold))
-                                }
-                            }.buttonStyle(.plain)
-                        }
-                        if let trip = data.flightSearch {
-                            Button { repeatFlight(trip) } label: {
-                                HomeSmallCard(symbol: "airplane", label: c.t("Недавний поиск", "Recent search", "So‘nggi qidiruv", "Сўнгги қидирув")) {
-                                    Text("\(trip.originCode) → \(trip.outboundDestinationCode)").font(.title2.bold())
-                                    Text(c.date(trip.departureDate)).font(.caption).foregroundStyle(.secondary)
-                                    Text(c.t("Повторить поиск", "Search again", "Qayta qidirish", "Қайта қидириш")).font(.caption.weight(.semibold))
-                                }
-                            }.buttonStyle(.plain)
-                        }
-                        ForEach(data.hotels.prefix(4)) { visit in
-                            NavigationLink {
-                                HomeRecentHotelDestination(visit: visit)
-                            } label: {
-                                VStack(alignment: .leading, spacing: 8) {
-                                    HotelCachedImage(rawURL: visit.hotel.coverImageURL, thumbnailPixelDimension: 420)
-                                        .frame(height: 88).clipped().clipShape(RoundedRectangle(cornerRadius: 12))
-                                    Text(c.t("Просмотренный отель", "Viewed hotel", "Ko‘rilgan mehmonxona", "Кўрилган меҳмонхона")).font(.caption2).foregroundStyle(.secondary)
-                                    Text(visit.hotel.name).font(.subheadline.bold()).lineLimit(2)
-                                    Text(String(repeating: "★", count: visit.hotel.roundedStars)).font(.caption).foregroundStyle(.secondary)
-                                    Spacer(minLength: 0)
-                                }.padding(10).frame(width: 220, height: 184, alignment: .topLeading)
-                                    .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 22))
-                            }.buttonStyle(.plain).foregroundStyle(.primary)
-                        }
-                    }.padding(.vertical, 2)
+                IumrahHomeSectionHeader(title: c.t("Недавние действия", "Recent activity", "So‘nggi harakatlar", "Сўнгги ҳаракатлар"), symbol: "clock.arrow.circlepath")
+                IumrahHomeStorefrontShelf {
+                    if let booking = active {
+                        Button { chrome.openBooking(id: booking.id) } label: {
+                            IumrahHomeStorefrontCard(image: "GiftCardJourney", eyebrow: c.t("Ваша поездка", "Your journey", "Safaringiz", "Сафарингиз"), title: "\(booking.booking.input.originCode) → \(booking.booking.input.arrivalAirportCode)", subtitle: L10n.status(booking.effectiveStatus, settings.language) + " · " + booking.displayBookingNumber, compact: true, symbol: "suitcase")
+                        }.buttonStyle(.plain)
+                    }
+                    if let draft = data.smart {
+                        Button { resumeSmart(draft) } label: {
+                            IumrahHomeStorefrontCard(image: "IumrahConfiguratorHero", eyebrow: c.t("Продолжить сборку", "Resume planning", "Tuzishni davom ettirish", "Тузишни давом эттириш"), title: IumrahServiceLabels.smart(settings.language), subtitle: c.month(draft.preferences.month) + " · " + String(draft.preferences.duration) + " " + c.t("дн.", "days", "kun", "кун"), compact: true, symbol: "sparkles")
+                        }.buttonStyle(.plain)
+                    }
+                    if let trip = data.flightSearch {
+                        Button { repeatFlight(trip) } label: {
+                            IumrahHomeStorefrontCard(image: "IumrahFlightsHomeCard", eyebrow: c.t("Недавний поиск", "Recent search", "So‘nggi qidiruv", "Сўнгги қидирув"), title: "\(trip.originCode) → \(trip.outboundDestinationCode)", subtitle: c.date(trip.departureDate), compact: true, symbol: "airplane")
+                        }.buttonStyle(.plain)
+                    }
+                    ForEach(data.hotels.prefix(4)) { visit in
+                        NavigationLink { HomeRecentHotelDestination(visit: visit) } label: {
+                            IumrahHomeEditorialCard(eyebrow: c.t("Просмотренный отель", "Viewed hotel", "Ko‘rilgan mehmonxona", "Кўрилган меҳмонхона"), title: visit.hotel.name, subtitle: String(repeating: "★", count: max(0, visit.hotel.roundedStars)), compact: true, symbol: "bed.double") {
+                                HotelCachedImage(rawURL: visit.hotel.coverImageURL, thumbnailPixelDimension: 420)
+                            }
+                        }.buttonStyle(.plain)
+                    }
                 }
             }.accessibilityIdentifier("iumrah.home.recent")
         }
@@ -136,8 +111,8 @@ struct HomeDestinationsSection: View {
     private var c: HomeSectionCopy { .init(language: settings.language) }
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            IumrahHomeSectionHeader(title: c.t("Ваше следующее путешествие", "Your next journey", "Keyingi safaringiz", "Кейинги сафарингиз"))
-            HStack(spacing: 12) {
+            IumrahHomeSectionHeader(title: c.t("Ваше следующее путешествие", "Your next journey", "Keyingi safaringiz", "Кейинги сафарингиз"), symbol: "mappin.and.ellipse")
+            IumrahHomeStorefrontShelf {
                 city("makkah", image: "MakkahBackground", title: c.t("Мекка", "Makkah", "Makka", "Макка"), subtitle: c.t("Совершите Умру", "Perform Umrah", "Umra ziyorati", "Умра зиёрати"))
                 city("madinah", image: "ZiyaratQuba1", title: c.t("Медина", "Madinah", "Madina", "Мадина"), subtitle: c.t("Город Пророка ﷺ", "City of the Prophet ﷺ", "Payg‘ambarimiz ﷺ shahri", "Пайғамбаримиз ﷺ шаҳри"))
             }
@@ -148,14 +123,8 @@ struct HomeDestinationsSection: View {
             let day = Calendar.current.date(byAdding: .day, value: 14, to: Date()) ?? Date()
             chrome.findHotels(.init(city: city, checkin: day, nights: 7, adults: 2))
         } label: {
-            VStack(alignment: .leading, spacing: 8) {
-                GeometryReader { proxy in
-                    Image(image).resizable().scaledToFill().frame(width: proxy.size.width, height: proxy.size.height).clipped()
-                }.frame(height: 138).clipShape(RoundedRectangle(cornerRadius: 15))
-                Text(title).font(.title3.bold())
-                Text(subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(2)
-            }.padding(9).frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 22))
+            IumrahHomeStorefrontCard(image: image, eyebrow: c.t("Направления", "Destinations", "Yo‘nalishlar", "Йўналишлар"), title: title, subtitle: subtitle)
+                .accessibilityIdentifier("iumrah.home.destination.\(city)")
         }.buttonStyle(.plain).foregroundStyle(.primary)
     }
 }
@@ -177,12 +146,11 @@ struct HomeRewardsOffersSection: View {
         return tier.capitalized
     }
     var body: some View {
-        VStack(alignment: .leading, spacing: 24) {
-            if showsRewards {
-            VStack(alignment: .leading, spacing: 12) {
-                IumrahHomeSectionHeader(title: c.t("Путешествуйте с преимуществами", "Travel with benefits", "Imtiyozlar bilan sayohat qiling", "Имтиёзлар билан саёҳат қилинг"))
-                ScrollView(.horizontal, showsIndicators: false) {
-                    LazyHStack(spacing: 12) {
+        VStack(alignment: .leading, spacing: 12) {
+            if showsRewards || showsOffers {
+                IumrahHomeSectionHeader(title: c.t("Бонусы и привилегии", "Benefits and offers", "Bonuslar va imtiyozlar", "Бонуслар ва имтиёзлар"), symbol: "gift")
+                IumrahHomeStorefrontShelf {
+                    if showsRewards {
                         if account.isAuthenticated {
                             NavigationLink { IumrahRewardsVisualPage(language: settings.language) } label: { tierCard }.buttonStyle(.plain)
                             NavigationLink { IumrahFriendsVisualPage(language: settings.language) } label: { referralCard }.buttonStyle(.plain)
@@ -190,29 +158,17 @@ struct HomeRewardsOffersSection: View {
                             Button { chrome.navigate(to: .account) } label: { tierCard }.buttonStyle(.plain)
                             Button { chrome.navigate(to: .account) } label: { referralCard }.buttonStyle(.plain)
                         }
-                        if let tier, tier != "Elite" {
-                            NavigationLink { IumrahRewardsVisualPage(language: settings.language) } label: {
-                                HomeSmallCard(symbol: "lock.fill", label: c.t("Следующий уровень", "Next level", "Keyingi daraja", "Кейинги даража"), color: .secondary) {
-                                    Text(tier == "Member" ? "iumrah Plus" : "iumrah Elite").font(.title3.bold())
-                                    Text(c.t("Условия и ваш прогресс", "Requirements and your progress", "Shartlar va natijangiz", "Шартлар ва натижангиз")).font(.subheadline).foregroundStyle(.secondary)
-                                }
-                            }.buttonStyle(.plain)
+                    }
+                    if showsOffers {
+                        if live?.invitation != nil {
+                            NavigationLink { IumrahFriendsVisualPage(language: settings.language) } label: { offerCard }.buttonStyle(.plain)
+                        } else if account.isAuthenticated {
+                            NavigationLink { IumrahRewardsVisualPage(language: settings.language) } label: { offerCard }.buttonStyle(.plain)
+                        } else {
+                            Button { chrome.navigate(to: .account) } label: { offerCard }.buttonStyle(.plain)
                         }
                     }
                 }
-            }
-            }
-            if showsOffers {
-            VStack(alignment: .leading, spacing: 12) {
-                IumrahHomeSectionHeader(title: c.t("Специальные предложения", "Special offers", "Maxsus takliflar", "Махсус таклифлар"))
-                if live?.invitation != nil {
-                    NavigationLink { IumrahFriendsVisualPage(language: settings.language) } label: { offerCard }.buttonStyle(.plain)
-                } else if account.isAuthenticated {
-                    NavigationLink { IumrahRewardsVisualPage(language: settings.language) } label: { offerCard }.buttonStyle(.plain)
-                } else {
-                    Button { chrome.navigate(to: .account) } label: { offerCard }.buttonStyle(.plain)
-                }
-            }
             }
         }
         .task(id: "\(account.iumrahID ?? "guest")-\(activeTab)") {
@@ -221,32 +177,13 @@ struct HomeRewardsOffersSection: View {
         }
     }
     private var tierCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack { Text("iumrah Rewards").font(.headline); Spacer(); Image(systemName: "star.fill").foregroundStyle(.yellow).frame(width: 38, height: 38).iumrahGlass(in: Circle(), allowsStaticGlass: true) }
-            Spacer(minLength: 0)
-            Text(tier ?? "iumrah Rewards").font(.title2.bold())
-            Text(tier != nil ? c.t("Ваш текущий уровень", "Your current level", "Joriy darajangiz", "Жорий даражангиз") : c.t("Откройте программу лояльности", "Explore loyalty rewards", "Sodiqlik dasturini oching", "Содиқлик дастурини очинг")).font(.subheadline).foregroundStyle(.white.opacity(0.75))
-        }.padding(17).frame(width: 220, height: 184, alignment: .leading).foregroundStyle(.white)
-            .background(Color.black, in: RoundedRectangle(cornerRadius: 22)).environment(\.colorScheme, .dark)
+        IumrahHomeStorefrontCard(image: "GiftCardJourney", eyebrow: IumrahServiceLabels.rewards(settings.language), title: c.t("Ваши привилегии", "Your benefits", "Imtiyozlaringiz", "Имтиёзларингиз"), subtitle: c.t("Узнайте условия программы лояльности", "Explore loyalty program details", "Sodiqlik dasturi shartlari", "Содиқлик дастури шартлари"), symbol: "star")
     }
     private var referralCard: some View {
-        HomeSmallCard(symbol: "gift.fill", label: "iumrah Friends", color: .green) {
-            Text(live?.invitation != nil ? "+$100" : c.t("Пригласите друга", "Invite a friend", "Do‘stingizni taklif qiling", "Дўстингизни таклиф қилинг")).font(.title2.bold())
-            Text(c.t("Вознаграждение после подтверждения оплаты его первой поездки", "Reward after confirmed payment for their first trip", "Birinchi safar to‘lovi tasdiqlangach mukofot", "Биринчи сафар тўлови тасдиқлангач мукофот")).font(.caption).foregroundStyle(.secondary).lineLimit(3)
-        }
+        IumrahHomeStorefrontCard(image: "GiftCardTogether", eyebrow: c.t("Приглашения", "Referrals", "Takliflar", "Таклифлар"), title: c.t("Пригласите друга", "Invite a friend", "Do‘stingizni taklif qiling", "Дўстингизни таклиф қилинг"), subtitle: c.t("Узнайте условия вознаграждения", "See referral conditions", "Mukofot shartlari", "Мукофот шартлари"), symbol: "person.2")
     }
     private var offerCard: some View {
-        HStack(alignment: .center, spacing: 14) {
-            VStack(alignment: .leading, spacing: 7) {
-                Text(live?.invitation != nil ? c.t("Ваши рекомендации", "Your referrals", "Tavsiyalaringiz", "Тавсияларингиз") : "iumrah Rewards").font(.caption).foregroundStyle(.secondary)
-                Text(live?.invitation != nil ? c.t("$100 за успешное приглашение", "$100 per successful referral", "Muvaffaqiyatli taklif uchun $100", "Муваффақиятли таклиф учун $100") : c.t("Откройте свои преимущества", "Unlock your benefits", "Imtiyozlaringizni oching", "Имтиёзларингизни очинг")).font(.title3.bold())
-                Text(live?.invitation != nil ? c.t("После подтверждённой оплаты поездки другом", "After your friend's confirmed trip payment", "Do‘stingizning safari to‘lovi tasdiqlangach", "Дўстингизнинг сафари тўлови тасдиқлангач") : c.t("Условия программы лояльности", "Loyalty program details", "Sodiqlik dasturi shartlari", "Содиқлик дастури шартлари")).font(.caption).foregroundStyle(.secondary)
-                Text(c.t("Подробнее", "Learn more", "Batafsil", "Батафсил")).font(.subheadline.weight(.semibold))
-            }
-            Spacer(minLength: 0)
-            Image(systemName: "gift.fill").font(.system(size: 32, weight: .medium)).foregroundStyle(.green).frame(width: 66, height: 66).iumrahGlass(in: Circle(), allowsStaticGlass: true)
-        }.padding(17).foregroundStyle(.primary).frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 22))
+        IumrahHomeStorefrontCard(image: "GiftCardKaaba", eyebrow: c.t("Предложения", "Offers", "Takliflar", "Таклифлар"), title: c.t("Специальные предложения", "Special offers", "Maxsus takliflar", "Махсус таклифлар"), subtitle: c.t("Откройте доступные преимущества", "Explore available benefits", "Mavjud imtiyozlarni ko‘ring", "Мавжуд имтиёзларни кўринг"), symbol: "tag")
     }
     @MainActor private func load() async {
         guard account.isAuthenticated, let token = account.bearerToken else { dashboard = nil; owner = nil; return }
@@ -283,7 +220,7 @@ struct HomeAvailablePackagesSection: View {
             : []
         VStack(alignment: .leading, spacing: 12) {
             if !points.isEmpty || showsFallback {
-                IumrahHomeSectionHeader(title: c.t("Готовые предложения", "Ready-made offers", "Tayyor takliflar", "Тайёр таклифлар"))
+                IumrahHomeSectionHeader(title: c.t("Готовые предложения", "Ready-made offers", "Tayyor takliflar", "Тайёр таклифлар"), symbol: "suitcase")
                 if points.isEmpty {
                     Button(action: startSmart) {
                         HStack(spacing: 13) {
@@ -304,21 +241,11 @@ struct HomeAvailablePackagesSection: View {
                     }
                     .buttonStyle(.plain)
                 } else {
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        LazyHStack(spacing: 12) {
-                            ForEach(points) { point in
-                                Button { chrome.openPackage(id: point.id) } label: {
-                                    HomeSmallCard(symbol: "calendar", label: String(point.startDate.prefix(10))) {
-                                        Text(point.hotelName).font(.subheadline.bold()).lineLimit(2)
-                                        Text(point.pricePerPerson?.formatted(.currency(code: "USD")) ?? "—").font(.title2.bold())
-                                        Text(c.t("На одного паломника", "Per traveler", "Bir ziyoratchiga", "Бир зиёратчига"))
-                                            .font(.caption).foregroundStyle(.secondary)
-                                        Text(c.t("Тариф требует проверки", "Subject to recheck", "Tarif tekshiriladi", "Тариф текширилади"))
-                                            .font(.caption2).foregroundStyle(.secondary)
-                                    }
-                                }
-                                .buttonStyle(.plain)
-                            }
+                    IumrahHomeStorefrontShelf {
+                        ForEach(points) { point in
+                            Button { chrome.openPackage(id: point.id) } label: {
+                                IumrahHomeStorefrontCard(image: "MakkahBackground", eyebrow: String(point.startDate.prefix(10)), title: point.hotelName, subtitle: (point.pricePerPerson?.formatted(.currency(code: "USD")) ?? "—") + " · " + c.t("На одного паломника. Тариф требует проверки", "Per traveler. Subject to recheck", "Bir ziyoratchiga. Tarif tekshiriladi", "Бир зиёратчига. Тариф текширилади"), symbol: "calendar")
+                            }.buttonStyle(.plain)
                         }
                     }
                 }
@@ -428,7 +355,7 @@ struct HomeWhyAndPreferencesSection: View {
                 }.padding(.top, 12)
             } label: {
                 Label(c.t("Управление рекомендациями", "Manage recommendations", "Tavsiyalarni boshqarish", "Тавсияларни бошқариш"), systemImage: "slider.horizontal.3").font(.subheadline.weight(.semibold))
-            }.tint(.primary).padding(16).background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 20))
+            }.tint(.primary).padding(16).background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: IumrahHomeCardGeometry.radius))
             }
         }
     }

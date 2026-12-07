@@ -352,7 +352,7 @@ struct IumrahAccountView: View {
                 }.buttonStyle(.plain)
                 compactAccountDivider
                 NavigationLink { IumrahRewardsVisualPage(language: settings.language) } label: {
-                    compactAccountRow("star", "iumrah Rewards")
+                    compactAccountRow("star", IumrahServiceLabels.rewards(settings.language))
                 }.buttonStyle(.plain)
                 compactAccountDivider
                 NavigationLink { IumrahFriendsVisualPage(language: settings.language) } label: {

@@ -34,7 +34,7 @@ struct InUmrahView: View {
                     )
 
                     UmrahAnimatedText(
-                        text: store.text("home1_sub", fallback: "A step-by-step Umrah with iumrah Advisor."),
+                        text: store.text("home1_sub", fallback: "A step-by-step Umrah with the audio guide."),
                         font: .system(size: 17, weight: .medium, design: .rounded),
                         foreground: palette.textSecondary,
                         alignment: .center

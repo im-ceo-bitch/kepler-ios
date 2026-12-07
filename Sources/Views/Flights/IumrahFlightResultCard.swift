@@ -94,9 +94,9 @@ struct IumrahFlightResultCard: View {
             .foregroundStyle(Color.primary).padding(14)
             .frame(maxWidth: .infinity)
             .frame(height: max(Self.standardHeight, cardHeight))
-            .background(IumrahFlightPalette.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 22).strokeBorder(selected ? selectionAccent : Color.primary.opacity(0.07), lineWidth: selected ? 1.5 : 0.75))
-            .contentShape(RoundedRectangle(cornerRadius: 22))
+            .background(IumrahFlightPalette.card, in: RoundedRectangle(cornerRadius: IumrahHomeCardGeometry.radius, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: IumrahHomeCardGeometry.radius).strokeBorder(selected ? selectionAccent : Color.primary.opacity(0.07), lineWidth: selected ? 1.5 : 0.75))
+            .contentShape(RoundedRectangle(cornerRadius: IumrahHomeCardGeometry.radius))
         }.buttonStyle(.plain)
         .accessibilityHint(tr("Открыть рейс", "Open flight", "Reysni ochish", "Рейсни очиш"))
         .overlay(alignment: .topTrailing) {

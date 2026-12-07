@@ -3,11 +3,12 @@ import SwiftUI
 struct IumrahHomeSectionHeader: View {
     let title: String
     var subtitle: String? = nil
+    var symbol: String = "square.grid.2x2"
 
     var body: some View {
         VStack(alignment: .leading, spacing: 7) {
-            Text(title)
-                .font(.system(size: 31, weight: .bold, design: .rounded))
+            Label(title, systemImage: symbol)
+                .font(.system(size: 26, weight: .bold, design: .rounded))
                 .tracking(-0.8)
                 .foregroundStyle(.primary)
                 .fixedSize(horizontal: false, vertical: true)

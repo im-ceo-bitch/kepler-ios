@@ -3,7 +3,7 @@
 from pathlib import Path
 import subprocess, tempfile
 home=Path('Sources/Views/Home/HomeDashboardView.swift').read_text()
-assert home.index('.id("journey-search")') < home.index('publishedFlightSection\n') < home.index('IumrahDashboardBalanceCard(compact: true)') < home.index('SmartConfiguratorHomeCard(onOpen: startNewSmart)')
+assert home.index('.id("journey-search")') < home.index('publishedFlightSection\n') < home.index('SmartConfiguratorHomeCard(onOpen: startNewSmart)') < home.index('WhyIumrahCarousel(onPrimary:') < home.index('IumrahDashboardBalanceCard(compact: true)')
 assert home.count('publishedFlightSection\n') == 1
 assert 'direction: 0, onAllFlights: openOfficialFlights' in home and 'direction: 1, onAllFlights: openOfficialFlights' in home
 assert 'Продолжить к отелям' in home and 'showPublishedHotels = true' in home

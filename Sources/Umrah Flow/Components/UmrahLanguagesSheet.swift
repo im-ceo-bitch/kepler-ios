@@ -185,7 +185,7 @@ struct UmrahLanguagesSheet: View {
         switch settings.language {
         case .russian:
             return (
-                "Язык iumrah Advisor",
+                "Язык голосового гида",
                 "Выберите язык голосового гида перед началом Умры.",
                 "Начать Умру",
                 "Закрыть"
@@ -199,28 +199,28 @@ struct UmrahLanguagesSheet: View {
             )
         case .indonesian, .malay, .english:
             return (
-                "iumrah Advisor language",
+                "Audio guide language",
                 "Choose the voice-guide language before you begin Umrah.",
                 "Start Umrah",
                 "Close"
             )
         case .turkish:
             return (
-                "iumrah Advisor dili",
+                "Sesli rehber dili",
                 "Umreye başlamadan önce sesli rehberin dilini seçin.",
                 "Umreye başla",
                 "Kapat"
             )
         case .uzbek:
             return (
-                "iumrah Advisor tili",
+                "Ovozli gid tili",
                 "Umrani boshlashdan oldin ovozli gid tilini tanlang.",
                 "Umrani boshlash",
                 "Yopish"
             )
         case .uzbekCyrillic:
             return (
-                "iumrah Advisor тили",
+                "Овозли гид тили",
                 "Умрани бошлашдан олдин овозли гид тилини танланг.",
                 "Умрани бошлаш",
                 "Ёпиш"

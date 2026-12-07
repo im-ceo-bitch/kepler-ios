@@ -1,6 +1,6 @@
 # Single Apple Silicon runner: preflight -> signed Release archive -> IPA export -> TestFlight.
 # Do not add a second build-only job: archive already compiles the application.
-name: Iumrah | TestFlight | Apple Silicon | New Team
+name: iumrah | TestFlight | Apple Silicon | New Team
 
 on:
   workflow_dispatch:
@@ -162,7 +162,7 @@ jobs:
           
           path = Path('project.yml')
           content = path.read_text()
-          for target, profile in [('iUmra', 'IUMRAH_PROFILE_NAME'), ('iUmraWidgets', 'IUMRAH_WIDGET_PROFILE_NAME')]:
+          for target, profile in [('iumrah', 'IUMRAH_PROFILE_NAME'), ('iumrahwidgets', 'IUMRAH_WIDGET_PROFILE_NAME')]:
               pattern = re.compile(r'(?ms)^(  ' + re.escape(target) + r':\n)(.*?)(?=^  [A-Za-z][A-Za-z0-9_-]*:\s*$|\Z)')
               match = pattern.search(content)
               if not match:
@@ -171,7 +171,7 @@ jobs:
               header = '    settings:\n      base:\n'
               if header not in block:
                   raise SystemExit(f'Missing target-scoped base settings: {target}')
-              if target == 'iUmraWidgets':
+              if target == 'iumrahwidgets':
                   block, count = re.subn(r'(?m)^(        PRODUCT_BUNDLE_IDENTIFIER:\s*)com\.iumrah\.app\.widgets(?=\s*$)',
                                          r'\g<1>com.iumrah.app.widgetkit', block)
                   if count != 1 and 'PRODUCT_BUNDLE_IDENTIFIER: com.iumrah.app.widgetkit' not in block:
@@ -185,7 +185,7 @@ jobs:
               block = block.replace(header, header + settings, 1)
               content = content[:match.start()] + match.group(1) + block + content[match.end():]
           path.write_text(content)
-          print('Configured Release signing for iUmra / iUmraWidgets and widget ID com.iumrah.app.widgetkit')
+          print('Configured Release signing for iumrah / iumrahwidgets and widget ID com.iumrah.app.widgetkit')
           PYCODE
           xcodegen generate
       - name: Ensure Metal Toolchain (download only if needed)
@@ -216,9 +216,9 @@ jobs:
           set -euo pipefail
           set -o pipefail
           # Use the installed Apple Distribution identity and the two manual profiles.
-          xcodebuild -project iUmra.xcodeproj -scheme iUmra -configuration Release \
+          xcodebuild -project iumrah.xcodeproj -scheme iumrah -configuration Release \
             -sdk iphoneos -destination 'generic/platform=iOS' \
-            -archivePath "$RUNNER_TEMP/Iumrah.xcarchive" \
+            -archivePath "$RUNNER_TEMP/iumrah.xcarchive" \
             -clonedSourcePackagesDirPath "$RUNNER_TEMP/iumrah-spm" \
             -showBuildTimingSummary \
             COMPILER_INDEX_STORE_ENABLE=NO \
@@ -235,15 +235,17 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          APP="$RUNNER_TEMP/Iumrah.xcarchive/Products/Applications/iUmra.app"
+          APP="$RUNNER_TEMP/iumrah.xcarchive/Products/Applications/iumrah.app"
           test -d "$APP"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' "$APP/Info.plist" | grep -Fx 'iumrah'
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleName' "$APP/Info.plist" | grep -Fx 'iumrah'
           /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist" | grep -Fx 'com.iumrah.app'
           /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist" | grep -Fx "$MARKETING_VERSION"
           /usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP/Info.plist" | grep -Fx "$BUILD_NUMBER"
           codesign --verify --strict "$APP"
           codesign -dvv "$APP" 2> "$RUNNER_TEMP/app-codesign.txt"
           grep -Fx "TeamIdentifier=$APPLE_TEAM_ID" "$RUNNER_TEMP/app-codesign.txt"
-          WIDGET="$APP/PlugIns/iUmraWidgets.appex"
+          WIDGET="$APP/PlugIns/iumrahwidgets.appex"
           test -d "$WIDGET"
           /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$WIDGET/Info.plist" | grep -Fx 'com.iumrah.app.widgetkit'
           codesign --verify --strict "$WIDGET"
@@ -273,7 +275,7 @@ jobs:
           PLIST
           plutil -lint "$RUNNER_TEMP/ExportOptions.plist"
           xcodebuild -exportArchive \
-            -archivePath "$RUNNER_TEMP/Iumrah.xcarchive" \
+            -archivePath "$RUNNER_TEMP/iumrah.xcarchive" \
             -exportPath "$RUNNER_TEMP/iumrah-ipa" \
             -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
             -allowProvisioningUpdates \

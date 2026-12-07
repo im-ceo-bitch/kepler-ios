@@ -360,7 +360,7 @@ struct IumrahIdentityUnlockSheet: View {
 
     private var bodyText: String {
         switch language {
-        case .russian: return "Чтобы активировать виртуальную ID-карту Iumrah, войдите в существующий аккаунт или зарегистрируйтесь через Apple или Google."
+        case .russian: return "Чтобы активировать виртуальную ID-карту iumrah, войдите в существующий аккаунт или зарегистрируйтесь через Apple или Google."
         case .turkish: return TurkishLocalization.phrase("To activate your virtual iumrah ID, sign in to your account or create one with Apple or Google.")
         case .arabic: return ArabicLocalization.phrase("To activate your virtual iumrah ID, sign in to your account or create one with Apple or Google.")
         case .indonesian, .malay, .english: return "To activate your virtual iumrah ID, sign in to your account or create one with Apple or Google."

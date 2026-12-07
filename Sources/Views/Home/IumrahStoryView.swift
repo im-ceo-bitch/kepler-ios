@@ -149,7 +149,7 @@ struct IumrahStoryView: View {
 
     private var whyCard: some View {
         textCard(
-            eyebrow: tr("WHY IUMRAH", "ПОЧЕМУ IUMRAH", "NEGA IUMRAH", "НЕГА IUMRAH"),
+            eyebrow: tr("WHY iumrah", "ПОЧЕМУ iumrah", "NEGA iumrah", "НЕГА iumrah"),
             title: tr("Freedom without losing support", "Самостоятельность без потери поддержки", "Yordamni yo‘qotmasdan mustaqillik", "Ёрдамни йўқотмасдан мустақиллик"),
             body: tr(
                 "You choose dates, people, hotel level and the pace of the journey. iumrah connects the operational pieces and stays with you when you need help.",

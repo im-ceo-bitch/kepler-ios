@@ -250,7 +250,7 @@ export async function handlePublicIdentityRequest(request: Request, env: Env, ur
 
   const firstName = cleanText(pilgrim.first_name, 120);
   const lastName = cleanText(pilgrim.last_name, 120);
-  const displayName = cleanText(pilgrim.display_name, 240) || [firstName, lastName].filter(Boolean).join(" ") || "Iumrah Pilgrim";
+  const displayName = cleanText(pilgrim.display_name, 240) || [firstName, lastName].filter(Boolean).join(" ") || "iumrah Pilgrim";
 
   return json({
     ok: true,

@@ -1,7 +1,7 @@
 import Foundation
 
 enum AppIdentity {
-    /// Immutable App Store identity inherited from the published iUmra app.
+    /// Immutable App Store identity inherited from the published iumrah app.
     static let productionBundleID = "com.iumrah.app"
     static let appStoreID = "6759577859"
     static let displayName = "iumrah"

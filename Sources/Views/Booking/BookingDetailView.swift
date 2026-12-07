@@ -561,10 +561,10 @@ struct BookingDetailView: View {
         if securityConfirmation?.isPendingReview == true { return securityConfirmationPendingTitle }
         if securityConfirmation?.needsResubmission == true {
             switch settings.language {
-            case .russian: return "Исправить данные iUmrah Security"
-            case .english, .turkish, .indonesian, .malay, .arabic: return "Correct iUmrah Security details"
-            case .uzbek: return "iUmrah Security ma’lumotlarini tuzatish"
-            case .uzbekCyrillic: return "iUmrah Security маълумотларини тузатиш"
+            case .russian: return "Исправить данные iumrah Security"
+            case .english, .turkish, .indonesian, .malay, .arabic: return "Correct iumrah Security details"
+            case .uzbek: return "iumrah Security ma’lumotlarini tuzatish"
+            case .uzbekCyrillic: return "iumrah Security маълумотларини тузатиш"
             }
         }
         return securityConfirmationTitle
@@ -579,10 +579,10 @@ struct BookingDetailView: View {
 
     private var securityConfirmationSubtitle: String {
         switch settings.language {
-        case .russian: return "iUmrah Security · защищённое бронирование"
-        case .english, .turkish, .indonesian, .malay, .arabic: return "iUmrah Security · protected booking"
-        case .uzbek: return "iUmrah Security · himoyalangan bron"
-        case .uzbekCyrillic: return "iUmrah Security · ҳимояланган брон"
+        case .russian: return "iumrah Security · защищённое бронирование"
+        case .english, .turkish, .indonesian, .malay, .arabic: return "iumrah Security · protected booking"
+        case .uzbek: return "iumrah Security · himoyalangan bron"
+        case .uzbekCyrillic: return "iumrah Security · ҳимояланган брон"
         }
     }
 

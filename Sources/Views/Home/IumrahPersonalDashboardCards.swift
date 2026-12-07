@@ -233,7 +233,7 @@ struct IumrahDashboardTeamShowcase: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 14) {
-                Text("THE IUMRAH TEAM").font(.caption2.weight(.semibold)).tracking(1.5).foregroundStyle(.white.opacity(0.65))
+                Text("THE iumrah TEAM").font(.caption2.weight(.semibold)).tracking(1.5).foregroundStyle(.white.opacity(0.65))
                 HStack(spacing: 12) {
                     Spacer(minLength: 0)
                     if members.isEmpty {

@@ -1282,7 +1282,7 @@ struct IumrahAccountView: View {
                     VStack(alignment: .leading, spacing: 7) {
                         Text(tr("Account details", "Данные аккаунта", "Akkaunt ma’lumotlari", "Аккаунт маълумотлари"))
                             .font(.system(size: 30, weight: .bold, design: .rounded))
-                        Text(tr("These details are reused for future Iumrah trips.", "Эти данные будут использоваться для Ваших следующих поездок Iumrah.", "Bu ma’lumotlar keyingi Iumrah safarlarida ishlatiladi.", "Бу маълумотлар кейинги Iumrah сафарларида ишлатилади."))
+                        Text(tr("These details are reused for future iumrah trips.", "Эти данные будут использоваться для Ваших следующих поездок iumrah.", "Bu ma’lumotlar keyingi iumrah safarlarida ishlatiladi.", "Бу маълумотлар кейинги iumrah сафарларида ишлатилади."))
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                     }

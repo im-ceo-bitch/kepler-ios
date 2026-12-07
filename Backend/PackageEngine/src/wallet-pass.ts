@@ -399,7 +399,7 @@ function localizedName(profile: WalletAccountProfile) {
   const displayName = profile.displayName.trim();
   if (displayName) return displayName;
   const fullName = [profile.firstName.trim(), profile.lastName.trim()].filter(Boolean).join(" ");
-  return fullName || "Iumrah Pilgrim";
+  return fullName || "iumrah Pilgrim";
 }
 
 export async function buildIumrahWalletPass(env: Env, profile: WalletAccountProfile) {
@@ -423,11 +423,11 @@ export async function buildIumrahWalletPass(env: Env, profile: WalletAccountProf
     labelColor: "rgb(151,151,160)",
     generic: {
       primaryFields: [{ key: "pilgrim", label: "PILGRIM", value: localizedName(profile) }],
-      secondaryFields: [{ key: "iumrah-id", label: "IUMRAH ID", value: normalizedID }],
+      secondaryFields: [{ key: "iumrah-id", label: "iumrah ID", value: normalizedID }],
       backFields: [
         {
           key: "about",
-          label: "ABOUT IUMRAH ID",
+          label: "ABOUT iumrah ID",
           value: "Your permanent digital pilgrim ID for the iumrah platform. This is not a government identity document.",
         },
         { key: "website", label: "WEBSITE", value: "https://iumrah.app" },

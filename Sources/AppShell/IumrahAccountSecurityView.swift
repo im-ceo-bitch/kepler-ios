@@ -157,7 +157,7 @@ struct IumrahAccountSecurityView: View {
 
                 Spacer(minLength: 30)
 
-                Text("Iumrah Security")
+                Text("iumrah Security")
                     .font(.system(size: 30, weight: .bold, design: .rounded))
                     .foregroundStyle(.white)
                     .tracking(-0.5)

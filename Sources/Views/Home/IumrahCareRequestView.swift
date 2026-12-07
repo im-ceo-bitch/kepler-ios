@@ -91,7 +91,7 @@ struct IumrahCareRequestView: View {
             HStack {
                 IumrahIconBadge(systemName: "heart.fill", role: .care, size: 46, symbolSize: 18, cornerRadius: 15)
                 Spacer()
-                Text("Iumrah Care")
+                Text("iumrah Care")
                     .font(.caption.weight(.bold))
                     .foregroundStyle(.secondary)
                     .padding(.horizontal, 11)
@@ -342,7 +342,7 @@ struct IumrahCareRequestView: View {
             .disabled(isSubmitting || !isValid)
             .opacity(isValid ? 1 : 0.48)
 
-            Text("Iumrah Care")
+            Text("iumrah Care")
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.secondary)
         }
@@ -540,12 +540,12 @@ struct IumrahCareRequestView: View {
     private func localizedSubmissionError(_ error: Error) -> String {
         let detail = (error as NSError).localizedDescription
         switch settings.language {
-        case .russian: return "Не удалось отправить запрос в Iumrah Care. Проверьте интернет и попробуйте ещё раз.\n\n\(detail)"
-        case .turkish: return TurkishLocalization.phrase("We couldn’t send the request to Iumrah Care. Check your connection and try again.\n\n\(detail)")
-        case .arabic: return ArabicLocalization.phrase("We couldn’t send the request to Iumrah Care. Check your connection and try again.\n\n\(detail)")
-        case .indonesian, .malay, .english: return "We couldn’t send the request to Iumrah Care. Check your connection and try again.\n\n\(detail)"
-        case .uzbek: return "So‘rovni Iumrah Care’ga yuborib bo‘lmadi. Internetni tekshirib, qayta urinib ko‘ring.\n\n\(detail)"
-        case .uzbekCyrillic: return "Сўровни Iumrah Care’га юбориб бўлмади. Интернетни текшириб, қайта уриниб кўринг.\n\n\(detail)"
+        case .russian: return "Не удалось отправить запрос в iumrah Care. Проверьте интернет и попробуйте ещё раз.\n\n\(detail)"
+        case .turkish: return TurkishLocalization.phrase("We couldn’t send the request to iumrah Care. Check your connection and try again.\n\n\(detail)")
+        case .arabic: return ArabicLocalization.phrase("We couldn’t send the request to iumrah Care. Check your connection and try again.\n\n\(detail)")
+        case .indonesian, .malay, .english: return "We couldn’t send the request to iumrah Care. Check your connection and try again.\n\n\(detail)"
+        case .uzbek: return "So‘rovni iumrah Care’ga yuborib bo‘lmadi. Internetni tekshirib, qayta urinib ko‘ring.\n\n\(detail)"
+        case .uzbekCyrillic: return "Сўровни iumrah Care’га юбориб бўлмади. Интернетни текшириб, қайта уриниб кўринг.\n\n\(detail)"
         }
     }
 
@@ -589,8 +589,8 @@ struct IumrahCareRequestView: View {
 
     private var pageTitle: String { tr("Собрать Умру за меня", "Build my Umrah", "Umramni men uchun tuzing", "Умрамни мен учун тузинг") }
     private var introTitle: String { tr("Расскажите, какой должна быть Ваша Умра — или позвоните", "Tell us what your Umrah should be like — or call us", "Umrangiz qanday bo‘lishini ayting — yoki qo‘ng‘iroq qiling", "Умрангиз қандай бўлишини айтинг — ёки қўнғироқ қилинг") }
-    private var callCareTitle: String { tr("Позвонить", "Call Iumrah Care", "Qo‘ng‘iroq qilish", "Қўнғироқ қилиш") }
-    private var introBody: String { tr("Вы задаёте даты, бюджет и приоритеты. Iumrah Care получает ваши предпочтения и подбирает персональный вариант.", "Set your dates, budget and priorities. Iumrah Care receives a new request and prepares a personal option for you.", "Sana, budjet va ustuvorliklarni belgilang. Iumrah Care yangi so‘rovni qabul qilib, shaxsiy variant tayyorlaydi.", "Сана, бюджет ва устуворликларни белгиланг. Iumrah Care янги сўровни қабул қилиб, шахсий вариант тайёрлайди.") }
+    private var callCareTitle: String { tr("Позвонить", "Call iumrah Care", "Qo‘ng‘iroq qilish", "Қўнғироқ қилиш") }
+    private var introBody: String { tr("Вы задаёте даты, бюджет и приоритеты. iumrah Care получает ваши предпочтения и подбирает персональный вариант.", "Set your dates, budget and priorities. iumrah Care receives a new request and prepares a personal option for you.", "Sana, budjet va ustuvorliklarni belgilang. iumrah Care yangi so‘rovni qabul qilib, shaxsiy variant tayyorlaydi.", "Сана, бюджет ва устуворликларни белгиланг. iumrah Care янги сўровни қабул қилиб, шахсий вариант тайёрлайди.") }
     private var timingTitle: String { tr("Когда Вы планируете Умру", "When do you plan to travel?", "Umrani qachon rejalashtirgansiz", "Умрани қачон режалаштиргансиз") }
     private var flexibleTitle: String { tr("Гибко", "Flexible", "Moslashuvchan", "Мослашувчан") }
     private var exactDatesTitle: String { tr("Точные даты", "Exact dates", "Aniq sanalar", "Аниқ саналар") }
@@ -628,9 +628,9 @@ struct IumrahCareRequestView: View {
     private var directFlightsTitle: String { tr("По возможности прямые рейсы", "Prefer direct flights", "Imkon qadar to‘g‘ridan-to‘g‘ri reyslar", "Имкон қадар тўғридан-тўғри рейслар") }
     private var checkedBaggageTitle: String { tr("Нужен багаж", "Checked baggage", "Bagaj kerak", "Багаж керак") }
     private var budgetTitle: String { tr("Желаемый бюджет на человека, USD (необязательно)", "Budget per person, USD (optional)", "Bir kishi uchun budjet, USD (ixtiyoriy)", "Бир киши учун бюджет, USD (ихтиёрий)") }
-    private var servicesTitle: String { tr("Iumrah Services", "Iumrah Services", "Iumrah Services", "Iumrah Services") }
-    private var ziyaratTitle: String { tr("Добавить Iumrah Ziyarat", "Include Iumrah Ziyarat", "Iumrah Ziyarat qo‘shish", "Iumrah Ziyarat қўшиш") }
-    private var esimTitle: String { tr("Добавить Iumrah eSIM", "Include Iumrah eSIM", "Iumrah eSIM qo‘shish", "Iumrah eSIM қўшиш") }
+    private var servicesTitle: String { tr("iumrah Services", "iumrah Services", "iumrah Services", "iumrah Services") }
+    private var ziyaratTitle: String { tr("Добавить iumrah Ziyarat", "Include iumrah Ziyarat", "iumrah Ziyarat qo‘shish", "iumrah Ziyarat қўшиш") }
+    private var esimTitle: String { tr("Добавить iumrah eSIM", "Include iumrah eSIM", "iumrah eSIM qo‘shish", "iumrah eSIM қўшиш") }
     private var guideTitle: String { tr("Сопровождение", "Guidance", "Hamrohlik", "Ҳамроҳлик") }
     private var noGuideTitle: String { tr("Без гида", "None", "Gidsiz", "Гидсиз") }
     private var voiceGuideTitle: String { tr("Voice Guide", "Voice Guide", "Voice Guide", "Voice Guide") }
@@ -644,7 +644,7 @@ struct IumrahCareRequestView: View {
     private var wishesPlaceholder: String { tr("Например: отдельные кровати, поздний вылет, коляска, особые пожелания по отелю…", "For example: twin beds, late departure, wheelchair, specific hotel preferences…", "Masalan: alohida karavotlar, kech parvoz, aravacha, mehmonxona bo‘yicha istaklar…", "Масалан: алоҳида каравотлар, кеч парвоз, аравача, меҳмонхона бўйича истаклар…") }
     private var submitTitle: String { tr("Собрать мою Умру за меня", "Build my Umrah for me", "Umramni men uchun tuzing", "Умрамни мен учун тузинг") }
     private var successTitle: String { tr("Запрос отправлен", "Request sent", "So‘rov yuborildi", "Сўров юборилди") }
-    private var successBody: String { tr("Iumrah Care получил Ваши предпочтения. Мы сохранили ваше обращение. Ответим в течение двух часов.", "Iumrah Care received your preferences. Your request is saved as a separate case with a two-hour response window.", "Iumrah Care istaklaringizni oldi. Murojaatingiz saqlandi. Ikki soat ichida javob beramiz.", "Iumrah Care истакларингизни олди. Мурожаатингиз сақланди. Икки соат ичида жавоб берамиз.") }
+    private var successBody: String { tr("iumrah Care получил Ваши предпочтения. Мы сохранили ваше обращение. Ответим в течение двух часов.", "iumrah Care received your preferences. Your request is saved as a separate case with a two-hour response window.", "iumrah Care istaklaringizni oldi. Murojaatingiz saqlandi. Ikki soat ichida javob beramiz.", "iumrah Care истакларингизни олди. Мурожаатингиз сақланди. Икки соат ичида жавоб берамиз.") }
     private var newRequestTitle: String { tr("Новый запрос", "New request", "Yangi so‘rov", "Янги сўров") }
     private var requestNumberTitle: String { tr("Номер запроса", "Request ID", "So‘rov raqami", "Сўров рақами") }
     private var responseTimeTitle: String { tr("Окно ответа", "Response window", "Javob oynasi", "Жавоб ойнаси") }

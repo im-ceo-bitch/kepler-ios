@@ -117,7 +117,7 @@ final class PushNotificationManager: ObservableObject {
         lastError = nil
 
         #if DEBUG
-        print("[Iumrah] APNs device token registered")
+        print("[iumrah] APNs device token registered")
         #endif
     }
 
@@ -126,7 +126,7 @@ final class PushNotificationManager: ObservableObject {
         UserDefaults.standard.removeObject(forKey: tokenDefaultsKey)
         lastError = error.localizedDescription
         #if DEBUG
-        print("[Iumrah] APNs registration failed: \(error.localizedDescription)")
+        print("[iumrah] APNs registration failed: \(error.localizedDescription)")
         #endif
     }
 

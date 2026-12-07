@@ -78,7 +78,7 @@ struct IumrahRootPageTitle: View {
             .resizable()
             .scaledToFit()
             .frame(width: width, height: 46 * brandScale, alignment: .leading)
-            .accessibilityLabel("Iumrah")
+            .accessibilityLabel("iumrah")
     }
 
     private func trailingControls(controlSize: CGFloat, spacing: CGFloat) -> some View {

@@ -9,5 +9,5 @@ if [[ "${1:-}" == --xcode-build ]]; then
   command -v xcodebuild >/dev/null || { echo 'Xcode is required for the iOS build.' >&2; exit 1; }
   command -v xcodegen >/dev/null || { echo 'XcodeGen is required.' >&2; exit 1; }
   xcodegen generate
-  xcodebuild -project iUmra.xcodeproj -scheme iUmra -configuration Release -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+  xcodebuild -project iumrah.xcodeproj -scheme iumrah -configuration Release -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
 fi

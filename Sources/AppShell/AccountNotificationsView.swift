@@ -309,7 +309,7 @@ struct AccountNotificationsView: View {
     }
 
     private var signalTitle: String {
-        tr("Iumrah Status Signal", "Iumrah Status Signal", "Iumrah Status Signal", "Iumrah Status Signal")
+        tr("iumrah Status Signal", "iumrah Status Signal", "iumrah Status Signal", "iumrah Status Signal")
     }
 
     private var telegramSignalTitle: String {

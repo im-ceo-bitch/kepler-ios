@@ -14,7 +14,7 @@ struct SectionHeader: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 7) {
             if let eyebrow {
-                Text(eyebrow.uppercased())
+                Text(eyebrow.uppercased().replacingOccurrences(of: "IUMRAH", with: "iumrah"))
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
                     .tracking(0.7)

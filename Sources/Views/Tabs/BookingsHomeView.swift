@@ -1820,7 +1820,7 @@ struct BookingsHomeView: View {
         emptyShowcaseCard(
             imageName: "IumrahConfiguratorHero",
             imageBackground: .black,
-            eyebrow: "Iumrah Configurator",
+            eyebrow: "iumrah Configurator",
             badge: localized("5 минут", "5 minutes", "5 daqiqa", "5 дақиқа"),
             title: L10n.text("booking_hero_title", settings.language),
             body: L10n.text("booking_hero_body", settings.language),
@@ -1836,7 +1836,7 @@ struct BookingsHomeView: View {
         emptyShowcaseCard(
             imageName: "IumrahCareShowcaseCard",
             imageBackground: .white,
-            eyebrow: "Iumrah Care",
+            eyebrow: "iumrah Care",
             badge: localized("За вас", "For you", "Siz uchun", "Сиз учун"),
             title: careBookingCardTitle,
             body: careBookingCardBody,
@@ -2179,7 +2179,7 @@ struct BookingsHomeView: View {
     private var emptyBookingTitle: String { localized("Пока нет активных бронирований", "No active bookings yet", "Hozircha faol bronlar yo‘q", "Ҳозирча фаол бронлар йўқ") }
     private var emptyBookingNote: String { localized("Здесь будут ваши путешествия, статусы и документы.", "Your trips, updates and documents will appear here.", "Safarlaringiz, holatlar va hujjatlar shu yerda ko‘rinadi.", "Сафарларингиз, ҳолатлар ва ҳужжатлар шу ерда кўринади.") }
     private var careBookingCardTitle: String { localized("Соберите Umrah за меня", "Build my Umrah for me", "Umramni men uchun yig‘ing", "Умрамни мен учун йиғинг") }
-    private var careBookingCardBody: String { localized("Расскажите даты, бюджет и пожелания. Iumrah Care соберёт для вас персональный вариант поездки.", "Tell us your dates, budget and preferences. Iumrah Care will prepare a personal Umrah option for you.", "Sanalar, budjet va istaklaringizni ayting. Iumrah Care siz uchun shaxsiy Umra variantini tayyorlaydi.", "Саналар, бюджет ва истакларингизни айтинг. Iumrah Care сиз учун шахсий Умра вариантини тайёрлайди.") }
+    private var careBookingCardBody: String { localized("Расскажите даты, бюджет и пожелания. iumrah Care соберёт для вас персональный вариант поездки.", "Tell us your dates, budget and preferences. iumrah Care will prepare a personal Umrah option for you.", "Sanalar, budjet va istaklaringizni ayting. iumrah Care siz uchun shaxsiy Umra variantini tayyorlaydi.", "Саналар, бюджет ва истакларингизни айтинг. iumrah Care сиз учун шахсий Умра вариантини тайёрлайди.") }
     private var careBookingCardCTA: String { localized("Собрать мою Umrah", "Build my Umrah", "Mening Umramni yig‘ish", "Менинг Умрамни йиғиш") }
     private var newUmrahTitle: String { localized("Новая Umrah", "New Umrah", "Yangi Umra", "Янги Умра") }
     private var newUmrahSubtitle: String { localized("Собрать новый пакет", "Build a new package", "Yangi paket tuzish", "Янги пакет тузиш") }

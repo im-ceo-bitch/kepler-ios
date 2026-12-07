@@ -1160,16 +1160,16 @@ struct PilgrimCheckoutView: View {
                 receiptFact(tr("Payment method", "Способ оплаты", "To‘lov usuli", "Тўлов усули"), paymentTitle(receipt.paymentMethod))
                 if !number.isEmpty { receiptFact(tr("Card number", "Номер карты", "Karta raqami", "Карта рақами"), groupedCard(number)) }
                 if !holder.isEmpty { receiptFact(tr("Recipient", "Получатель", "Qabul qiluvchi", "Қабул қилувчи"), holder) }
-                receiptFact(tr("Platform", "Платформа", "Platforma", "Платформа"), "Iumrah")
-                receiptFact(tr("Responsible team", "Ответственное лицо", "Mas’ul jamoa", "Масъул жамоа"), "Iumrah Booking Operations")
+                receiptFact(tr("Platform", "Платформа", "Platforma", "Платформа"), "iumrah")
+                receiptFact(tr("Responsible team", "Ответственное лицо", "Mas’ul jamoa", "Масъул жамоа"), "iumrah Booking Operations")
                 receiptFact(tr("Sent", "Отправлен", "Yuborildi", "Юборилди"), checkoutDate(receipt.createdAt))
             }
 
             Label(tr(
-                "Iumrah is responsible for issuing and delivering the airline ticket after payment confirmation. Refund and change conditions follow the airline fare rules.",
-                "Iumrah несёт ответственность за оформление и передачу авиабилета после подтверждения оплаты. Условия возврата и изменений зависят от тарифа авиакомпании.",
-                "To‘lov tasdiqlangach, aviachiptani rasmiylashtirish va yetkazish uchun Iumrah javob beradi. Qaytarish va o‘zgartirish shartlari aviakompaniya tarifiga bog‘liq.",
-                "Тўлов тасдиқлангач, авиачиптани расмийлаштириш ва етказиш учун Iumrah жавоб беради. Қайтариш ва ўзгартириш шартлари авиакомпания тарифига боғлиқ."
+                "iumrah is responsible for issuing and delivering the airline ticket after payment confirmation. Refund and change conditions follow the airline fare rules.",
+                "iumrah несёт ответственность за оформление и передачу авиабилета после подтверждения оплаты. Условия возврата и изменений зависят от тарифа авиакомпании.",
+                "To‘lov tasdiqlangach, aviachiptani rasmiylashtirish va yetkazish uchun iumrah javob beradi. Qaytarish va o‘zgartirish shartlari aviakompaniya tarifiga bog‘liq.",
+                "Тўлов тасдиқлангач, авиачиптани расмийлаштириш ва етказиш учун iumrah жавоб беради. Қайтариш ва ўзгартириш шартлари авиакомпания тарифига боғлиқ."
             ), systemImage: "shield.checkered")
             .font(.caption)
             .foregroundStyle(.secondary)
@@ -1273,7 +1273,7 @@ struct PilgrimCheckoutView: View {
             }
             if summary.totalDiscountUsd > 0 {
                 HStack {
-                    Text(settings.language == .turkish ? "iumrah Hediye Kartları" : "Iumrah Gift Cards")
+                    Text(settings.language == .turkish ? "iumrah Hediye Kartları" : "iumrah Gift Cards")
                         .foregroundStyle(.secondary)
                     Spacer()
                     Text("−\(friendMoney(summary.totalDiscountUsd))")
@@ -1292,7 +1292,7 @@ struct PilgrimCheckoutView: View {
                 }
             }
             HStack {
-                Text(tr("Available Iumrah Balance", "Доступный Iumrah Balance", "Mavjud Iumrah Balance", "Мавжуд Iumrah Balance"))
+                Text(tr("Available iumrah Balance", "Доступный iumrah Balance", "Mavjud iumrah Balance", "Мавжуд iumrah Balance"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 Spacer()
@@ -1375,7 +1375,7 @@ struct PilgrimCheckoutView: View {
             friendsSummaryLocal = result
             friendsSummaryOwner = token
             await loadCheckout(showLoader: false)
-            friendsMessage = tr("Iumrah Balance applied.", "Iumrah Balance применён.", "Iumrah Balance qo‘llandi.", "Iumrah Balance қўлланди.")
+            friendsMessage = tr("iumrah Balance applied.", "iumrah Balance применён.", "iumrah Balance qo‘llandi.", "iumrah Balance қўлланди.")
             IumrahHaptics.success()
         } catch APIError.server(_, let code) {
             friendsMessage = friendError(code)
@@ -1389,7 +1389,7 @@ struct PilgrimCheckoutView: View {
     private func friendError(_ code: String) -> String {
         switch code.uppercased() {
         case "IDENTITY_CONFIRMATION_REQUIRED":
-            return tr("Iumrah Security Confirmation is required.", "Сначала пройдите Iumrah Security Confirmation.", "Avval Iumrah Security Confirmation dan o‘ting.", "Аввал Iumrah Security Confirmation дан ўтинг.")
+            return tr("iumrah Security Confirmation is required.", "Сначала пройдите iumrah Security Confirmation.", "Avval iumrah Security Confirmation dan o‘ting.", "Аввал iumrah Security Confirmation дан ўтинг.")
         case "FRIENDS_GIFT_INVALID":
             return tr("Check the Gift code.", "Проверьте код Gift-карты.", "Gift kodini tekshiring.", "Gift кодини текширинг.")
         case "FRIENDS_GIFT_NOT_AVAILABLE":
@@ -1401,7 +1401,7 @@ struct PilgrimCheckoutView: View {
         case "FRIENDS_SELF_REFERRAL":
             return tr("You cannot use your own Gift.", "Нельзя применить собственную Gift-карту.", "O‘z Gift kartangizni ishlata olmaysiz.", "Ўз Gift картангизни ишлата олмайсиз.")
         case "FRIENDS_CREDIT_UNAVAILABLE":
-            return tr("There is not enough available Iumrah Balance for this booking.", "Недостаточно доступного Iumrah Balance для этого бронирования.", "Bu bron uchun Iumrah Balance yetarli emas.", "Бу брон учун Iumrah Balance етарли эмас.")
+            return tr("There is not enough available iumrah Balance for this booking.", "Недостаточно доступного iumrah Balance для этого бронирования.", "Bu bron uchun iumrah Balance yetarli emas.", "Бу брон учун iumrah Balance етарли эмас.")
         default:
             return L10n.error(APIError.server(409, code), settings.language)
         }

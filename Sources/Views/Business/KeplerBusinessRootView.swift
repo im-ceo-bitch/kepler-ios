@@ -1,1 +1,1 @@
-// Iumrah Business / Kepler Studio removed. No declarations.
+// iumrah Business / Kepler Studio removed. No declarations.

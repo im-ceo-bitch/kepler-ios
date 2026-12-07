@@ -1,4 +1,4 @@
-name: iUmra
+name: iumrah
 options:
   bundleIdPrefix: com.iumrah
   deploymentTarget:
@@ -18,7 +18,7 @@ packages:
     exactVersion: 9.2.0
 
 targets:
-  iUmra:
+  iumrah:
     type: application
     platform: iOS
     sources:
@@ -79,7 +79,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.iumrah.app
-        PRODUCT_NAME: iUmra
+        PRODUCT_NAME: iumrah
         # iOS keeps the established iPhone + iPad families. Catalyst overrides
         # this to family 6, which is Xcode's Optimize Interface for Mac idiom.
         TARGETED_DEVICE_FAMILY: "1,2"
@@ -112,13 +112,13 @@ targets:
         products:
           - GoogleSignIn
           - GoogleSignInSwift
-      - target: iUmraWidgets
+      - target: iumrahwidgets
         embed: true
         platformFilter: iOS
     scheme:
       testTargets: []
 
-  iUmraWidgets:
+  iumrahwidgets:
     type: app-extension
     platform: iOS
     sources:
@@ -129,7 +129,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.iumrah.app.widgets
-        PRODUCT_NAME: iUmraWidgets
+        PRODUCT_NAME: iumrahwidgets
         TARGETED_DEVICE_FAMILY: "1,2"
         SUPPORTS_MACCATALYST: NO
         SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO

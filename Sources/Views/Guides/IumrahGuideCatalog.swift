@@ -111,7 +111,7 @@ struct IumrahGuideCatalog: View {
     }
     private var hero: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("IUMRAH · PERSONAL GUIDE").font(.caption2.weight(.semibold)).tracking(1.6).foregroundStyle(.white.opacity(0.62))
+            Text("iumrah · PERSONAL GUIDE").font(.caption2.weight(.semibold)).tracking(1.6).foregroundStyle(.white.opacity(0.62))
             Text(t("Одна семья. Один персональный гид.", "One family. One personal guide.", "Bir oila. Bir shaxsiy gid.", "Бир оила. Бир шахсий гид.")).font(.system(.title2, design: .rounded, weight: .bold)).fixedSize(horizontal: false, vertical: true)
             Text(t("От встречи в аэропорту до завершения путешествия.", "From airport welcome to the end of your journey.", "Aeroportdagi uchrashuvdan safar yakunigacha.", "Аэропортдаги учрашувдан сафар якунигача.")).font(.subheadline).foregroundStyle(.white.opacity(0.74))
             Rectangle().fill(.white.opacity(0.18)).frame(height: 1)
@@ -155,7 +155,7 @@ struct IumrahGuideCatalog: View {
     }
     private var brandClosing: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("THE IUMRAH EXPERIENCE").font(.caption2.weight(.semibold)).tracking(2).foregroundStyle(.white.opacity(0.6))
+            Text("THE iumrah EXPERIENCE").font(.caption2.weight(.semibold)).tracking(2).foregroundStyle(.white.opacity(0.6))
             Text(t("Одна семья. Один персональный гид.", "One family. One personal guide.", "Bir oila. Bir shaxsiy gid.", "Бир оила. Бир шахсий гид.")).font(.system(.title, design: .rounded, weight: .bold))
             Text(t("Путешествуйте самостоятельно, но не в одиночку.", "Travel independently, but not alone.", "Mustaqil sayohat qiling, ammo yolg‘iz emas.", "Мустақил саёҳат қилинг, аммо ёлғиз эмас.")).foregroundStyle(.white.opacity(0.75))
             Rectangle().fill(.white.opacity(0.2)).frame(height: 1)

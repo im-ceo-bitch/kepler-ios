@@ -133,14 +133,14 @@ struct IumrahSecurityConfirmationView: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .background(Color.iumrahPageBackground)
-        .navigationTitle("Iumrah Security")
+        .navigationTitle("iumrah Security")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
         .toolbar(.hidden, for: .tabBar)
         .toolbar {
             ToolbarItem(placement: .principal) {
                 VStack(spacing: 1) {
-                    Text("Iumrah Security")
+                    Text("iumrah Security")
                         .font(.headline)
                     Text(settings.language == .turkish ? "Güvenlik Doğrulaması · KYC" : "Security Confirmation · KYC")
                         .font(.caption2.weight(.semibold))
@@ -179,7 +179,7 @@ struct IumrahSecurityConfirmationView: View {
 
     private var introCopy: some View {
         VStack(alignment: .leading, spacing: 9) {
-            Label("Iumrah Security", systemImage: "lock.shield.fill")
+            Label("iumrah Security", systemImage: "lock.shield.fill")
                 .font(.caption.weight(.bold))
                 .foregroundStyle(.secondary)
 
@@ -193,10 +193,10 @@ struct IumrahSecurityConfirmationView: View {
             .tracking(-0.5)
 
             Text(tr(
-                "Iumrah Security links the passport profile to this trip and confirms the booking holder. Your information is used only to process and protect this booking.",
-                "Iumrah Security привязывает паспортный профиль к этой поездке и подтверждает владельца бронирования. Данные используются только для оформления и защиты этого бронирования.",
-                "Iumrah Security pasport profilini ushbu safarga bog‘laydi va bron egasini tasdiqlaydi. Ma’lumotlar faqat ushbu bronni rasmiylashtirish va himoya qilish uchun ishlatiladi.",
-                "Iumrah Security паспорт профилини ушбу сафарга боғлайди ва брон эгасини тасдиқлайди. Маълумотлар фақат ушбу бронни расмийлаштириш ва ҳимоя қилиш учун ишлатилади."
+                "iumrah Security links the passport profile to this trip and confirms the booking holder. Your information is used only to process and protect this booking.",
+                "iumrah Security привязывает паспортный профиль к этой поездке и подтверждает владельца бронирования. Данные используются только для оформления и защиты этого бронирования.",
+                "iumrah Security pasport profilini ushbu safarga bog‘laydi va bron egasini tasdiqlaydi. Ma’lumotlar faqat ushbu bronni rasmiylashtirish va himoya qilish uchun ishlatiladi.",
+                "iumrah Security паспорт профилини ушбу сафарга боғлайди ва брон эгасини тасдиқлайди. Маълумотлар фақат ушбу бронни расмийлаштириш ва ҳимоя қилиш учун ишлатилади."
             ))
             .font(.subheadline)
             .foregroundStyle(.secondary)
@@ -773,10 +773,10 @@ struct IumrahSecurityConfirmationView: View {
             Image(systemName: "lock.shield.fill")
                 .font(.system(size: 17, weight: .semibold))
             Text(tr(
-                "Your passport information is transmitted securely and is available only within the protected booking process. Iumrah Security never displays the full passport number on this status screen.",
-                "Паспортные данные передаются по защищённому соединению и доступны только в защищённом процессе этого бронирования. На экране статуса Iumrah Security полный номер паспорта не отображается.",
-                "Pasport ma’lumotlari himoyalangan aloqa orqali uzatiladi va faqat ushbu bronning xavfsiz jarayonida ishlatiladi. Iumrah Security holat ekranida pasportning to‘liq raqami ko‘rsatilmaydi.",
-                "Паспорт маълумотлари ҳимояланган алоқа орқали узатилади ва фақат ушбу броннинг хавфсиз жараёнида ишлатилади. Iumrah Security ҳолат экранида паспортнинг тўлиқ рақами кўрсатилмайди."
+                "Your passport information is transmitted securely and is available only within the protected booking process. iumrah Security never displays the full passport number on this status screen.",
+                "Паспортные данные передаются по защищённому соединению и доступны только в защищённом процессе этого бронирования. На экране статуса iumrah Security полный номер паспорта не отображается.",
+                "Pasport ma’lumotlari himoyalangan aloqa orqali uzatiladi va faqat ushbu bronning xavfsiz jarayonida ishlatiladi. iumrah Security holat ekranida pasportning to‘liq raqami ko‘rsatilmaydi.",
+                "Паспорт маълумотлари ҳимояланган алоқа орқали узатилади ва фақат ушбу броннинг хавфсиз жараёнида ишлатилади. iumrah Security ҳолат экранида паспортнинг тўлиқ рақами кўрсатилмайди."
             ))
             .font(.caption)
             .foregroundStyle(.secondary)
@@ -905,10 +905,10 @@ struct IumrahSecurityConfirmationView: View {
                     Text(tr("Identity confirmed", "Личность подтверждена", "Shaxs tasdiqlandi", "Шахс тасдиқланди"))
                         .font(.title3.weight(.bold))
                     Text(tr(
-                        "The booking holder has been confirmed. Your passport profile is securely linked to this trip and the booking is protected by Iumrah Security.",
-                        "Владелец бронирования подтверждён. Паспортный профиль безопасно привязан к этой поездке, а бронирование защищено Iumrah Security.",
-                        "Bron egasi tasdiqlandi. Pasport profilingiz ushbu safarga xavfsiz bog‘landi va bron Iumrah Security bilan himoyalangan.",
-                        "Брон эгаси тасдиқланди. Паспорт профилингиз ушбу сафарга хавфсиз боғланди ва брон Iumrah Security билан ҳимояланган."
+                        "The booking holder has been confirmed. Your passport profile is securely linked to this trip and the booking is protected by iumrah Security.",
+                        "Владелец бронирования подтверждён. Паспортный профиль безопасно привязан к этой поездке, а бронирование защищено iumrah Security.",
+                        "Bron egasi tasdiqlandi. Pasport profilingiz ushbu safarga xavfsiz bog‘landi va bron iumrah Security bilan himoyalangan.",
+                        "Брон эгаси тасдиқланди. Паспорт профилингиз ушбу сафарга хавфсиз боғланди ва брон iumrah Security билан ҳимояланган."
                     ))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)

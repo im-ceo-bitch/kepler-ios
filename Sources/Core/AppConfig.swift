@@ -4,7 +4,7 @@ import FoundationNetworking
 #endif
 
 enum AppConfig {
-    static let appName = "iUmra"
+    static let appName = "iumrah"
     // One first-party API origin. /api/package is a compatibility path, NOT a
     // separate Worker. The unified backend must implement these contracts.
     static let apiBaseURL = URL(string: "https://iumrah-backend.helloiumrah.workers.dev")!

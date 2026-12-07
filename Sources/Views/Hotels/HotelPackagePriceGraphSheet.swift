@@ -63,7 +63,7 @@ struct HotelPackagePriceGraphSheet: View {
                     VStack(alignment: .leading, spacing: 7) {
                         Text(localized("Готовые пакеты по датам", "Packages by date", "Sanalar bo‘yicha paketlar", "Саналар бўйича пакетлар", "Tarihe göre paketler", "Paket menurut tanggal", "Pakej mengikut tarikh"))
                             .font(.system(size: 27, weight: .bold, design: .rounded))
-                        Text(localized("Актуальные опубликованные цены Iumrah в долларах США", "Current published Iumrah prices in US dollars", "Iumrah e’lon qilgan joriy narxlar USDda", "Iumrah эълон қилган жорий нархлар USDда", "Güncel yayınlanan Iumrah fiyatları (USD)", "Harga Iumrah terkini dalam USD", "Harga Iumrah semasa dalam USD"))
+                        Text(localized("Актуальные опубликованные цены iumrah в долларах США", "Current published iumrah prices in US dollars", "iumrah e’lon qilgan joriy narxlar USDda", "iumrah эълон қилган жорий нархлар USDда", "Güncel yayınlanan iumrah fiyatları (USD)", "Harga iumrah terkini dalam USD", "Harga iumrah semasa dalam USD"))
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                     }
@@ -271,7 +271,7 @@ struct HotelPackagePriceGraphSheet: View {
     private var arabicTranslations: [String: String] {
         [
             "Packages by date": "الباقات حسب التاريخ",
-            "Current published Iumrah prices in US dollars": "أسعار باقات عمرة المنشورة بالدولار الأمريكي",
+            "Current published iumrah prices in US dollars": "أسعار باقات عمرة المنشورة بالدولار الأمريكي",
             "Lowest available price": "أقل سعر متاح",
             "Other dates": "تواريخ أخرى",
             "Available on selected date": "متاح في التاريخ المحدد",

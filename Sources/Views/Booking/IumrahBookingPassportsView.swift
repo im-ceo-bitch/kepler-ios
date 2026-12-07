@@ -117,10 +117,10 @@ struct IumrahBookingPassportsView: View {
     private var instructionCard: some View {
         Label {
             Text(tr(
-                "All passport fields must be visible. Iumrah uses them to issue tickets, reserve hotels and prepare booking documents.",
-                "Все данные паспорта должны быть видны. Iumrah использует их для оформления авиабилетов, бронирования отелей и подготовки документов.",
-                "Pasportdagi barcha ma’lumotlar ko‘rinishi kerak. Iumrah ulardan chipta, mehmonxona va bron hujjatlarini rasmiylashtirishda foydalanadi.",
-                "Паспортдаги барча маълумотлар кўриниши керак. Iumrah улардан чипта, меҳмонхона ва брон ҳужжатларини расмийлаштиришда фойдаланади."
+                "All passport fields must be visible. iumrah uses them to issue tickets, reserve hotels and prepare booking documents.",
+                "Все данные паспорта должны быть видны. iumrah использует их для оформления авиабилетов, бронирования отелей и подготовки документов.",
+                "Pasportdagi barcha ma’lumotlar ko‘rinishi kerak. iumrah ulardan chipta, mehmonxona va bron hujjatlarini rasmiylashtirishda foydalanadi.",
+                "Паспортдаги барча маълумотлар кўриниши керак. iumrah улардан чипта, меҳмонхона ва брон ҳужжатларини расмийлаштиришда фойдаланади."
             ))
             .fixedSize(horizontal: false, vertical: true)
         } icon: {

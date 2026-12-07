@@ -196,7 +196,7 @@ struct HotelsHomeView: View {
                             .symbolEffect(.bounce, value: noticeRevision)
                     } else { Image(systemName: "checkmark.circle.fill").font(.title2).foregroundStyle(.green) }
                     Text(selectionMessage).font(.subheadline.weight(.semibold))
-                }.padding(14).background(.regularMaterial, in: Capsule())
+                }.padding(14).iumrahGlass(in: Capsule(), chrome: true)
                     .padding(.top, 12).padding(.horizontal, 16)
                     .transition(.move(edge: .top).combined(with: .opacity)).allowsHitTesting(false)
             }

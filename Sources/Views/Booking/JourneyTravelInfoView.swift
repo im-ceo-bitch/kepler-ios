@@ -193,12 +193,8 @@ struct JourneyTravelInfoView: View {
         .accessibilityLabel(tr("Travel widgets", "Виджеты поездки", "Safar vidjetlari", "Сафар виджетлари"))
     }
 
-    @ViewBuilder private var pageSelector: some View {
-        if #available(iOS 26.0, *) {
-            pagePicker.padding(6).glassEffect(.regular, in: .capsule)
-        } else {
-            pagePicker
-        }
+    private var pageSelector: some View {
+        pagePicker
     }
 
     private var holyCityPicker: some View {

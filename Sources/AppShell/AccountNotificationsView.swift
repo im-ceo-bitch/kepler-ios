@@ -92,12 +92,7 @@ struct AccountNotificationsView: View {
             }
         }
         .padding(5)
-        .iumrahGlass(
-            in: RoundedRectangle(cornerRadius: 22, style: .continuous),
-            interactive: false,
-            allowsStaticGlass: true,
-            chrome: true
-        )
+        .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
     }
 
     private func pageSegment(title: String, symbol: String, page: SignalPage) -> some View {

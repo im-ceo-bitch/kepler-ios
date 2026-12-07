@@ -32,7 +32,7 @@ struct IumrahPrimaryHeaderBrandRow: View {
                             ru: "Меню", en: "Menu", uz: "Menyu", cy: "Меню", tr: "Menu", id: "Menu")) { chrome.openSidebar() }
                 }
                 Spacer(minLength: 0)
-            }.frame(width: helpInHeader ? 88 : 48)
+            }.frame(width: helpInHeader ? 96 : 48)
             Spacer(minLength: 4)
             Image("HeaderWordmarkLight")
                 .resizable().renderingMode(.template).scaledToFit()
@@ -44,7 +44,7 @@ struct IumrahPrimaryHeaderBrandRow: View {
                 IumrahNativeHeaderActionGroup {
                     notificationAction
                     IumrahPageHelpButton(inSystemToolbar: true)
-                }.frame(width: 88)
+                }.frame(width: 96)
             } else {
                 notificationAction.modifier(IumrahNativeChromeButton()).frame(width: 48, height: 48)
             }

@@ -211,7 +211,8 @@ private struct SidebarBottomControls: View {
                     .accessibilityLabel(t("Поиск", "Search", "Qidiruv", "Қидирув"))
                 Button { chrome.closeSidebar(); chrome.navigate(to: .account) } label: { Image(systemName: "person.crop.circle").frame(width: 44, height: 50) }
                     .accessibilityLabel(AppTab.account.title(for: settings.language))
-            }.font(.system(size: 20, weight: .medium)).buttonStyle(.plain).overlayGlassCapsule()
+            }.font(.system(size: 20, weight: .medium)).buttonStyle(.plain)
+                .iumrahGlass(in: Capsule(), interactive: true, chrome: true)
         }
         .foregroundStyle(.primary)
         .accessibilityIdentifier("iumrah.sidebar.controls")

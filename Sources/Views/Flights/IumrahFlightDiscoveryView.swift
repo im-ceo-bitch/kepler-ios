@@ -3226,11 +3226,7 @@ private struct FlightDiscoveryOfferDetailView: View {
                     Spacer(minLength: 0)
                 }
                 .padding(15)
-                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 19, style: .continuous))
-                .overlay {
-                    RoundedRectangle(cornerRadius: 19, style: .continuous)
-                        .strokeBorder(Color.primary.opacity(0.07), lineWidth: 0.8)
-                }
+                .iumrahGlass(in: RoundedRectangle(cornerRadius: 19, style: .continuous), chrome: true)
                 .padding(.horizontal, 18)
                 .padding(.bottom, 16)
                 .transition(.move(edge: .bottom).combined(with: .opacity))

@@ -79,7 +79,7 @@ struct IumrahGlassPillSelector<Value: Hashable>: View {
     }
 }
 
-/// Uses the system button renderer, including its interaction on iOS 26.
+/// Native navigation buttons. No custom stroke, blur or press animation on iOS 26.
 struct IumrahNativeChromeButton: ViewModifier {
     var tint: Color? = nil
 
@@ -89,36 +89,40 @@ struct IumrahNativeChromeButton: ViewModifier {
                 content.buttonStyle(.glass(.regular.tint(tint)))
                     .buttonBorderShape(.circle).controlSize(.regular)
             } else {
-                content.buttonStyle(.glass)
-                    .buttonBorderShape(.circle).controlSize(.regular)
+                content.buttonStyle(.glass).buttonBorderShape(.circle).controlSize(.regular)
             }
         } else {
-            content.buttonStyle(.bordered).buttonBorderShape(.circle)
-                .controlSize(.regular).tint(tint ?? .primary)
+            content.buttonStyle(IumrahOpaqueChromeButtonStyle(tint: tint))
         }
     }
 }
 
-/// A single Apple Liquid Glass surface for adjacent header actions. The
-/// individual controls stay semantic buttons without a second glass layer.
+private struct IumrahOpaqueChromeButtonStyle: ButtonStyle {
+    let tint: Color?
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .frame(minWidth: 44, minHeight: 44)
+            .background {
+                Circle().fill(Color(uiColor: .secondarySystemBackground))
+                    .overlay { if let tint { Circle().fill(tint) } }
+            }
+            .opacity(configuration.isPressed ? 0.75 : 1)
+    }
+}
+
+/// Adjacent semantic buttons share the native rendering container. Each button
+/// has exactly one system glass style, without an enclosing second glass layer.
 struct IumrahNativeHeaderActionGroup<Content: View>: View {
     private let content: Content
     init(@ViewBuilder content: () -> Content) { self.content = content() }
     var body: some View {
-        HStack(spacing: 0) { content }
-            .buttonStyle(IumrahHeaderActionLabelStyle())
-            .iumrahGlass(in: Capsule(), interactive: true, allowsStaticGlass: true, chrome: true)
-            .foregroundStyle(.white)
-            .environment(\.colorScheme, .dark)
-    }
-}
-private struct IumrahHeaderActionLabelStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.system(size: 19, weight: .medium))
-            .frame(width: 44, height: 44)
-            .contentShape(Rectangle())
-            .opacity(configuration.isPressed ? 0.60 : 1)
+        IumrahGlassGroup(spacing: 4) {
+            HStack(spacing: 4) { content }
+                .font(.system(size: 17, weight: .medium))
+                .modifier(IumrahNativeChromeButton())
+        }
+        .foregroundStyle(.white)
+        .environment(\.colorScheme, .dark)
     }
 }
 

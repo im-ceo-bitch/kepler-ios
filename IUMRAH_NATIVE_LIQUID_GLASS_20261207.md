@@ -1,0 +1,11 @@
+# iumrah — Native Liquid Glass v1
+
+Base: supplied repository plus previously delivered stabilization, brand, Home v1/v2/v3, and native navigation/splash patches. This delta must be applied after native-navigation-splash-v1. No live remote checkout was available.
+
+- Shared native `.glass` button renderer on iOS 26+; circular, opaque adaptive fallback on older iOS. Header notifications/help use separate system buttons in the existing native glass container, not a custom pressed style over a shared glass capsule. Black header keeps its deliberate local dark contrast environment. Legacy root controls now use the same renderer; notification count and routes preserved.
+- Native glass surfaces continue through `IumrahGlassModifier`, explicitly classified as chrome. Legacy chrome uses an opaque semantic base (optional tint composited over it), without an artificial glass outline.
+- Sidebar bottom accessory uses the shared app renderer; NavigationOverlayKit and NativeSplashKit source packages unchanged.
+- Notification selector and generator navigation avoid stacking glass surfaces. Chat surface bridge and ritual mode switch explicitly opt into native chrome. Floating package summary, gallery/photo badges and two confirmation surfaces use the canonical native renderer. Travel info uses the native segmented picker without a second glass shell.
+- Content cards, primary opaque CTA style, search brand animation, map, tab bar configuration, ordinary system materials used for sheet backgrounds, and decorative artwork were intentionally not converted to Liquid Glass. No new custom blur, refraction or optical shader added. No business logic, signing, backend, project file, or workflow modifications.
+
+Validation: Swift parser passed on all 15 changed Swift files; new native-glass source contract, native-component integration, dual selection, direct flights and dashboard-cache smoke scripts passed. Linux does not have the Apple SDK/Xcode; iOS type-check, build, visual/interaction tests (including small iPhones and iOS 17/18) still required. Static source checks do not verify native rendering or frame rate. Exact visual appearance depends on system rendering, accessibility settings and background.

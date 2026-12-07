@@ -49,7 +49,7 @@ private struct CareNativeGlassSurfaceModifier<S: Shape>: ViewModifier {
     func body(content: Content) -> some View {
         // The chat now shares the same canonical Liquid Glass renderer as the
         // rest of iumrah. Only the button-style bridge below is chat-specific.
-        content.iumrahGlass(in: shape, interactive: interactive, tint: tint)
+        content.iumrahGlass(in: shape, interactive: interactive, tint: tint, chrome: true)
     }
 }
 
@@ -60,14 +60,10 @@ private struct CareLegacyGlassButtonStyle: ButtonStyle {
         configuration.label
             .background {
                 if prominent {
-                    Capsule().fill(Color.iumrahCareDark.opacity(0.96))
+                    Capsule().fill(Color.iumrahCareDark)
                 } else {
                     Capsule().fill(Color.iumrahCardBackground)
                 }
-            }
-            .overlay {
-                Capsule()
-                    .stroke(Color.white.opacity(prominent ? 0.16 : 0.30), lineWidth: 0.65)
             }
             .scaleEffect(configuration.isPressed ? 0.94 : 1)
             .opacity(configuration.isPressed ? 0.86 : 1)

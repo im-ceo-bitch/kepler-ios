@@ -97,50 +97,26 @@ struct IumrahRootPageTitle: View {
     }
 
     private func notificationButton(size: CGFloat) -> some View {
-        Button {
-            chrome.openNotifications()
-        } label: {
-            ZStack(alignment: .topTrailing) {
-                Image(systemName: clientNotifications.unreadCount > 0 ? "bell.badge.fill" : "bell")
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(lightStyle ? Color.white : Color.primary)
-                    .frame(width: size, height: size)
-                    .contentShape(Circle())
-                    .iumrahGlass(
-                        in: Circle(),
-                        interactive: true,
-                        tint: lightStyle ? Color.black.opacity(0.18) : nil,
-                        chrome: true
-                    )
-
+        IumrahGlassIconButton(systemName: clientNotifications.unreadCount > 0 ? "bell.badge.fill" : "bell",
+            size: size, foreground: lightStyle ? .white : .primary,
+            accessibilityLabel: notificationAccessibilityLabel) {
+                chrome.openNotifications()
+            }
+            .overlay(alignment: .topTrailing) {
                 if clientNotifications.unreadCount > 0 {
-                    unreadDot
-                        .offset(x: -3, y: 4)
+                    unreadDot.offset(x: -3, y: 4).allowsHitTesting(false)
                 }
             }
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(notificationAccessibilityLabel)
+            .environment(\.colorScheme, lightStyle ? .dark : colorScheme)
     }
 
     private func menuButton(size: CGFloat) -> some View {
-        Button {
-            chrome.openSidebar()
-        } label: {
-            Image(systemName: "line.3.horizontal")
-                .font(.system(size: 17, weight: .semibold))
-                .foregroundStyle(lightStyle ? Color.white : Color.primary)
-                .frame(width: size, height: size)
-                .contentShape(Circle())
-                .iumrahGlass(
-                    in: Circle(),
-                    interactive: true,
-                    tint: lightStyle ? Color.black.opacity(0.18) : nil,
-                    chrome: true
-                )
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(menuAccessibilityLabel)
+        IumrahGlassIconButton(systemName: "line.3.horizontal", size: size,
+            foreground: lightStyle ? .white : .primary,
+            accessibilityLabel: menuAccessibilityLabel) {
+                chrome.openSidebar()
+            }
+            .environment(\.colorScheme, lightStyle ? .dark : colorScheme)
     }
 
     private var unreadDot: some View {

@@ -439,8 +439,14 @@ private struct IumrahGlassModifier<S: Shape>: ViewModifier {
             } else {
                 content.glassEffect(.regular.interactive(interactive), in: shape)
             }
+        } else if chrome || allowsStaticGlass {
+            // iOS 17–18: solid semantic surface, not a simulated glass material.
+            content.background {
+                shape.fill(Color(uiColor: .secondarySystemBackground))
+                    .overlay { if let tint { shape.fill(tint) } }
+            }
         } else {
-            // Content/static fallback: deterministic adaptive surface, never fake glass.
+            // Ordinary content keeps its existing visual language, not Liquid Glass.
             content
                 .background(tint ?? Color.iumrahRaisedBackground, in: shape)
                 .overlay(shape.stroke(Color.primary.opacity(0.07), lineWidth: 0.7))

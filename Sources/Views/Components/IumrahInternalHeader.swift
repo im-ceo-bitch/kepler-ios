@@ -344,7 +344,7 @@ private struct GeneratorStageCarousel: View {
 /// content. It therefore clears the hardware safe area naturally on entry and
 /// scrolls away with the page instead of staying pinned above the content.
 ///
-/// The outer surface and the back button both use Apple's iOS 26 Liquid Glass
+/// The back and help buttons use Apple's iOS 26 Liquid Glass
 /// APIs. On earlier iOS versions the design system falls back to a restrained
 /// opaque surface; blur is never used to imitate Liquid Glass.
 struct IumrahGeneratorHeader: View {
@@ -376,11 +376,7 @@ struct IumrahGeneratorHeader: View {
             .padding(.horizontal, 10)
             .padding(.top, 7)
             .padding(.bottom, 10)
-            .iumrahGlass(
-                in: RoundedRectangle(cornerRadius: 28, style: .continuous),
-                allowsStaticGlass: true,
-                chrome: true
-            )
+            .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
         }
         .accessibilityElement(children: .contain)
     }

@@ -1045,7 +1045,7 @@ struct NuiteeHotelDetailView: View {
                 Label("\(photos.count)", systemImage: "photo.on.rectangle")
                     .font(.caption.weight(.semibold))
                     .padding(.horizontal, 10).padding(.vertical, 6)
-                    .background(.regularMaterial, in: Capsule())
+                    .iumrahGlass(in: Capsule(), chrome: true)
                     .padding(10)
             }
         }

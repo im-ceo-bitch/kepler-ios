@@ -451,8 +451,7 @@ struct IumrahConfiguratorCartBar: View {
                     .font(.caption.weight(.bold)).foregroundStyle(.secondary)
             }
             .padding(.horizontal, 14).frame(height: 66)
-            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 29))
-            .overlay(RoundedRectangle(cornerRadius: 29).strokeBorder(Color.black.opacity(0.10), lineWidth: 0.7))
+            .iumrahGlass(in: RoundedRectangle(cornerRadius: 29), interactive: true, chrome: true)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(ConfiguratorCopy.text("Открыть итог умры", "Open Umrah summary", "Umra yakunini ochish", settings.language))

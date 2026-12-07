@@ -74,7 +74,8 @@ struct UmrahRitualModeBar: View {
             .iumrahGlass(
                 in: Capsule(),
                 interactive: true,
-                tint: selected ? palette.accent.opacity(0.62) : nil
+                tint: selected ? palette.accent.opacity(0.62) : nil,
+                chrome: true
             )
             .animation(.smooth(duration: 0.28, extraBounce: 0), value: selected)
         }

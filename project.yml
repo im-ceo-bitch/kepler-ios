@@ -13,6 +13,8 @@ settings:
     CURRENT_PROJECT_VERSION: "200"
 
 packages:
+  NativeComposerKit:
+    path: Packages/NativeComposerKit
   NavigationOverlayKit:
     path: Packages/NavigationOverlayKit
   NativeSplashKit:
@@ -114,6 +116,7 @@ targets:
     dependencies:
       - package: NavigationOverlayKit
       - package: NativeSplashKit
+      - package: NativeComposerKit
       - package: GoogleSignIn
         products:
           - GoogleSignIn

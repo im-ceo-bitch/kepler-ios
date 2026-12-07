@@ -1,4 +1,4 @@
-import PhotosUI
+import NativeComposerKit
 import SwiftUI
 import UIKit
 
@@ -27,14 +27,16 @@ struct BookingChatView: View {
     @State private var isSendingPhoto = false
     @State private var isLoading = true
     @State private var errorMessage: String?
-    @State private var selectedPhoto: PhotosPickerItem?
+    @State private var composerAttachments: [ComposerAttachment] = []
+    @State private var composerEpoch = UUID()
+    @State private var failedPhotoID: UUID?
     @State private var registeredImmersive = false
     @State private var careProfile: IumrahPublicProfile?
     @State private var showCareProfile = false
     @State private var isAtBottom = true
     @State private var unseenIncomingCount = 0
     @State private var presentationByID: [String: CareMessagePresentation] = [:]
-    @FocusState private var composerFocused: Bool
+    @State private var composerFocused = false
     @State private var scrollViewportHeight: CGFloat = 0
     @Namespace private var sendNamespace
 
@@ -65,10 +67,11 @@ struct BookingChatView: View {
             .toolbar(.hidden, for: .tabBar)
             .onAppear { if chatAvailable { chatDidAppear() } }
             .onChange(of: chatAvailable) { _, allowed in
-                if !allowed { messages = []; draft = ""; failedDraft = nil; pendingOutgoing = nil; launchingOutgoing = nil; composerFocused = false; errorMessage = nil; chatDidDisappear() }
+                if !allowed { resetComposerScope(); messages = []; draft = ""; failedDraft = nil; pendingOutgoing = nil; launchingOutgoing = nil; composerFocused = false; errorMessage = nil; chatDidDisappear() }
                 else { chatDidAppear() }
             }
             .onChange(of: bookingID) { _, newValue in
+                resetComposerScope()
                 messages = []; draft = ""; failedDraft = nil; pendingOutgoing = nil; launchingOutgoing = nil
                 errorMessage = nil; composerFocused = false; isLoading = true
                 if chatAvailable { push.activeChatBookingID = newValue }
@@ -96,27 +99,38 @@ struct BookingChatView: View {
     }
 
     private func chatSurface(proxy: ScrollViewProxy) -> some View {
-        ZStack(alignment: .bottom) {
-            CareConversationBackground(
-                wallpaper: appearance.wallpaper,
-                customImage: appearance.customImage,
-                motionEnabled: !showCareProfile
-            )
-            conversation(proxy: proxy)
+        NativeComposerHost(focused: composerFocused) {
+            ZStack(alignment: .bottom) {
+                CareConversationBackground(
+                    wallpaper: appearance.wallpaper,
+                    customImage: appearance.customImage,
+                    motionEnabled: !showCareProfile
+                )
+                conversation(proxy: proxy)
+            }
+        } composer: {
+            if !showCareProfile {
+                VStack(spacing: 6) {
+                    if let errorMessage { errorBar(errorMessage, proxy: proxy) }
+                    composer(proxy: proxy)
+                }
+                .padding(.vertical, 6)
+                .background(Color(uiColor: .systemBackground))
+            }
+        } bottomBar: {
+            EmptyView()
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) { composerInset(proxy: proxy) }
+        .id(composerEpoch)
     }
 
-    @ViewBuilder
-    private func composerInset(proxy: ScrollViewProxy) -> some View {
-        if !showCareProfile {
-            VStack(spacing: 6) {
-                if let errorMessage { errorBar(errorMessage, proxy: proxy) }
-                composer(proxy: proxy)
-            }
-            .padding(.vertical, 6)
-            .background(Color(uiColor: .systemBackground))
-        }
+    private func resetComposerScope() {
+        composerEpoch = UUID()
+        composerAttachments = []
+        failedPhotoID = nil
+        failedMessageID = nil
+        isSending = false
+        isSendingPhoto = false
+        composerFocused = false
     }
 
     private func chatWithTasks(proxy: ScrollViewProxy) -> some View {
@@ -141,9 +155,11 @@ struct BookingChatView: View {
 
     private func chatWithEvents(proxy: ScrollViewProxy) -> some View {
         chatWithRefreshEvents(proxy: proxy)
-            .onChange(of: selectedPhoto) { _, item in
-                guard let item else { return }
-                Task { await sendPhoto(item, proxy: proxy) }
+            .onChange(of: composerAttachments.map(\.id)) { _, ids in
+                if let failedPhotoID, !ids.contains(failedPhotoID) {
+                    self.failedPhotoID = nil
+                    if failedDraft == nil { errorMessage = nil }
+                }
             }
             .onChange(of: composerFocused) { _, focused in
                 guard focused else { return }
@@ -505,99 +521,60 @@ struct BookingChatView: View {
 
     // MARK: - Composer
 
-    private func composer(proxy: ScrollViewProxy) -> some View {
-        // Keep the composer deliberately close to Messages: compact controls,
-        // a 36pt single-line field, and no large Liquid Glass container that
-        // can inflate the input bar on iOS 26.
-        HStack(alignment: .bottom, spacing: 7) {
-            PhotosPicker(selection: $selectedPhoto, matching: .images) {
-                Group {
-                    if isSendingPhoto {
-                        ProgressView()
-                            .controlSize(.mini)
-                    } else {
-                        Image(systemName: "plus")
-                            .font(.system(size: 20, weight: .regular))
-                    }
-                }
-                .foregroundStyle(composerControlColor)
-                .frame(width: 36, height: 36)
-                .background(Color(uiColor: .secondarySystemFill), in: Circle())
-                .overlay {
-                    Circle()
-                        .strokeBorder(Color.primary.opacity(0.07), lineWidth: 0.5)
-                }
-                .contentShape(Circle())
-            }
-            .buttonStyle(.plain)
-            .disabled(isSending || isSendingPhoto)
-            .accessibilityLabel(tr("Add photo", "Добавить фото", "Rasm qo‘shish", "Расм қўшиш"))
+    private var nativeComposerConfiguration: ComposerConfiguration {
+        var config = ComposerConfiguration()
+        config.placeholder = L10n.text("chat_placeholder", settings.language)
+        config.modelPrefix = ""
+        config.showModel = false
+        config.showPlugins = false
+        config.showFiles = false
+        config.showCamera = false
+        config.showMicrophone = false
+        config.showPhotos = true
+        config.useLiquidGlass = true
+        config.clearOnSend = false
+        config.dismissKeyboardOnSend = false
+        config.haptics = appearance.hapticsEnabled
+        config.importLimits = ComposerImportLimits(maxCount: 1, maxItemBytes: 25 * 1024 * 1024, maxTotalBytes: 25 * 1024 * 1024)
+        config.photoTitle = composerLabel("Photos", "Фото", "Rasmlar", "Расмлар", "Fotoğraflar", "الصور", "Foto", "Foto")
+        config.sendTitle = composerLabel("Send", "Отправить", "Yuborish", "Юбориш", "Gönder", "إرسال", "Kirim", "Hantar")
+        config.closeTitle = composerLabel("Close", "Закрыть", "Yopish", "Ёпиш", "Kapat", "إغلاق", "Tutup", "Tutup")
+        config.attachmentTitle = composerLabel("Attachments", "Вложения", "Biriktirmalar", "Бириктирмалар", "Ekler", "المرفقات", "Lampiran", "Lampiran")
+        return config
+    }
 
-            HStack(alignment: .bottom, spacing: 4) {
-                TextField(L10n.text("chat_placeholder", settings.language), text: $draft, axis: .vertical)
-                    .focused($composerFocused)
-                    .font(.system(size: 17))
-                    .foregroundStyle(Color.primary)
-                    .textFieldStyle(.plain)
-                    .lineLimit(1...4)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .submitLabel(.send)
-                    .tint(outgoingAccentColor)
-                    .onSubmit {
-                        guard canSend else { return }
-                        Task { await send(proxy: proxy) }
-                    }
-                    .padding(.leading, 12)
-                    .padding(.vertical, 7)
-
-                Group {
-                    if canSend || isSending {
-                        Button {
-                            Task { await send(proxy: proxy) }
-                        } label: {
-                            ZStack {
-                                Circle()
-                                    .fill(outgoingAccentColor)
-
-                                if isSending {
-                                    ProgressView()
-                                        .controlSize(.mini)
-                                        .tint(.white)
-                                } else {
-                                    Image(systemName: "arrow.up")
-                                        .font(.system(size: 13.5, weight: .bold))
-                                        .foregroundStyle(.white)
-                                }
-                            }
-                            .frame(width: 30, height: 30)
-                            .contentShape(Circle())
-                        }
-                        .buttonStyle(.plain)
-                        .disabled(!canSend)
-                        .transition(.scale(scale: 0.86).combined(with: .opacity))
-                    } else {
-                        // No decorative microphone: voice messaging is not implemented.
-                        Color.clear.frame(width: 2, height: 30)
-                    }
-                }
-                .padding(.trailing, 4)
-                .padding(.bottom, 3)
-            }
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(minHeight: 38, alignment: .bottom)
-            .frame(maxWidth: .infinity)
-            .background(composerFieldBackground, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .strokeBorder(composerFieldBorder, lineWidth: 0.55)
-                    .allowsHitTesting(false)
-            }
-            .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .onTapGesture { composerFocused = true }
-            .animation(.spring(response: 0.24, dampingFraction: 0.88), value: canSend)
+    private func composerLabel(_ en: String, _ ru: String, _ uz: String, _ cy: String, _ tr: String, _ ar: String, _ id: String, _ ms: String) -> String {
+        switch settings.language {
+        case .english: return en
+        case .russian: return ru
+        case .uzbek: return uz
+        case .uzbekCyrillic: return cy
+        case .turkish: return tr
+        case .arabic: return ar
+        case .indonesian: return id
+        case .malay: return ms
         }
-        .frame(maxWidth: .infinity)
-        .padding(.horizontal, 10)
+    }
+
+    private func composer(proxy: ScrollViewProxy) -> some View {
+        NativeComposer(
+            text: $draft,
+            attachments: $composerAttachments,
+            model: .constant(0),
+            focused: $composerFocused,
+            models: [],
+            configuration: nativeComposerConfiguration,
+            onSend: { submission in
+                let epoch = composerEpoch
+                let scope = bookingID
+                Task { await submitComposer(submission, scope: scope, epoch: epoch, proxy: proxy) }
+            },
+            canSubmit: { _ in chatAvailable && !isSending && !isSendingPhoto }
+        )
+        .tint(.primary)
+        .foregroundStyle(Color.primary)
+        .disabled(isSending || isSendingPhoto)
+        .accessibilityIdentifier("iumrah.care.nativeComposer")
         .overlay(alignment: .bottomTrailing) {
             if let launchingOutgoing {
                 Text(launchingOutgoing.body)
@@ -619,25 +596,8 @@ struct BookingChatView: View {
         }
     }
 
-    private var composerFieldBackground: Color {
-        if colorScheme == .dark {
-            return Color(uiColor: .secondarySystemBackground).opacity(0.98)
-        }
-        return Color(uiColor: .systemBackground).opacity(appearance.wallpaper.isVisual ? 0.97 : 1)
-    }
-
-    private var composerFieldBorder: Color {
-        appearance.wallpaper.isVisual
-            ? Color.black.opacity(0.14)
-            : Color.secondary.opacity(0.28)
-    }
-
     private var outgoingAccentColor: Color {
         colorScheme == .dark ? Color(white: 0.24) : .black
-    }
-
-    private var canSend: Bool {
-        !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !isSending && !isSendingPhoto
     }
 
     private var composerControlColor: Color {
@@ -659,10 +619,12 @@ struct BookingChatView: View {
             Spacer(minLength: 4)
 
             Button(L10n.text("chat_retry", settings.language)) {
-                if let failedDraft, !failedDraft.isEmpty {
-                    draft = failedDraft
-                    composerFocused = true
-                    Task { await send(proxy: proxy) }
+                guard !isSending && !isSendingPhoto else { return }
+                if failedDraft != nil || (failedPhotoID != nil && composerAttachments.contains(where: { $0.id == failedPhotoID })) {
+                    let epoch = composerEpoch
+                    let scope = bookingID
+                    let submission = ComposerSubmission(text: draft, attachments: composerAttachments, model: 0)
+                    Task { await submitComposer(submission, scope: scope, epoch: epoch, proxy: proxy) }
                 } else {
                     Task { await load(proxy: proxy) }
                 }
@@ -696,7 +658,7 @@ struct BookingChatView: View {
                 messages = loaded
             }
 
-            if failedDraft == nil { errorMessage = nil }
+            if failedDraft == nil && failedPhotoID == nil { errorMessage = nil }
 
             guard silent, !newIncoming.isEmpty else { return }
 
@@ -718,101 +680,96 @@ struct BookingChatView: View {
     }
 
     @MainActor
-    private func send(proxy: ScrollViewProxy) async {
-        let message = draft.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !message.isEmpty, !isSending else { return }
-
+    private func submitComposer(_ submission: ComposerSubmission, scope: String, epoch: UUID, proxy: ScrollViewProxy) async {
+        guard composerScopeIsCurrent(scope, epoch), !isSending, !isSendingPhoto else { return }
+        let message = submission.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !message.isEmpty || !submission.attachments.isEmpty else { return }
         isSending = true
+        defer { if composerEpoch == epoch { isSending = false; isSendingPhoto = false } }
         errorMessage = nil
+        if !message.isEmpty {
+            guard await sendText(message, originalDraft: submission.text, scope: scope, epoch: epoch, proxy: proxy) else { return }
+        }
+        for attachment in submission.attachments {
+            guard composerScopeIsCurrent(scope, epoch) else { return }
+            guard await sendPhoto(attachment, scope: scope, epoch: epoch, proxy: proxy) else { return }
+        }
+    }
+
+    private func composerScopeIsCurrent(_ scope: String, _ epoch: UUID) -> Bool {
+        chatAvailable && bookingID == scope && composerEpoch == epoch
+    }
+
+    @MainActor
+    private func sendText(_ message: String, originalDraft: String, scope: String, epoch: UUID, proxy: ScrollViewProxy) async -> Bool {
         let requestID = failedDraft == message ? (failedMessageID ?? UUID().uuidString) : UUID().uuidString
         failedDraft = nil
         failedMessageID = nil
-
         let pending = PendingOutgoingMessage(id: requestID, body: message, createdAt: Date())
         launchingOutgoing = pending
-        draft = ""
-
+        // Keep the draft until the existing server/store accepts it.
         await Task.yield()
+        guard composerScopeIsCurrent(scope, epoch) else { return false }
         withAnimation(.spring(response: 0.34, dampingFraction: 0.86)) {
             pendingOutgoing = pending
             launchingOutgoing = nil
         }
-
-        if appearance.soundsEnabled {
-            CareChatFeedback.shared.play(.send)
-        }
-        if appearance.hapticsEnabled {
-            IumrahHaptics.selection()
-        }
-
-        await Task.yield()
         scrollToLatest(proxy)
-
         do {
-            _ = try await bookings.send(message: message, for: bookingID, clientMessageID: requestID)
+            _ = try await bookings.send(message: message, for: scope, clientMessageID: requestID)
+            guard composerScopeIsCurrent(scope, epoch) else { return false }
             var transaction = Transaction()
             transaction.animation = nil
             withTransaction(transaction) {
-                messages = (bookings.chats[bookingID] ?? messages).sorted(by: { $0.createdAt < $1.createdAt })
+                messages = (bookings.chats[scope] ?? messages).sorted(by: { $0.createdAt < $1.createdAt })
                 pendingOutgoing = nil
                 launchingOutgoing = nil
+                if draft == originalDraft { draft = "" }
             }
-            composerFocused = true
+            if appearance.soundsEnabled { CareChatFeedback.shared.play(.send) }
+            if appearance.hapticsEnabled { IumrahHaptics.selection() }
             scrollToLatest(proxy)
+            return true
         } catch {
+            guard composerScopeIsCurrent(scope, epoch) else { return false }
             withAnimation(.easeOut(duration: 0.16)) {
                 pendingOutgoing = nil
                 launchingOutgoing = nil
             }
-            draft = message
             failedDraft = message
             failedMessageID = requestID
             errorMessage = L10n.format("chat_send_failed", settings.language, chatErrorMessage(error))
-            if appearance.soundsEnabled {
-                CareChatFeedback.shared.play(.error)
-            }
-            if appearance.hapticsEnabled {
-                IumrahHaptics.error()
-            }
-            composerFocused = true
+            if appearance.soundsEnabled { CareChatFeedback.shared.play(.error) }
+            if appearance.hapticsEnabled { IumrahHaptics.error() }
+            return false
         }
-
-        isSending = false
     }
 
     @MainActor
-    private func sendPhoto(_ item: PhotosPickerItem, proxy: ScrollViewProxy) async {
-        selectedPhoto = nil
+    private func sendPhoto(_ attachment: ComposerAttachment, scope: String, epoch: UUID, proxy: ScrollViewProxy) async -> Bool {
         isSendingPhoto = true
-        errorMessage = nil
-        defer { isSendingPhoto = false }
-
+        defer { if composerEpoch == epoch { isSendingPhoto = false } }
         do {
-            guard let raw = try await item.loadTransferable(type: Data.self),
-                  let data = optimizedChatJPEG(raw) else {
-                throw APIError.invalidResponse
-            }
-
-            _ = try await bookings.sendPhoto(data: data, for: bookingID)
+            guard let data = optimizedChatJPEG(attachment.data) else { throw APIError.invalidResponse }
+            guard composerScopeIsCurrent(scope, epoch) else { return false }
+            _ = try await bookings.sendPhoto(data: data, for: scope)
+            guard composerScopeIsCurrent(scope, epoch) else { return false }
             withAnimation(.spring(response: 0.36, dampingFraction: 0.88)) {
-                messages = (bookings.chats[bookingID] ?? messages).sorted(by: { $0.createdAt < $1.createdAt })
+                messages = (bookings.chats[scope] ?? messages).sorted(by: { $0.createdAt < $1.createdAt })
+                composerAttachments.removeAll { $0.id == attachment.id }
             }
-
-            if appearance.soundsEnabled {
-                CareChatFeedback.shared.play(.send)
-            }
-            if appearance.hapticsEnabled {
-                IumrahHaptics.selection()
-            }
+            failedPhotoID = nil
+            if appearance.soundsEnabled { CareChatFeedback.shared.play(.send) }
+            if appearance.hapticsEnabled { IumrahHaptics.selection() }
             scrollToLatest(proxy)
+            return true
         } catch {
+            guard composerScopeIsCurrent(scope, epoch) else { return false }
+            failedPhotoID = attachment.id
             errorMessage = L10n.format("chat_send_failed", settings.language, chatErrorMessage(error))
-            if appearance.soundsEnabled {
-                CareChatFeedback.shared.play(.error)
-            }
-            if appearance.hapticsEnabled {
-                IumrahHaptics.error()
-            }
+            if appearance.soundsEnabled { CareChatFeedback.shared.play(.error) }
+            if appearance.hapticsEnabled { IumrahHaptics.error() }
+            return false
         }
     }
 

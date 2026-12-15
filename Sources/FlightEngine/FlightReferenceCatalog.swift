@@ -112,6 +112,8 @@ enum FlightReferenceCatalog {
         airline(code: code)?.name ?? fallback
     }
 
+    static var airportCodes: [String] { airports.keys.sorted() }
+
     static func airport(_ code: String) -> AirportReference? {
         airports[code.uppercased()]
     }

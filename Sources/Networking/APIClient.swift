@@ -84,6 +84,25 @@ actor APIClient {
         return data
     }
 
+    // Private wallet originals have a hard transfer budget, not just a check
+    // after URLSession has already allocated the full response in memory.
+    func fetchWalletData(_ path: String, token: String, maximumBytes: Int) async throws -> Data {
+        let request = try APITransport.request(path, method: "GET", headers: ["Authorization": "Bearer " + token], timeout: 25, accept: "*/*")
+        let (bytes, response) = try await session.bytes(for: request)
+        // Preserve authentication errors even when the server has no JSON body.
+        try APITransport.validate(data: Data(), response: response, decoder: decoder)
+        guard response.expectedContentLength <= Int64(maximumBytes), maximumBytes > 0 else { throw APIError.invalidResponse }
+        var result = Data()
+        if response.expectedContentLength > 0 { result.reserveCapacity(Int(response.expectedContentLength)) }
+        for try await byte in bytes {
+            if result.count >= maximumBytes { throw APIError.invalidResponse }
+            result.append(byte)
+            if result.count.isMultiple(of: 65536) { try Task.checkCancellation() }
+        }
+        try Task.checkCancellation()
+        return result
+    }
+
     func delete<T: Decodable>(
         _ path: String, headers: [String: String] = [:], timeoutInterval: TimeInterval? = nil
     ) async throws -> T {
@@ -92,6 +111,10 @@ actor APIClient {
     }
 
     private func execute<T: Decodable>(_ request: URLRequest) async throws -> T {
+        guard let path = request.url?.path else { throw APIError.invalidResponse }
+        guard IumrahClientReleasePolicy.allowsRequest(path: path) else {
+            throw APIError.server(503, "Серверный модуль пока не подключён.")
+        }
         let (data, response) = try await session.data(for: request)
         return try APITransport.decode(data: data, response: response, decoder: decoder)
     }

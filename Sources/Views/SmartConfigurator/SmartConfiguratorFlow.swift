@@ -27,6 +27,7 @@ struct SmartConfiguratorFlow: View {
     @State private var suppressHistory = false
     var firstLaunch: Bool = false
     var resumeDraft: HomeSmartDraft? = nil
+    var initialPreferences: SmartConfiguratorPreferences? = nil
     let onExit: () -> Void
 
     private enum Step: Int, CaseIterable {
@@ -103,6 +104,10 @@ struct SmartConfiguratorFlow: View {
                 step = steps.contains(resumed) ? resumed : .route
                 // A previously assembled package must get a fresh quote.
                 if step == .assembly { runID += 1 }
+            } else if let initialPreferences {
+                // Explicit discovery selection works even when activity history is disabled.
+                store.preferences = initialPreferences
+                step = .month
             }
             historyInitialized = true
         }
@@ -339,7 +344,7 @@ struct SmartConfiguratorFlow: View {
     }
     private var durationContent: some View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
-            ForEach([3, 7, 10, 14, 20, 25], id: \.self) { days in
+            ForEach([3, 5, 7, 10, 14, 20, 25], id: \.self) { days in
                 choice(title: "\(days)", subtitle: t(days == 3 ? "дня" : "дней", "days", "kun", "кун"), selected: store.preferences.duration == days) { store.preferences.duration = days }
             }
         }

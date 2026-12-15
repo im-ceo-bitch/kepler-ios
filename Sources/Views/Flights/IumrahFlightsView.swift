@@ -58,6 +58,7 @@ struct IumrahFlightsView: View {
 
                 VStack(spacing: 20) {
                     flightIntelligenceCard
+                    NavigationLink { IumrahAirportBoardScreen() } label: { Text("Табло аэропорта") }.buttonStyle(IumrahSecondaryButtonStyle())
                     notificationDemoCard
                     tripFlightSearchCard
                     friendsCard

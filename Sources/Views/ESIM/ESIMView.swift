@@ -13,7 +13,8 @@ struct ESIMView: View {
     @State private var isRefreshing = false
     @State private var errorMessage: String?
 
-    var bookingID: String? = nil
+    let bookingID: String?
+    init(bookingID: String? = nil) { self.bookingID = bookingID }
     private var activeSession: StoredBookingSession? {
         if let bookingID { return bookings.booking(id: bookingID) }
         return bookings.sessions.first { session in
@@ -29,8 +30,8 @@ struct ESIMView: View {
 
     private var activePackageIncludesESIM: Bool {
         guard let activeSession else { return false }
-        return activeSession.booking.customization?.esim == true ||
-            activeSession.booking.includedServices?.contains(where: { $0.lowercased() == "esim" }) == true
+        return activeSession.esimOverride ?? (activeSession.booking.customization?.esim == true ||
+            activeSession.booking.includedServices?.contains(where: { $0.lowercased() == "esim" }) == true)
     }
 
     var body: some View {
@@ -39,11 +40,11 @@ struct ESIMView: View {
             ScrollView(showsIndicators: false) {
                 VStack(spacing: 18) {
                     header
-                    introCard
+                    if bookingID == nil { introCard }
 
                     if profiles.isEmpty {
                         emptyState
-                        planPreview
+                        if bookingID == nil { planPreview }
                     } else {
                         ForEach(profiles) { profile in
                             ESIMProfileCard(profile: profile, language: settings.language)
@@ -173,12 +174,14 @@ struct ESIMView: View {
                 Text(copy(.noTripBody))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
-                Button(copy(.buildPackage)) {
-                    chrome.isESIMPresented = false
-                    dismiss()
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) { chrome.startNewTrip() }
+                if bookingID == nil {
+                    Button(copy(.buildPackage)) {
+                        chrome.isESIMPresented = false
+                        dismiss()
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) { chrome.startNewTrip() }
+                    }
+                    .buttonStyle(IumrahPrimaryButtonStyle())
                 }
-                .buttonStyle(IumrahPrimaryButtonStyle())
             }
             .iumrahCard()
         }

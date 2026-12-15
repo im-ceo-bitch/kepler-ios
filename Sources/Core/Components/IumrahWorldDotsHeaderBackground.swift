@@ -11,6 +11,7 @@ struct IumrahWorldDotsHeaderBackground: View {
     var waveSpeed: Double = 0.56
     var waveIntensity: Double = 0.78
     var isAnimating = true
+    var baseColor: Color? = nil
 
     var body: some View {
         GeometryReader { geometry in
@@ -19,7 +20,7 @@ struct IumrahWorldDotsHeaderBackground: View {
             let mapWidth = min(max(width * 0.94, 300), 920)
 
             ZStack {
-                Color.iumrahHeaderBackground
+                baseColor ?? Color.iumrahHeaderBackground
 
                 // Fixed 2:1 geometry retains geographic proportions. Only the
                 // header viewport clips the atlas, not the country outlines.

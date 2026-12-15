@@ -6,6 +6,7 @@ struct IumrahTripWalletEntry: View {
     let profile: IumrahAccountProfile?
     let language: AppSettingsStore.Language
 
+    var onOpenDocuments: ((IumrahWalletKind) -> Void)? = nil
     @State private var presented = false
 
     var body: some View {
@@ -20,10 +21,10 @@ struct IumrahTripWalletEntry: View {
                             .font(.system(size: 22, weight: .bold, design: .default))
                             .foregroundStyle(.primary)
                         Text(tr(
-                            "Your ID, boarding passes and hotels",
-                            "Ваш ID, посадочные талоны и отели",
-                            "ID, boarding pass va mehmonxonalar bir joyda",
-                            "ID, boarding pass ва меҳмонхоналар бир жойда"
+                            "Your ID, flight information and hotels",
+                            "Ваш ID, сведения о рейсах и отелях",
+                            "ID, reyslar va mehmonxonalar bir joyda",
+                            "ID, рейслар ва меҳмонхоналар бир жойда"
                         ))
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -52,7 +53,7 @@ struct IumrahTripWalletEntry: View {
         }
         .buttonStyle(.plain)
         .fullScreenCover(isPresented: $presented) {
-            IumrahTripWalletScreen(session: session, profile: profile, language: language)
+            IumrahTripWalletScreen(session: session, profile: profile, language: language, onOpenDocuments: onOpenDocuments)
         }
     }
 
@@ -74,16 +75,21 @@ private enum IumrahWalletPage: String, Hashable {
     case inbound
     case makkahHotel
     case madinahHotel
+    case transfer
 }
 
 private struct IumrahTripWalletScreen: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.scenePhase) private var scenePhase
+    @EnvironmentObject private var account: IumrahAccountStore
+    @EnvironmentObject private var bookings: BookingStore
 
     let session: StoredBookingSession
     let profile: IumrahAccountProfile?
     let language: AppSettingsStore.Language
 
+    var onOpenDocuments: ((IumrahWalletKind) -> Void)? = nil
     @State private var page: IumrahWalletPage = .identity
     @State private var walletIdentityCopyMessage: String?
     @State private var makkahDetail: HotelDetail?
@@ -116,13 +122,21 @@ private struct IumrahTripWalletScreen: View {
 
                 pageIndicator
                     .padding(.top, 16)
+                if let kind = documentKind, let onOpenDocuments {
+                    Button("К оригиналам документов") {
+                        onOpenDocuments(kind); dismiss()
+                    }.buttonStyle(IumrahSecondaryButtonStyle()).padding(.horizontal, 20)
+                }
 
                 Spacer(minLength: 24)
             }
         }
-        .task {
-            await loadHotelDetails()
-        }
+        .overlay { if scenePhase != .active { Color.iumrahPageBackground.ignoresSafeArea() } }
+        .onChange(of: scenePhase) { _, value in if value == .background { dismiss() } }
+        .onChange(of: account.bearerToken) { _, _ in dismiss() }
+        .onChange(of: bookings.journeyMachine.previewPhase) { _, value in if value != nil { dismiss() } }
+        .privacySensitive()
+        .task { await loadHotelDetails() }
     }
 
     private var availablePages: [IumrahWalletPage] {
@@ -131,6 +145,7 @@ private struct IumrahTripWalletScreen: View {
         if session.inboundFlight != nil { items.append(.inbound) }
         if hotelCardsVisible, session.hotelSelection != nil { items.append(.makkahHotel) }
         if hotelCardsVisible, session.madinahHotelSelection != nil { items.append(.madinahHotel) }
+        if hotelCardsVisible, session.transferVehicle != nil { items.append(.transfer) }
         return items
     }
 
@@ -155,6 +170,24 @@ private struct IumrahTripWalletScreen: View {
             if let hotel = session.madinahHotelSelection {
                 hotelCard(hotel, detail: madinahDetail, cityTitle: tr("Madinah", "Медина", "Madina", "Мадина"))
             }
+        case .transfer:
+            if let vehicle = session.transferVehicle {
+                VStack(alignment: .leading, spacing: 16) {
+                    Image(vehicle.assetName).resizable().scaledToFit().accessibilityHidden(true)
+                    Text("Ваш трансфер").font(.system(.title2, design: .rounded, weight: .bold))
+                    Text(vehicle.modelName).font(.title3.weight(.semibold))
+                    Text("Информация о выбранном транспорте. Оригинал ваучера доступен при публикации.").font(.subheadline).foregroundStyle(.secondary)
+                }.padding(24).iumrahLiveInformationCard().padding(22)
+            }
+        }
+    }
+
+    private var documentKind: IumrahWalletKind? {
+        switch page {
+        case .identity: return nil
+        case .outbound, .inbound: return .ticket
+        case .makkahHotel, .madinahHotel: return .hotel
+        case .transfer: return .transfer
         }
     }
 
@@ -203,13 +236,14 @@ private struct IumrahTripWalletScreen: View {
         case .identity:
             return tr("Pilgrim identity", "ID паломника", "Ziyoratchi ID", "Зиёратчи ID")
         case .outbound:
-            return tr("Outbound boarding pass", "Посадочный талон туда", "Borish boarding pass", "Бориш boarding pass")
+            return "Информация о рейсе туда"
         case .inbound:
-            return tr("Return boarding pass", "Посадочный талон обратно", "Qaytish boarding pass", "Қайтиш boarding pass")
+            return "Информация об обратном рейсе"
         case .makkahHotel:
             return tr("Makkah hotel", "Отель в Мекке", "Makka mehmonxonasi", "Макка меҳмонхонаси")
         case .madinahHotel:
             return tr("Madinah hotel", "Отель в Медине", "Madina mehmonxonasi", "Мадина меҳмонхонаси")
+        case .transfer: return "Трансфер"
         }
     }
 
@@ -242,6 +276,7 @@ private struct IumrahTripWalletScreen: View {
                 language: language,
                 copyMessage: walletIdentityCopyMessage,
                 allowsFlip: true,
+                showsPublicIdentityQR: true,
                 onCopy: copyWalletIdentity
             )
             .frame(width: width)
@@ -344,7 +379,7 @@ private struct IumrahTripWalletScreen: View {
 
                 HStack(spacing: 12) {
                     passFact(tr("Passenger", "Пассажир", "Yo‘lovchi", "Йўловчи"), passengerName)
-                    passFact(tr("Class", "Класс", "Klass", "Класс"), nonBlank(flight.cabinClass) ?? tr("Economy", "Эконом", "Ekonom", "Эконом"))
+                    passFact(tr("Class", "Класс", "Klass", "Класс"), nonBlank(flight.cabinClass) ?? "—")
                 }
 
                 HStack(spacing: 12) {
@@ -379,8 +414,9 @@ private struct IumrahTripWalletScreen: View {
 
                     Spacer(minLength: 8)
 
-                    barcode
-                        .frame(width: 130, height: 48)
+                    Text("Справочная карточка. Не посадочный талон.")
+                        .font(.caption2.weight(.semibold)).foregroundStyle(.black.opacity(0.65))
+                        .multilineTextAlignment(.trailing).frame(maxWidth: 130)
                 }
             }
             .padding(.horizontal, 22)
@@ -535,9 +571,9 @@ private struct IumrahTripWalletScreen: View {
     private var pageShareTitle: String {
         switch page {
         case .identity: return "iumrah ID"
-        case .outbound: return tr("Outbound boarding pass", "Посадочный талон туда", "Borish boarding pass", "Бориш boarding pass")
-        case .inbound: return tr("Return boarding pass", "Посадочный талон обратно", "Qaytish boarding pass", "Қайтиш boarding pass")
-        case .makkahHotel, .madinahHotel: return "iumrah Wallet"
+        case .outbound: return "Информация о рейсе туда"
+        case .inbound: return "Информация об обратном рейсе"
+        case .makkahHotel, .madinahHotel, .transfer: return "iumrah Wallet"
         }
     }
 
@@ -545,7 +581,7 @@ private struct IumrahTripWalletScreen: View {
         switch page {
         case .identity, .outbound, .inbound:
             return true
-        case .makkahHotel, .madinahHotel:
+        case .makkahHotel, .madinahHotel, .transfer:
             return false
         }
     }
@@ -589,7 +625,7 @@ private struct IumrahTripWalletScreen: View {
             } else {
                 image = nil
             }
-        case .makkahHotel, .madinahHotel:
+        case .makkahHotel, .madinahHotel, .transfer:
             image = nil
         }
 
@@ -627,9 +663,11 @@ private struct IumrahTripWalletScreen: View {
             .replacingOccurrences(of: "[^A-Za-z0-9_-]+", with: "-", options: .regularExpression)
             .trimmingCharacters(in: CharacterSet(charactersIn: "-"))
         let filename = "\(safeTitle.isEmpty ? "iumrah-pass" : safeTitle)-\(UUID().uuidString.prefix(8)).png"
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent(filename)
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("IumrahWalletExport-" + UUID().uuidString, isDirectory: true)
+        let url = dir.appendingPathComponent(filename)
         do {
-            try data.write(to: url, options: .atomic)
+            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true, attributes: [.protectionKey: FileProtectionType.complete])
+            try data.write(to: url, options: [.atomic, .completeFileProtection])
             return url
         } catch {
             return nil
@@ -654,6 +692,7 @@ private struct IumrahTripWalletScreen: View {
             popover.sourceRect = CGRect(x: presenter.view.bounds.midX, y: presenter.view.bounds.maxY - 44, width: 1, height: 1)
             popover.permittedArrowDirections = []
         }
+        controller.completionWithItemsHandler = { _, _, _, _ in try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
         presenter.present(controller, animated: true)
     }
 
@@ -757,21 +796,6 @@ private struct IumrahTripWalletScreen: View {
         if let carry = baggage.carryOn { parts.append("\(carry) kg") }
         if let checked = baggage.checked { parts.append("\(checked) kg") }
         return parts.isEmpty ? "—" : parts.joined(separator: " + ")
-    }
-
-    private var barcode: some View {
-        GeometryReader { proxy in
-            HStack(spacing: 2) {
-                ForEach(0..<31, id: \.self) { index in
-                    Rectangle()
-                        .fill(Color.black)
-                        .frame(width: index.isMultiple(of: 5) ? 3.5 : (index.isMultiple(of: 3) ? 2.5 : 1.5))
-                }
-            }
-            .frame(width: proxy.size.width, height: proxy.size.height, alignment: .leading)
-            .clipped()
-        }
-        .accessibilityHidden(true)
     }
 
     private func normalizedID(_ value: String) -> String {

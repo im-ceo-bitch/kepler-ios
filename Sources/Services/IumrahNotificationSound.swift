@@ -4,14 +4,11 @@ import UserNotifications
 /// A preference belongs to this app installation, not to the user's account.
 enum IumrahNotificationSound {
     static let key = "iumrah.notification.sound.v1"
-    static let filename = "iumrah-notification.wav"
-    static var mode: String {
-        UserDefaults.standard.string(forKey: key) == "system" ? "system" : "iumrah"
-    }
-    static var sound: UNNotificationSound {
-        mode == "iumrah" && Bundle.main.url(forResource: "iumrah-notification", withExtension: "wav") != nil
-            ? UNNotificationSound(named: UNNotificationSoundName(rawValue: filename)) : .default
-    }
+    static let filename = IumrahNotificationPolicy.soundFilename
+    // All audible notifications use the original bundled sound. The system
+    // sound permission, Focus and individually muted prayer reminders prevail.
+    static var mode: String { "iumrah" }
+    static var sound: UNNotificationSound { UNNotificationSound(named: UNNotificationSoundName(rawValue: filename)) }
 
     /// Preview via the real notification system, respecting Focus and sound permission.
     static func preview(title: String, body: String) async -> Bool {
@@ -39,7 +36,7 @@ enum IumrahNotificationSound {
     static func refreshPendingCalendarSounds() async {
         let center = UNUserNotificationCenter.current()
         for request in await center.pendingNotificationRequests() {
-            guard request.identifier.hasPrefix("iumrah.prayer.") || request.identifier.hasPrefix("iumrah.planned-trip.") else { continue }
+            guard request.identifier.hasPrefix("iumrah.prayer.") || request.identifier.hasPrefix("iumrah.planned-trip.") || request.identifier.hasPrefix("iumrah.journey-reminder.") else { continue }
             guard let trigger = request.trigger as? UNCalendarNotificationTrigger,
                   let next = trigger.nextTriggerDate(), next.timeIntervalSinceNow > 2,
                   request.content.sound != nil,

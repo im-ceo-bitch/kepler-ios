@@ -451,6 +451,11 @@ struct StoredBookingSession: Codable, Identifiable, Hashable {
         return "#----"
     }
 
+    var journeyCandidate: IumrahJourneyCandidate {
+        .init(id: id, status: .init(remote: booking.status, operational: operationStatus),
+              startDate: booking.input.startDate, updatedAt: statusHistory?.map(\.createdAt).max() ?? booking.updatedAt)
+    }
+
     var effectiveStatus: String {
         guard let operationStatus, !operationStatus.isEmpty else { return booking.status }
         switch operationStatus.lowercased() {

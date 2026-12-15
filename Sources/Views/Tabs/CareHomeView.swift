@@ -9,6 +9,7 @@ struct CareHomeView: View {
     @EnvironmentObject private var settings: AppSettingsStore
 
     @State private var showHeaderChat = false
+    @State private var showDiscoveryCareRequest = false
     @State private var openedChatBookingID: String?
     @State private var lastHandledChatRoute: Int?
     @State private var careProfile: IumrahPublicProfile?
@@ -27,17 +28,19 @@ struct CareHomeView: View {
 
     private var fixedHeader: some View {
         IumrahPrimaryTabHeader(
-                    title: tr("Support", "Поддержка", "Yordam", "Ёрдам"),
-                    footer: AnyView(IumrahHeaderCapsuleActions(
-                        labels: [tr("Call", "Позвонить", "Qo‘ng‘iroq", "Қўнғироқ"),
-                                 "Telegram", tr("Chat", "Чат", "Chat", "Чат")],
-                        symbols: ["phone.fill", "paperplane.fill", "message.fill"],
-                        enabled: [!preferredPhone.isEmpty, telegramURL != nil, chatAvailable],
+                    title: "Мы рядом.",
+                    subtitle: "Поможем на каждом этапе вашей умры.",
+                    symbol: "heart",
+                    footer: AnyView(IumrahHeaderPills(
+                        labels: ["Позвонить", "Telegram", "Чат", "Консультант"],
+                        symbols: ["phone.fill", "paperplane.fill", "message.fill", "person.crop.circle"],
+                        enabled: [!preferredPhone.isEmpty, telegramURL != nil, chatAvailable, true],
                         onSelect: { index in
                             switch index {
                             case 0: openPhone()
                             case 1: openTelegram()
                             case 2: openDefaultChat()
+                            case 3: showDiscoveryCareRequest = true
                             default: break
                             }
                         }
@@ -47,7 +50,7 @@ struct CareHomeView: View {
     }
 
     var body: some View {
-        IumrahRootScrollingPage(onRefresh: { await refreshCare() }, header: {
+        IumrahRootScrollingPage(onRefresh: { await refreshCare() }, helpContext: chatAvailable ? "support.active" : "support.no_booking", header: {
             fixedHeader
         }, content: {
             VStack(alignment: .leading, spacing: 0) {
@@ -86,6 +89,7 @@ struct CareHomeView: View {
         })
         .background(Color.iumrahPageBackground.ignoresSafeArea(edges: .bottom))
         .modifier(IumrahPrimaryTabScrollChrome())
+        .navigationDestination(isPresented: $showDiscoveryCareRequest) { IumrahCareRequestView() }
         .navigationDestination(isPresented: $showHeaderChat) {
             if let key = openedChatBookingID, bookings.canUseCareChat(for: key) {
                 BookingChatView(bookingID: key).id(key)
@@ -172,16 +176,8 @@ struct CareHomeView: View {
 
                 if bookings.canUseCareChat {
                     Button(action: openDefaultChat) {
-                        HStack {
-                            Label(tr("Open Care chat", "Открыть чат Care", "Care chatini ochish", "Care чатини очиш"), systemImage: "message.fill")
-                            Spacer()
-                            Image(systemName: "chevron.right")
-                        }
-                        .font(.system(size: 15, weight: .semibold, design: .default))
-                        .foregroundStyle(.primary)
-                        .padding(13)
-                        .background(neutralTileBackground, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-                    }.buttonStyle(.plain)
+                        Text(tr("Open Care chat", "Открыть чат Care", "Care chatini ochish", "Care чатини очиш"))
+                    }.buttonStyle(IumrahPrimaryButtonStyle())
                 } else {
                     lockedChatNote
                 }

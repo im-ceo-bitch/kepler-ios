@@ -79,15 +79,28 @@ extension Color {
     static let iumrahPhotoRaisedBackground = Color(uiColor: .iumrahPhotoRaised)
 }
 
-/// Lato is the product's approved font. On developer branches where the actual
-/// Lato resources have not yet been bundled, use a predictable system fallback.
-/// Every style scales with the user's Dynamic Type size.
+/// Shared rounded system typography. Existing localisation resources are not modified.
 enum IumrahType {
     static func regular(_ size: CGFloat, relativeTo textStyle: Font.TextStyle = .body) -> Font {
-        .system(size: UIFontMetrics(forTextStyle: .body).scaledValue(for: size), weight: .regular, design: .default)
+        .system(size: UIFontMetrics(forTextStyle: uiStyle(relativeTo)).scaledValue(for: size), weight: .regular, design: .rounded)
     }
     static func bold(_ size: CGFloat, relativeTo textStyle: Font.TextStyle = .headline) -> Font {
-        .system(size: UIFontMetrics(forTextStyle: .headline).scaledValue(for: size), weight: .bold, design: .default)
+        .system(size: UIFontMetrics(forTextStyle: uiStyle(relativeTo)).scaledValue(for: size), weight: .bold, design: .rounded)
+    }
+    private static func uiStyle(_ style: Font.TextStyle) -> UIFont.TextStyle {
+        switch style {
+        case .largeTitle: return .largeTitle
+        case .title: return .title1
+        case .title2: return .title2
+        case .title3: return .title3
+        case .headline: return .headline
+        case .subheadline: return .subheadline
+        case .caption: return .caption1
+        case .caption2: return .caption2
+        case .footnote: return .footnote
+        case .callout: return .callout
+        default: return .body
+        }
     }
     static var display: Font { bold(34, relativeTo: .largeTitle) }
     static var screenTitle: Font { bold(28, relativeTo: .largeTitle) }
@@ -362,36 +375,50 @@ extension View {
 /// Primary call-to-action follows the AutoSale Umar reference: a crisp system
 /// primary surface. Liquid Glass is reserved for floating / secondary controls.
 struct IumrahPrimaryButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .labelStyle(.titleOnly)
             .multilineTextAlignment(.center)
-            .font(.system(size: 16, weight: .semibold, design: .default))
+            .font(.system(.body, design: .rounded, weight: .semibold))
             .padding(.horizontal, 18)
+            .padding(.vertical, 12)
             .frame(maxWidth: .infinity)
-            .frame(height: IumrahDesign.controlHeight)
+            .frame(minHeight: IumrahDesign.controlHeight)
             .foregroundStyle(Color.iumrahPrimaryButtonText)
             .background(
                 Color.iumrahPrimaryButtonBackground.opacity(configuration.isPressed ? 0.84 : 1),
                 in: Capsule()
             )
-            .scaleEffect(configuration.isPressed ? 0.985 : 1)
-            .animation(.easeOut(duration: 0.16), value: configuration.isPressed)
+            .opacity(isEnabled ? 1 : 0.5)
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.985 : 1)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: configuration.isPressed)
     }
 }
 
+/// Secondary CTA is native interactive Liquid Glass on iOS 26, with a solid
+/// semantic fallback on iOS 17–18. Do not use glass on editorial content.
 struct IumrahSecondaryButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.system(size: 16, weight: .semibold, design: .default))
+    @Environment(\.isEnabled) private var isEnabled
+    @ViewBuilder func makeBody(configuration: Configuration) -> some View {
+        let label = configuration.label
+            .labelStyle(.titleOnly)
+            .multilineTextAlignment(.center)
+            .font(.system(.body, design: .rounded, weight: .semibold))
             .padding(.horizontal, 18)
+            .padding(.vertical, 12)
             .frame(maxWidth: .infinity)
-            .frame(height: IumrahDesign.controlHeight)
-            .foregroundStyle(.primary)
-            .background(Color.iumrahRaisedBackground, in: Capsule())
-            .scaleEffect(configuration.isPressed ? 0.985 : 1)
-            .opacity(configuration.isPressed ? 0.90 : 1)
-            .animation(.easeOut(duration: 0.16), value: configuration.isPressed)
+            .frame(minHeight: IumrahDesign.controlHeight)
+            .foregroundStyle(Color.primary)
+            .contentShape(Capsule())
+        if #available(iOS 26.0, *) {
+            label.glassEffect(.regular.interactive(isEnabled), in: Capsule())
+                .opacity(isEnabled ? 1 : 0.5)
+        } else {
+            label.background(Color.iumrahRaisedBackground, in: Capsule())
+                .opacity(!isEnabled ? 0.5 : configuration.isPressed ? 0.9 : 1)
+        }
     }
 }
 

@@ -217,6 +217,15 @@ struct IumrahJourneyHeader<Summary: View>: View {
                         IumrahHeaderGlassButton(systemName: notifications.unreadCount > 0 ? "bell.badge" : "bell",
                             accessibilityLabel: IumrahAccessibilityCopy.text(settings.language,
                                 ru: "Уведомления", en: "Notifications", uz: "Bildirishnomalar", cy: "Билдиришномалар", tr: "Bildirimler", id: "Notifikasi")) { chrome.openNotifications() }
+                            .overlay(alignment: .topTrailing) {
+                                if notifications.unreadCount > 0 {
+                                    Text(notifications.unreadCount > 99 ? "99+" : String(notifications.unreadCount))
+                                        .font(.system(size: 10, weight: .semibold, design: .rounded))
+                                        .foregroundStyle(.black).padding(.horizontal, 4).padding(.vertical, 2)
+                                        .background(.white, in: Capsule()).allowsHitTesting(false).accessibilityHidden(true)
+                                }
+                            }
+                            .accessibilityValue(String(notifications.unreadCount))
                     }
                     IumrahSignatureHelpButton()
                 }

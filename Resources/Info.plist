@@ -2,6 +2,10 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Подтверждение доступа к защищённым документам вашей поездки.</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
@@ -29,7 +33,11 @@
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Система просит доступ к геопозиции, чтобы iumrah Configurator собрал Umrah-пакет исходя из вашего текущего местоположения и учёл аэропорт вашего города.</string>
+	<string>Геопозиция помогает выбрать аэропорт для умры и, только по вашему разрешению, передать текущую позицию выбранному близкому или назначить место встречи.</string>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>Bluetooth используется только по вашему запросу для поиска доверенного близкого поблизости.</string>
+	<key>NSNearbyInteractionUsageDescription</key>
+	<string>Точный поиск помогает найти выбранного близкого рядом, когда оба участника открыли поиск.</string>
 	<!-- The five root-tab status bars overlay a fixed black signature surface. -->
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<false/>
@@ -47,6 +55,7 @@
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>remote-notification</string>
+		<string>location</string>
 	</array>
 	<key>UISupportedInterfaceOrientations</key>
 	<array>

@@ -66,6 +66,7 @@ struct IumrahFlightDiscoveryView: View {
                 recommendedFlightsSection
             } else {
             searchModePicker
+            NavigationLink { IumrahAirportBoardScreen(initialAirport: journey.trip.originCode, initialDirection: .departure) } label: { Text("Табло аэропорта") }.buttonStyle(IumrahSecondaryButtonStyle())
             flightSearchConfigurationCard
 
             if searchMode == .globalSearch {

@@ -26,9 +26,112 @@ enum IumrahAccountTripsRestoreState: Equatable {
 @MainActor
 final class BookingStore: ObservableObject {
     @Published private(set) var accountTripsRestoreState: IumrahAccountTripsRestoreState = .notRequested
-    @Published private(set) var sessions: [StoredBookingSession] = []
+    @Published private(set) var sessions: [StoredBookingSession] = [] {
+        didSet {
+            // A newer local/server mutation must not inherit a verification
+            // timestamp that belonged to the previous lifecycle state.
+            let oldStatuses = Dictionary(oldValue.map { ($0.id, $0.journeyCandidate.status) }, uniquingKeysWith: { first, _ in first })
+            let newStatuses = Dictionary(sessions.map { ($0.id, $0.journeyCandidate.status) }, uniquingKeysWith: { first, _ in first })
+            let retained = journeyVerifiedAt.filter { oldStatuses[$0.key] == newStatuses[$0.key] && newStatuses[$0.key] != nil }
+            if retained != journeyVerifiedAt { journeyVerifiedAt = retained }
+            reconcileJourneySelection()
+        }
+    }
+    @Published private(set) var journeyMachine = IumrahJourneyStateMachine()
+    @Published private(set) var journeySyncState: IumrahJourneySyncState = .notRequested
+    @Published private(set) var journeyVerifiedAt: [String: Date] = [:]
+    @Published private var journeyAccountVerifiedIDs: Set<String> = []
+    @Published private var journeyAccountListLoaded = false
+    private var journeyRefreshTask: Task<Void, Never>?
+    private var journeyRefreshID: UUID?
+    private var journeyRefreshIsFull = false
+    private var accountRestoreTask: Task<Void, Never>?
+    private var accountRestoreID: UUID?
+
+    /// Keep the journey context restricted to the current credential scope.
+    /// A recovered guest proof is usable locally; an account-only booking must
+    /// match the current owner or have been verified by the account trip endpoint.
+    var journeyScopedSessions: [StoredBookingSession] {
+        sessions.filter { session in
+            let hasProof = !session.accessToken.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            return IumrahJourneyScope.permits(hasAccount: hasCareAccount, hasGuestProof: hasProof,
+                hasOwner: session.displayPilgrimID != nil,
+                ownerMatches: IumrahSeamlessBookingPolicy.sameIdentity(session.displayPilgrimID, careAccountOwner),
+                accountListKnown: journeyAccountListLoaded, listed: journeyAccountVerifiedIDs.contains(session.id))
+        }
+    }
+    private var journeyCandidates: [IumrahJourneyCandidate] {
+        journeyScopedSessions.map { $0.journeyCandidate }
+    }
+    var journeySnapshot: IumrahJourneySnapshot {
+        let knownEmpty = !hasCareAccount || accountTripsRestoreState == .loaded
+        let sync: IumrahJourneySyncState
+        if hasCareAccount && accountTripsRestoreState == .loading { sync = .loading }
+        else if hasCareAccount && accountTripsRestoreState == .failed {
+            sync = journeyScopedSessions.isEmpty ? .failed : .partial
+        } else if hasCareAccount && accountTripsRestoreState == .notRequested { sync = .notRequested }
+        else { sync = journeySyncState }
+        return journeyMachine.snapshot(candidates: journeyCandidates, sync: sync,
+                                       verifiedAt: journeyVerifiedAt, emptyIsKnown: knownEmpty)
+    }
+    /// Use this from live views only; preview never hands out a booking payload.
+    var journeyOperationalSession: StoredBookingSession? {
+        guard let id = journeySnapshot.operationalBookingID else { return nil }
+        return journeyScopedSessions.first { $0.id == id }
+    }
+    /// The root can render before credentials are bound during cold launch.
+    /// Do not expose cached trips until the current account scope matches.
+    func journeySessions(accountToken token: String?) -> [StoredBookingSession] {
+        guard accountToken == token else { return [] }
+        return journeyScopedSessions
+    }
+    /// Sidebar must not expose the prior account during a credential transition.
+    func journeySnapshot(accountToken token: String?) -> IumrahJourneySnapshot? {
+        guard accountToken == token else { return nil }
+        return journeySnapshot
+    }
+    var journeyActualSession: StoredBookingSession? {
+        guard let id = journeySnapshot.actualBookingID else { return nil }
+        return journeyScopedSessions.first { $0.id == id }
+    }
+    @discardableResult func selectJourneyBooking(id: String) -> Bool {
+        var next = journeyMachine
+        guard next.selectBooking(id, candidates: journeyCandidates) else { return false }
+        if next != journeyMachine { journeyMachine = next }
+        return true
+    }
+    func showJourneyPreview(_ phase: IumrahJourneyPhase) {
+        journeyMachine.showPreview(phase)
+    }
+    func returnToActualJourney() {
+        if journeyMachine.previewPhase != nil { journeyMachine.returnToActual() }
+    }
+    func useAutomaticJourney() { journeyMachine.useAutomaticSelection() }
+    private func reconcileJourneySelection() {
+        var next = journeyMachine
+        next.reconcile(journeyCandidates)
+        if next != journeyMachine { journeyMachine = next }
+    }
+    private func resetJourneyScope() {
+        journeyRefreshTask?.cancel(); journeyRefreshTask = nil; journeyRefreshID = nil
+        accountRestoreTask?.cancel(); accountRestoreTask = nil; accountRestoreID = nil
+        journeyMachine.resetScope()
+        journeyVerifiedAt = [:]
+        journeyAccountVerifiedIDs = []
+        journeyAccountListLoaded = false
+        journeySyncState = .notRequested
+    }
     @Published private(set) var chats: [String: [ChatMessage]] = [:]
     @Published private var travelESIMCache: [String: [ClientESIMProfile]] = [:]
+    @Published private(set) var itineraryObservedAt: [String: Date] = [:]
+    @Published private(set) var itineraryOffline: Set<String> = []
+    @Published private(set) var travelPersonalEvents: [String: [IumrahTravelPersonalEvent]] = [:]
+    @Published private(set) var travelSelections: [String: IumrahTravelSelection] = [:]
+    @Published private(set) var travelContext: [String: IumrahTravelContext] = [:]
+    private var travelContextObservedAt: [String: Date] = [:]
+    @Published private(set) var travelOperationalResults: [String: [String: IumrahFlightDetailResult]] = [:]
+    private var itineraryRevision: [String: UUID] = [:]
+    private var itineraryDenied: Set<String> = []
     @Published private(set) var itineraries: [String: [BookingItineraryItem]] = [:]
     @Published private(set) var pushRegistrationReady: Bool?
     @Published private(set) var pushRegistrationError: String?
@@ -108,7 +211,7 @@ final class BookingStore: ObservableObject {
     // Private in-memory cache only. Every read is scoped to the current session.
     func cachedCheckout(id: String, token: String?) -> IumrahCheckoutResponse? {
         guard token == accountToken, let session = booking(id: id),
-              let entry = checkoutCache[id], entry.accessToken == session.accessToken else { return nil }
+              let entry = checkoutCache[id], entry.accessToken == session.accessToken, entry.status == session.effectiveStatus else { return nil }
         return entry.value
     }
 
@@ -135,6 +238,7 @@ final class BookingStore: ObservableObject {
                 guard !Task.isCancelled, self.bookingScopeGeneration == generation, self.accountToken == token,
                       self.booking(id: id)?.accessToken == access, self.checkoutRequests[id]?.id == requestID else { throw CancellationError() }
                 self.checkoutCache[id] = CheckoutCacheEntry(value: value, status: status, accessToken: access, date: Date())
+                if !self.journeySnapshot.presentation.isPreview { ClientNotificationCenter.shared.observeDocuments(value, bookingID: id, accountToken: token) }
                 return value
             } catch {
                 // Never retain a protected snapshot after authorization is rejected.
@@ -447,6 +551,7 @@ final class BookingStore: ObservableObject {
             if delayMilliseconds > 0 {
                 try? await Task.sleep(nanoseconds: UInt64(delayMilliseconds) * 1_000_000)
             }
+            guard !Task.isCancelled else { return false }
             do {
                 try await packageEngine.commitPricingReport(
                     bookingID: id,
@@ -485,14 +590,16 @@ final class BookingStore: ObservableObject {
     /// Refresh only the booking visible on the creation screen, without creating or syncing profiles.
     func refreshCreatedBookingStatus(id: String) async {
         guard let initial = booking(id: id), !initial.accessToken.isEmpty else { return }
+        let generation = bookingScopeGeneration
         guard let response = try? await bookingService.fetchOperationalTrip(
             id: id, headers: ["x-booking-token": initial.accessToken]
-        ), !Task.isCancelled, response.trip.bookingID == id,
-            var current = booking(id: id), current.accessToken == initial.accessToken,
-            current.operationStatus == initial.operationStatus else { return }
+        ), response.ok != false, response.trip.bookingID == id,
+            canMergeJourneyResponse(initial, generation: generation),
+            var current = booking(id: id) else { return }
         current.mergeOperationalTrip(response.trip, statusHistory: response.statusHistory)
         current.guide = response.assignment?.guide ?? current.guide
         if current != booking(id: id) { upsert(current) }
+        journeyVerifiedAt[id] = Date()
     }
 
     func loadTravelESIMs(for bookingID: String) async throws {
@@ -513,17 +620,117 @@ final class BookingStore: ObservableObject {
         return travelESIMCache[bookingID] ?? []
     }
 
-    func refreshAll() async {
-        let generation = bookingScopeGeneration
-        var staleBookingIDs = Set<String>()
+    func refreshAll() async { await runJourneyRefresh(full: true) }
 
-        for session in sessions {
-            guard generation == bookingScopeGeneration else { return }
+    /// Read-only operational polling while any tab is visible. No profile sync,
+    /// pricing report submission or hotel hydration in this path.
+    func refreshJourneyStatuses() async { await runJourneyRefresh(full: false) }
+
+    private func runJourneyRefresh(full: Bool) async {
+        let generation = bookingScopeGeneration
+        if let running = journeyRefreshTask {
+            let wasFull = journeyRefreshIsFull
+            await running.value
+            guard !Task.isCancelled, generation == bookingScopeGeneration else { return }
+            if !full || wasFull { return }
+            // A caller requesting the existing complete refresh must not lose it.
+            await runJourneyRefresh(full: true)
+            return
+        }
+        guard !Task.isCancelled else { return }
+        let id = UUID()
+        journeyRefreshID = id
+        journeyRefreshIsFull = full
+        journeySyncState = .loading
+        let task = Task { @MainActor [weak self] in
+            guard let self else { return }
+            defer {
+                if self.journeyRefreshID == id {
+                    self.journeyRefreshTask = nil
+                    self.journeyRefreshID = nil
+                }
+            }
+            if full { await self.performFullRefresh() }
+            else { await self.performJourneyStatusRefresh() }
+        }
+        journeyRefreshTask = task
+        await task.value
+    }
+
+    private func canMergeJourneyResponse(_ initial: StoredBookingSession, generation: UUID) -> Bool {
+        guard !Task.isCancelled, generation == bookingScopeGeneration,
+              let current = booking(id: initial.id), current.accessToken == initial.accessToken else { return false }
+        // Discard an in-flight response if a mutation or another authoritative
+        // restore has already updated the same booking's status snapshot.
+        return current.booking == initial.booking && current.operationStatus == initial.operationStatus
+            && current.statusHistory == initial.statusHistory
+    }
+
+    private func performJourneyStatusRefresh() async {
+        let generation = bookingScopeGeneration
+        var successes = 0
+        var failures = 0
+        for initial in journeyScopedSessions {
+            guard !Task.isCancelled, generation == bookingScopeGeneration else { return }
+            do {
+                let response: ClientTripResponse
+                if !initial.accessToken.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    do {
+                        response = try await bookingService.fetchOperationalTrip(id: initial.id, headers: ["x-booking-token": initial.accessToken])
+                    } catch {
+                        guard let accountToken, isAuthorizationFailure(error), generation == bookingScopeGeneration else { throw error }
+                        let detail = try await accountService.tripDetail(bookingID: initial.id, token: accountToken)
+                        guard detail.ok, detail.booking.id == initial.id, detail.trip.bookingID == initial.id else { throw APIError.invalidResponse }
+                        guard canMergeJourneyResponse(initial, generation: generation) else { failures += 1; continue }
+                        journeyAccountVerifiedIDs.insert(initial.id)
+                        mergeRemoteBooking(detail.booking, operational: .init(ok: true, trip: detail.trip, assignment: detail.assignment, esims: detail.esims, statusHistory: detail.statusHistory), bookingID: initial.id)
+                        journeyVerifiedAt[initial.id] = Date(); successes += 1
+                        continue
+                    }
+                } else if let accountToken {
+                    let detail = try await accountService.tripDetail(bookingID: initial.id, token: accountToken)
+                    guard detail.ok, detail.booking.id == initial.id, detail.trip.bookingID == initial.id else { throw APIError.invalidResponse }
+                    guard canMergeJourneyResponse(initial, generation: generation) else { failures += 1; continue }
+                    journeyAccountVerifiedIDs.insert(initial.id)
+                    mergeRemoteBooking(detail.booking, operational: .init(ok: true, trip: detail.trip, assignment: detail.assignment, esims: detail.esims, statusHistory: detail.statusHistory), bookingID: initial.id)
+                    journeyVerifiedAt[initial.id] = Date(); successes += 1
+                    continue
+                } else { failures += 1; continue }
+                guard response.ok != false, response.trip.bookingID == initial.id else { throw APIError.invalidResponse }
+                guard canMergeJourneyResponse(initial, generation: generation), let index = sessions.firstIndex(where: { $0.id == initial.id }) else { failures += 1; continue }
+                var updated = sessions[index]
+                updated.mergeOperationalTrip(response.trip, statusHistory: response.statusHistory)
+                updated.guide = response.assignment?.guide ?? updated.guide
+                if updated != sessions[index] { sessions[index] = updated }
+                journeyVerifiedAt[initial.id] = Date(); successes += 1
+            } catch {
+                // Network or authorization errors do not turn an existing trip
+                // into a new booking, a completed trip, or an empty account.
+                failures += 1
+            }
+        }
+        guard !Task.isCancelled, generation == bookingScopeGeneration else { return }
+        journeySyncState = failures == 0 ? .current : successes == 0 ? .failed : .partial
+        persist()
+    }
+
+    private func performFullRefresh() async {
+        let generation = bookingScopeGeneration
+        var successes = 0
+        var failures = 0
+        var staleBookings: [StoredBookingSession] = []
+        // Preserve existing guest-proof refresh/report recovery, even if that
+        // guest trip is not the signed-in account's presentation context.
+        let scopedIDs = Set(journeyScopedSessions.map(\.id))
+        let refreshable = sessions.filter { scopedIDs.contains($0.id) || !$0.accessToken.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+        for session in refreshable {
+            guard !Task.isCancelled, generation == bookingScopeGeneration else { return }
             let bookingToken = session.accessToken.trimmingCharacters(in: .whitespacesAndNewlines)
             do {
                 if !bookingToken.isEmpty {
                     do {
                         let booking = try await bookingService.fetchBooking(id: session.id, accessToken: bookingToken)
+                        guard booking.id == session.id, canMergeJourneyResponse(session, generation: generation) else { failures += 1; continue }
                         var operational: ClientTripResponse?
                         if let profile = identityProfile(remote: booking.pilgrimProfile, session: session) {
                             operational = try? await bookingService.syncBookingProfile(
@@ -538,63 +745,95 @@ final class BookingStore: ObservableObject {
                                 headers: ["x-booking-token": bookingToken]
                             )
                         }
+                        guard canMergeJourneyResponse(session, generation: generation) else { failures += 1; continue }
+                        if let result = operational, result.ok == false || result.trip.bookingID != session.id { operational = nil }
                         mergeRemoteBooking(booking, operational: operational, bookingID: session.id)
+                        if operational != nil || session.operationStatus == nil {
+                            journeyVerifiedAt[session.id] = Date(); successes += 1
+                        } else { failures += 1 }
                     } catch {
                         // Booking proofs are intentionally short-lived. A stale proof must not
                         // freeze the status page when the same booking already belongs to the
                         // authenticated permanent iumrah account. Fall back only for auth
                         // failures; real missing-booking responses still go through cleanup.
-                        guard let accountToken, !accountToken.isEmpty, isAuthorizationFailure(error) else { throw error }
+                        guard let accountToken, !accountToken.isEmpty, generation == bookingScopeGeneration, isAuthorizationFailure(error) else { throw error }
                         let detail = try await accountService.tripDetail(bookingID: session.id, token: accountToken)
+                        guard detail.ok, detail.booking.id == session.id, detail.trip.bookingID == session.id,
+                              canMergeJourneyResponse(session, generation: generation) else { failures += 1; continue }
+                        journeyAccountVerifiedIDs.insert(session.id)
                         mergeRemoteBooking(
                             detail.booking,
                             operational: ClientTripResponse(ok: true, trip: detail.trip, assignment: detail.assignment, esims: detail.esims, statusHistory: detail.statusHistory),
                             bookingID: session.id
                         )
+                        journeyVerifiedAt[session.id] = Date(); successes += 1
                     }
                 } else if let accountToken, !accountToken.isEmpty {
                     let detail = try await accountService.tripDetail(bookingID: session.id, token: accountToken)
+                    guard detail.ok, detail.booking.id == session.id, detail.trip.bookingID == session.id,
+                          canMergeJourneyResponse(session, generation: generation) else { failures += 1; continue }
+                    journeyAccountVerifiedIDs.insert(session.id)
                     mergeRemoteBooking(
                         detail.booking,
                         operational: ClientTripResponse(ok: true, trip: detail.trip, assignment: detail.assignment, esims: detail.esims, statusHistory: detail.statusHistory),
                         bookingID: session.id
                     )
+                    journeyVerifiedAt[session.id] = Date(); successes += 1
                 }
 
+                guard !Task.isCancelled, generation == bookingScopeGeneration else { return }
                 if !bookingToken.isEmpty,
                    let pendingProof = session.pendingGeneratorQuoteProof,
                    !pendingProof.isEmpty,
                    await commitPricingReportWithRetry(id: session.id, accessToken: bookingToken, quoteProof: pendingProof),
                    let index = sessions.firstIndex(where: { $0.id == session.id }) {
-                    sessions[index].pendingGeneratorQuoteProof = nil
+                    if generation == bookingScopeGeneration, sessions[index].accessToken == session.accessToken {
+                        sessions[index].pendingGeneratorQuoteProof = nil
+                    }
                 }
 
+                guard !Task.isCancelled, generation == bookingScopeGeneration else { return }
                 if let current = booking(id: session.id) {
                     await hydrateHotelSelectionIfNeeded(bookingID: session.id, role: .makkah)
-                    if current.booking.input.includeMadinah {
+                    if !Task.isCancelled, generation == bookingScopeGeneration, current.booking.input.includeMadinah {
                         await hydrateHotelSelectionIfNeeded(bookingID: session.id, role: .madinah)
                     }
                 }
             } catch APIError.status(let code) where code == 404 || code == 410 {
-                staleBookingIDs.insert(session.id)
+                if canMergeJourneyResponse(session, generation: generation) { staleBookings.append(session) }
+                failures += 1
             } catch APIError.server(let code, let message) where isRemoteMissing(code: code, message: message) {
-                staleBookingIDs.insert(session.id)
+                if canMergeJourneyResponse(session, generation: generation) { staleBookings.append(session) }
+                failures += 1
             } catch {
+                failures += 1
                 continue
             }
         }
 
-        guard generation == bookingScopeGeneration else { return }
-        for id in staleBookingIDs { purgeLocalBooking(id: id) }
+        guard !Task.isCancelled, generation == bookingScopeGeneration else { return }
+        for stale in staleBookings where canMergeJourneyResponse(stale, generation: generation) {
+            purgeLocalBooking(id: stale.id)
+        }
+        journeySyncState = failures == 0 ? .current : successes == 0 ? .failed : .partial
         persist()
     }
 
     func setAccountToken(_ token: String?, owner: String? = nil) {
         let next = token?.trimmingCharacters(in: .whitespacesAndNewlines)
         let nextOwner = next?.isEmpty == false ? owner : nil
-        if careAccountOwner != nextOwner { careAccountOwner = nextOwner }
-        if next != accountToken {
+        let ownerChanged = careAccountOwner != nextOwner
+        let hadOwner = careAccountOwner != nil
+        // Capture the old namespace before replacing its owner. Preserve personal notes on same-owner token rotation.
+        if ownerChanged || (accountToken != nil && next == nil) {
+            for trip in sessions { if let scope = travelStorageScope(trip) { IumrahTravelWalletVault.revoke(scope: scope) } }
+        }
+        if ownerChanged { careAccountOwner = nextOwner }
+        if next != accountToken || (ownerChanged && hadOwner) {
+            resetJourneyScope()
             accountTripsRestoreState = .notRequested
+            itineraryObservedAt.removeAll(); itineraryOffline.removeAll(); travelPersonalEvents.removeAll(); travelSelections.removeAll(); travelContext.removeAll(); travelContextObservedAt.removeAll(); travelOperationalResults.removeAll(); itineraryRevision.removeAll(); itineraryDenied.removeAll()
+            itineraries.removeAll()
             bookingScopeGeneration = UUID()
             for request in checkoutRequests.values { request.task.cancel() }
             checkoutRequests.removeAll()
@@ -620,27 +859,55 @@ final class BookingStore: ObservableObject {
             if accountToken != nil { try? FileManager.default.removeItem(at: chatCacheDirectory) }
         }
         if accountToken != next { accountToken = next }
+        reconcileJourneySelection()
     }
 
     func restoreAccountTrips(token: String) async {
+        guard accountToken == token, !Task.isCancelled else { return }
+        if let running = accountRestoreTask { await running.value; return }
+        let id = UUID()
+        accountRestoreID = id
+        let task = Task { @MainActor [weak self] in
+            guard let self else { return }
+            defer {
+                if self.accountRestoreID == id { self.accountRestoreTask = nil; self.accountRestoreID = nil }
+            }
+            await self.performAccountTripsRestore(token: token)
+        }
+        accountRestoreTask = task
+        await task.value
+    }
+
+    private func performAccountTripsRestore(token: String) async {
         guard accountToken == token else { return }
         let generation = bookingScopeGeneration
         accountTripsRestoreState = .loading
         guard let trips = try? await accountService.trips(token: token) else {
             // A transient network failure must not masquerade as "no bookings".
-            if generation == bookingScopeGeneration && accountToken == token && accountTripsRestoreState != .loaded {
+            if !Task.isCancelled && generation == bookingScopeGeneration && accountToken == token && accountTripsRestoreState != .loaded {
                 accountTripsRestoreState = .failed
             }
             return
         }
-        guard generation == bookingScopeGeneration, accountToken == token else { return }
+        guard !Task.isCancelled, generation == bookingScopeGeneration, accountToken == token else { return }
+        // The account list is authenticated. Exclude account-only cache entries
+        // not returned from journey presentation, but never delete a trip solely
+        // because a list response omitted it.
+        journeyAccountVerifiedIDs = Set(trips.map(\.bookingID))
+        journeyAccountListLoaded = true
+        reconcileJourneySelection()
         var failedTripDetails = false
         for trip in trips {
+            guard !Task.isCancelled, generation == bookingScopeGeneration, accountToken == token else { return }
+            let previous = booking(id: trip.bookingID)
             guard let detail = try? await accountService.tripDetail(bookingID: trip.bookingID, token: token) else {
                 failedTripDetails = true
                 continue
             }
-            guard generation == bookingScopeGeneration, accountToken == token else { return }
+            guard !Task.isCancelled, generation == bookingScopeGeneration, accountToken == token else { return }
+            guard detail.ok, detail.booking.id == trip.bookingID, detail.trip.bookingID == trip.bookingID else { failedTripDetails = true; continue }
+            if let previous, !canMergeJourneyResponse(previous, generation: generation) { failedTripDetails = true; continue }
+            if previous == nil, booking(id: trip.bookingID) != nil { failedTripDetails = true; continue }
             if let index = sessions.firstIndex(where: { $0.id == trip.bookingID }) {
                 sessions[index].booking = detail.booking
                 sessions[index].mergeOperationalTrip(detail.trip, statusHistory: detail.statusHistory)
@@ -665,9 +932,11 @@ final class BookingStore: ObservableObject {
                 restored.mergeOperationalTrip(detail.trip, statusHistory: detail.statusHistory)
                 sessions.append(restored)
             }
+            journeyVerifiedAt[trip.bookingID] = Date()
         }
         sessions.sort { $0.booking.createdAt > $1.booking.createdAt }
-        accountTripsRestoreState = failedTripDetails && sessions.isEmpty ? .failed : .loaded
+        accountTripsRestoreState = failedTripDetails ? .failed : .loaded
+        reconcileJourneySelection()
         persist()
     }
 
@@ -726,6 +995,7 @@ final class BookingStore: ObservableObject {
 
     private func hydrateHotelSelectionIfNeeded(bookingID: String, role: HotelSelectionRole) async {
         guard let current = booking(id: bookingID) else { return }
+        let generation = bookingScopeGeneration
         let existing = role == .madinah ? current.madinahHotelSelection : current.hotelSelection
         guard existing == nil else { return }
 
@@ -736,7 +1006,10 @@ final class BookingStore: ObservableObject {
         let city = role == .madinah ? "Madinah" : "Makkah"
         guard let hotels = try? await hotelCatalogService.listHotels(city: city),
               let hotel = hotels.first(where: { normalizedHotelName($0.name) == targetName }),
-              let index = sessions.firstIndex(where: { $0.id == bookingID }) else { return }
+              !Task.isCancelled, generation == bookingScopeGeneration,
+              let index = sessions.firstIndex(where: { $0.id == bookingID && $0.accessToken == current.accessToken }),
+              (role == .madinah ? sessions[index].madinahHotelSelection : sessions[index].hotelSelection) == nil,
+              (role == .madinah ? sessions[index].booking.hotelNames.madinah : sessions[index].booking.hotelNames.makkah) == rawName else { return }
 
         let snapshot = BookingHotelSelectionSnapshot(hotel: hotel, room: nil, roomCategory: nil)
         if role == .madinah {
@@ -754,15 +1027,98 @@ final class BookingStore: ObservableObject {
             .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
+    private func travelStorageScope(_ session: StoredBookingSession) -> String? {
+        let proof = session.accessToken.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard session.hasServerIdentity, !proof.isEmpty || accountToken != nil else { return nil }
+        // No credential is stored in plaintext; the namespace differs from the document vault.
+        // Account identity and booking proof both participate in the scope.
+        return IumrahTravelWalletVault.scope(account: (careAccountOwner ?? accountToken ?? "guest") + "|" + proof, booking: "travel-programme:" + session.id)
+    }
+    func travelSelection(id: String) -> IumrahTravelSelection? { travelSelections[id] }
+    func setTravelSelection(id: String, stage: IumrahTripMoment?, city: IumrahTravelCity?) {
+        guard !journeySnapshot.presentation.isPreview, journeyScopedSessions.contains(where: { $0.id == id && $0.journeyCandidate.status.phase == .travel }) else { return }
+        travelSelections[id] = .init(stage: stage, city: city, updatedAt: .now)
+    }
+    /// Never use a stale offline programme to enqueue new confirmed-service reminders.
+    var reminderItineraries: [String: [BookingItineraryItem]] {
+        let now = Date()
+        var result: [String: [BookingItineraryItem]] = [:]
+        for (id, items) in itineraries {
+            guard !itineraryOffline.contains(id), let observed = itineraryObservedAt[id], (0...600).contains(now.timeIntervalSince(observed)),
+                  let trip = journeyScopedSessions.first(where: { $0.id == id }) else { continue }
+            let facts = IumrahJourneyFlight.all(trip).compactMap { flight -> IumrahTravelFlightFact? in
+                guard let departure = flight.departureDate else { return nil }
+                let value = travelOperationalResults[id]?[flight.id], detail = value?.detail
+                return .init(outbound: flight.outbound, scheduledDeparture: departure, scheduledArrival: flight.arrivalDate,
+                             expectedArrival: IumrahFlightIntelligencePolicy.date(detail?.arrivalActualUTC ?? detail?.arrivalActual ?? detail?.arrivalEstimatedUTC ?? detail?.arrivalRevised), status: detail?.status,
+                             fresh: value.map { IumrahFlightIntelligencePolicy.isFresh($0, now: now) } ?? false, destination: flight.leg.destination)
+            }
+            let conflicts = IumrahTravelContextPolicy.conflicts(events: items.map(\.travelEvent), flights: facts)
+            result[id] = items.filter { !conflicts.contains($0.id) }
+        }
+        return result
+    }
+    func recordTravelFlight(id: String, flightID: String, result: IumrahFlightDetailResult) {
+        guard !journeySnapshot.presentation.isPreview, journeySnapshot.operationalBookingID == id, journeySnapshot.actualPhase == .travel else { return }
+        travelOperationalResults[id, default: [:]][flightID] = result
+    }
+    func publishTravelContext(id: String, value: IumrahTravelContext) {
+        guard !journeySnapshot.presentation.isPreview, journeySnapshot.operationalBookingID == id, journeySnapshot.actualPhase == .travel else { return }
+        travelContextObservedAt[id] = .now
+        if travelContext[id] != value { travelContext[id] = value }
+    }
+    func currentTravelContext(id: String, now: Date = .now) -> IumrahTravelContext? {
+        guard !journeySnapshot.presentation.isPreview, journeySnapshot.operationalBookingID == id, journeySnapshot.actualPhase == .travel,
+              let observed = travelContextObservedAt[id], (0...600).contains(now.timeIntervalSince(observed)) else { return nil }
+        return travelContext[id]
+    }
+    func loadTravelPersonal(id: String) throws {
+        guard !itineraryDenied.contains(id), !journeySnapshot.presentation.isPreview, let trip = journeyScopedSessions.first(where: { $0.id == id }), let scope = travelStorageScope(trip), travelPersonalEvents[id] == nil else { return }
+        travelPersonalEvents[id] = try IumrahTravelWalletVault.travelPersonal(scope: scope)
+    }
+    func saveTravelPersonal(id: String, entries: [IumrahTravelPersonalEvent]) throws {
+        guard !itineraryDenied.contains(id), !journeySnapshot.presentation.isPreview, let trip = journeyScopedSessions.first(where: { $0.id == id && $0.journeyCandidate.status.phase == .travel }), let scope = travelStorageScope(trip) else { throw IumrahTravelWalletVault.Failure.unavailable }
+        try IumrahTravelWalletVault.saveTravelPersonal(entries, scope: scope)
+        travelPersonalEvents[id] = entries
+    }
     func loadItinerary(for bookingID: String, language: AppSettingsStore.Language) async throws -> [BookingItineraryItem] {
         guard let session = booking(id: bookingID) else { throw APIError.missingBookingToken }
-        let generation = bookingScopeGeneration
-        let (items, _) = try await performWithClientAuthorization(for: session) { headers in
-            try await bookingService.fetchItinerary(id: bookingID, headers: headers, language: language)
+        let generation = bookingScopeGeneration, request = UUID()
+        itineraryRevision[bookingID] = request
+        let scope = travelStorageScope(session)
+        func isCurrent() -> Bool { !Task.isCancelled && generation == bookingScopeGeneration && booking(id: bookingID)?.accessToken == session.accessToken && itineraryRevision[bookingID] == request }
+        do {
+            let (items, _) = try await performWithClientAuthorization(for: session) { headers in
+                try await bookingService.fetchItinerary(id: bookingID, headers: headers, language: language)
+            }
+            guard isCurrent() else { throw CancellationError() }
+            let scoped = items.filter { $0.bookingID == bookingID }
+            guard scoped.count == items.count else { throw APIError.invalidResponse }
+            itineraries[bookingID] = scoped; itineraryObservedAt[bookingID] = .now; itineraryOffline.remove(bookingID); itineraryDenied.remove(bookingID)
+            if let scope, session.journeyCandidate.status.phase == .travel, language == .russian {
+                try? IumrahTravelWalletVault.saveTravelSnapshot(.init(items: scoped, observedAt: .now), scope: scope)
+            }
+            return scoped
+        } catch {
+            guard isCurrent() else { throw CancellationError() }
+            let denied: Bool
+            switch error as? APIError {
+            case .status(let code)?, .server(let code, _)?: denied = [401,403,404,410].contains(code) || isAuthorizationFailure(error)
+            case .missingBookingToken?: denied = true
+            default: denied = isAuthorizationFailure(error)
+            }
+            if denied {
+                itineraryDenied.insert(bookingID)
+                itineraries[bookingID] = nil; itineraryObservedAt[bookingID] = nil; itineraryOffline.remove(bookingID); travelContext[bookingID] = nil; travelContextObservedAt[bookingID] = nil; travelOperationalResults[bookingID] = nil; travelSelections[bookingID] = nil; travelPersonalEvents[bookingID] = nil
+                if let scope { IumrahTravelWalletVault.revoke(scope: scope) }
+            } else {
+                itineraryOffline.insert(bookingID)
+                if !itineraryDenied.contains(bookingID), itineraries[bookingID] == nil, language == .russian, let scope, let snapshot = try? IumrahTravelWalletVault.travelSnapshot(scope: scope), snapshot.items.allSatisfy({ $0.bookingID == bookingID }) {
+                    itineraries[bookingID] = snapshot.items; itineraryObservedAt[bookingID] = snapshot.observedAt
+                }
+            }
+            throw error
         }
-        guard !Task.isCancelled, generation == bookingScopeGeneration, booking(id: bookingID)?.accessToken == session.accessToken else { throw CancellationError() }
-        itineraries[bookingID] = items
-        return items
     }
 
     private struct ChatCacheSnapshot: Codable {
@@ -1218,11 +1574,15 @@ final class BookingStore: ObservableObject {
         }
     }
     private func purgeLocalBooking(id: String) {
+        journeyVerifiedAt[id] = nil
+        journeyAccountVerifiedIDs.remove(id)
         checkoutRequests[id]?.task.cancel()
         checkoutRequests[id] = nil
         checkoutCache[id] = nil
         checkoutFriendsCache[id] = nil
         travelESIMCache[id] = nil
+        if let trip = booking(id: id), let scope = travelStorageScope(trip) { IumrahTravelWalletVault.revoke(scope: scope) }
+        itineraryObservedAt[id] = nil; itineraryOffline.remove(id); travelPersonalEvents[id] = nil; travelSelections[id] = nil; travelContext[id] = nil; travelContextObservedAt[id] = nil; travelOperationalResults[id] = nil; itineraryRevision[id] = nil; itineraryDenied.remove(id)
         sessions.removeAll(where: { $0.id == id })
         chatLoads[id]?.cancel()
         chatLoads[id] = nil

@@ -60,7 +60,9 @@ struct HomeRecentActivitySection: View {
     private var activity: HomeActivitySnapshot { history.snapshot(owner: HomePersonalizationStore.owner(account)) }
     private var active: StoredBookingSession? {
         guard account.isAuthenticated else { return nil }
-        return bookings.homeSessions(accountToken: account.bearerToken).first { !["COMPLETED", "CANCELLED", "CANCELED"].contains($0.effectiveStatus.uppercased()) }
+        guard let session = bookings.journeyOperationalSession, session.journeyCandidate.status.isActive,
+              bookings.journeySessions(accountToken: account.bearerToken).contains(where: { $0.id == session.id }) else { return nil }
+        return session
     }
     var body: some View {
         let data = activity
@@ -115,6 +117,12 @@ struct HomeDestinationsSection: View {
             IumrahHomeStorefrontShelf {
                 city("makkah", image: "MakkahBackground", title: c.t("Мекка", "Makkah", "Makka", "Макка"), subtitle: c.t("Совершите Умру", "Perform Umrah", "Umra ziyorati", "Умра зиёрати"))
                 city("madinah", image: "ZiyaratQuba1", title: c.t("Медина", "Madinah", "Madina", "Мадина"), subtitle: c.t("Город Пророка ﷺ", "City of the Prophet ﷺ", "Payg‘ambarimiz ﷺ shahri", "Пайғамбаримиз ﷺ шаҳри"))
+                NavigationLink { JourneyTravelInfoScreen(initialPage: .prayer) } label: {
+                    IumrahHomeStorefrontCard(image: "MakkahBackground", eyebrow: "Ваше поклонение", title: "Время молитв", subtitle: "Расписание в Мекке и Медине", compact: true)
+                }.buttonStyle(.plain)
+                NavigationLink { JourneyTravelInfoScreen(initialPage: .weather) } label: {
+                    IumrahHomeStorefrontCard(image: "ZiyaratQuba1", eyebrow: "Подготовка", title: "Погода", subtitle: "Прогноз для Мекки и Медины", compact: true)
+                }.buttonStyle(.plain)
             }
         }
     }
@@ -201,67 +209,151 @@ struct HomeRewardsOffersSection: View {
     }
 }
 
+/// Offers are real server snapshots; missing durations open the actual Smart flow.
 struct HomeAvailablePackagesSection: View {
-    @EnvironmentObject private var settings: AppSettingsStore
-    @EnvironmentObject private var chrome: AppChromeStore
     @EnvironmentObject private var journey: JourneyStore
+    @EnvironmentObject private var chrome: AppChromeStore
     @Environment(\.iumrahTabIsActive) private var activeTab
-    @State private var packages: [StorefrontServerPackageSnapshot] = []
+    @State private var rankedPackages: [Int: [StorefrontServerPackageSnapshot]] = [:]
     @State private var loadedOrigin: String?
-    var showsFallback = true
-    let startSmart: () -> Void
-    init(showsFallback: Bool = true, startSmart: @escaping () -> Void) {
-        self.showsFallback = showsFallback
-        self.startSmart = startSmart
+    @State private var requestedDuration: Int? = nil
+    @State private var isLoading = false
+    @State private var failed = false
+    @State private var incomplete = false
+    @State private var retryRevision = 0
+    @State private var requestID = UUID()
+    var refreshRevision = 0
+    let changeOrigin: () -> Void
+    let startSmart: (Int) -> Void
+
+    init(refreshRevision: Int = 0, changeOrigin: @escaping () -> Void, startSmart: @escaping (Int) -> Void) {
+        self.refreshRevision = refreshRevision; self.changeOrigin = changeOrigin; self.startSmart = startSmart
     }
-    private var c: HomeSectionCopy { .init(language: settings.language) }
+    private var origin: String { journey.trip.originCode }
+    private var originZone: TimeZone { FlightReferenceCatalog.timeZone(for: origin) ?? .current }
+    private var originTitle: String { journey.trip.originAirport?.city ?? FlightReferenceCatalog.airport(origin)?.city ?? origin }
+    private var visiblePackages: [StorefrontServerPackageSnapshot] {
+        guard loadedOrigin == origin else { return [] }
+        return rankedPackages[requestedDuration ?? 0] ?? []
+    }
+    private func rankPackages(_ packages: [StorefrontServerPackageSnapshot], origin: String, zone: TimeZone, now: Date) -> [Int: [StorefrontServerPackageSnapshot]] {
+        var byID: [String: StorefrontServerPackageSnapshot] = [:]
+        var eligible: [IumrahDiscoveryPolicy.Offer] = []
+        for item in packages {
+            let offer = IumrahDiscoveryPolicy.Offer(id: item.id, origin: item.originCode,
+                outboundOrigin: item.outbound.origin, inboundDestination: item.inbound.destination,
+                startDay: String(item.startDate.prefix(10)), endDay: String(item.endDate.prefix(10)),
+                days: item.totalDays, status: item.status, currency: item.currency,
+                price: item.pricePerPerson, direct: item.outbound.stops == 0 && item.inbound.stops == 0)
+            guard IumrahDiscoveryPolicy.eligible(offer, origin: origin, now: now, timeZone: zone),
+                  ["JED", "MED"].contains(item.outbound.destination.uppercased()),
+                  ["JED", "MED"].contains(item.inbound.origin.uppercased()),
+                  let departure = IumrahDiscoveryPolicy.timestamp(item.outbound.departureAt), departure > now,
+                  let inbound = IumrahDiscoveryPolicy.timestamp(item.inbound.departureAt), inbound > departure,
+                  byID[item.id] == nil else { continue }
+            byID[item.id] = item
+            eligible.append(offer)
+        }
+        return Dictionary(uniqueKeysWithValues: ([0] + IumrahDiscoveryPolicy.durations).map { days in
+            (days, IumrahDiscoveryPolicy.ranked(eligible, duration: days == 0 ? nil : days).compactMap { byID[$0.id] })
+        })
+    }
     var body: some View {
-        let points = loadedOrigin == journey.trip.originCode
-            ? packages.filter { String($0.startDate.prefix(10)) >= SmartConfiguratorPreferences.key(Date()) }
-            : []
-        VStack(alignment: .leading, spacing: 12) {
-            if !points.isEmpty || showsFallback {
-                IumrahHomeSectionHeader(title: c.t("Готовые предложения", "Ready-made offers", "Tayyor takliflar", "Тайёр таклифлар"), symbol: "suitcase")
-                if points.isEmpty {
-                    Button(action: startSmart) {
-                        HStack(spacing: 13) {
-                            Image(systemName: "suitcase.fill")
-                                .font(.title2).frame(width: 48, height: 48)
-                                .iumrahGlass(in: Circle(), allowsStaticGlass: true)
-                            VStack(alignment: .leading, spacing: 5) {
-                                Text(c.t("Подобрать пакет по вашим датам", "Find a package for your dates", "Sanalaringizga mos paket", "Саналарингизга мос пакет"))
-                                    .font(.headline)
-                                Text(c.t("Рейсы, отели и услуги — единая стоимость", "Flights, hotels and services — one total", "Reys, mehmonxona va xizmatlar — bitta narx", "Рейс, меҳмонхона ва хизматлар — битта нарх"))
-                                    .font(.caption).foregroundStyle(.secondary)
-                            }
-                            Spacer(minLength: 0)
-                            Image(systemName: "chevron.right").foregroundStyle(.secondary)
-                        }
-                        .padding(16).foregroundStyle(.primary)
-                        .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 22))
-                    }
-                    .buttonStyle(.plain)
-                } else {
+        VStack(alignment: .leading, spacing: 14) {
+            IumrahHomeSectionHeader(title: "Ваша индивидуальная умра", subtitle: "Прямые рейсы и готовые пакеты на ближайшие 60 дней.")
+            originControl
+            durationFilter
+            if isLoading || loadedOrigin != origin {
+                HStack(spacing: 12) { ProgressView(); Text("Загружаем предложения из \(originTitle)…").font(.subheadline).foregroundStyle(.secondary) }
+                    .iumrahLiveInformationCard()
+            } else {
+                let items = visiblePackages
+                if !items.isEmpty {
                     IumrahHomeStorefrontShelf {
-                        ForEach(points) { point in
-                            Button { chrome.openPackage(id: point.id) } label: {
-                                IumrahHomeStorefrontCard(image: "MakkahBackground", eyebrow: String(point.startDate.prefix(10)), title: point.hotelName, subtitle: (point.pricePerPerson?.formatted(.currency(code: "USD")) ?? "—") + " · " + c.t("На одного паломника. Тариф требует проверки", "Per traveler. Subject to recheck", "Bir ziyoratchiga. Tarif tekshiriladi", "Бир зиёратчига. Тариф текширилади"), symbol: "calendar")
-                            }.buttonStyle(.plain)
+                        ForEach(items) { item in
+                            Button {
+                                guard loadedOrigin == origin, let departure = IumrahDiscoveryPolicy.timestamp(item.outbound.departureAt), departure > Date() else {
+                                    retryRevision &+= 1; return
+                                }
+                                chrome.openPackage(id: item.id)
+                            } label: { packageCard(item) }.buttonStyle(.plain)
                         }
                     }
                 }
+                if failed || incomplete {
+                    Text(failed ? "Не удалось загрузить предложения. Проверьте соединение." : "Часть предложений пока недоступна. Можно обновить список или собрать свою поездку.")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                    Button("Обновить предложения") { retryRevision &+= 1 }.buttonStyle(IumrahSecondaryButtonStyle())
+                } else if items.isEmpty {
+                    Text("Пока нет опубликованных пакетов по выбранным параметрам. Подберём поездку по вашим датам и составу семьи.")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                }
+                Button(requestedDuration.map { "Собрать умру на \(IumrahDiscoveryPolicy.durationTitle($0))" } ?? "Собрать индивидуальную умру") {
+                    startSmart(requestedDuration ?? 7)
+                }.buttonStyle(IumrahPrimaryButtonStyle())
             }
         }
-        .task(id: "\(journey.trip.originCode)-\(activeTab)") {
+        .accessibilityIdentifier("iumrah.discovery.packages")
+        .task(id: "\(origin)-\(activeTab)-\(refreshRevision)-\(retryRevision)") {
             guard activeTab else { return }
-            let origin = journey.trip.originCode
-            let values = await HomePublicContentCache.shared.packages(origin: origin)
-            guard !Task.isCancelled, origin == journey.trip.originCode else { return }
-            packages = values
-            loadedOrigin = origin
+            await load(force: refreshRevision > 0 || retryRevision > 0)
         }
     }
-
+    private var originControl: some View {
+        HStack(alignment: .center, spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Город вылета").font(.caption).foregroundStyle(.secondary)
+                Text("\(originTitle) · \(origin)").font(.system(.headline, design: .rounded))
+            }
+            Spacer(minLength: 0)
+            Button("Изменить", action: changeOrigin).buttonStyle(.plain)
+                .font(.system(.subheadline, design: .rounded, weight: .semibold))
+                .padding(.horizontal, 14).padding(.vertical, 10)
+                .iumrahGlass(in: Capsule(), interactive: true)
+        }.iumrahLiveInformationCard()
+    }
+    private var durationFilter: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                filter(nil, title: "Все")
+                ForEach(IumrahDiscoveryPolicy.durations, id: \.self) { days in
+                    filter(days, title: IumrahDiscoveryPolicy.durationTitle(days))
+                }
+            }.padding(.vertical, 3)
+        }
+    }
+    private func filter(_ days: Int?, title: String) -> some View {
+        Button { requestedDuration = days } label: {
+            Text(title).font(.system(.subheadline, design: .rounded, weight: .semibold))
+                .padding(.horizontal, 16).frame(minHeight: 44)
+                .foregroundStyle(requestedDuration == days ? Color.iumrahPrimaryButtonText : Color.primary)
+                .background(requestedDuration == days ? Color.iumrahPrimaryButtonBackground : Color.iumrahCardBackground, in: Capsule())
+        }.buttonStyle(.plain).accessibilityAddTraits(requestedDuration == days ? .isSelected : [])
+    }
+    private func packageCard(_ item: StorefrontServerPackageSnapshot) -> some View {
+        let format = DateFormatter(); format.locale = Locale(identifier: "ru_RU"); format.timeZone = originZone; format.dateFormat = "d MMM"
+        let start = IumrahDiscoveryPolicy.date(String(item.startDate.prefix(10)), timeZone: originZone).map { format.string(from: $0) } ?? String(item.startDate.prefix(10))
+        let end = IumrahDiscoveryPolicy.date(String(item.endDate.prefix(10)), timeZone: originZone).map { format.string(from: $0) } ?? String(item.endDate.prefix(10))
+        let dates = start + " — " + end
+        let price = item.pricePerPerson?.formatted(.currency(code: "USD").locale(Locale(identifier: "ru_RU"))) ?? ""
+        let party = item.configuration.map { " · \($0.adults + $0.children + $0.infants) чел. в расчёте" } ?? " · базовый расчёт"
+        return IumrahHomeEditorialCard(eyebrow: dates, title: "Умра на \(IumrahDiscoveryPolicy.durationTitle(item.totalDays))",
+            subtitle: "\(item.isEstimated ? "Ориентир: " : "")\(price) / чел.\(party) · требует проверки") {
+            if !item.imageUrl.isEmpty { HotelCachedImage(rawURL: item.imageUrl, thumbnailPixelDimension: 600) }
+            else { Image("MakkahBackground").resizable().scaledToFill() }
+        }
+    }
+    @MainActor private func load(force: Bool) async {
+        let code = origin, id = UUID()
+        requestID = id
+        isLoading = true
+        if loadedOrigin != code { rankedPackages = [:]; loadedOrigin = nil }
+        defer { if requestID == id { isLoading = false } }
+        let result = await HomePublicContentCache.shared.packages(origin: code, force: force)
+        guard !Task.isCancelled, requestID == id, origin == code else { return }
+        rankedPackages = rankPackages(result.values, origin: code, zone: originZone, now: Date()); loadedOrigin = code
+        failed = result.failed; incomplete = result.incomplete
+    }
 }
 
 struct HomeRecommendedHotelsSection: View {
@@ -352,7 +444,7 @@ struct HomeWhyAndPreferencesSection: View {
                 VStack(alignment: .leading, spacing: 14) {
                     Toggle(c.t("Персональные рекомендации", "Personal recommendations", "Shaxsiy tavsiyalar", "Шахсий тавсиялар"), isOn: Binding(get: { history.enabled }, set: { history.setEnabled($0) }))
                     Text(c.t("Недавние действия хранятся на этом устройстве. Отключение очищает историю рекомендаций, но не удаляет бронирования.", "Recent activity stays on this device. Turning it off clears recommendation history, not bookings.", "Tarix shu qurilmada saqlanadi. O‘chirish bronlarni emas, tavsiyalar tarixini tozalaydi.", "Тарих шу қурилмада сақланади. Ўчириш бронларни эмас, тавсиялар тарихини тозалайди.")).font(.caption).foregroundStyle(.secondary)
-                    Button(c.t("Очистить недавние действия", "Clear recent activity", "So‘nggi harakatlarni tozalash", "Сўнгги ҳаракатларни тозалаш")) { history.clear(owner: HomePersonalizationStore.owner(account)) }.font(.subheadline.weight(.medium))
+                    Button(c.t("Очистить недавние действия", "Clear recent activity", "So‘nggi harakatlarni tozalash", "Сўнгги ҳаракатларни тозалаш")) { history.clear(owner: HomePersonalizationStore.owner(account)) }.buttonStyle(IumrahSecondaryButtonStyle())
                 }.padding(.top, 12)
             } label: {
                 Label(c.t("Управление рекомендациями", "Manage recommendations", "Tavsiyalarni boshqarish", "Тавсияларни бошқариш"), systemImage: "slider.horizontal.3").font(.subheadline.weight(.semibold))

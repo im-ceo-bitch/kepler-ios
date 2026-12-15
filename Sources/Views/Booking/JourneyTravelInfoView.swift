@@ -66,14 +66,17 @@ final class JourneyTravelInfoModel: ObservableObject {
     private var lastRefresh: Date?
     private var refreshID = UUID()
 
-    init() {
+    init(resolveLocalCity: Bool = true) {
         localCityName = Self.timeZoneCityName()
-        resolveAuthorizedLocationName()
+        if resolveLocalCity { resolveAuthorizedLocationName() }
     }
 
     func refresh(city: IumrahHolyCity, force: Bool = false) async {
+        var cityCalendar = Calendar(identifier: .gregorian)
+        cityCalendar.timeZone = city.timeZone
+        let now = Date()
         if !force, lastCity == city, prayers != nil, weather != nil,
-           let lastRefresh, Calendar.current.isDateInToday(lastRefresh), Date().timeIntervalSince(lastRefresh) < 900 { return }
+           let lastRefresh, cityCalendar.isDate(lastRefresh, inSameDayAs: now), now.timeIntervalSince(lastRefresh) < 900 { return }
         let token = UUID()
         refreshID = token
         if lastCity != nil, lastCity != city {
@@ -90,8 +93,15 @@ final class JourneyTravelInfoModel: ObservableObject {
 
         guard refreshID == token, !Task.isCancelled else { return }
         lastRefresh = Date()
-        if let newPrayers { prayers = newPrayers }
-        if let newWeather { weather = newWeather }
+        let dateFormatter = DateFormatter()
+        dateFormatter.locale = Locale(identifier: "en_US_POSIX")
+        dateFormatter.calendar = Calendar(identifier: .gregorian)
+        dateFormatter.timeZone = city.timeZone
+        dateFormatter.dateFormat = "yyyy-MM-dd"
+        let currentDay = dateFormatter.string(from: Date())
+        if let newPrayers, newPrayers.city == city, newPrayers.dateKey == currentDay { prayers = newPrayers }
+        else if prayers?.city != city || prayers?.dateKey != currentDay { prayers = nil }
+        if let newWeather, newWeather.city == city { weather = newWeather }
         lastError = (newPrayers == nil && newWeather == nil) ? "unavailable" : nil
     }
 
@@ -240,6 +250,7 @@ private struct PrayerTimesCard: View {
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
+            let day = currentDay(at: context.date)
             VStack(alignment: .leading, spacing: 12) {
                 HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: 4) {
@@ -309,6 +320,13 @@ private struct PrayerTimesCard: View {
             }
             .shadow(color: .black.opacity(0.035), radius: 14, y: 6)
         }
+    }
+
+    private func currentDay(at now: Date) -> IumrahPrayerDay? {
+        guard let day, day.city == city, let first = day.prayers.first else { return nil }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = city.timeZone
+        return calendar.isDate(first.date, inSameDayAs: now) ? day : nil
     }
 
     private func prayerCell(_ prayer: IumrahPrayerMoment, nextID: String?) -> some View {
@@ -821,6 +839,8 @@ private actor IumrahPrayerTimesService {
 
     private func fetchTimings(city: IumrahHolyCity, date: Date) async throws -> AlAdhanTimings {
         let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.calendar = Calendar(identifier: .gregorian)
         formatter.timeZone = city.timeZone
         formatter.dateFormat = "dd-MM-yyyy"
         let dateString = formatter.string(from: date)
@@ -856,6 +876,8 @@ private actor IumrahPrayerTimesService {
             return IumrahPrayerMoment(id: id, name: name, time: time, date: parsed)
         }
         let keyFormatter = DateFormatter()
+        keyFormatter.locale = Locale(identifier: "en_US_POSIX")
+        keyFormatter.calendar = Calendar(identifier: .gregorian)
         keyFormatter.timeZone = city.timeZone
         keyFormatter.dateFormat = "yyyy-MM-dd"
         let tomorrowFajrTime = clean(tomorrowTimings.Fajr)
@@ -887,6 +909,8 @@ private actor IumrahPrayerTimesService {
 
     private func cacheKey(city: IumrahHolyCity, date: Date) -> String {
         let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.calendar = Calendar(identifier: .gregorian)
         formatter.timeZone = city.timeZone
         formatter.dateFormat = "yyyy-MM-dd"
         return "iumrah.prayers.\(city.rawValue).\(formatter.string(from: date))"
@@ -929,7 +953,9 @@ struct IumrahWeatherSnapshot: Codable, Hashable {
     func updatedLabel(language: AppSettingsStore.Language, timeZone: TimeZone) -> String {
         let formatter = DateFormatter()
         formatter.timeZone = timeZone
-        formatter.dateFormat = "HH:mm"
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        formatter.dateFormat = calendar.isDate(fetchedAt, inSameDayAs: Date()) ? "HH:mm" : "dd.MM.yyyy HH:mm"
         switch language {
         case .russian: return "обновлено \(formatter.string(from: fetchedAt))"
         case .turkish: return TurkishLocalization.phrase("updated \(formatter.string(from: fetchedAt))")

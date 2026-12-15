@@ -9,14 +9,19 @@ final class IumrahAppDelegate: NSObject, UIApplicationDelegate, UNUserNotificati
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
+        IumrahTravelWalletVault.cleanExportFiles()
         UNUserNotificationCenter.current().delegate = self
 
         Task { @MainActor in
+            // The root owns booking selection after the current account scope
+            // is bound. Never put an arbitrary cached booking in a shortcut.
+            if application.shortcutItems?.isEmpty != false {
+                quickActions.refreshShortcutItems(language: AppSettingsStore.Language(rawValue: UserDefaults.standard.string(forKey: "iumrah.language") ?? AppSettingsStore.Language.uzbek.rawValue) ?? .uzbek, activeBooking: nil)
+            }
             await PushNotificationManager.shared.refreshAndRegisterIfAllowed()
             // Restore local prayer reminders after normal launches, without
             // requesting permissions or touching flight/booking notifications.
             _ = await IumrahPrayerNotifications.synchronize(state: IumrahPrayerState())
-            quickActions.refreshShortcutItems(language: AppSettingsStore.Language(rawValue: UserDefaults.standard.string(forKey: "iumrah.language") ?? AppSettingsStore.Language.uzbek.rawValue) ?? .uzbek, activeBooking: BookingSessionVault.load().first)
         }
 
         if let shortcutItem = launchOptions?[.shortcutItem] as? UIApplicationShortcutItem {
@@ -28,15 +33,6 @@ final class IumrahAppDelegate: NSObject, UIApplicationDelegate, UNUserNotificati
         return true
     }
 
-
-    func applicationDidBecomeActive(_ application: UIApplication) {
-        Task { @MainActor in
-            quickActions.refreshShortcutItems(
-                language: AppSettingsStore.Language(rawValue: UserDefaults.standard.string(forKey: "iumrah.language") ?? AppSettingsStore.Language.uzbek.rawValue) ?? .uzbek,
-                activeBooking: BookingSessionVault.load().first
-            )
-        }
-    }
 
     func application(
         _ application: UIApplication,
@@ -100,8 +96,14 @@ final class IumrahAppDelegate: NSObject, UIApplicationDelegate, UNUserNotificati
         _ center: UNUserNotificationCenter,
         didReceive response: UNNotificationResponse
     ) async {
-        // Prayer alerts are local reminders, not server booking events.
-        guard !response.notification.request.identifier.hasPrefix("iumrah.prayer."), response.notification.request.identifier != "iumrah.sound.preview" else { return }
+        let identifier = response.notification.request.identifier
+        guard identifier != "iumrah.sound.preview", identifier != "iumrah.prayer.preview" else { return }
+        if identifier.hasPrefix("iumrah.prayer.") {
+            await MainActor.run {
+                PushNotificationManager.shared.receiveRemotePayload(["type":"system_notification", "destination":"prayer"], opened: true)
+            }
+            return
+        }
         await MainActor.run {
             PushNotificationManager.shared.receiveRemotePayload(response.notification.request.content.userInfo, opened: true)
         }

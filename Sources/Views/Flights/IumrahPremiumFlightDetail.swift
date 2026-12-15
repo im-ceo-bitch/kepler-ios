@@ -16,13 +16,18 @@ struct IumrahPremiumFlightDetail: View {
     @State private var refreshing = false
     @State private var hasLoadedDetail = false
     @State private var enrichmentReason: String?
+    @State private var operationalResult: IumrahFlightDetailResult?
     @Environment(\.scenePhase) private var scenePhase
 
     private func t(_ ru: String, _ en: String, _ uz: String, _ cy: String) -> String {
         switch language { case .russian: return ru; case .uzbek: return uz; case .uzbekCyrillic: return cy; default: return en }
     }
     private let graphite = IumrahFlightPalette.hero
-    private var live: Bool { ["EnRoute", "Approaching", "Departed"].contains(details?.status ?? "") }
+    private var live: Bool {
+        guard let result = operationalResult, result.reason == nil, !result.stale else { return false }
+        let usable = result.observedAt == nil || IumrahFlightIntelligencePolicy.isFresh(result)
+        return usable && ["EnRoute", "Approaching", "Departed"].contains(details?.status ?? "")
+    }
     private var livePosition: IumrahFlightOperationalDetail.Position? {
         guard live, let p = details?.position, let date = IumrahPremiumFlightLeg.instant(p.reportedAt), Date().timeIntervalSince(date) < 900, Date().timeIntervalSince(date) > -60 else { return nil }
         return p
@@ -115,7 +120,7 @@ struct IumrahPremiumFlightDetail: View {
         return leg.effectiveDuration
     }
     private var enrichmentMessage: String {
-        if details != nil { return "AeroDataBox" + (IumrahPremiumFlightLeg.instant(details?.updatedAt).map { " · " + $0.formatted(.dateTime.day().month().hour().minute()) } ?? "") }
+        if details != nil { return (operationalResult.map { IumrahFlightIntelligencePolicy.isFresh($0) } == true ? "AeroDataBox" : "Последние доступные сведения · AeroDataBox") + (IumrahPremiumFlightLeg.instant(details?.updatedAt).map { " · " + $0.formatted(.dateTime.day().month().hour().minute()) } ?? "") }
         switch enrichmentReason {
         case "no_match": return t("Дополнительное расписание ещё не опубликовано", "Additional schedule not published yet", "Qo‘shimcha jadval hali e’lon qilinmagan", "Қўшимча жадвал ҳали эълон қилинмаган")
         case "quota_exhausted", "provider_quota": return t("Лимит обновлений исчерпан", "Flight update limit reached", "Yangilash limiti tugadi", "Янгилаш лимити тугади")
@@ -261,13 +266,13 @@ struct IumrahPremiumFlightDetail: View {
     }
     private func fact(_ title: String, _ value: String) -> some View { HStack(alignment: .firstTextBaseline) { Text(title).font(IumrahType.regular(13)).foregroundStyle(.secondary); Spacer(minLength: 10); Text(value).font(IumrahType.bold(13)).multilineTextAlignment(.trailing) } }
     @MainActor private func load() async {
-        details = nil; enrichmentReason = nil; hasLoadedDetail = false; from = bundled(leg.origin); to = bundled(leg.destination)
+        details = nil; operationalResult = nil; enrichmentReason = nil; hasLoadedDetail = false; from = bundled(leg.origin); to = bundled(leg.destination)
         async let origin = resolve(leg.origin, existing: from)
         async let destination = resolve(leg.destination, existing: to)
         refreshing = true
         let result = await fetchDetail()
         guard !Task.isCancelled else { refreshing = false; return }
-        details = result.detail; enrichmentReason = result.reason; refreshing = false; hasLoadedDetail = true
+        details = result.detail; operationalResult = result; enrichmentReason = result.reason; refreshing = false; hasLoadedDetail = true
         let (a, b) = await (origin, destination)
         guard !Task.isCancelled else { return }
         from = a; to = b
@@ -278,7 +283,7 @@ struct IumrahPremiumFlightDetail: View {
         guard !refreshing else { return }; refreshing = true; defer { refreshing = false }
         let result = await fetchDetail(force: true)
         guard !Task.isCancelled else { return }
-        if let new = result.detail { details = new }
+        details = result.detail; operationalResult = result
         enrichmentReason = result.reason; hasLoadedDetail = true
     }
     private func resolve(_ code: String, existing: Airport?) async -> Airport? {

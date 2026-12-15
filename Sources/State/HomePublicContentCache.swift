@@ -5,38 +5,51 @@ import Foundation
 @MainActor
 final class HomePublicContentCache {
     static let shared = HomePublicContentCache()
-    private struct PackageEntry { let date: Date; let values: [StorefrontServerPackageSnapshot] }
+    struct PackageResult {
+        let values: [StorefrontServerPackageSnapshot]
+        let incomplete: Bool
+        let failed: Bool
+    }
+    private struct PackageEntry { let validUntil: Date; let result: PackageResult }
     private struct HotelEntry { let date: Date; let value: NuiteeHotelListEnvelope? }
-    private struct PackageEnvelope: Decodable { let ok: Bool; let items: [StorefrontServerPackageSnapshot] }
     private var packageEntries: [String: PackageEntry] = [:]
-    private var packageTasks: [String: Task<[StorefrontServerPackageSnapshot], Never>] = [:]
+    private var packageTasks: [String: Task<PackageResult, Never>] = [:]
     private var hotelEntries: [String: HotelEntry] = [:]
     private var hotelTasks: [String: Task<NuiteeHotelListEnvelope?, Never>] = [:]
 
-    func packages(origin: String) async -> [StorefrontServerPackageSnapshot] {
+    func packages(origin: String, force: Bool = false) async -> PackageResult {
         let key = origin.uppercased()
-        if let entry = packageEntries[key], Date().timeIntervalSince(entry.date) < 300 { return entry.values }
         if let task = packageTasks[key] { return await task.value }
-        let task = Task { @MainActor () -> [StorefrontServerPackageSnapshot] in
+        if !force, let entry = packageEntries[key], Date() < entry.validUntil { return entry.result }
+        let task = Task { @MainActor () -> PackageResult in
             defer { packageTasks[key] = nil }
-            let values: [StorefrontServerPackageSnapshot]
-            do {
-                let response: PackageEnvelope = try await APIClient.shared.get("/api/storefront/packages", query: [
-                    URLQueryItem(name: "mode", value: "hotel-first"), URLQueryItem(name: "origins", value: key), URLQueryItem(name: "limit", value: "24")
-                ], timeoutInterval: 15)
-                let today = SmartConfiguratorPreferences.key(Date())
-                values = response.ok ? Array(response.items.filter {
-                    $0.status.lowercased() == "ready" && $0.currency.uppercased() == "USD" && ($0.pricePerPerson ?? 0) > 0 &&
-                    $0.originCode.uppercased() == key && String($0.startDate.prefix(10)) >= today &&
-                    $0.id.range(of: "^\\d{10}$", options: .regularExpression) != nil
-                }.sorted { $0.startDate < $1.startDate }.prefix(4)) : []
-            } catch { values = [] }
+            // Use the two existing server registries; no parallel client quote generation.
+            async let hotelPage = Self.page(mode: "hotel-first", origin: key)
+            async let flightPage = Self.page(mode: "flight-first", origin: key)
+            let (hotel, flight) = await (hotelPage, flightPage)
+            let now = Date()
+            let pages = [hotel, flight].compactMap { $0 }.filter { page in
+                guard let value = page.expiresAt, let expiry = IumrahDiscoveryPolicy.timestamp(value) else { return true }
+                return expiry > now
+            }
+            let result = PackageResult(values: pages.flatMap(\.items),
+                incomplete: pages.count < 2 || pages.contains { !$0.complete || $0.refreshRecommended || $0.totalItemCount > $0.items.count },
+                failed: pages.isEmpty)
             if packageEntries.count >= 8 { packageEntries.removeAll() }
-            packageEntries[key] = .init(date: Date(), values: values)
-            return values
+            // Failed or partially failed reads should remain immediately retryable.
+            if pages.count == 2 {
+                let expiry = pages.compactMap { $0.expiresAt.flatMap(IumrahDiscoveryPolicy.timestamp) }.min() ?? now.addingTimeInterval(300)
+                packageEntries[key] = .init(validUntil: min(expiry, now.addingTimeInterval(300)), result: result)
+            }
+            else { packageEntries.removeValue(forKey: key) }
+            return result
         }
         packageTasks[key] = task
         return await task.value
+    }
+
+    private static func page(mode: String, origin: String) async -> StorefrontServerPackagesPage? {
+        try? await HotelStorefrontService().serverPackagesPage(mode: mode, origin: origin)
     }
 
     func hotels(city: String, checkin: Date, nights: Int, adults: Int) async -> NuiteeHotelListEnvelope? {

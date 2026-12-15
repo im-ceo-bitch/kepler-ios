@@ -1,8 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// Normal upward scrolling, no rubber-band pull or refresh indicator.
-/// The masthead stays at the top boundary when dragged down.
+/// Non-sticky root scrolling with an optional native pull-to-refresh.
 private struct IumrahSearchPullKey: EnvironmentKey { static let defaultValue = false }
 extension EnvironmentValues {
     var iumrahSearchPullActive: Bool {
@@ -12,85 +11,50 @@ extension EnvironmentValues {
 }
 
 struct IumrahRootScrollingPage<Header: View, Page: View>: View {
-    @EnvironmentObject private var settings: AppSettingsStore
     private let masthead: Header
     private let page: Page
     private let onRefresh: () async -> Void
-    private let searchCardOverlap: CGFloat
-    private let extendsUnderStatusBar: Bool
     private let headerHelp: Bool
     private let helpContext: String?
-    private let fixedRefreshHeader: Bool
     private let scrollingRefresh: Bool
 
     init(
         onRefresh: @escaping () async -> Void,
-        searchCardOverlap: CGFloat = 0,
-        extendsUnderStatusBar: Bool = true,
         headerHelp: Bool = false,
         helpContext: String? = nil,
-        fixedRefreshHeader: Bool = false,
         scrollingRefresh: Bool = false,
         @ViewBuilder header: () -> Header,
         @ViewBuilder content: () -> Page
     ) {
-        self.extendsUnderStatusBar = extendsUnderStatusBar
         self.headerHelp = headerHelp || helpContext != nil
         self.helpContext = helpContext
-        self.fixedRefreshHeader = fixedRefreshHeader
         self.scrollingRefresh = scrollingRefresh
         self.onRefresh = onRefresh
-        self.searchCardOverlap = searchCardOverlap
         self.masthead = header()
         self.page = content()
     }
 
     var body: some View {
         GeometryReader { viewport in
-        if fixedRefreshHeader {
-            VStack(spacing: 0) {
-                masthead
-                    .padding(.top, extendsUnderStatusBar ? viewport.safeAreaInsets.top : 0)
-                    .background(Color.iumrahHeaderBackground)
-                    .transaction { $0.animation = nil }
-                ScrollView(showsIndicators: false) {
-                    page
-                        .frame(maxWidth: .infinity, alignment: .top)
-                        .environment(\.iumrahSearchPullActive, false)
-                        .background(IumrahNativePullRefresh(action: onRefresh))
+            ScrollView(showsIndicators: false) {
+                VStack(spacing: 0) {
+                    masthead
+                    page.environment(\.iumrahSearchPullActive, false)
                 }
-                .frame(maxHeight: .infinity)
+                .frame(maxWidth: .infinity, alignment: .top)
+                .background {
+                    if scrollingRefresh { IumrahNativePullRefresh(action: onRefresh) }
+                    else { IumrahNoVerticalBounce() }
+                }
             }
-            .ignoresSafeArea(.container, edges: extendsUnderStatusBar ? .top : [])
-            .background(Color.iumrahPageBackground.ignoresSafeArea())
-        } else {
-        ScrollView(showsIndicators: false) {
-            VStack(spacing: 0) {
-                masthead
-                    .padding(.top, extendsUnderStatusBar ? viewport.safeAreaInsets.top : 0)
-                    .background(alignment: .top) {
-                        // Paint only the moving top inset, leaving Home's curved
-                        // lower edge transparent rather than filling its corners.
-                        Color.iumrahHeaderBackground
-                            .frame(height: extendsUnderStatusBar ? viewport.safeAreaInsets.top : 0)
-                    }
-                    // The header is a normal scroll child: it disappears on
-                    // upward swipes. Only positive top overscroll is cancelled.
-                    .offset(y: 0)
-                    .transaction { $0.animation = nil }
-                    // The following search card must paint ABOVE the lower
-                    // edge of the hero; a positive zIndex on the masthead
-                    // hid the card title on Home and Hotels.
-
-                page
-                    .environment(\.iumrahSearchPullActive, false)
-            }
-            .frame(maxWidth: .infinity, alignment: .top)
-            .background { if scrollingRefresh { IumrahNativePullRefresh(action: onRefresh) } else { IumrahNoVerticalBounce() } }
+            .environment(\.iumrahHeaderViewportHeight, viewport.size.height + viewport.safeAreaInsets.top)
         }
-        .ignoresSafeArea(.container, edges: extendsUnderStatusBar ? .top : [])
         .background(Color.iumrahPageBackground.ignoresSafeArea())
-        }
+        // Keep white system status content on black without pinning the masthead.
+        .overlay(alignment: .top) {
+            Color.iumrahSignatureBlack.frame(height: 1)
+                .ignoresSafeArea(edges: .top)
+                .allowsHitTesting(false).accessibilityHidden(true)
         }
         .coordinateSpace(name: "iumrah.root.nonstickyScroll")
         .modifier(IumrahHelpOverlayHost(enabled: headerHelp, explicitContext: helpContext.map { IumrahHelpContext(key: $0) }, autoOnContextChange: true))

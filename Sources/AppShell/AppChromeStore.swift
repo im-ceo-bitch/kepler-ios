@@ -18,13 +18,7 @@ enum SidebarActivityRoute: Equatable {
     case flight(TripDraft)
 }
 
-enum AppTab: Hashable {
-    case home
-    case hotels
-    case booking
-    case care
-    case account
-}
+
 
 /// Search hand-off from Home to the existing second tab. Only fields supported by
 /// the current Nuitee hotel supplier are included; never promise multi-room rates.
@@ -65,6 +59,7 @@ final class AppChromeStore: ObservableObject {
     @Published var isSidebarOpen = false
     @Published var isESIMPresented = false
     @Published var isNotificationsPresented = false
+    @Published var isPrayerNotificationDestinationPresented = false
     @Published var shouldOpenUmrahPlan = false
     @Published var homeActivityRequested = false
     @Published var sidebarActivityRoute: SidebarActivityRoute?
@@ -204,6 +199,12 @@ final class AppChromeStore: ObservableObject {
         closeSidebar()
         isNotificationsPresented = true
         IumrahHaptics.selection()
+    }
+
+    func openPrayerNotificationsDestination() {
+        closeSidebar()
+        isNotificationsPresented = false
+        isPrayerNotificationDestinationPresented = true
     }
 
     func closeNotifications() {

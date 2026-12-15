@@ -18,7 +18,9 @@ struct AccountNotificationsView: View {
     @ObservedObject private var push = PushNotificationManager.shared
     @State private var pushTesting = false
     @State private var pushTestResult: String?
-    @AppStorage(IumrahNotificationSound.key) private var soundMode = "iumrah"
+    @ObservedObject private var preferences = IumrahJourneyNotificationPreferences.shared
+    @State private var categoryFilter: IumrahNotificationCategory?
+    @State private var showingPreferences = false
     @State private var soundSaving = false
     @State private var soundPreviewFailed = false
 
@@ -35,11 +37,11 @@ struct AccountNotificationsView: View {
     }()
 
     private var unreadNotifications: [ClientSystemNotification] {
-        clientNotifications.inboxNotifications.filter { !$0.isRead }
+        clientNotifications.inboxNotifications.filter { !$0.isRead && (categoryFilter == nil || $0.eventCategory == categoryFilter) }
     }
 
     private var readNotifications: [ClientSystemNotification] {
-        clientNotifications.inboxNotifications.filter(\.isRead)
+        clientNotifications.inboxNotifications.filter { $0.isRead && (categoryFilter == nil || $0.eventCategory == categoryFilter) }
     }
 
     var body: some View {
@@ -67,6 +69,7 @@ struct AccountNotificationsView: View {
         .iumrahInternalNavigation()
         
         .task {
+            await IumrahJourneyReminderScheduler.syncDelivered()
             await clientNotifications.refresh(accountToken: account.bearerToken)
         }
     }
@@ -134,10 +137,30 @@ struct AccountNotificationsView: View {
     private var signalPage: some View {
         VStack(spacing: 22) {
             hero
-            notificationSoundCard
+            HStack {
+                Menu {
+                    Button("Все события") { categoryFilter = nil }
+                    ForEach(IumrahNotificationCategory.allCases) { category in Button(category.title) { categoryFilter = category } }
+                } label: { Text(categoryFilter?.title ?? "Все события").font(.subheadline.weight(.semibold)) }
+                Spacer()
+                Button("Прочитать все") {
+                    let items = unreadNotifications, token = account.bearerToken, scope = clientNotifications.scopeRevision
+                    Task {
+                        for item in items {
+                            guard clientNotifications.scopeRevision == scope else { return }
+                            await clientNotifications.markOpened(item, accountToken: token)
+                        }
+                    }
+                }.font(.subheadline).disabled(unreadNotifications.isEmpty)
+            }
+            Button("Настройки уведомлений") { showingPreferences.toggle() }.buttonStyle(IumrahSecondaryButtonStyle())
+            if showingPreferences {
+                notificationSoundCard
+                notificationPreferencesCard
+            }
             if account.isAuthenticated { pushDiagnosticCard }
 
-            if clientNotifications.inboxNotifications.isEmpty {
+            if unreadNotifications.isEmpty && readNotifications.isEmpty {
                 emptyState
             } else {
                 if !unreadNotifications.isEmpty {
@@ -165,15 +188,12 @@ struct AccountNotificationsView: View {
         VStack(alignment: .leading, spacing: 12) {
             Label(tr("Notification sound", "Звук уведомлений", "Bildirishnoma ovozi", "Билдиришнома овози"), systemImage: "speaker.wave.2")
                 .font(.headline)
-            Picker(tr("Notification sound", "Звук уведомлений", "Bildirishnoma ovozi", "Билдиришнома овози"), selection: $soundMode) {
-                Text("iumrah").tag("iumrah")
-                Text(tr("System default", "Системный", "Tizim ovozi", "Тизим овози")).tag("system")
-            }.pickerStyle(.segmented).disabled(soundSaving)
+            Text("Фирменный звук iumrah применяется ко всем звуковым уведомлениям. Отключить звук можно в настройках iOS.")
+                .font(.footnote).foregroundStyle(.secondary)
             if soundSaving { ProgressView().frame(maxWidth: .infinity) }
-            if push.deviceToken != nil && clientNotifications.registeredSoundMode != soundMode {
-                Text(tr("Push sound will update after device sync.", "Звук push обновится после синхронизации устройства.", "Push ovozi qurilma sinxronlangach yangilanadi.", "Push овози қурилма синхронлангач янгиланади."))
-                    .font(.caption).foregroundStyle(.secondary)
-                Button(tr("Sync sound", "Синхронизировать звук", "Ovozni sinxronlash", "Овозни синхронлаш")) { Task { await syncSoundChoice() } }.disabled(soundSaving)
+            if push.deviceToken != nil && clientNotifications.registeredSoundMode != IumrahNotificationSound.mode {
+                Text("Звук push обновится после синхронизации устройства.").font(.caption).foregroundStyle(.secondary)
+                Button("Синхронизировать звук") { Task { await syncSoundChoice() } }.disabled(soundSaving)
             }
             Button {
                 Task { @MainActor in
@@ -186,7 +206,37 @@ struct AccountNotificationsView: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
         }.iumrahCard()
-        .onChange(of: soundMode) { _, _ in Task { await syncSoundChoice() } }
+
+    }
+
+    private var notificationPreferencesCard: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Персональные настройки").font(.headline)
+            Text("Категории управляют карточками на главной; рейсы и аэропорт — новым серверным push, молитвы и маршрут — локальными напоминаниями. Старые каналы сохраняют собственные настройки.").font(.caption).foregroundStyle(.secondary)
+            ForEach(IumrahNotificationCategory.allCases) { category in
+                Toggle(category.title, isOn: Binding(get: { preferences.enabled(category) }, set: { value in
+                    preferences.set(category, enabled: value)
+                    Task {
+                        if category == .prayer { _ = await IumrahPrayerNotifications.synchronize(state: IumrahPrayerState()) }
+                        await updateJourneyPreferences()
+                    }
+                }))
+            }
+            Toggle("Тихие часы 22:00–07:00", isOn: Binding(get: { preferences.quietHours }, set: { value in
+                preferences.quietHours = value
+                Task { await updateJourneyPreferences() }
+            }))
+            Text("Для новых несрочных авиационных уведомлений и напоминаний о вылете. Срочные события сохраняются.").font(.caption).foregroundStyle(.secondary)
+            NavigationLink("Напоминания о молитвах") { IumrahPrayerTimesView() }
+        }.iumrahLiveInformationCard()
+    }
+    @MainActor private func updateJourneyPreferences() async {
+        guard !bookings.journeySnapshot.presentation.isPreview else { return }
+        let sessions = bookings.journeySessions(accountToken: account.bearerToken)
+        let scope = clientNotifications.scopeRevision
+        await IumrahJourneyReminderScheduler.synchronize(sessions, itineraries: bookings.reminderItineraries, operationalResults: bookings.travelOperationalResults)
+        guard scope == clientNotifications.scopeRevision else { return }
+        await IumrahJourneyNotificationSync.shared.synchronize(sessions: sessions, token: push.deviceToken, force: true)
     }
 
     @MainActor private func syncSoundChoice() async {
@@ -475,6 +525,8 @@ struct AccountNotificationsView: View {
                         }
                     }
 
+                    if notification.urgent == true { Text("Срочное событие").font(.caption.weight(.semibold)).foregroundStyle(.orange) }
+                    Text(notification.eventCategory.title).font(.caption).foregroundStyle(.secondary)
                     Text(formattedDate(notification.sentAt ?? notification.createdAt))
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -573,15 +625,15 @@ struct AccountNotificationsView: View {
     }
 
     private var signalBlue: Color {
-        Color(red: 0.18, green: 0.40, blue: 0.90)
+        Color(red: 0.35, green: 0.35, blue: 0.35)
     }
 
     private var signalGradient: LinearGradient {
         LinearGradient(
             colors: [
-                Color(red: 0.07, green: 0.21, blue: 0.56),
-                Color(red: 0.17, green: 0.39, blue: 0.88),
-                Color(red: 0.37, green: 0.31, blue: 0.80)
+                Color.black,
+                Color(white: 0.09),
+                Color(white: 0.16)
             ],
             startPoint: .topLeading,
             endPoint: .bottomTrailing
@@ -600,6 +652,13 @@ struct AccountNotificationsView: View {
                 chrome.openChat(bookingID: bookings.careChatKey(for: id))
             } else { chrome.navigate(to: .care) }
         case "account": chrome.navigate(to: .account)
+        case "prayer": chrome.openPrayerNotificationsDestination()
+        case "flights", "documents", "route":
+            guard let id = notification.destinationBookingID, bookings.canOpenBookingFromPush(id: id), bookings.selectJourneyBooking(id: id) else { return }
+            chrome.closeNotifications()
+            if notification.destination == "flights" { chrome.navigate(to: .flights) }
+            else if notification.destination == "documents" { chrome.navigate(to: .documents) }
+            else { chrome.navigate(to: .booking) }
         case "booking":
             if let bookingID = notification.destinationBookingID,
                bookings.canOpenBookingFromPush(id: bookingID) {
@@ -611,6 +670,7 @@ struct AccountNotificationsView: View {
     }
 
     private func destinationIcon(_ notification: ClientSystemNotification) -> String {
+        if notification.category != nil { return notification.eventCategory.symbol }
         switch notification.destination {
         case "hotels": return "building.2.fill"
         case "bookings", "booking": return "suitcase.fill"
@@ -621,6 +681,7 @@ struct AccountNotificationsView: View {
     }
 
     private func destinationTitle(_ notification: ClientSystemNotification) -> String {
+        if notification.category != nil { return notification.eventCategory.title }
         switch notification.destination {
         case "hotels": return tr("Hotels", "Отели", "Mehmonxonalar", "Меҳмонхоналар")
         case "bookings": return tr("Trips", "Поездки", "Safarlar", "Сафарлар")

@@ -132,6 +132,8 @@ targets:
     platform: iOS
     sources:
       - path: WidgetExtension/IumrahWidgets.swift
+      - path: WidgetExtension/IumrahFlightLiveActivity.swift
+      - path: Sources/WidgetShared/IumrahFlightActivityAttributes.swift
       - path: Sources/WidgetShared/IumrahWidgetSnapshot.swift
       - path: WidgetExtension/Assets.xcassets
         buildPhase: resources

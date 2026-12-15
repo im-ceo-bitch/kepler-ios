@@ -54,16 +54,15 @@ struct IumrahHomeEditorialCard<Media: View>: View {
             .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: compact ? 5 : 10) {
                 HStack(spacing: 5) {
-                    Text(eyebrow).lineLimit(2)
+                    Text(eyebrow).lineLimit(typeSize.isAccessibilitySize ? nil : 2)
                     Spacer(minLength: 0)
                 }.font(compact ? .caption.weight(.medium) : .subheadline.weight(.medium)).foregroundStyle(Color.black.opacity(0.62))
-                Text(title).font(.system(compact ? .title3 : .title, design: .default, weight: .bold)).foregroundStyle(Color.black).lineLimit(compact ? 2 : 3).minimumScaleFactor(0.8)
-                Text(subtitle).font(compact ? .subheadline : .body).foregroundStyle(Color.black.opacity(0.68)).lineLimit(compact ? 2 : 3).minimumScaleFactor(0.85)
-                Spacer(minLength: 0)
+                Text(title).font(.system(compact ? .title3 : .title, design: .rounded, weight: .bold)).foregroundStyle(Color.black).lineLimit(typeSize.isAccessibilitySize ? nil : (compact ? 2 : 3)).minimumScaleFactor(0.8)
+                Text(subtitle).font(compact ? .subheadline : .body).foregroundStyle(Color.black.opacity(0.68)).lineLimit(typeSize.isAccessibilitySize ? nil : (compact ? 2 : 3)).minimumScaleFactor(0.85)
             }
             .padding(compact ? 12 : 18)
             .frame(maxWidth: .infinity, alignment: .topLeading)
-            .frame(height: panelHeight * scale, alignment: .topLeading)
+            .frame(minHeight: panelHeight * scale, alignment: .topLeading)
             .background(Color.white)
         }
         .containerRelativeFrame(.horizontal) { width, _ in IumrahHomeCardGeometry.width(width, accessibility: typeSize.isAccessibilitySize, compact: compact) }
@@ -108,7 +107,7 @@ struct IumrahHomeOrbitCard: View {
                 IumrahOrbitV5(services: services, diameter: min(340, min(proxy.size.width - 12, proxy.size.height - 8)), lightOnDark: true, logo: Image("HeaderWordmarkDark"), accessibilityTitle: title, centerText: centerText)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }.frame(height: max(100, height - footer)).accessibilityHidden(true)
-            Text(title).font(.headline.weight(.semibold)).foregroundStyle(.white)
+            Text(title).font(.system(.headline, design: .rounded, weight: .semibold)).foregroundStyle(.white)
                 .lineLimit(typeSize.isAccessibilitySize ? 3 : 2).minimumScaleFactor(0.8)
                 .multilineTextAlignment(.center).padding(.horizontal, 14)
                 .frame(maxWidth: .infinity, minHeight: footer)

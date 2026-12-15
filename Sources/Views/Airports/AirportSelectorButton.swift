@@ -8,11 +8,13 @@ struct AirportSelectorButton: View {
     var monochrome: Bool = false
     var compact: Bool = false
     @State private var isPresented = false
+    @State private var didAttemptAutoLocation = false
     @StateObject private var locator = DepartureAirportLocationResolver()
 
     var body: some View {
         HStack(spacing: 0) {
             Button {
+                locator.cancel()
                 isPresented = true
                 IumrahHaptics.soft()
             } label: {
@@ -73,7 +75,8 @@ struct AirportSelectorButton: View {
                 .contentShape(Circle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(L10n.text("airport_title", settings.language))
+            .disabled(locator.isLocating)
+            .accessibilityLabel("Определить ближайший аэропорт")
         }
         .padding(.horizontal, compact ? 0 : 12)
         .padding(.vertical, compact ? 0 : 10)
@@ -85,12 +88,18 @@ struct AirportSelectorButton: View {
         .task {
             // The default TAS value is only a safe fallback. Until a concrete Airport
             // object exists, ask iOS once for location and resolve the nearest airport.
-            if airport == nil { locate() }
+            guard !didAttemptAutoLocation else { return }
+            didAttemptAutoLocation = true
+            if airport == nil && (fallbackCode.isEmpty || fallbackCode.uppercased() == "TAS") { locate() }
         }
+        .onDisappear { locator.cancel() }
+        .accessibilityHint(locator.errorMessage ?? "Можно выбрать город вручную.")
     }
 
     private func locate() {
+        let originalAirport = airport, originalCode = fallbackCode
         locator.locateNearestAirport { resolved in
+            guard !isPresented, airport == originalAirport, fallbackCode == originalCode else { return }
             airport = resolved
             fallbackCode = resolved.iata.uppercased()
             IumrahHaptics.success()

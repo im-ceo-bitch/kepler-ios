@@ -5,7 +5,8 @@ import NavigationOverlayKit
 /// blur, edge gestures, accessibility focus and dismissal. No replacement TabView.
 struct SidebarDrawerHost<Content: View>: View {
     @EnvironmentObject private var chrome: AppChromeStore
-    @EnvironmentObject private var settings: AppSettingsStore
+    @EnvironmentObject private var bookings: BookingStore
+    @EnvironmentObject private var account: IumrahAccountStore
     @State private var destination: SidebarDestination?
     private let content: Content
 
@@ -29,31 +30,41 @@ struct SidebarDrawerHost<Content: View>: View {
             SidebarBottomControls()
                 .padding(.horizontal, 20).padding(.bottom, 8)
         }
+        .overlay(alignment: .top) {
+            if chrome.isSidebarOpen {
+                Color.iumrahSignatureBlack.frame(height: 1).ignoresSafeArea(edges: .top)
+                    .allowsHitTesting(false).accessibilityHidden(true)
+            }
+        }
         .onChange(of: chrome.currentTab) { _, _ in chrome.closeSidebar() }
         .onChange(of: chrome.isImmersiveMode) { _, value in if value { chrome.closeSidebar() } }
+        .onChange(of: account.bearerToken) { _, _ in destination = nil; chrome.closeSidebar() }
         .sheet(item: $destination) { route in
             NavigationStack {
                 SidebarDestinationView(route: route)
                     .toolbar { ToolbarItem(placement: .topBarTrailing) {
                         Button { destination = nil } label: { Image(systemName: "xmark") }
-                            .accessibilityLabel(L10n.text("cancel", settings.language))
+                            .accessibilityLabel("Закрыть")
                     } }
             }
         }
     }
 
     private func present(_ route: SidebarDestination) {
+        bookings.returnToActualJourney()
         chrome.closeSidebar()
         destination = route
     }
 }
 
-private enum SidebarDestination: Identifiable {
-    case saved(String?), hotel(HomeHotelVisit), advisor, activity, balance, benefits, friends, language, appearance, security, data, about
+enum SidebarDestination: Identifiable {
+    case saved(String?), hotel(HomeHotelVisit), airport, family, advisor, activity, balance, benefits, friends, language, appearance, security, data, about
     var id: String {
         switch self {
         case .saved(let id): return "saved:" + (id ?? "all")
         case .hotel(let visit): return "hotel:" + visit.id
+        case .airport: return "airport"
+        case .family: return "family"
         case .advisor: return "advisor"
         case .activity: return "activity"
         case .balance: return "balance"
@@ -68,7 +79,7 @@ private enum SidebarDestination: Identifiable {
     }
 }
 
-private struct SidebarDestinationView: View {
+struct SidebarDestinationView: View {
     @EnvironmentObject private var settings: AppSettingsStore
     @EnvironmentObject private var account: IumrahAccountStore
     let route: SidebarDestination
@@ -79,7 +90,9 @@ private struct SidebarDestinationView: View {
             if HomePersonalizationStore.shared.snapshot(owner: HomePersonalizationStore.owner(account)).hotels.contains(where: { $0 == visit }) {
                 HomeRecentHotelDestination(visit: visit)
             } else { EmptyView() }
-        case .advisor: ScrollView { UmrahAdvisorHomeCard().padding(16) }.navigationTitle("Umrah Guide")
+        case .airport: IumrahAirportBoardScreen()
+        case .family: IumrahFamilyCircleView()
+        case .advisor: ScrollView { UmrahAdvisorHomeCard().padding(16) }.navigationTitle("Гид по умре")
         case .activity: ScrollView { HomeWhyAndPreferencesSection(showsWhy: false).padding(16) }
         case .balance: if account.isAuthenticated { IumrahBalanceVisualPage(language: settings.language) }
         case .benefits: IumrahRewardsVisualPage(language: settings.language)
@@ -93,63 +106,90 @@ private struct SidebarDestinationView: View {
     }
 }
 
-private struct SidebarDrawerView: View {
+struct SidebarDrawerView: View {
     @Environment(\.colorScheme) private var colorScheme
     @EnvironmentObject private var chrome: AppChromeStore
-    @EnvironmentObject private var settings: AppSettingsStore
     @EnvironmentObject private var account: IumrahAccountStore
+    @EnvironmentObject private var bookings: BookingStore
     @ObservedObject private var history = HomePersonalizationStore.shared
+    @ObservedObject private var clientNotifications = ClientNotificationCenter.shared
     @State private var saved: [TripSummarySavedReceipt] = []
+    let largeScreen: Bool
     let open: (SidebarDestination) -> Void
+    init(largeScreen: Bool = false, open: @escaping (SidebarDestination) -> Void) {
+        self.largeScreen = largeScreen; self.open = open
+    }
     private var recent: HomeActivitySnapshot { history.snapshot(owner: HomePersonalizationStore.owner(account)) }
-    private func t(_ r: String, _ e: String, _ u: String, _ c: String) -> String { IumrahServiceLabels.text(settings.language, r, e, u, c) }
 
     var body: some View {
         ScrollView(showsIndicators: false) {
-            VStack(alignment: .leading, spacing: 0) {
+            LazyVStack(alignment: .leading, spacing: 0) {
                 header.padding(.bottom, 16)
-                OverlaySidebarRow(t("Мои поездки", "My trips", "Safarlarim", "Сафарларим"), systemImage: "suitcase", style: .primary, primaryWeight: .bold) { navigate(.booking) }
-                OverlaySidebarRow("Umrah Guide", systemImage: "headphones", style: .primary, primaryWeight: .bold) { open(.advisor) }
-                OverlaySidebarRow(t("Поддержка", "Support", "Yordam", "Ёрдам"), systemImage: "bubble.left.and.bubble.right", style: .primary, primaryWeight: .bold) { navigate(.care) }
+                if largeScreen {
+                    OverlaySidebarRow("Главная", systemImage: "house") { navigate(.home) }
+                    OverlaySidebarRow("Отели", systemImage: "building.2") { navigate(.hotels) }
+                }
+                OverlaySidebarRow("Мои поездки", systemImage: "suitcase", style: .primary, primaryWeight: .bold) { navigate(.booking) }
+                OverlaySidebarRow("Табло аэропорта", systemImage: "list.bullet.rectangle") { open(.airport) }
+                OverlaySidebarRow("Близкие и локатор", systemImage: "person.2.fill") { open(.family) }
+                IumrahFamilyTrackingIndicator()
+                OverlaySidebarRow("Гид по умре", systemImage: "headphones", style: .primary, primaryWeight: .bold) { open(.advisor) }
+                OverlaySidebarRow("Поддержка", systemImage: "bubble.left.and.bubble.right", style: .primary, primaryWeight: .bold) { navigate(.care) }
+                OverlaySidebarRow("Профиль", systemImage: "person.crop.circle", style: .primary, primaryWeight: .bold) { navigate(.account) }
 
-                OverlaySidebarHeading(t("Закреплённое", "Pinned", "Mahkamlangan", "Маҳкамланган"), weight: .semibold)
-                // Saved offers are the existing device-local saved journeys; no invented records.
-                ForEach(saved.prefix(2), id: \.packageID) { receipt in
+                IumrahJourneySidebarSections()
+
+                OverlaySidebarHeading("Сохранённые предложения", weight: .semibold)
+                // Existing saved-package capabilities are device-local, not real bookings.
+                ForEach(saved.prefix(3), id: \.packageID) { receipt in
                     OverlaySidebarRow(savedTitle(receipt), systemImage: "bookmark") { open(.saved(receipt.packageID)) }
                 }
                 if saved.isEmpty {
-                    Text(t("Нет сохранённых поездок", "No saved trips", "Saqlangan safarlar yo‘q", "Сақланган сафарлар йўқ"))
+                    Text("Нет сохранённых предложений")
                         .font(.subheadline).foregroundStyle(.secondary).padding(.vertical, 8)
                 }
-                OverlaySidebarRow(t("Показать все", "Show all", "Barchasini ko‘rish", "Барчасини кўриш"), systemImage: "chevron.down") { open(.saved(nil)) }
+                OverlaySidebarRow("Показать все", systemImage: "chevron.down") { open(.saved(nil)) }
                     .foregroundStyle(.secondary)
 
-                OverlaySidebarHeading(t("Недавнее", "Recent", "So‘nggi", "Сўнгги"), weight: .semibold)
+                OverlaySidebarHeading("Недавнее", weight: .semibold)
                 if let trip = recent.flightSearch {
-                    OverlaySidebarRow("\(trip.originCode) — \(trip.outboundDestinationCode)") { chrome.resumeSidebarActivity(.flight(trip)) }
+                    OverlaySidebarRow("\(trip.originCode) — \(trip.outboundDestinationCode)", systemImage: "airplane") {
+                        bookings.returnToActualJourney(); chrome.resumeSidebarActivity(.flight(trip))
+                    }
                 }
                 if let draft = recent.smart {
-                    OverlaySidebarRow(IumrahServiceLabels.smart(settings.language) + " · " + String(draft.preferences.duration) + " " + t("дн.", "days", "kun", "кун")) { chrome.resumeSidebarActivity(.smart(draft)) }
+                    OverlaySidebarRow("Умный конфигуратор · \(draft.preferences.duration) дн.", systemImage: "sparkles") {
+                        bookings.returnToActualJourney(); chrome.resumeSidebarActivity(.smart(draft))
+                    }
                 }
                 ForEach(recent.hotels.prefix(3)) { visit in
-                    OverlaySidebarRow(visit.hotel.name) { open(.hotel(visit)) }
+                    OverlaySidebarRow(visit.hotel.name, systemImage: "bed.double") { open(.hotel(visit)) }
                 }
                 if recent.flightSearch == nil && recent.smart == nil && recent.hotels.isEmpty {
-                    Text(t("Пока нет недавних действий", "No recent activity yet", "Hozircha tarix yo‘q", "Ҳозирча тарих йўқ"))
+                    Text("Пока нет недавних действий")
                         .font(.subheadline).foregroundStyle(.secondary).padding(.vertical, 8)
-                } else {
-                    OverlaySidebarRow(t("Вся история", "All activity", "Barcha tarix", "Барча тарих")) { chrome.closeSidebar(); chrome.openHomeActivity() }
-                        .foregroundStyle(.secondary)
+                }
+                OverlaySidebarRow("Вся история", systemImage: "clock.arrow.circlepath") {
+                    bookings.returnToActualJourney(); chrome.closeSidebar(); chrome.openHomeActivity()
+                }.foregroundStyle(.secondary)
+                if largeScreen {
+                    OverlaySidebarHeading("Сервисы", weight: .semibold)
+                    OverlaySidebarRow("iumrah eSIM", systemImage: "simcard.fill") {
+                        bookings.returnToActualJourney(); chrome.presentESIM()
+                    }
+                    OverlaySidebarRow(clientNotifications.unreadCount > 0 ? "Уведомления · \(clientNotifications.unreadCount)" : "Уведомления", systemImage: "bell") {
+                        bookings.returnToActualJourney(); chrome.openNotifications()
+                    }
                 }
             }
-            .padding(.horizontal, 24).padding(.top, 18).padding(.bottom, 104)
+            .padding(.horizontal, largeScreen ? 16 : 24).padding(.top, 18).padding(.bottom, largeScreen ? 24 : 104)
         }
+        .environment(\.layoutDirection, .leftToRight)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .accessibilityIdentifier("iumrah.sidebar.content")
-        .onChange(of: chrome.isSidebarOpen, initial: true) { _, shown in
-            if shown { saved = TripSummaryOwnerCredential.all().map { $0.1 }.filter { $0.status != "converted" } }
-        }
-        .onChange(of: account.iumrahID) { _, _ in chrome.closeSidebar(); saved = [] }
+        .onAppear(perform: loadSaved)
+        .onChange(of: chrome.isSidebarOpen) { _, shown in if shown { loadSaved() } }
+        .onChange(of: account.bearerToken) { _, _ in chrome.closeSidebar(); saved = []; loadSaved() }
     }
 
     private var header: some View {
@@ -159,38 +199,68 @@ private struct SidebarDrawerView: View {
                 .frame(maxWidth: 190.4, maxHeight: 64.6, alignment: .leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityLabel("iumrah")
-            Text(IumrahServiceLabels.sidebarTagline(settings.language))
-                .font(.subheadline.weight(.medium))
+            Text("Платформа индивидуальной умры")
+                .font(.system(.subheadline, design: .rounded, weight: .medium))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func navigate(_ tab: AppTab) { chrome.closeSidebar(); chrome.navigate(to: tab) }
+    private func navigate(_ tab: AppTab) {
+        // Generic menu navigation must not replay an old push/deep-link route.
+        if tab == .booking { chrome.requestedBookingID = nil }
+        if tab == .care { chrome.requestedChatBookingID = nil }
+        bookings.returnToActualJourney(); chrome.closeSidebar(); chrome.navigate(to: tab)
+    }
+    private func loadSaved() {
+        var seen = Set<String>()
+        saved = TripSummaryOwnerCredential.all().map { $0.1 }
+            .filter { $0.status.lowercased() != "converted" && seen.insert($0.packageID).inserted }
+    }
     private func savedTitle(_ receipt: TripSummarySavedReceipt) -> String {
-        if let package = receipt.package {
-            return t("Умра", "Umrah", "Umra", "Умра") + " · " + package.input.startDate
+        if let package = receipt.package { return "Умра · " + package.input.startDate }
+        return "Сохранённое предложение"
+    }
+}
+
+/// The same journey navigator is available in the native iPad split view.
+struct IumrahLargeScreenSidebar: View {
+    @EnvironmentObject private var chrome: AppChromeStore
+    @EnvironmentObject private var bookings: BookingStore
+    @EnvironmentObject private var account: IumrahAccountStore
+    @State private var destination: SidebarDestination?
+    var body: some View {
+        VStack(spacing: 0) {
+            SidebarDrawerView(largeScreen: true) { route in
+                bookings.returnToActualJourney(); destination = route
+            }
+            SidebarBottomControls().padding(16)
         }
-        return t("Сохранённая поездка", "Saved trip", "Saqlangan safar", "Сақланган сафар")
+        .background(Color.iumrahCardBackground)
+        .onChange(of: account.bearerToken) { _, _ in destination = nil }
+        .sheet(item: $destination) { route in
+            NavigationStack {
+                SidebarDestinationView(route: route)
+                    .toolbar { ToolbarItem(placement: .topBarTrailing) {
+                        Button { destination = nil } label: { Image(systemName: "xmark") }
+                            .accessibilityLabel("Закрыть")
+                    } }
+            }
+        }
     }
 }
 
 private struct SidebarBottomControls: View {
     @EnvironmentObject private var chrome: AppChromeStore
-    @EnvironmentObject private var settings: AppSettingsStore
-    private func t(_ r: String, _ e: String, _ u: String, _ c: String) -> String { IumrahServiceLabels.text(settings.language, r, e, u, c) }
+    @EnvironmentObject private var bookings: BookingStore
     var body: some View {
         Button {
-            chrome.closeSidebar(); chrome.startNewTrip()
+            bookings.returnToActualJourney(); chrome.closeSidebar(); chrome.startNewTrip()
         } label: {
-            Text(t("Создать поездку", "Create trip", "Safar yaratish", "Сафар яратиш"))
-                .font(.body.weight(.semibold)).lineLimit(2).multilineTextAlignment(.center)
-                .padding(.horizontal, 12).frame(maxWidth: .infinity, minHeight: 50)
-                .foregroundStyle(Color(uiColor: .systemBackground))
-                .background(Color.primary, in: Capsule())
+            Text("Создать поездку")
         }
-        .buttonStyle(.plain)
+        .buttonStyle(IumrahPrimaryButtonStyle())
         .accessibilityIdentifier("iumrah.sidebar.controls")
     }
 }

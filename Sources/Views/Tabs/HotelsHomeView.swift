@@ -72,7 +72,7 @@ struct HotelsHomeView: View {
     }
 
     var body: some View {
-        IumrahRootScrollingPage(onRefresh: { await refreshSearch() }, searchCardOverlap: 40, extendsUnderStatusBar: mode != .guide, helpContext: mode == .guide ? "review.local" : mode == .transfer ? "transfer.default" : mode == .summary ? "review.local" : mode == .hotels ? (manualQuoteRequired ? "discovery.family" : "discovery.hotels") : mode == .weekends ? "discovery.weekends" : "discovery.flights", header: {
+        IumrahRootScrollingPage(onRefresh: { await refreshSearch() }, helpContext: mode == .guide ? "review.local" : mode == .transfer ? "transfer.default" : mode == .summary ? "review.local" : mode == .hotels ? (manualQuoteRequired ? "discovery.family" : "discovery.hotels") : mode == .weekends ? "discovery.weekends" : "discovery.flights", header: {
             fixedHeader
         }, content: {
             LazyVStack(alignment: .leading, spacing: 0) {
@@ -114,6 +114,16 @@ struct HotelsHomeView: View {
                     .padding(.horizontal, IumrahDesign.pagePadding)
                     .padding(.top, 0)
                     .padding(.bottom, 16)
+                }
+                if mode == .hotels && !manualQuoteRequired && !chrome.isGuidedUmrahSearch {
+                    NavigationLink {
+                        ScrollView {
+                            NuiteeHotelsCatalogView(refreshSignal: 0, favoritesOnly: true)
+                                .padding(.horizontal, IumrahDesign.pagePadding)
+                        }.navigationTitle("Избранные отели").navigationBarTitleDisplayMode(.inline)
+                    } label: { Text("Избранные отели") }
+                        .buttonStyle(IumrahSecondaryButtonStyle())
+                        .padding(.horizontal, IumrahDesign.pagePadding).padding(.bottom, 16)
                 }
                 if mode != .hotels {
                     Picker("Direction", selection: $flightDirection) {
@@ -175,11 +185,6 @@ struct HotelsHomeView: View {
             .padding(.bottom, 115)
         })
         .background(Color.iumrahPageBackground.ignoresSafeArea(edges: .bottom))
-        .overlay(alignment: .top) {
-            if mode == .guide {
-                Color.iumrahHeaderBackground.frame(height: 1).ignoresSafeArea(edges: .top).allowsHitTesting(false)
-            }
-        }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if (mode == .flights || mode == .weekends) && openedManualFlight == nil {
                 flightConfirmationBar
@@ -358,19 +363,11 @@ struct HotelsHomeView: View {
 
     private var searchAction: some View {
         Button(action: search) {
-            HStack {
-                Text(mode == .hotels
-                    ? copy("Найти отели", "Search hotels", "Mehmonxona qidirish", "Меҳмонхона қидириш")
-                    : copy("Найти авиабилеты", "Search flights", "Reyslarni qidirish", "Рейсларни қидириш"))
-            }
-            .font(.system(size: 16, weight: .bold))
-            .foregroundStyle(.white)
-            .padding(.horizontal, 22)
-            .frame(maxWidth: .infinity)
-            .frame(height: 48)
-            .background(Color.black, in: Capsule())
+            Text(mode == .hotels
+                ? copy("Найти отели", "Search hotels", "Mehmonxona qidirish", "Меҳмонхона қидириш")
+                : copy("Найти авиабилеты", "Search flights", "Reyslarni qidirish", "Рейсларни қидириш"))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(IumrahPrimaryButtonStyle())
         .accessibilityIdentifier("discovery.search.\(mode.rawValue)")
     }
 

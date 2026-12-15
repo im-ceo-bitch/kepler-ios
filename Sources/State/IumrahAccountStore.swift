@@ -18,6 +18,11 @@ final class IumrahAccountStore: ObservableObject {
     private var token: String? {
         didSet {
             guard oldValue != token else { return }
+            IumrahFamilyLocationSession.shared.validateScope(token)
+            #if IUMRAH_LOCATION_PUSH_ENABLED && os(iOS) && !targetEnvironment(macCatalyst)
+            IumrahFamilyLocationPushEnrollment.shared.validateScope(token)
+            #endif
+            if oldValue != nil && token == nil { IumrahTravelWalletVault.purgeAll() }
             dashboardRequest?.cancel()
             dashboardRequest = nil
             dashboardRequestID = nil
@@ -56,6 +61,7 @@ final class IumrahAccountStore: ObservableObject {
         do {
             let profile = try await service.session(token: token)
             guard self.token == token else { return }
+            if let previous = account?.iumrahID, !IumrahSeamlessBookingPolicy.sameIdentity(previous, profile.iumrahID) { IumrahTravelWalletVault.purgeAll() }
             account = profile
             IumrahAccountVault.save(.init(token: token, account: profile))
             _ = try? await service.registerCurrentSession(token: token, locale: Locale.current.identifier)
@@ -482,6 +488,7 @@ final class IumrahAccountStore: ObservableObject {
 
     private func setSession(_ response: IumrahAccountAuthResponse) {
         IumrahReferralLink.clear()
+        if let previous = account?.iumrahID, !IumrahSeamlessBookingPolicy.sameIdentity(previous, response.account.iumrahID) { IumrahTravelWalletVault.purgeAll() }
         token = response.session.token
         account = response.account
         lastError = nil

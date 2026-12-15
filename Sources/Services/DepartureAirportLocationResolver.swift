@@ -11,6 +11,8 @@ final class DepartureAirportLocationResolver: NSObject, ObservableObject, @preco
     private let airportService = AirportSearchService()
     private var completion: ((Airport) -> Void)?
     private var hasRequestedLocation = false
+    private var resolutionTask: Task<Void, Never>?
+    private var requestID = UUID()
 
     override init() {
         super.init()
@@ -19,12 +21,13 @@ final class DepartureAirportLocationResolver: NSObject, ObservableObject, @preco
     }
 
     func locateNearestAirport(onResolved: @escaping (Airport) -> Void) {
+        guard !isLocating else { return }
+        requestID = UUID()
         completion = onResolved
         errorMessage = nil
 
         guard CLLocationManager.locationServicesEnabled() else {
-            errorMessage = "Location services are disabled."
-            isLocating = false
+            finish(error: "Службы геолокации отключены.")
             return
         }
 
@@ -35,21 +38,19 @@ final class DepartureAirportLocationResolver: NSObject, ObservableObject, @preco
         case .authorizedAlways, .authorizedWhenInUse:
             requestLocationIfNeeded()
         case .denied, .restricted:
-            errorMessage = "Location access is unavailable."
-            isLocating = false
+            finish(error: "Геолокация недоступна. Выберите аэропорт вручную.")
         @unknown default:
-            errorMessage = "Location access is unavailable."
-            isLocating = false
+            finish(error: "Геолокация недоступна. Выберите аэропорт вручную.")
         }
     }
 
     func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        guard completion != nil else { return }
         switch manager.authorizationStatus {
         case .authorizedAlways, .authorizedWhenInUse:
             requestLocationIfNeeded()
         case .denied, .restricted:
-            isLocating = false
-            errorMessage = "Location access is unavailable."
+            finish(error: "Геолокация недоступна. Выберите аэропорт вручную.")
         case .notDetermined:
             break
         @unknown default:
@@ -58,31 +59,39 @@ final class DepartureAirportLocationResolver: NSObject, ObservableObject, @preco
     }
 
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
+        guard completion != nil, hasRequestedLocation else { return }
         hasRequestedLocation = false
-        guard let location = locations.last else {
-            isLocating = false
-            return
-        }
-
-        Task {
-            let airport = await resolveNearestAirport(to: location)
-            isLocating = false
-            guard let airport else {
-                errorMessage = "Could not determine a nearby departure airport."
-                return
-            }
-            completion?(airport)
+        guard let location = locations.last else { finish(error: "Не удалось определить местоположение."); return }
+        let id = requestID
+        resolutionTask?.cancel()
+        resolutionTask = Task { [weak self] in
+            guard let self else { return }
+            let airport = await self.resolveNearestAirport(to: location)
+            guard !Task.isCancelled, self.requestID == id, self.completion != nil else { return }
+            let callback = self.completion
+            self.finish(error: airport == nil ? "Ближайший аэропорт не найден. Выберите город вручную." : nil)
+            if let airport { callback?(airport) }
         }
     }
 
     func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
+        guard completion != nil, hasRequestedLocation else { return }
+        finish(error: "Не удалось определить аэропорт. Выберите город вручную.")
+    }
+
+    func cancel() { finish(error: nil) }
+
+    private func finish(error: String?) {
+        requestID = UUID()
+        resolutionTask?.cancel(); resolutionTask = nil
+        completion = nil
         hasRequestedLocation = false
         isLocating = false
-        errorMessage = error.localizedDescription
+        errorMessage = error
     }
 
     private func requestLocationIfNeeded() {
-        guard !hasRequestedLocation else { return }
+        guard completion != nil, !hasRequestedLocation, resolutionTask == nil else { return }
         hasRequestedLocation = true
         isLocating = true
         manager.requestLocation()
@@ -121,7 +130,9 @@ final class DepartureAirportLocationResolver: NSObject, ObservableObject, @preco
         }
 
         var airportByCode: [String: Airport] = [:]
-        for airport in candidates { airportByCode[airport.iata.uppercased()] = airport }
+        for airport in candidates where !["JED", "MED"].contains(airport.iata.uppercased()) {
+            airportByCode[airport.iata.uppercased()] = airport
+        }
 
         return airportByCode.values
             .map { airport in

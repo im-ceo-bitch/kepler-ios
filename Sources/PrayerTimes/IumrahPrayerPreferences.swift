@@ -137,56 +137,86 @@ final class IumrahPrayerLocation: NSObject, ObservableObject, @preconcurrency CL
 @MainActor
 enum IumrahPrayerNotifications {
     private static let prefix = "iumrah.prayer."
-
+    // Do not modify the user's persisted home city or calculation preferences.
+    private static var travelActive = false
+    private static var travelCity: IumrahTravelCity?
+    private static var revision = 0
+    private static var pendingSync: Task<Bool, Never>?
+    static func setTravelContext(active: Bool, city: IumrahTravelCity?, refresh: Bool = false) async {
+        let next = active ? city : nil
+        guard travelActive != active || travelCity != next || refresh else { return }
+        travelActive = active; travelCity = next
+        _ = await synchronize(state: IumrahPrayerState())
+    }
     static func synchronize(state: IumrahPrayerState, allowPermissionPrompt: Bool = false) async -> Bool {
+        revision &+= 1; let current = revision
+        let previous = pendingSync
+        let task = Task { @MainActor in
+            _ = await previous?.value
+            guard current == revision else { return false }
+            return await schedule(state: state, allowPermissionPrompt: allowPermissionPrompt, current: current)
+        }
+        pendingSync = task
+        let result = await task.value
+        if current == revision { pendingSync = nil }
+        return result
+    }
+    private static func schedule(state: IumrahPrayerState, allowPermissionPrompt: Bool, current: Int) async -> Bool {
         let center = UNUserNotificationCenter.current()
         let pending = await center.pendingNotificationRequests()
+        guard current == revision else { return false }
         let existingIDs = pending.map(\.identifier).filter { $0.hasPrefix(prefix) }
         if !existingIDs.isEmpty { center.removePendingNotificationRequests(withIdentifiers: existingIDs) }
-        guard state.notifications.values.contains(where: { $0.enabled }) else { return true }
+        guard IumrahJourneyNotificationPreferences.shared.enabled(.prayer), state.notifications.values.contains(where: { $0.enabled }) else { return true }
         let permission = await center.notificationSettings()
         var authorized = permission.authorizationStatus == .authorized || permission.authorizationStatus == .provisional
         if permission.authorizationStatus == .notDetermined && allowPermissionPrompt {
             authorized = (try? await center.requestAuthorization(options: [.alert, .sound, .badge])) ?? false
         }
-        guard authorized else { return false }
-
-        let place = state.place
+        guard authorized, current == revision else { return false }
+        // During an active trip with unconfirmed city, do not send reminders for a guessed location.
+        if travelActive && travelCity == nil { return true }
+        let place = travelCity.flatMap { city in IumrahPrayerPlace.presets.first { $0.id == city.rawValue } } ?? state.place
         let method = state.method
         let hanafi = state.hanafi
         let preferences = state.notifications
         let now = Date()
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = place.timeZone
+        let capacity = max(0, min(56, 64 - (pending.count - existingIDs.count)))
         var requestsAdded = 0
+        // Do not schedule a whole week in a city the pilgrim may leave tomorrow.
+        let horizon = travelActive ? now.addingTimeInterval(12 * 3600) : Date.distantFuture
         for dayOffset in 0..<8 {
             guard let date = calendar.date(byAdding: .day, value: dayOffset, to: now) else { continue }
             let schedule = IumrahPrayerCalculator.calculate(on: date, place: place, method: method, hanafi: hanafi)
             for entry in schedule.entries {
                 guard let preference = preferences[entry.kind.rawValue], preference.enabled else { continue }
                 let fireDate = entry.date.addingTimeInterval(TimeInterval(preference.offsetMinutes * 60))
-                guard fireDate > now.addingTimeInterval(10) else { continue }
-                guard requestsAdded < 56 else { break }
+                guard current == revision else { return false }
+                guard fireDate > now.addingTimeInterval(10), fireDate <= horizon else { continue }
+                guard requestsAdded < capacity else { break }
                 var components = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: fireDate)
                 components.timeZone = place.timeZone
                 let content = UNMutableNotificationContent()
-                content.title = entry.kind.title
-                content.body = "Prayer time in \(place.name)"
+                content.title = travelActive ? entry.kind.travelRussianTitle : entry.kind.title
+                content.body = "Наступило время молитвы · \(travelCity?.title ?? place.name)"
                 content.sound = preference.sound ? IumrahNotificationSound.sound : nil
                 content.userInfo = ["iumrahCategory": "prayerTimes", "kind": entry.kind.rawValue]
                 let id = prefix + String(Int(fireDate.timeIntervalSince1970)) + "." + entry.kind.rawValue
                 let request = UNNotificationRequest(identifier: id, content: content,
                     trigger: UNCalendarNotificationTrigger(dateMatching: components, repeats: false))
                 if (try? await center.add(request)) != nil { requestsAdded += 1 }
+                guard current == revision else { center.removePendingNotificationRequests(withIdentifiers: [id]); return false }
                 if let lead = preference.earlyReminderMinutes,
-                   [5, 10, 15, 30].contains(lead), requestsAdded < 56 {
+                   [5, 10, 15, 30].contains(lead), requestsAdded < capacity {
                     let earlyFire = entry.date.addingTimeInterval(-Double(lead * 60))
-                    if earlyFire > now.addingTimeInterval(10) {
+                    if earlyFire > now.addingTimeInterval(10), earlyFire <= horizon {
                         var earlyComponents = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: earlyFire)
                         earlyComponents.timeZone = place.timeZone
                         let earlyContent = UNMutableNotificationContent()
-                        earlyContent.title = entry.kind.title
-                        earlyContent.body = "Prayer begins in \(lead) minutes · \(place.name)"
+                        earlyContent.title = travelActive ? entry.kind.travelRussianTitle : entry.kind.title
+                        earlyContent.body = "До молитвы \(lead) мин · \(travelCity?.title ?? place.name)"
                         earlyContent.sound = preference.sound ? IumrahNotificationSound.sound : nil
                         earlyContent.userInfo = ["iumrahCategory": "prayerTimes", "kind": entry.kind.rawValue, "earlyReminder": true]
                         let earlyRequest = UNNotificationRequest(
@@ -195,6 +225,7 @@ enum IumrahPrayerNotifications {
                             trigger: UNCalendarNotificationTrigger(dateMatching: earlyComponents, repeats: false)
                         )
                         if (try? await center.add(earlyRequest)) != nil { requestsAdded += 1 }
+                        guard current == revision else { center.removePendingNotificationRequests(withIdentifiers: [earlyRequest.identifier]); return false }
                     }
                 }
             }
@@ -218,5 +249,12 @@ enum IumrahPrayerNotifications {
             identifier: prefix + "preview", content: content,
             trigger: UNTimeIntervalNotificationTrigger(timeInterval: 5, repeats: false)
         ))) != nil
+    }
+}
+
+// Russian presentation for Travel Mode without changing legacy localization resources.
+extension IumrahPrayerKind {
+    var travelRussianTitle: String {
+        switch self { case .fajr: return "Фаджр"; case .sunrise: return "Восход"; case .dhuhr: return "Зухр"; case .asr: return "Аср"; case .maghrib: return "Магриб"; case .isha: return "Иша"; case .duha: return "Духа"; case .tahajjud: return "Тахаджуд" }
     }
 }

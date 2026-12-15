@@ -34,6 +34,7 @@ struct IumrahWidgetsBundle: WidgetBundle {
         IumrahPlannedUmrahWidget()
         IumrahIdentityWidget()
         IumrahCountdownWidget()
+        IumrahFlightLiveActivity()
     }
 }
 

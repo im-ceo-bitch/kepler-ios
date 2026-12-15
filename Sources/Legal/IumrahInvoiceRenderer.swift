@@ -34,15 +34,9 @@ struct IumrahInvoiceShareCard: View {
                     IumrahHaptics.error()
                 }
             } label: {
-                HStack {
-                    Image(systemName: "square.and.arrow.down")
-                    Text(localizedAction)
-                    Spacer()
-                    Image(systemName: "chevron.forward")
-                }
-                .font(.subheadline.weight(.semibold))
+                Text(localizedAction)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(IumrahSecondaryButtonStyle())
 
             if let errorText {
                 Text(errorText)

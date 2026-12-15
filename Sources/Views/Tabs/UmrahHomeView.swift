@@ -5,7 +5,7 @@ struct UmrahHomeView: View {
 
     var body: some View {
         IumrahRootScrollingPage(onRefresh: {}, header: {
-            IumrahPrimaryTabHeader(title: L10n.text("tab_umrah", settings.language))
+            IumrahPrimaryTabHeader(title: "Ваше поклонение.", subtitle: "Подготовка к умре.", symbol: "book.closed")
         }, content: {
             VStack(spacing: 22) {
 

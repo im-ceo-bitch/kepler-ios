@@ -332,6 +332,10 @@ struct IumrahAccountService {
         try await api.fetchData(path, headers: ["Authorization": "Bearer \(token)"])
     }
 
+    func walletMedia(path: String, token: String) async throws -> Data {
+        try await api.fetchWalletData(path, token: token, maximumBytes: IumrahWalletPolicy.maxDocumentBytes)
+    }
+
     func registerCurrentSession(token: String, locale: String) async throws -> IumrahSecurityOverview {
         try await api.post(
             "/api/package/client/account/security/register",

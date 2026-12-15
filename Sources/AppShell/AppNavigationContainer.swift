@@ -1,9 +1,19 @@
 import SwiftUI
 
+private struct IumrahRootNavigationSuppressedKey: EnvironmentKey { static let defaultValue = false }
+extension EnvironmentValues {
+    var iumrahRootNavigationSuppressed: Bool {
+        get { self[IumrahRootNavigationSuppressedKey.self] }
+        set { self[IumrahRootNavigationSuppressedKey.self] = newValue }
+    }
+}
+
 struct AppNavigationContainer<Content: View>: View {
     @EnvironmentObject private var chrome: AppChromeStore
     @EnvironmentObject private var settings: AppSettingsStore
     @EnvironmentObject private var bookings: BookingStore
+
+    @Environment(\.iumrahRootNavigationSuppressed) private var suppressed
 
     let tab: AppTab?
     let content: Content
@@ -13,22 +23,28 @@ struct AppNavigationContainer<Content: View>: View {
         self.content = content()
     }
 
+    private var isActiveTab: Bool { !suppressed && (tab == nil || chrome.currentTab == tab) }
+
     private var isESIMDestinationActive: Binding<Bool> {
         Binding(
-            get: { chrome.isESIMPresented && (tab == nil || chrome.currentTab == tab) },
+            get: { isActiveTab && chrome.isESIMPresented },
             set: { newValue in
-                if !newValue { chrome.isESIMPresented = false }
+                if isActiveTab && !newValue { chrome.isESIMPresented = false }
             }
         )
     }
 
     private var isNotificationsDestinationActive: Binding<Bool> {
         Binding(
-            get: { chrome.isNotificationsPresented && (tab == nil || chrome.currentTab == tab) },
+            get: { isActiveTab && chrome.isNotificationsPresented },
             set: { newValue in
-                if !newValue { chrome.isNotificationsPresented = false }
+                if isActiveTab && !newValue { chrome.isNotificationsPresented = false }
             }
         )
+    }
+
+    private var isPrayerDestinationActive: Binding<Bool> {
+        Binding(get: { isActiveTab && chrome.isPrayerNotificationDestinationPresented }, set: { if isActiveTab && !$0 { chrome.isPrayerNotificationDestinationPresented = false } })
     }
 
     var body: some View {
@@ -42,7 +58,7 @@ struct AppNavigationContainer<Content: View>: View {
             navigationStack
                 .id(tab == .booking ? chrome.bookingRouteRevision : (tab == .care ? chrome.chatRouteRevision : 0))
                 .iumrahAdaptiveReadableWidth(unconstrained: chrome.isImmersiveMode)
-                .environment(\.iumrahTabIsActive, tab == nil || chrome.currentTab == tab)
+                .environment(\.iumrahTabIsActive, isActiveTab)
         }
     }
 
@@ -61,6 +77,7 @@ struct AppNavigationContainer<Content: View>: View {
                         .environmentObject(chrome)
                         .environmentObject(bookings)
                 }
+                .navigationDestination(isPresented: isPrayerDestinationActive) { IumrahPrayerTimesView() }
                 .navigationDestination(isPresented: isNotificationsDestinationActive) {
                     AccountNotificationsView()
                 }

@@ -103,7 +103,7 @@ struct BookingDetailView: View {
                     contactCard(session)
                     if session.isCheckingAvailability && session.paymentReceivedAt == nil {
                         Button(role: .destructive) { showDeleteConfirmation = true } label: {
-                            Label(localizedDetail("Удалить бронирование", "Delete booking", "Bronni o‘chirish", "Бронни ўчириш"), systemImage: "trash")
+                            Text(localizedDetail("Удалить бронирование", "Delete booking", "Bronni o‘chirish", "Бронни ўчириш"))
                                 .font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity).padding(14)
                                 .foregroundStyle(.red).overlay(Capsule().strokeBorder(Color.red.opacity(0.45)))
                         }.buttonStyle(.plain).disabled(isDeleting)

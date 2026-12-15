@@ -109,6 +109,8 @@ struct IumrahAccountView: View {
     @State private var showIdentityUnlockSheet = false
     @State private var identityRevealProgress: CGFloat = 0
     @State private var loginScrollNonce = 0
+    private enum DiscoveryProfileDestination: String, Identifiable { case data, family, settings, saved; var id: String { rawValue } }
+    @State private var discoveryProfileDestination: DiscoveryProfileDestination?
     @State private var walletPass: PKPass?
     @State private var showWalletPassSheet = false
     @State private var isLoadingWalletPass = false
@@ -120,7 +122,7 @@ struct IumrahAccountView: View {
 
     var body: some View {
         ScrollViewReader { proxy in
-            IumrahRootScrollingPage(onRefresh: { await refreshAccountContent() }, helpContext: account.account == nil ? "account.guest" : "account.signed_in", fixedRefreshHeader: false, scrollingRefresh: true, header: {
+            IumrahRootScrollingPage(onRefresh: { await refreshAccountContent() }, helpContext: account.account == nil ? "account.guest" : "account.signed_in", scrollingRefresh: true, header: {
                 accountHeader
             }, content: {
                 LazyVStack(spacing: 16) {
@@ -173,6 +175,14 @@ struct IumrahAccountView: View {
             if oldValue != newValue {
                 prepareIdentityRevealIfNeeded(newValue, force: newValue != nil && oldValue != newValue)
                 Task { await refreshPublicIdentityLink() }
+            }
+        }
+        .navigationDestination(item: $discoveryProfileDestination) { destination in
+            switch destination {
+            case .data: if account.isAuthenticated { IumrahUserDataView() }
+            case .family: if account.isAuthenticated { IumrahTravelCompanionsView() }
+            case .settings: IumrahAppearanceView()
+            case .saved: SavedJourneysView()
             }
         }
         .sheet(isPresented: $showProfileEditor) {
@@ -251,11 +261,40 @@ struct IumrahAccountView: View {
 
     private var accountHeader: some View {
         IumrahPrimaryTabHeader(
-            title: tr("Profile", "Профиль", "Profil", "Профиль"),
-            footer: account.account.map { profile in AnyView(accountHeaderProfile(profile)) },
-            flexibleFooter: account.account != nil,
-            animateMap: false
+            title: "Ваше личное пространство.",
+            subtitle: "Личные данные, семья и настройки.",
+            symbol: "person.crop.circle",
+            footer: AnyView(profileHeaderActions),
+            animateMap: true
         )
+    }
+
+    private var profileHeaderActions: some View {
+        VStack(spacing: 12) {
+            if let profile = account.account {
+                accountHeaderProfile(profile)
+                IumrahHeaderPills(labels: ["Профиль", "Семья", "iumrah ID", "Настройки"],
+                    symbols: ["person.crop.circle", "person.2", "person.text.rectangle", "gearshape"], onSelect: { index in
+                        switch index {
+                        case 0: discoveryProfileDestination = .data
+                        case 1: discoveryProfileDestination = .family
+                        case 2: showIdentityFullscreen = true
+                        case 3: discoveryProfileDestination = .settings
+                        default: break
+                        }
+                    })
+            } else {
+                IumrahHeaderPills(labels: ["Войти", "Сохранённое", "Настройки"],
+                    symbols: ["person.crop.circle", "bookmark", "gearshape"], onSelect: { index in
+                        switch index {
+                        case 0: loginScrollNonce &+= 1
+                        case 1: discoveryProfileDestination = .saved
+                        case 2: discoveryProfileDestination = .settings
+                        default: break
+                        }
+                    })
+            }
+        }
     }
 
     private func accountHeaderProfile(_ profile: IumrahAccountProfile) -> some View {
@@ -304,6 +343,10 @@ struct IumrahAccountView: View {
                 Button { chrome.navigate(to: .booking) } label: {
                     compactAccountRow("suitcase.rolling", tr("Bookings", "Бронирования", "Bronlar", "Бронлар"),
                         tr("Current and past trips", "Активные и прошлые поездки", "Faol va oldingi safarlar", "Фаол ва олдинги сафарлар"))
+                }.buttonStyle(.plain)
+                compactAccountDivider
+                NavigationLink { IumrahWalletTripsView() } label: {
+                    compactAccountRow("wallet.pass", "Документы путешествий", "Защищённый кошелёк и архив")
                 }.buttonStyle(.plain)
                 compactAccountDivider
                 NavigationLink { SavedJourneysView() } label: {

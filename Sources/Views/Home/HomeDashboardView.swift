@@ -11,6 +11,7 @@ struct HomeDashboardView: View {
     private struct SmartPresentation: Identifiable {
         let id = UUID()
         let draft: HomeSmartDraft?
+        var initialPreferences: SmartConfiguratorPreferences? = nil
     }
     @State private var smartPresentation: SmartPresentation?
     @State private var showFlightsService = false
@@ -26,9 +27,14 @@ struct HomeDashboardView: View {
     @State private var publishedSelectionError = false
     @State private var publishedDetail: LocalJourneyFlight?
     @State private var showPublishedHotels = false
+    @State private var packageRefreshRevision = 0
+    @State private var focusPackagesRevision = 0
 
     private var activeSession: StoredBookingSession? {
-        bookings.homeSessions(accountToken: account.bearerToken).first { !["COMPLETED", "CANCELLED", "CANCELED"].contains($0.effectiveStatus.uppercased()) }
+        guard let session = bookings.journeyOperationalSession,
+              session.journeyCandidate.status.isActive,
+              bookings.journeySessions(accountToken: account.bearerToken).contains(where: { $0.id == session.id }) else { return nil }
+        return session
     }
 
     var body: some View {
@@ -43,7 +49,7 @@ struct HomeDashboardView: View {
                 await bookings.refreshAll()
             }
             .navigationDestination(isPresented: Binding(get: { smartPresentation != nil }, set: { if !$0 { smartPresentation = nil } })) {
-                SmartConfiguratorFlow(resumeDraft: smartPresentation?.draft) { smartPresentation = nil }
+                SmartConfiguratorFlow(resumeDraft: smartPresentation?.draft, initialPreferences: smartPresentation?.initialPreferences) { smartPresentation = nil }
             }
             .navigationDestination(isPresented: $showZiyarats) {
                 ZiyaratJourneyView()
@@ -81,36 +87,52 @@ struct HomeDashboardView: View {
     private var marketingHome: some View {
         ScrollViewReader { scrollProxy in
             IumrahRootScrollingPage(onRefresh: {
+                packageRefreshRevision &+= 1
                 await account.refreshDashboardRewards(force: true)
                 await IumrahAllPublishedFlightStore.shared.load(force: true)
                 await bookings.refreshAll()
                 await clientNotifications.refresh(accountToken: account.bearerToken)
-            }, searchCardOverlap: 40, helpContext: "home.default", scrollingRefresh: true, header: {
-                IumrahHomeJourneySearchHero(onSearch: { showGuidedFlightSelection = true }, presentation: .header, searchExpanded: $journeySearchExpanded)
+            }, helpContext: "home.default", scrollingRefresh: true, header: {
+                IumrahPrimaryTabHeader(title: "Ваше путешествие начинается здесь.", subtitle: "Индивидуальная умра для всей семьи.", symbol: "globe", footer: AnyView(IumrahHeaderPills(
+                    labels: ["Собрать умру", "Рейсы", "Пакеты", "Отели"],
+                    symbols: ["sparkles", "airplane", "suitcase", "bed.double"],
+                    onSelect: { index in
+                        switch index {
+                        case 0: journeySearchExpanded = true; focusJourneySearchRevision &+= 1
+                        case 1: openOfficialFlights()
+                        case 2: focusPackagesRevision &+= 1
+                        case 3: chrome.openHotels(board: .hotels)
+                        default: break
+                        }
+                    })), discovery: true)
             }, content: {
                 LazyVStack(spacing: 26) {
+                    IumrahFamilyEntryCard()
                     IumrahHomeJourneySearchHero(onSearch: { publishedSelection.clear(); showGuidedFlightSelection = true }, presentation: .search, searchExpanded: $journeySearchExpanded, flightsSelected: publishedSelection.canContinue(journey.trip), onContinue: continuePublishedFlights)
                         .padding(.horizontal, -IumrahDesign.pagePadding)
                         .id("journey-search")
-                publishedFlightSection
-                IumrahHomeSectionHeader(title: IumrahServiceLabels.smart(settings.language), symbol: "sparkles")
-                IumrahHomeStorefrontShelf { SmartConfiguratorHomeCard(onOpen: startNewSmart) }
-                WhyIumrahCarousel(onPrimary: { focusJourneySearchRevision += 1; journeySearchExpanded = true })
-                if let session = activeSession { activeBookingCard(session) }
-                if account.isAuthenticated { IumrahDashboardBalanceCard(compact: true) }
-                if !clientNotifications.homeNotifications.isEmpty {
-                    SystemNotificationsCarouselView(
-                        notifications: Array(clientNotifications.homeNotifications.prefix(5)),
-                        onOpen: { openSystemNotification($0) },
-                        onDismiss: { dismissSystemNotification($0) }
-                    )
-                }
-                dashboardPlanningSection.modifier(IumrahDashboardEntryMotion())
-                dashboardServicesSection.modifier(IumrahDashboardEntryMotion())
-                HomeAvailablePackagesSection(showsFallback: false, startSmart: { startNewSmart() })
-                HomeDestinationsSection()
-                HomeRewardsOffersSection()
-                HomeWhyAndPreferencesSection(showsWhy: false)
+                    HomeAvailablePackagesSection(refreshRevision: packageRefreshRevision, changeOrigin: {
+                        journeySearchExpanded = true; focusJourneySearchRevision &+= 1
+                    }, startSmart: startSmartForDuration).id("discovery-packages")
+                    publishedFlightSection
+                    IumrahHomeSectionHeader(title: "Умный конфигуратор", symbol: "sparkles")
+                    IumrahHomeStorefrontShelf { SmartConfiguratorHomeCard(onOpen: startNewSmart) }
+                    if let session = activeSession { activeBookingCard(session) }
+                    if account.isAuthenticated { IumrahDashboardBalanceCard(compact: true) }
+                    if !clientNotifications.homeNotifications.isEmpty {
+                        SystemNotificationsCarouselView(
+                            notifications: Array(clientNotifications.homeNotifications.prefix(5)),
+                            onOpen: { openSystemNotification($0) },
+                            onDismiss: { dismissSystemNotification($0) }
+                        )
+                    }
+                    dashboardPlanningSection.modifier(IumrahDashboardEntryMotion())
+                    dashboardServicesSection.modifier(IumrahDashboardEntryMotion())
+                    NavigationLink { IumrahAirportBoardScreen(initialAirport: journey.trip.originCode, initialDirection: .departure) } label: { Text("Табло аэропорта") }.buttonStyle(IumrahSecondaryButtonStyle())
+                    HomeDestinationsSection()
+                    homeIncludedServicesSection
+                    HomeRewardsOffersSection()
+                    HomeWhyAndPreferencesSection(showsWhy: false)
                 HomeRecentActivitySection(resumeSmart: { draft in
                     smartPresentation = SmartPresentation(draft: draft)
                 }, repeatFlight: { trip in
@@ -122,7 +144,8 @@ struct HomeDashboardView: View {
                     journey.packageFlightPath = .publishedDirect
                     showGuidedFlightSelection = true
                 }).id("home-recent-activity")
-                IumrahHomeBrandFooter(openSmart: startNewSmart)
+                WhyIumrahCarousel(onPrimary: { focusJourneySearchRevision += 1; journeySearchExpanded = true })
+                IumrahHomeBrandFooter()
                     .padding(.horizontal, -IumrahDesign.pagePadding)
             }
             .padding(.horizontal, IumrahDesign.pagePadding)
@@ -135,6 +158,9 @@ struct HomeDashboardView: View {
                 withAnimation(.easeInOut(duration: 0.28)) { scrollProxy.scrollTo("home-recent-activity", anchor: .top) }
             }
             .onChange(of: chrome.shouldOpenUmrahPlan) { _, _ in consumeHeaderBuildRequest() }
+            .onChange(of: focusPackagesRevision) { _, _ in
+                withAnimation(.easeInOut(duration: 0.28)) { scrollProxy.scrollTo("discovery-packages", anchor: .top) }
+            }
             .onChange(of: focusJourneySearchRevision) { _, _ in
                 withAnimation(.easeInOut(duration: 0.28)) {
                     scrollProxy.scrollTo("journey-search", anchor: .top)
@@ -257,16 +283,9 @@ struct HomeDashboardView: View {
                 NavigationLink {
                     IumrahServicesView()
                 } label: {
-                    HStack {
-                        Text(IumrahServicesCopy.seeAll(settings.language))
-                        Spacer()
-                        Image(systemName: "arrow.up.right")
-                    }
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.primary)
-                    .frame(height: 44)
+                    Text(IumrahServicesCopy.seeAll(settings.language))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(IumrahSecondaryButtonStyle())
             }
             .padding(17)
             .background(Color.iumrahCardBackground,
@@ -401,6 +420,18 @@ struct HomeDashboardView: View {
         smartPresentation = SmartPresentation(draft: nil)
     }
 
+    private func startSmartForDuration(_ duration: Int) {
+        guard IumrahDiscoveryPolicy.durations.contains(duration) else { return }
+        var preferences = SmartConfiguratorPreferences()
+        preferences.origin = journey.trip.originCode
+        preferences.airport = journey.trip.originAirport
+        preferences.duration = duration
+        preferences.scope = journey.trip.scope
+        preferences.firstCity = journey.trip.arrivalAirport
+        // Party and child ages are confirmed by the existing wizard; never infer ages.
+        smartPresentation = SmartPresentation(draft: nil, initialPreferences: preferences)
+    }
+
     private func consumeHeaderBuildRequest() {
         guard chrome.shouldOpenUmrahPlan, chrome.currentTab == .home else { return }
         chrome.shouldOpenUmrahPlan = false
@@ -425,6 +456,12 @@ struct HomeDashboardView: View {
                 chrome.openChat(bookingID: bookings.careChatKey(for: id))
             } else { chrome.navigate(to: .care) }
         case "account": chrome.navigate(to: .account)
+        case "prayer": chrome.openPrayerNotificationsDestination()
+        case "flights", "documents", "route":
+            guard let id = notification.destinationBookingID, bookings.canOpenBookingFromPush(id: id), bookings.selectJourneyBooking(id: id) else { return }
+            if notification.destination == "flights" { chrome.navigate(to: .flights) }
+            else if notification.destination == "documents" { chrome.navigate(to: .documents) }
+            else { chrome.navigate(to: .booking) }
         case "booking":
             if let bookingID = notification.destinationBookingID, bookings.canOpenBookingFromPush(id: bookingID) {
                 chrome.openBooking(id: bookingID)
@@ -1987,9 +2024,8 @@ private struct IumrahHomeJourneySearchHero: View {
                         while !Task.isCancelled {
                             try? await Task.sleep(for: .seconds(5))
                             guard !Task.isCancelled else { break }
-                            withAnimation(.easeInOut(duration: 0.25)) {
-                                headlineIndex = (headlineIndex + 1) % headlineOptions.count
-                            }
+                            // The summary owns its native text transition, not the entire search form.
+                            headlineIndex = (headlineIndex + 1) % headlineOptions.count
                         }
                     }
             }
@@ -2134,20 +2170,10 @@ private struct IumrahHomeJourneySearchHero: View {
             .buttonStyle(.plain)
 
             Button(action: { if flightsSelected { onContinue() } else { searchExpanded = false; findFlights() } }) {
-                HStack(spacing: 10) {
-                    Text(flightsSelected ? tr("Продолжить к отелям", "Continue to hotels", "Mehmonxonalarga o‘tish", "Меҳмонхоналарга ўтиш") : tr("Найти авиабилеты", "Find flights", "Reyslarni topish", "Рейсларни топиш"))
-                }
-                .font(IumrahType.bold(16, relativeTo: .headline))
-                .foregroundStyle(.white)
-                .padding(.horizontal, 18)
-                .frame(maxWidth: .infinity)
-                .frame(height: 48)
-                .background(Color.iumrahSignatureBlack,
-                            in: Capsule())
+                Text(flightsSelected ? tr("Продолжить к отелям", "Continue to hotels", "Mehmonxonalarga o‘tish", "Меҳмонхоналарга ўтиш") : tr("Найти авиабилеты", "Find flights", "Reyslarni topish", "Рейсларни топиш"))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(IumrahPrimaryButtonStyle())
             .disabled(!isValidSearch)
-            .opacity(isValidSearch ? 1 : 0.5)
 
 
         }

@@ -16,10 +16,20 @@ struct RootView: View {
     @ObservedObject private var clientNotifications = ClientNotificationCenter.shared
     @ObservedObject private var quickActions = IumrahQuickActionCenter.shared
     @State private var hasBootstrappedAfterOnboarding = false
+    @State private var journeyBootstrapFinished = false
     @State private var isSupportQuickActionDialogPresented = false
     @State private var lastHandledLaunchLink: URL?
     @State private var handledPushRevision = 0
     @State private var pendingExternalBookingID: String?
+    @State private var pendingExternalFlight = false
+    @State private var familyFromPush = false
+    @State private var legacyDestination: IumrahLegacyPageRoute?
+    @State private var legacyReturnTab: AppTab = .home
+    @State private var lastActualTab: AppTab = .home
+
+    private var adaptiveSnapshot: IumrahJourneySnapshot? { bookings.journeySnapshot(accountToken: account.bearerToken) }
+    private var actualPhase: IumrahJourneyPhase? { adaptiveSnapshot?.actualPhase }
+    private var visibleTabs: [AppTab] { IumrahAdaptivePages.tabs(actualPhase) }
 
     init(chrome: AppChromeStore, launchLink: URL? = nil) {
         self.chrome = chrome
@@ -33,9 +43,7 @@ struct RootView: View {
     }
 
     var body: some View {
-        IumrahAdaptiveLayoutHost {
-            rootContent
-        }
+        journeyHost
             .preferredColorScheme(settings.appearance.colorScheme)
             .environment(\.layoutDirection, settings.language.isRightToLeft ? .rightToLeft : .leftToRight)
             .environmentObject(settings)
@@ -52,7 +60,9 @@ struct RootView: View {
                 await IumrahNotificationSound.refreshPendingCalendarSounds()
             }
             .task { @MainActor in
-                quickActions.refreshShortcutItems(language: settings.language, activeBooking: bookings.sessions.first)
+                bookings.setAccountToken(account.bearerToken, owner: account.iumrahID)
+                clientNotifications.bindScope(accountToken: account.bearerToken, sessions: bookings.journeySessions(accountToken: account.bearerToken))
+                quickActions.refreshShortcutItems(language: settings.language, activeBooking: currentJourneyForShortcut)
                 handlePendingLaunchLink()
             }
             .onChange(of: launchLink) { _, next in
@@ -60,12 +70,14 @@ struct RootView: View {
                 handlePendingLaunchLink()
             }
             .onChange(of: chrome.currentTab) { _, next in
+                if legacyDestination == nil && chrome.requestedTab == nil && visibleTabs.contains(next) { lastActualTab = next }
                 let screen = telemetryName(for: next)
                 Task { await IumrahIntelligence.shared.screenChanged(to: screen) }
             }
             .onChange(of: chrome.requestedTab) { _, newValue in
                 guard let newValue else { return }
-                chrome.currentTab = newValue
+                bookings.returnToActualJourney()
+                handleAdaptiveRequest(newValue)
                 chrome.requestedTab = nil
             }
             .task {
@@ -77,7 +89,11 @@ struct RootView: View {
                 guard !Task.isCancelled else { return }
 
                 await bootstrapAfterOnboardingIfNeeded()
-                clientNotifications.syncBookingReceipts(bookings.sessions, language: settings.language)
+                #if os(iOS) && !targetEnvironment(macCatalyst) && canImport(ActivityKit)
+                await IumrahFlightActivityManager.shared.reconcile(bookings.journeySessions(accountToken: account.bearerToken))
+                #endif
+                clientNotifications.bindScope(accountToken: account.bearerToken, sessions: bookings.journeySessions(accountToken: account.bearerToken))
+                clientNotifications.syncBookingReceipts(bookings.journeySessions(accountToken: account.bearerToken), language: settings.language)
                 syncWidgets()
                 await push.ensureAuthorizationForClientNotifications()
                 await syncPushSubscriptions()
@@ -93,11 +109,15 @@ struct RootView: View {
                 }
             }
             .onChange(of: bookings.sessions) { _, _ in
-                clientNotifications.syncBookingReceipts(bookings.sessions, language: settings.language)
+                #if os(iOS) && !targetEnvironment(macCatalyst) && canImport(ActivityKit)
+                if journeyBootstrapFinished { Task { await IumrahFlightActivityManager.shared.reconcile(bookings.journeySessions(accountToken: account.bearerToken)) } }
+                #endif
+                clientNotifications.bindScope(accountToken: account.bearerToken, sessions: bookings.journeySessions(accountToken: account.bearerToken))
+                clientNotifications.syncBookingReceipts(bookings.journeySessions(accountToken: account.bearerToken), language: settings.language)
                 handleOpenedPushIfNeeded()
                 resolveExternalBookingIfAuthorized()
                 syncWidgets()
-                quickActions.refreshShortcutItems(language: settings.language, activeBooking: bookings.sessions.first)
+                quickActions.refreshShortcutItems(language: settings.language, activeBooking: currentJourneyForShortcut)
                 Task {
                     await linkLocalBookingsToAccount()
                     guard hasCompletedOnboarding else { return }
@@ -106,8 +126,12 @@ struct RootView: View {
                     await syncClientNotifications()
                 }
             }
-            .onChange(of: account.account) { _, newAccount in
+            .onChange(of: account.account) { oldAccount, newAccount in
+                #if os(iOS) && !targetEnvironment(macCatalyst) && canImport(ActivityKit)
+                if oldAccount?.iumrahID != newAccount?.iumrahID { Task { await IumrahFlightActivityManager.shared.stopAll() } }
+                #endif
                 bookings.setAccountToken(account.bearerToken, owner: account.iumrahID)
+                clientNotifications.bindScope(accountToken: account.bearerToken, sessions: bookings.journeySessions(accountToken: account.bearerToken))
                 syncLocalProfileFromAccount()
                 syncWidgets()
                 Task { await syncClientNotifications() }
@@ -124,9 +148,10 @@ struct RootView: View {
                 }
             }
             .onChange(of: settings.language.rawValue) { _, _ in
-                clientNotifications.syncBookingReceipts(bookings.sessions, language: settings.language)
                 syncWidgets()
-                quickActions.refreshShortcutItems(language: settings.language, activeBooking: bookings.sessions.first)
+                clientNotifications.bindScope(accountToken: account.bearerToken, sessions: bookings.journeySessions(accountToken: account.bearerToken))
+                clientNotifications.syncBookingReceipts(bookings.journeySessions(accountToken: account.bearerToken), language: settings.language)
+                quickActions.refreshShortcutItems(language: settings.language, activeBooking: currentJourneyForShortcut)
                 guard hasCompletedOnboarding else { return }
                 Task {
                     await syncPushSubscriptions()
@@ -157,9 +182,23 @@ struct RootView: View {
                     } else {
                         await bookings.refreshAll()
                         await clientNotifications.refresh(accountToken: account.bearerToken)
+                        if push.lastEvent?.notificationID?.hasPrefix("journey-flight:") == true, !bookings.journeySnapshot.presentation.isPreview {
+                            await IumrahJourneyNotificationSync.shared.synchronize(sessions: bookings.journeySessions(accountToken: account.bearerToken), token: push.deviceToken, force: true)
+                        }
                     }
                 }
             }
+            .sheet(isPresented: $familyFromPush) {
+                NavigationStack { IumrahFamilyCircleView().toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Закрыть") { familyFromPush = false } } } }
+                    .environmentObject(account).environmentObject(bookings)
+            }
+            .onChange(of: account.bearerToken) { _, _ in familyFromPush = false }
+            .onChange(of: adaptiveSnapshot?.presentation.isPreview) { _, preview in if preview == true {
+                    IumrahFamilyLocationSession.shared.stop(); familyFromPush = false
+                    #if IUMRAH_LOCATION_PUSH_ENABLED && os(iOS) && !targetEnvironment(macCatalyst)
+                    IumrahFamilyLocationPushEnrollment.shared.stop()
+                    #endif
+                } }
             .onChange(of: push.openRevision) { _, _ in
                 guard hasCompletedOnboarding else { return }
                 handleOpenedPushIfNeeded()
@@ -189,6 +228,7 @@ struct RootView: View {
                 handleDeepLink(url)
             }
             .onChange(of: scenePhase) { _, phase in
+                if phase == .background { bookings.returnToActualJourney() }
                 let screen = telemetryScreen
                 Task {
                     switch phase {
@@ -198,6 +238,10 @@ struct RootView: View {
                     }
                 }
                 guard phase == .active, hasCompletedOnboarding else { return }
+                #if os(iOS) && !targetEnvironment(macCatalyst) && canImport(ActivityKit)
+                if journeyBootstrapFinished { Task { await IumrahFlightActivityManager.shared.reconcile(bookings.journeySessions(accountToken: account.bearerToken)) } }
+                #endif
+                quickActions.refreshShortcutItems(language: settings.language, activeBooking: currentJourneyForShortcut)
                 syncWidgets()
                 Task {
                     await push.refreshAndRegisterIfAllowed()
@@ -210,13 +254,109 @@ struct RootView: View {
             }
     }
 
+    private var travelPrayerCity: IumrahTravelCity? {
+        guard actualPhase == .travel, let id = adaptiveSnapshot?.operationalBookingID else { return nil }
+        return bookings.currentTravelContext(id: id)?.city
+    }
+    private var travelPrayerTaskID: String {
+        [String(adaptiveSnapshot?.presentation.isPreview == true), actualPhase?.rawValue ?? "none", adaptiveSnapshot?.actualBookingID ?? "", account.iumrahID ?? "", travelPrayerCity?.rawValue ?? "unknown", String(scenePhase == .active)].joined(separator: "|")
+    }
+    @MainActor private func synchronizeTravelPrayer() async {
+        guard scenePhase == .active, !Task.isCancelled, adaptiveSnapshot?.presentation.isPreview != true else { return }
+        let active = actualPhase == .travel
+        await IumrahPrayerNotifications.setTravelContext(active: active, city: travelPrayerCity, refresh: active)
+        guard active else { return }
+        // Renew the short local window only while the app remains in the foreground.
+        while !Task.isCancelled {
+            do { try await Task.sleep(for: .seconds(3600)) } catch { break }
+            guard !Task.isCancelled, scenePhase == .active, actualPhase == .travel, adaptiveSnapshot?.presentation.isPreview != true else { break }
+            await IumrahPrayerNotifications.setTravelContext(active: true, city: travelPrayerCity, refresh: true)
+        }
+    }
+
+    /// State synchronization belongs to the root, not one particular tab.
+    private var journeyHost: some View {
+        IumrahAdaptiveLayoutHost { rootContent }
+            .task(id: travelPrayerTaskID) { await synchronizeTravelPrayer() }
+            .onChange(of: actualPhase) { _, next in
+                if legacyDestination == nil {
+                    chrome.currentTab = IumrahAdaptivePages.normalized(chrome.currentTab, phase: next)
+                    lastActualTab = chrome.currentTab
+                }
+            }
+            .onChange(of: adaptiveSnapshot?.actualBookingID) { _, _ in
+                // Drop the old navigation stack and never retain another trip's route.
+                if legacyDestination == nil && chrome.requestedTab == nil { chrome.currentTab = .home; lastActualTab = .home }
+            }
+            .onChange(of: account.bearerToken) { _, _ in
+                legacyDestination = nil; legacyReturnTab = .home; lastActualTab = .home; chrome.currentTab = .home
+            }
+            .fullScreenCover(item: $legacyDestination, onDismiss: {
+                chrome.currentTab = IumrahAdaptivePages.normalized(legacyReturnTab, phase: actualPhase)
+                lastActualTab = chrome.currentTab
+                // A consumed legacy route must not reopen when navigating normally.
+                chrome.requestedBookingID = nil
+                chrome.requestedChatBookingID = nil
+            }) { route in
+                IumrahAdaptiveLayoutHost {
+                    VStack(spacing: 0) {
+                        Button("Закрыть") { legacyDestination = nil }
+                            .buttonStyle(IumrahSecondaryButtonStyle())
+                            .padding(.horizontal, 16).padding(.vertical, 8)
+                        legacyTabScreen(for: route.tab)
+                    }
+                }
+                .environmentObject(settings).environmentObject(chrome).environmentObject(bookings)
+                .environmentObject(account).environmentObject(journey).environmentObject(manualJourney)
+                .environmentObject(hotelStorefront)
+                .environment(\.iumrahNavigationChromeStyle, .sidebar)
+                .environment(\.iumrahRootNavigationSuppressed, false)
+                .background(Color.iumrahPageBackground.ignoresSafeArea())
+                .onChange(of: account.bearerToken) { _, _ in legacyDestination = nil }
+            }
+            .onChange(of: chrome.bookingRouteRevision) { _, _ in
+                if let id = chrome.requestedBookingID,
+                   bookings.journeySessions(accountToken: account.bearerToken).contains(where: { $0.id == id }) {
+                    bookings.selectJourneyBooking(id: id)
+                }
+            }
+            .onChange(of: account.bearerToken) { _, token in
+                bookings.setAccountToken(token, owner: account.iumrahID)
+                if let token, hasCompletedOnboarding {
+                    Task { await bookings.restoreAccountTrips(token: token) }
+                }
+            }
+            .onChange(of: bookings.journeySnapshot.actualBookingID) { _, _ in
+                quickActions.refreshShortcutItems(language: settings.language, activeBooking: currentJourneyForShortcut)
+                syncWidgets()
+            }
+            .task(id: journeyBootstrapFinished && scenePhase == .active) {
+                guard journeyBootstrapFinished, scenePhase == .active else { return }
+                // Restore the account list after returning to the foreground. Poll
+                // only real status GETs while active, independent of the open tab.
+                if let token = account.bearerToken { await bookings.restoreAccountTrips(token: token) }
+                while !Task.isCancelled {
+                    await bookings.refreshJourneyStatuses()
+                    if !bookings.journeySnapshot.presentation.isPreview {
+                        await IumrahJourneyNotificationSync.shared.synchronize(sessions: bookings.journeySessions(accountToken: account.bearerToken), token: push.deviceToken)
+                    }
+                    do { try await Task.sleep(for: .seconds(60)) } catch { break }
+                    guard !Task.isCancelled else { break }
+                    if bookings.accountTripsRestoreState == .failed, let token = account.bearerToken {
+                        await bookings.restoreAccountTrips(token: token)
+                    }
+                }
+            }
+    }
+
     @MainActor
     private func handleQuickAction(_ action: IumrahQuickActionCenter.Action) {
         switch action {
         case .newTrip:
             chrome.startNewTrip()
         case .bookings:
-            if let session = bookings.sessions.first {
+            bookings.returnToActualJourney()
+            if let session = currentJourneyForShortcut {
                 chrome.openBooking(id: session.id)
             } else {
                 chrome.navigate(to: .booking)
@@ -277,6 +417,7 @@ struct RootView: View {
 
     @MainActor
     private func handleDeepLink(_ url: URL) {
+        bookings.returnToActualJourney()
         if !account.isAuthenticated, IumrahReferralLink.capture(url) {
             chrome.navigate(to: .account)
             return
@@ -287,8 +428,9 @@ struct RootView: View {
             guard let destination = components.first?.lowercased() else { return }
 
             switch destination {
-            case "booking":
+            case "booking", "flight":
                 guard components.count >= 2 else { return }
+                pendingExternalFlight = destination == "flight"
                 let bookingID = components[1].removingPercentEncoding ?? components[1]
                 guard !bookingID.isEmpty else { return }
                 pendingExternalBookingID = bookingID
@@ -320,6 +462,7 @@ struct RootView: View {
             switch components[0] {
             case "booking":
                 guard !rawValue.isEmpty else { return }
+                pendingExternalFlight = false
                 pendingExternalBookingID = rawValue
                 resolveExternalBookingIfAuthorized()
                 return
@@ -387,10 +530,17 @@ struct RootView: View {
         )
     }
 
+    private var currentJourneyForShortcut: StoredBookingSession? {
+        guard let session = bookings.journeyActualSession,
+              bookings.journeySessions(accountToken: account.bearerToken).contains(where: { $0.id == session.id }),
+              session.journeyCandidate.status.isActive else { return nil }
+        return session
+    }
+
     @MainActor
     private func syncWidgets() {
         IumrahWidgetSyncService.sync(
-            bookings: bookings.sessions,
+            bookings: currentJourneyForShortcut.map { [$0] } ?? [],
             account: account.account,
             plannedTrip: UmrahPlanStore.shared.trip,
             languageCode: settings.language.rawValue
@@ -401,6 +551,7 @@ struct RootView: View {
     private func bootstrapAfterOnboardingIfNeeded() async {
         guard !hasBootstrappedAfterOnboarding else { return }
         hasBootstrappedAfterOnboarding = true
+        defer { journeyBootstrapFinished = true }
 
         // Keep the cinematic first launch independent from account/network restoration.
         // This prevents stale sessions or slow network calls from competing with the intro.
@@ -426,6 +577,20 @@ struct RootView: View {
 
     @MainActor
     private func syncClientNotifications() async {
+        let scoped = bookings.journeySessions(accountToken: account.bearerToken)
+        clientNotifications.bindScope(accountToken: account.bearerToken, sessions: scoped)
+        clientNotifications.syncBookingReceipts(scoped, language: settings.language)
+        if !bookings.journeySnapshot.presentation.isPreview {
+            let scope = clientNotifications.scopeRevision
+            Task { @MainActor in
+                guard scope == clientNotifications.scopeRevision else { return }
+                await IumrahJourneyReminderScheduler.syncDelivered()
+                guard scope == clientNotifications.scopeRevision else { return }
+                await IumrahJourneyReminderScheduler.synchronize(scoped, itineraries: bookings.reminderItineraries, operationalResults: bookings.travelOperationalResults)
+                guard scope == clientNotifications.scopeRevision else { return }
+                await IumrahJourneyNotificationSync.shared.synchronize(sessions: scoped, token: push.deviceToken)
+            }
+        }
         await clientNotifications.sync(
             deviceToken: push.deviceToken,
             accountToken: account.bearerToken,
@@ -437,6 +602,13 @@ struct RootView: View {
     @MainActor
     private func handleOpenedPushIfNeeded() {
         guard hasCompletedOnboarding, handledPushRevision != push.openRevision, let event = push.lastOpenedEvent else { return }
+        // An actual incoming notification never routes inside a demo context.
+        bookings.returnToActualJourney()
+        if event.type == "family_event" {
+            handledPushRevision = push.openRevision
+            if account.isAuthenticated { familyFromPush = true }
+            return
+        }
         if event.type.hasPrefix("chat_") {
             guard let key = bookings.careChatKey(for: event) else { return }
             handledPushRevision = push.openRevision
@@ -449,9 +621,10 @@ struct RootView: View {
                   IumrahSeamlessBookingPolicy.sameIdentity(owner, pilgrimID) else { return }
         }
         if event.type == "system_notification" {
-            if event.destination == "booking", let id = event.destinationBookingID, !bookings.canOpenBookingFromPush(id: id) { return }
+            if let id = event.destinationBookingID, !bookings.canOpenBookingFromPush(id: id) { return }
             handledPushRevision = push.openRevision
             routeNotification(destination: event.destination, bookingID: event.destinationBookingID)
+            if let id = event.notificationID, let booking = event.destinationBookingID { clientNotifications.markJourneyEventOpened(id: id, bookingID: booking) }
             if let id = event.notificationID, let notification = clientNotifications.notification(id: id) {
                 Task { await clientNotifications.markOpened(notification, accountToken: account.bearerToken) }
             }
@@ -469,7 +642,11 @@ struct RootView: View {
     private func resolveExternalBookingIfAuthorized() {
         guard let id = pendingExternalBookingID, bookings.canOpenBookingFromPush(id: id) else { return }
         pendingExternalBookingID = nil
-        chrome.openBooking(id: id)
+        let flight = pendingExternalFlight; pendingExternalFlight = false
+        bookings.returnToActualJourney()
+        if flight, let session = bookings.journeySessions(accountToken: account.bearerToken).first(where: { $0.id == id }), [.ready, .travel].contains(session.journeyCandidate.status.phase ?? .discovery), bookings.selectJourneyBooking(id: id) {
+            chrome.navigate(to: .flights)
+        } else { chrome.openBooking(id: id) }
     }
 
     @MainActor
@@ -481,6 +658,13 @@ struct RootView: View {
             if let bookingID, bookings.canUseCareChat(for: bookingID) { chrome.openChat(bookingID: bookings.careChatKey(for: bookingID)) }
             else if bookingID == nil { chrome.navigate(to: .care) }
         case "account": chrome.navigate(to: .account)
+        case "prayer": chrome.openPrayerNotificationsDestination()
+        case "flights", "documents", "route":
+            guard let bookingID, bookings.canOpenBookingFromPush(id: bookingID), bookings.selectJourneyBooking(id: bookingID) else { return }
+            chrome.closeNotifications()
+            if destination == "flights" { chrome.navigate(to: .flights) }
+            else if destination == "documents" { chrome.navigate(to: .documents) }
+            else { chrome.navigate(to: .booking) }
         case "booking":
             if let bookingID, bookings.canOpenBookingFromPush(id: bookingID) { chrome.openBooking(id: bookingID) }
             else { chrome.navigate(to: .booking) }
@@ -539,6 +723,8 @@ struct RootView: View {
         case .booking: return "bookings"
         case .care: return "care"
         case .account: return "account"
+        case .flights: return "flights"
+        case .documents: return "documents"
         }
     }
 
@@ -546,10 +732,19 @@ struct RootView: View {
         Group {
             if hasCompletedOnboarding {
                 IumrahAdaptiveAppShell {
-                    tabs
+                    if let phase = bookings.journeySnapshot(accountToken: account.bearerToken)?.previewPhase {
+                        IumrahJourneyPreviewView(phase: phase, openMenu: { chrome.openSidebar() }, returnToActual: { bookings.returnToActualJourney() })
+                    } else {
+                        tabs
+                    }
                 } detail: { tab in
-                    selectedTabScreen(for: tab)
+                    if let phase = bookings.journeySnapshot(accountToken: account.bearerToken)?.previewPhase {
+                        IumrahJourneyPreviewView(phase: phase, openMenu: nil, returnToActual: { bookings.returnToActualJourney() })
+                    } else {
+                        tabs
+                    }
                 }
+                .environment(\.iumrahRootNavigationSuppressed, legacyDestination != nil)
                 .transition(.opacity.combined(with: .scale(scale: 0.985)))
             } else {
                 SmartConfiguratorFlow(firstLaunch: true) {
@@ -563,62 +758,108 @@ struct RootView: View {
         .animation(.easeInOut(duration: 0.28), value: hasCompletedOnboarding)
     }
 
-    private var profileTabTitle: String {
-        switch settings.language {
-        case .russian, .uzbekCyrillic: return "Профиль"
-        case .uzbek, .turkish, .indonesian, .malay: return "Profil"
-        case .arabic: return "الملف الشخصي"
-        case .english: return "Profile"
+    private var adaptiveTabSelection: Binding<AppTab> {
+        Binding(get: { IumrahAdaptivePages.normalized(chrome.currentTab, phase: actualPhase) }, set: { tab in
+            guard legacyDestination == nil, visibleTabs.contains(tab) else { return }
+            chrome.currentTab = tab; lastActualTab = tab
+        })
+    }
+
+    private func handleAdaptiveRequest(_ tab: AppTab) {
+        // Existing deep links, account and new-trip operations keep their
+        // original destination. A hidden tab never gets inserted as a sixth tab.
+        let explicitHome = tab == .home && (chrome.shouldOpenUmrahPlan || chrome.homeActivityRequested || chrome.sidebarActivityRoute != nil)
+        let explicitBooking = tab == .booking && (chrome.requestedBookingID != nil || chrome.shouldStartTripBuilder || chrome.shouldStartFlightFirstBuilder)
+        let explicitCare = tab == .care && chrome.requestedChatBookingID != nil
+        let explicitHotel = tab == .hotels && (chrome.requestedHotelID != nil || chrome.requestedHotelsBoard != nil || chrome.requestedHotelTabSearch != nil || chrome.requestedPackageID != nil)
+        if IumrahAdaptivePages.usesLegacyDestination(tab, phase: actualPhase, explicit: explicitHome || explicitBooking || explicitCare || explicitHotel) {
+            openLegacyPage(tab)
+        } else {
+            if legacyDestination != nil { legacyDestination = nil; legacyReturnTab = tab }
+            chrome.currentTab = IumrahAdaptivePages.normalized(tab, phase: actualPhase)
+            lastActualTab = chrome.currentTab
         }
     }
 
-    private var tabs: some View {
-        TabView(selection: $chrome.currentTab) {
-            tabScreen(for: .home) { HomeDashboardView() }
-                .tabItem { Label(L10n.text("tab_home", settings.language), systemImage: "house") }
-                .tag(AppTab.home)
-
-            tabScreen(for: .hotels) { HotelsHomeView() }
-                .tabItem { Label(L10n.text("tab_hotels", settings.language), systemImage: "building.2") }
-                .tag(AppTab.hotels)
-
-            tabScreen(for: .booking) { BookingsHomeView() }
-                .tabItem { Label(L10n.text("tab_booking", settings.language), systemImage: "suitcase") }
-                .tag(AppTab.booking)
-
-            tabScreen(for: .care) { CareHomeView() }
-                .tabItem { Label(L10n.text("tab_care", settings.language), systemImage: "heart.fill") }
-                .tag(AppTab.care)
-
-            tabScreen(for: .account) { IumrahAccountView() }
-                .tabItem { Label(profileTabTitle, systemImage: "person.crop.circle") }
-                .tag(AppTab.account)
+    private func openLegacyPage(_ tab: AppTab) {
+        guard adaptiveSnapshot?.presentation.isPreview != true else { return }
+        if legacyDestination == nil {
+            legacyReturnTab = IumrahAdaptivePages.normalized(lastActualTab, phase: actualPhase)
         }
-        // Navigation chrome uses one restrained app accent; content icons carry
-        // the richer semantic palette. This keeps the native tab bar adult and legible.
-        .tint(IumrahIconRole.umrah.color)
+        chrome.currentTab = tab
+        if legacyDestination?.tab != tab { legacyDestination = IumrahLegacyPageRoute(tab: tab) }
+    }
+
+    private var tabs: some View {
+        TabView(selection: adaptiveTabSelection) {
+            ForEach(visibleTabs, id: \.self) { tab in
+                selectedTabScreen(for: tab)
+                    .tabItem { Label(IumrahAdaptivePages.title(tab, phase: actualPhase), systemImage: IumrahAdaptivePages.symbol(tab, phase: actualPhase)) }
+                    .tag(tab)
+            }
+        }
+        .tint(Color.primary)
         .toolbar((chrome.isImmersiveMode || chrome.isInternalNavigationActive) ? .hidden : .visible, for: .tabBar)
+        // Reset internal destinations when the authorized booking or actual phase changes.
+        .id(IumrahAdaptiveRootIdentity(phase: actualPhase, bookingID: adaptiveSnapshot?.actualBookingID))
     }
 
     @ViewBuilder
     private func selectedTabScreen(for tab: AppTab) -> some View {
+        if actualPhase == .discovery {
+            legacyTabScreen(for: tab)
+        } else if let phase = actualPhase, let id = adaptiveSnapshot?.operationalBookingID,
+                  let page = IumrahAdaptivePages.definition(phase, tab) {
+            tabScreen(for: tab) { IumrahAdaptivePageView(page: page, bookingID: id, openLegacy: openLegacyPage) }
+        } else {
+            switch tab {
+            case .booking, .care, .account: legacyTabScreen(for: tab)
+            default:
+                tabScreen(for: tab) {
+                    IumrahRootScrollingPage(onRefresh: { await retryJourneyState() }) {
+                        IumrahPrimaryTabHeader(title: "Уточняем состояние поездки.", subtitle: "Данные ещё не подтверждены.", symbol: "clock")
+                    } content: {
+                        VStack(spacing: 16) {
+                            Text("Проверьте соединение или выберите доступное бронирование из меню.")
+                            Button("Обновить состояние") { Task { await retryJourneyState() } }.buttonStyle(IumrahPrimaryButtonStyle())
+                            Button("Связаться с поддержкой") { chrome.navigate(to: .care) }.buttonStyle(IumrahSecondaryButtonStyle())
+                        }.padding(20)
+                    }
+                }
+            }
+        }
+    }
+
+    private func retryJourneyState() async {
+        if let token = account.bearerToken { await bookings.restoreAccountTrips(token: token) }
+        await bookings.refreshJourneyStatuses()
+    }
+
+    @ViewBuilder
+    private func legacyTabScreen(for tab: AppTab) -> some View {
         switch tab {
-        case .home:
-            tabScreen(for: .home) { HomeDashboardView() }
-        case .hotels:
-            tabScreen(for: .hotels) { HotelsHomeView() }
-        case .booking:
-            tabScreen(for: .booking) { BookingsHomeView() }
-        case .care:
-            tabScreen(for: .care) { CareHomeView() }
-        case .account:
-            tabScreen(for: .account) { IumrahAccountView() }
+        case .home: tabScreen(for: .home) { HomeDashboardView() }
+        case .hotels: tabScreen(for: .hotels) { HotelsHomeView() }
+        case .booking: tabScreen(for: .booking) { BookingsHomeView() }
+        case .care: tabScreen(for: .care) { CareHomeView() }
+        case .account: tabScreen(for: .account) { IumrahAccountView() }
+        case .flights, .documents:
+            tabScreen(for: tab) { Text("Выберите актуальную поездку") }
         }
     }
 
     private func tabScreen<Content: View>(for tab: AppTab, @ViewBuilder content: () -> Content) -> some View {
         AppNavigationContainer(tab: tab) { content() }
     }
+}
+
+private struct IumrahLegacyPageRoute: Identifiable {
+    let id = UUID()
+    let tab: AppTab
+}
+private struct IumrahAdaptiveRootIdentity: Hashable {
+    let phase: IumrahJourneyPhase?
+    let bookingID: String?
 }
 
 // Compatibility boundary for the launch wrapper. Keep the existing URL router

@@ -17,7 +17,8 @@ struct ClientPushService {
                 bookingID: bookingID,
                 environment: environment,
                 appBundleID: AppIdentity.runtimeBundleID,
-                locale: locale
+                locale: locale,
+                soundMode: IumrahNotificationSound.mode
             ),
             headers: headers
         )
@@ -32,6 +33,7 @@ private struct ClientPushRegistrationRequest: Encodable {
     let environment: String
     let appBundleID: String
     let locale: String
+    let soundMode: String
 }
 
 private struct ClientPushRegistrationResponse: Decodable {

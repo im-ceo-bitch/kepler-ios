@@ -82,10 +82,10 @@ extension Color {
 /// Shared rounded system typography. Existing localisation resources are not modified.
 enum IumrahType {
     static func regular(_ size: CGFloat, relativeTo textStyle: Font.TextStyle = .body) -> Font {
-        .system(size: UIFontMetrics(forTextStyle: uiStyle(relativeTo)).scaledValue(for: size), weight: .regular, design: .rounded)
+        .system(size: UIFontMetrics(forTextStyle: uiStyle(textStyle)).scaledValue(for: size), weight: .regular, design: .rounded)
     }
     static func bold(_ size: CGFloat, relativeTo textStyle: Font.TextStyle = .headline) -> Font {
-        .system(size: UIFontMetrics(forTextStyle: uiStyle(relativeTo)).scaledValue(for: size), weight: .bold, design: .rounded)
+        .system(size: UIFontMetrics(forTextStyle: uiStyle(textStyle)).scaledValue(for: size), weight: .bold, design: .rounded)
     }
     private static func uiStyle(_ style: Font.TextStyle) -> UIFont.TextStyle {
         switch style {

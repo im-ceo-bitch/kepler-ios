@@ -14,6 +14,7 @@ on:
 permissions:
   contents: read
 
+# Serialize uploads: build number is allocated by reading App Store Connect.
 concurrency:
   group: iumrah-newteam-testflight
   cancel-in-progress: false
@@ -150,8 +151,18 @@ jobs:
         run: |
           set -euo pipefail
           python3 scripts/prepare_iumrah_icons_ci.py
-          command -v xcodegen >/dev/null 2>&1 || brew install xcodegen
-          xcodegen --version
+          # Use the same XcodeGen version as Intel run #57, without building it.
+          XCODEGEN_ROOT="$RUNNER_TEMP/iumrah-xcodegen"
+          mkdir -p "$XCODEGEN_ROOT"
+          curl --fail --silent --show-error --location --retry 3 --connect-timeout 15 --max-time 120 \
+            'https://github.com/yonaskolb/XcodeGen/releases/download/2.49.0/xcodegen.zip' \
+            -o "$XCODEGEN_ROOT/xcodegen.zip"
+          printf '%s  %s\n' 'ae5598b33a19ad1e23e775d6648f97375c3529c970905f489358a21055b65e53' "$XCODEGEN_ROOT/xcodegen.zip" | shasum -a 256 -c -
+          unzip -q "$XCODEGEN_ROOT/xcodegen.zip" -d "$XCODEGEN_ROOT"
+          export PATH="$XCODEGEN_ROOT/xcodegen/bin:$PATH"
+          test -x "$XCODEGEN_ROOT/xcodegen/bin/xcodegen"
+          test -d "$XCODEGEN_ROOT/xcodegen/share/xcodegen/SettingPresets"
+          xcodegen --version | grep -Fx 'Version: 2.49.0'
           python3 - <<'PYCODE'
           from pathlib import Path
           import re
@@ -211,9 +222,9 @@ jobs:
         continue-on-error: true
         with:
           path: ${{ runner.temp }}/iumrah-compiler-cas
-          key: iumrah-cas-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.credentials.outputs.xcode_build }}-${{ false }}-${{ hashFiles('project.yml', '**/Package.resolved') }}-${{ github.sha }}
+          key: iumrah-cas-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.credentials.outputs.xcode_build }}-wmo-${{ hashFiles('project.yml', '**/Package.resolved') }}-${{ github.sha }}
           restore-keys: |
-            iumrah-cas-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.credentials.outputs.xcode_build }}-${{ false }}-${{ hashFiles('project.yml', '**/Package.resolved') }}-
+            iumrah-cas-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.credentials.outputs.xcode_build }}-wmo-${{ hashFiles('project.yml', '**/Package.resolved') }}-
       - name: Archive Release (manual distribution signing)
         id: archive
         shell: bash
@@ -221,16 +232,8 @@ jobs:
           set -euo pipefail
           set -o pipefail
           # Use the installed Apple Distribution identity and the two manual profiles.
-          CACHE_ENABLED=NO
-          SWIFT_SETTINGS=("COMPILER_INDEX_STORE_ENABLE=NO")
-          if [ "${{ true }}" = "true" ]; then
-            CACHE_ENABLED=YES
-            SWIFT_SETTINGS+=("COMPILATION_CACHE_ENABLE_CACHING=YES" "COMPILATION_CACHE_CAS_PATH=$RUNNER_TEMP/iumrah-compiler-cas")
-          fi
-          if [ "${{ false }}" = "true" ]; then
-            SWIFT_SETTINGS+=("SWIFT_COMPILATION_MODE=incremental" "SWIFT_OPTIMIZATION_LEVEL=-O")
-          fi
-          echo "Compiler CAS: $CACHE_ENABLED; experimental incremental: ${{ false }}"
+          SWIFT_SETTINGS=("COMPILER_INDEX_STORE_ENABLE=NO" "COMPILATION_CACHE_ENABLE_CACHING=YES" "COMPILATION_CACHE_CAS_PATH=$RUNNER_TEMP/iumrah-compiler-cas")
+          echo 'Compiler CAS enabled; Release compilation mode unchanged.'
           SECONDS=0
           xcodebuild -project iumrah.xcodeproj -scheme iumrah -configuration Release \
             -sdk iphoneos -destination 'generic/platform=iOS' \
@@ -304,15 +307,6 @@ jobs:
           test -n "$IPA" || { echo 'No IPA produced'; exit 1; }
           echo "IPA_PATH=$IPA" >> "$GITHUB_ENV"
           du -h "$IPA"
-      - name: Upload to TestFlight (App Store Connect API, no app password)
-        id: testflight
-        uses: apple-actions/upload-testflight-build@v5
-        with:
-          app-path: ${{ env.IPA_PATH }}
-          issuer-id: ${{ secrets.ASC_ISSUER_ID }}
-          api-key-id: ${{ secrets.ASC_KEY_ID }}
-          api-private-key: ${{ secrets.ASC_API_KEY_P8 }}
-          wait-for-processing: 'true'
       - name: Measure compiler cache size
         id: cas_size
         continue-on-error: true
@@ -339,6 +333,15 @@ jobs:
         with:
           path: ${{ runner.temp }}/iumrah-compiler-cas
           key: ${{ steps.compiler_cache.outputs.cache-primary-key }}
+      - name: Upload to TestFlight (App Store Connect API, no app password)
+        id: testflight
+        uses: apple-actions/upload-testflight-build@v5
+        with:
+          app-path: ${{ env.IPA_PATH }}
+          issuer-id: ${{ secrets.ASC_ISSUER_ID }}
+          api-key-id: ${{ secrets.ASC_KEY_ID }}
+          api-private-key: ${{ secrets.ASC_API_KEY_P8 }}
+          wait-for-processing: 'true'
       - name: Summary
         if: success()
         shell: bash
@@ -349,7 +352,6 @@ jobs:
           echo "SwiftPM cache hit: ${{ steps.spm_cache.outputs.cache-hit }}" >> "$GITHUB_STEP_SUMMARY"
           echo "Compiler cache exact key hit: ${{ steps.compiler_cache.outputs.cache-hit }}" >> "$GITHUB_STEP_SUMMARY"
           echo "Compiler cache restored key: ${{ steps.compiler_cache.outputs.cache-matched-key }}" >> "$GITHUB_STEP_SUMMARY"
-          echo "Experimental incremental: ${{ false }}" >> "$GITHUB_STEP_SUMMARY"
           echo "Archive duration: ${{ steps.archive.outputs.archive_seconds }} seconds" >> "$GITHUB_STEP_SUMMARY"
           echo "IPA size: $(du -h "$IPA_PATH" | awk '{print $1}')" >> "$GITHUB_STEP_SUMMARY"
           if [ -f "$RUNNER_TEMP/iumrah-archive.log" ]; then

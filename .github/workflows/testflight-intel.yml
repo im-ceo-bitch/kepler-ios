@@ -14,6 +14,7 @@ on:
 permissions:
   contents: read
 
+# Serialize uploads: build number is allocated by reading App Store Connect.
 concurrency:
   group: iumrah-newteam-testflight
   cancel-in-progress: false
@@ -149,8 +150,18 @@ jobs:
         run: |
           set -euo pipefail
           python3 scripts/prepare_iumrah_icons_ci.py
-          command -v xcodegen >/dev/null 2>&1 || brew install xcodegen
-          xcodegen --version
+          # Use the same XcodeGen version as Intel run #57, without building it.
+          XCODEGEN_ROOT="$RUNNER_TEMP/iumrah-xcodegen"
+          mkdir -p "$XCODEGEN_ROOT"
+          curl --fail --silent --show-error --location --retry 3 --connect-timeout 15 --max-time 120 \
+            'https://github.com/yonaskolb/XcodeGen/releases/download/2.49.0/xcodegen.zip' \
+            -o "$XCODEGEN_ROOT/xcodegen.zip"
+          printf '%s  %s\n' 'ae5598b33a19ad1e23e775d6648f97375c3529c970905f489358a21055b65e53' "$XCODEGEN_ROOT/xcodegen.zip" | shasum -a 256 -c -
+          unzip -q "$XCODEGEN_ROOT/xcodegen.zip" -d "$XCODEGEN_ROOT"
+          export PATH="$XCODEGEN_ROOT/xcodegen/bin:$PATH"
+          test -x "$XCODEGEN_ROOT/xcodegen/bin/xcodegen"
+          test -d "$XCODEGEN_ROOT/xcodegen/share/xcodegen/SettingPresets"
+          xcodegen --version | grep -Fx 'Version: 2.49.0'
           python3 - <<'PYCODE'
           from pathlib import Path
           import re
@@ -204,6 +215,15 @@ jobs:
             xcodebuild -downloadComponent MetalToolchain
             xcrun --sdk iphoneos metal -c "$PROBE_DIR/probe.metal" -o "$PROBE_DIR/probe.air"
           fi
+      - name: Restore Xcode compilation cache (CAS only)
+        id: compiler_cache
+        uses: actions/cache/restore@v4
+        continue-on-error: true
+        with:
+          path: ${{ runner.temp }}/iumrah-compiler-cas
+          key: iumrah-cas-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.credentials.outputs.xcode_build }}-wmo-${{ hashFiles('project.yml', '**/Package.resolved') }}-${{ github.sha }}
+          restore-keys: |
+            iumrah-cas-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.credentials.outputs.xcode_build }}-wmo-${{ hashFiles('project.yml', '**/Package.resolved') }}-
       - name: Archive Release (manual distribution signing)
         id: archive
         shell: bash
@@ -211,12 +231,15 @@ jobs:
           set -euo pipefail
           set -o pipefail
           # Use the installed Apple Distribution identity and the two manual profiles.
+          SECONDS=0
           xcodebuild -project iumrah.xcodeproj -scheme iumrah -configuration Release \
             -sdk iphoneos -destination 'generic/platform=iOS' \
             -archivePath "$RUNNER_TEMP/iumrah.xcarchive" \
             -clonedSourcePackagesDirPath "$RUNNER_TEMP/iumrah-spm" \
             -showBuildTimingSummary \
             COMPILER_INDEX_STORE_ENABLE=NO \
+            COMPILATION_CACHE_ENABLE_CACHING=YES \
+            COMPILATION_CACHE_CAS_PATH="$RUNNER_TEMP/iumrah-compiler-cas" \
             -allowProvisioningUpdates \
             -authenticationKeyPath "$ASC_P8_PATH" \
             -authenticationKeyID "$ASC_KEY_ID" \
@@ -225,6 +248,7 @@ jobs:
             IUMRAH_PROFILE_NAME="$IUMRAH_PROFILE_NAME" IUMRAH_WIDGET_PROFILE_NAME="$IUMRAH_WIDGET_PROFILE_NAME" \
             MARKETING_VERSION="$MARKETING_VERSION" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
             archive 2>&1 | tee "$RUNNER_TEMP/iumrah-archive.log"
+          echo "archive_seconds=$SECONDS" >> "$GITHUB_OUTPUT"
       - name: Validate signed archive app and Widget ID
         id: validate
         shell: bash
@@ -282,6 +306,32 @@ jobs:
           test -n "$IPA" || { echo 'No IPA produced'; exit 1; }
           echo "IPA_PATH=$IPA" >> "$GITHUB_ENV"
           du -h "$IPA"
+      - name: Measure compiler cache size
+        id: cas_size
+        continue-on-error: true
+        if: ${{ success() }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          CAS="$RUNNER_TEMP/iumrah-compiler-cas"
+          if [ ! -d "$CAS" ]; then
+            echo "Compiler CAS directory not created; skipping save."
+            exit 0
+          fi
+          SIZE_KIB=$(du -sk "$CAS" | awk '{print $1}')
+          echo "Compiler cache: $SIZE_KIB KiB"
+          if [ "$SIZE_KIB" -le 1048576 ]; then
+            echo "save=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "CAS exceeds 1 GiB transfer limit; skipping save."
+          fi
+      - name: Save Xcode compilation cache (best effort)
+        if: ${{ success() && steps.cas_size.outputs.save == 'true' && steps.compiler_cache.outputs.cache-hit != 'true' && steps.compiler_cache.outputs.cache-primary-key != '' }}
+        uses: actions/cache/save@v4
+        continue-on-error: true
+        with:
+          path: ${{ runner.temp }}/iumrah-compiler-cas
+          key: ${{ steps.compiler_cache.outputs.cache-primary-key }}
       - name: Upload to TestFlight (App Store Connect API, no app password)
         id: testflight
         uses: apple-actions/upload-testflight-build@v5
@@ -299,6 +349,8 @@ jobs:
           echo "Apple Team: HVT4U96286 / App: 6759577859 / com.iumrah.app" >> "$GITHUB_STEP_SUMMARY"
           echo "Runner: Intel x86_64 / macos-26-intel" >> "$GITHUB_STEP_SUMMARY"
           echo "SwiftPM cache hit: ${{ steps.spm_cache.outputs.cache-hit }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "Compiler cache exact key hit: ${{ steps.compiler_cache.outputs.cache-hit }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "Archive duration: ${{ steps.archive.outputs.archive_seconds }} seconds" >> "$GITHUB_STEP_SUMMARY"
           echo "IPA size: $(du -h "$IPA_PATH" | awk '{print $1}')" >> "$GITHUB_STEP_SUMMARY"
           if [ -f "$RUNNER_TEMP/iumrah-archive.log" ]; then
             echo '### Xcode build timings' >> "$GITHUB_STEP_SUMMARY"

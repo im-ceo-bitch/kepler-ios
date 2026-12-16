@@ -6,25 +6,10 @@ on:
   workflow_dispatch:
     inputs:
       release_version:
-        description: 'App Store version, e.g. 2.1.11 (must not be lower than repo)'
+        description: 'App Store version'
         type: string
         required: true
         default: '2.1.11'
-      wait_for_processing:
-        description: 'Wait for Apple processing (optional; slower)'
-        type: boolean
-        required: false
-        default: false
-      compilation_cache:
-        description: 'Reuse Xcode compiler CAS only (not signed products)'
-        type: boolean
-        required: false
-        default: true
-      fast_compile:
-        description: 'Experimental incremental Swift mode; keeps Release -O; benchmark before adoption'
-        type: boolean
-        required: false
-        default: false
 
 permissions:
   contents: read
@@ -222,14 +207,13 @@ jobs:
           fi
       - name: Restore Xcode compilation cache (CAS only)
         id: compiler_cache
-        if: ${{ inputs.compilation_cache }}
         uses: actions/cache/restore@v4
         continue-on-error: true
         with:
           path: ${{ runner.temp }}/iumrah-compiler-cas
-          key: iumrah-cas-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.credentials.outputs.xcode_build }}-${{ inputs.fast_compile }}-${{ hashFiles('project.yml', '**/Package.resolved') }}-${{ github.sha }}
+          key: iumrah-cas-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.credentials.outputs.xcode_build }}-${{ false }}-${{ hashFiles('project.yml', '**/Package.resolved') }}-${{ github.sha }}
           restore-keys: |
-            iumrah-cas-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.credentials.outputs.xcode_build }}-${{ inputs.fast_compile }}-${{ hashFiles('project.yml', '**/Package.resolved') }}-
+            iumrah-cas-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.credentials.outputs.xcode_build }}-${{ false }}-${{ hashFiles('project.yml', '**/Package.resolved') }}-
       - name: Archive Release (manual distribution signing)
         id: archive
         shell: bash
@@ -239,14 +223,14 @@ jobs:
           # Use the installed Apple Distribution identity and the two manual profiles.
           CACHE_ENABLED=NO
           SWIFT_SETTINGS=("COMPILER_INDEX_STORE_ENABLE=NO")
-          if [ "${{ inputs.compilation_cache }}" = "true" ]; then
+          if [ "${{ true }}" = "true" ]; then
             CACHE_ENABLED=YES
             SWIFT_SETTINGS+=("COMPILATION_CACHE_ENABLE_CACHING=YES" "COMPILATION_CACHE_CAS_PATH=$RUNNER_TEMP/iumrah-compiler-cas")
           fi
-          if [ "${{ inputs.fast_compile }}" = "true" ]; then
+          if [ "${{ false }}" = "true" ]; then
             SWIFT_SETTINGS+=("SWIFT_COMPILATION_MODE=incremental" "SWIFT_OPTIMIZATION_LEVEL=-O")
           fi
-          echo "Compiler CAS: $CACHE_ENABLED; experimental incremental: ${{ inputs.fast_compile }}"
+          echo "Compiler CAS: $CACHE_ENABLED; experimental incremental: ${{ false }}"
           SECONDS=0
           xcodebuild -project iumrah.xcodeproj -scheme iumrah -configuration Release \
             -sdk iphoneos -destination 'generic/platform=iOS' \
@@ -328,11 +312,11 @@ jobs:
           issuer-id: ${{ secrets.ASC_ISSUER_ID }}
           api-key-id: ${{ secrets.ASC_KEY_ID }}
           api-private-key: ${{ secrets.ASC_API_KEY_P8 }}
-          wait-for-processing: ${{ inputs.wait_for_processing }}
+          wait-for-processing: ${{ false }}
       - name: Measure compiler cache size
         id: cas_size
         continue-on-error: true
-        if: ${{ success() && inputs.compilation_cache }}
+        if: ${{ success() }}
         shell: bash
         run: |
           set -euo pipefail
@@ -349,7 +333,7 @@ jobs:
             echo "CAS exceeds 1 GiB transfer limit; skipping save."
           fi
       - name: Save Xcode compilation cache (best effort)
-        if: ${{ success() && inputs.compilation_cache && steps.cas_size.outputs.save == 'true' && steps.compiler_cache.outputs.cache-hit != 'true' && steps.compiler_cache.outputs.cache-primary-key != '' }}
+        if: ${{ success() && steps.cas_size.outputs.save == 'true' && steps.compiler_cache.outputs.cache-hit != 'true' && steps.compiler_cache.outputs.cache-primary-key != '' }}
         uses: actions/cache/save@v4
         continue-on-error: true
         with:
@@ -365,7 +349,7 @@ jobs:
           echo "SwiftPM cache hit: ${{ steps.spm_cache.outputs.cache-hit }}" >> "$GITHUB_STEP_SUMMARY"
           echo "Compiler cache exact key hit: ${{ steps.compiler_cache.outputs.cache-hit }}" >> "$GITHUB_STEP_SUMMARY"
           echo "Compiler cache restored key: ${{ steps.compiler_cache.outputs.cache-matched-key }}" >> "$GITHUB_STEP_SUMMARY"
-          echo "Experimental incremental: ${{ inputs.fast_compile }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "Experimental incremental: ${{ false }}" >> "$GITHUB_STEP_SUMMARY"
           echo "Archive duration: ${{ steps.archive.outputs.archive_seconds }} seconds" >> "$GITHUB_STEP_SUMMARY"
           echo "IPA size: $(du -h "$IPA_PATH" | awk '{print $1}')" >> "$GITHUB_STEP_SUMMARY"
           if [ -f "$RUNNER_TEMP/iumrah-archive.log" ]; then
@@ -374,7 +358,7 @@ jobs:
             awk '/Build Timing Summary/{show=1} show{print}' "$RUNNER_TEMP/iumrah-archive.log" | tail -n 40 >> "$GITHUB_STEP_SUMMARY"
             echo '```' >> "$GITHUB_STEP_SUMMARY"
           fi
-          if [ "${{ inputs.wait_for_processing }}" = "true" ]; then
+          if [ "${{ false }}" = "true" ]; then
             echo "Apple processing completed successfully." >> "$GITHUB_STEP_SUMMARY"
           else
             echo "Upload complete. Apple processing continues independently; GitHub success does not mean the build is ready for testing yet." >> "$GITHUB_STEP_SUMMARY"

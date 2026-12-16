@@ -6,15 +6,10 @@ on:
   workflow_dispatch:
     inputs:
       release_version:
-        description: 'App Store version, e.g. 2.1.11 (must not be lower than repo)'
+        description: 'App Store version'
         type: string
         required: true
         default: '2.1.11'
-      wait_for_processing:
-        description: 'Wait for Apple processing (optional; slower)'
-        type: boolean
-        required: false
-        default: false
 
 permissions:
   contents: read
@@ -295,7 +290,7 @@ jobs:
           issuer-id: ${{ secrets.ASC_ISSUER_ID }}
           api-key-id: ${{ secrets.ASC_KEY_ID }}
           api-private-key: ${{ secrets.ASC_API_KEY_P8 }}
-          wait-for-processing: ${{ inputs.wait_for_processing }}
+          wait-for-processing: ${{ false }}
       - name: Summary
         if: success()
         shell: bash
@@ -311,7 +306,7 @@ jobs:
             awk '/Build Timing Summary/{show=1} show{print}' "$RUNNER_TEMP/iumrah-archive.log" | tail -n 40 >> "$GITHUB_STEP_SUMMARY"
             echo '```' >> "$GITHUB_STEP_SUMMARY"
           fi
-          if [ "${{ inputs.wait_for_processing }}" = "true" ]; then
+          if [ "${{ false }}" = "true" ]; then
             echo "Apple processing completed successfully." >> "$GITHUB_STEP_SUMMARY"
           else
             echo "Upload complete. Apple processing continues independently; GitHub success does not mean the build is ready for testing yet." >> "$GITHUB_STEP_SUMMARY"

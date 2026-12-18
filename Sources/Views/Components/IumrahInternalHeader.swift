@@ -464,6 +464,7 @@ private struct InternalChromeRegistrationModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content
+            .toolbar(.hidden, for: .tabBar)
             .onAppear {
                 guard !registered else { return }
                 registered = true

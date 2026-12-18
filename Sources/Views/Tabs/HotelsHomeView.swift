@@ -72,7 +72,7 @@ struct HotelsHomeView: View {
     }
 
     var body: some View {
-        IumrahRootScrollingPage(onRefresh: { await refreshSearch() }, helpContext: mode == .guide ? "review.local" : mode == .transfer ? "transfer.default" : mode == .summary ? "review.local" : mode == .hotels ? (manualQuoteRequired ? "discovery.family" : "discovery.hotels") : mode == .weekends ? "discovery.weekends" : "discovery.flights", header: {
+        IumrahRootScrollingPage(onRefresh: { await refreshSearch() }, helpContext: mode == .guide ? "review.local" : mode == .transfer ? "transfer.default" : mode == .summary ? "review.local" : mode == .hotels ? (manualQuoteRequired ? "discovery.family" : "discovery.hotels") : mode == .weekends ? "discovery.weekends" : "discovery.flights", scrollingRefresh: true, header: {
             fixedHeader
         }, content: {
             LazyVStack(alignment: .leading, spacing: 0) {
@@ -85,11 +85,8 @@ struct HotelsHomeView: View {
                 } else {
                 IumrahGraphiteSearchSurface(
                     isExpanded: $searchExpanded,
-                    summary: mode == .hotels
-                        ? copy("Поиск отелей", "Hotel search", "Mehmonxona qidirish", "Меҳмонхона қидириш") : modes[mode.rawValue],
-                    subtitle: mode == .hotels
-                        ? "\((hotelRequest?.checkin ?? hotelCheckin).formatted(date: .abbreviated, time: .omitted)) · \(hotelRequest?.nights ?? hotelNights) " + copy("ночей", "nights", "tun", "тун")
-                        : copy("Даты и пассажиры", "Dates and passengers", "Sanalar va yo‘lovchilar", "Саналар ва йўловчилар")
+                    summary: searchSummary,
+                    subtitle: searchSubtitle
                 ) {
                     VStack(alignment: .leading, spacing: 8) {
                         switch mode {
@@ -102,7 +99,7 @@ struct HotelsHomeView: View {
                     }
                 }
                 .padding(.horizontal, IumrahDesign.pagePadding)
-                .padding(.top, -40)
+                .padding(.top, -IumrahDiscoveryLayout.searchOverlap)
                 .padding(.bottom, 20)
 
                 if mode == .hotels && (!manual.routeConfigured || manual.scope == .makkahAndMadinah) {
@@ -120,8 +117,8 @@ struct HotelsHomeView: View {
                         ScrollView {
                             NuiteeHotelsCatalogView(refreshSignal: 0, favoritesOnly: true)
                                 .padding(.horizontal, IumrahDesign.pagePadding)
-                        }.navigationTitle("Избранные отели").navigationBarTitleDisplayMode(.inline)
-                    } label: { Text("Избранные отели") }
+                        }.navigationTitle(copy("Избранные отели", "Saved hotels", "Saqlangan mehmonxonalar", "Сақланган меҳмонхоналар")).navigationBarTitleDisplayMode(.inline).toolbar(.visible, for: .navigationBar).toolbar(.hidden, for: .tabBar)
+                    } label: { Label(copy("Избранные отели", "Saved hotels", "Saqlangan mehmonxonalar", "Сақланган меҳмонхоналар"), systemImage: "heart") }
                         .buttonStyle(IumrahSecondaryButtonStyle())
                         .padding(.horizontal, IumrahDesign.pagePadding).padding(.bottom, 16)
                 }
@@ -182,15 +179,17 @@ struct HotelsHomeView: View {
                 }
                 }
             }
-            .padding(.bottom, 115)
+            .padding(.bottom, 24)
         })
         .background(Color.iumrahPageBackground.ignoresSafeArea(edges: .bottom))
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if (mode == .flights || mode == .weekends) && openedManualFlight == nil {
-                flightConfirmationBar
+                if pendingFlight != nil || manual.componentCount > 0 { IumrahDiscoveryFooter { flightConfirmationBar } }
             } else if mode == .hotels && manual.componentCount > 0 {
-                Button(copy("Мой пакет", "My package", "Mening paketim", "Менинг пакетим")) { chrome.openHotels(board: .summary) }
-                    .buttonStyle(IumrahPrimaryButtonStyle()).padding(.horizontal, 18).padding(.vertical, 8)
+                IumrahDiscoveryFooter {
+                    Button(copy("Мой пакет", "My package", "Mening paketim", "Менинг пакетим")) { chrome.openHotels(board: .summary) }
+                        .buttonStyle(IumrahPrimaryButtonStyle())
+                }
             }
         }
         .overlay(alignment: .top) {
@@ -201,7 +200,7 @@ struct HotelsHomeView: View {
                             .symbolEffect(.bounce, value: noticeRevision)
                     } else { Image(systemName: "checkmark.circle.fill").font(.title2).foregroundStyle(.green) }
                     Text(selectionMessage).font(.subheadline.weight(.semibold))
-                }.padding(14).iumrahGlass(in: Capsule(), chrome: true)
+                }.padding(14).background(Color.iumrahCardBackground, in: Capsule())
                     .padding(.top, 12).padding(.horizontal, 16)
                     .transition(.move(edge: .top).combined(with: .opacity)).allowsHitTesting(false)
             }
@@ -210,10 +209,10 @@ struct HotelsHomeView: View {
             if let familyJourney { IumrahGuidedFlightSelectionView().environmentObject(familyJourney) }
         }
         .navigationDestination(item: $openedManualFlight) { flight in
-            IumrahManualFlightDetail(flight: flight, onConfirm: { addManualFlight(flight) })
+            IumrahManualFlightDetail(flight: flight, onConfirm: { addManualFlight(flight) }).toolbar(.hidden, for: .tabBar)
         }
         .navigationDestination(item: $selectedLegacyPackage) { package in
-            StorefrontUmrahPackageDetailView(preview: package)
+            StorefrontUmrahPackageDetailView(preview: package).toolbar(.hidden, for: .tabBar)
         }
         .onAppear {
             applyRequestedBoard()
@@ -267,35 +266,48 @@ struct HotelsHomeView: View {
         }
     }
 
+    private var searchSummary: String {
+        if mode == .hotels {
+            let city = NuiteeCity(rawValue: hotelRequest?.city ?? hotelCity)?.title(settings.language) ?? hotelCity
+            return appliedHotelName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? city : appliedHotelName + " · " + city
+        }
+        return flightDirection == 0 ? "\(browseTrip.originCode) → \(browseTrip.outboundDestinationCode)" : "\(browseTrip.returnOriginCode) → \(browseTrip.originCode)"
+    }
+
+    private var searchSubtitle: String {
+        if mode == .hotels {
+            let guests = (hotelRequest?.adults ?? hotelAdults) + (hotelRequest?.childrenAges.count ?? hotelChildren)
+            return "\((hotelRequest?.checkin ?? hotelCheckin).formatted(date: .abbreviated, time: .omitted)) · \(hotelRequest?.nights ?? hotelNights) " + copy("ночей", "nights", "tun", "тун") + " · \(guests) " + copy("гостей", "guests", "mehmon", "меҳмон")
+        }
+        return browseTrip.departureDate.formatted(date: .abbreviated, time: .omitted) + " — " + browseTrip.returnDate.formatted(date: .abbreviated, time: .omitted) + " · \(browseTrip.travelerCount) " + copy("пасс.", "travelers", "yo‘lovchi", "йўловчи")
+    }
+
     private var hotelFields: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: IumrahDiscoveryLayout.formSpacing) {
             VStack(alignment: .leading, spacing: 4) {
                 fieldLabel(copy("Название отеля (необязательно)", "Hotel name (optional)", "Mehmonxona nomi", "Меҳмонхона номи"))
                 TextField(copy("Например, Hilton", "For example, Hilton", "Masalan, Hilton", "Масалан, Hilton"), text: $hotelName)
                     .textInputAutocapitalization(.words)
-                    .padding(8)
-                    .background(Color.iumrahPageBackground, in: RoundedRectangle(cornerRadius: 15))
+                    .iumrahField(.search)
             }
-            Divider()
-            DatePicker(copy("Заселение", "Check-in", "Kirish", "Кириш"), selection: $hotelCheckin, in: Date()..., displayedComponents: .date)
+            DatePicker(copy("Заселение", "Check-in", "Kirish", "Кириш"), selection: $hotelCheckin, in: Date()..., displayedComponents: .date).iumrahDiscoveryFormRow()
             Stepper(value: $hotelNights, in: 1...28) {
                 Label("\(hotelNights) " + copy("ночей", "nights", "tun", "тун"), systemImage: "moon")
-            }
-            Divider()
+            }.iumrahDiscoveryFormRow()
             Stepper(value: $hotelRooms, in: 1...4) {
                 Label("\(hotelRooms) " + copy("номеров", "rooms", "xona", "хона"), systemImage: "door.left.hand.closed")
-            }
+            }.iumrahDiscoveryFormRow()
             Stepper(value: $hotelAdults, in: 1...12) {
                 Label("\(hotelAdults) " + copy("взрослых", "adults", "kattalar", "катталар"), systemImage: "person.2")
-            }
+            }.iumrahDiscoveryFormRow()
             Stepper(value: $hotelChildren, in: 0...4) {
                 Label("\(hotelChildren) " + copy("детей", "children", "bola", "бола"), systemImage: "figure.child")
-            }
+            }.iumrahDiscoveryFormRow()
             ForEach(childAges.indices, id: \.self) { index in
                 Stepper(value: $childAges[index], in: 0...17) {
                     Text(copy("Ребёнок", "Child", "Bola", "Бола") + " \(index + 1): \(childAges[index])")
                         .font(.subheadline)
-                }
+                }.iumrahDiscoveryFormRow()
             }
             if hotelRooms > 1 || hotelChildren > 0 || hotelAdults > 5 {
                 Label(copy("Для семьи покажем цену первого номера. Остальные номера можно выбрать в конфигураторе.",
@@ -308,9 +320,9 @@ struct HotelsHomeView: View {
     }
 
     private var flightFields: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: IumrahDiscoveryLayout.formSpacing) {
             AirportSelectorButton(airport: $browseTrip.originAirport, fallbackCode: $browseTrip.origin, monochrome: true, compact: true)
-                .tint(.primary)
+                .tint(.primary).iumrahDiscoveryFormRow()
             IumrahManualScopePicker()
             VStack(alignment: .leading, spacing: 4) {
                 fieldLabel(flightDirection == 0 ? copy("Аэропорт прилёта", "Arrival airport", "Kelish aeroporti", "Келиш аэропорти") : copy("Аэропорт вылета из Саудии", "Saudi departure airport", "Saudiya jo‘nash aeroporti", "Саудия жўнаш аэропорти"))
@@ -320,10 +332,8 @@ struct HotelsHomeView: View {
                 }
                 .pickerStyle(.segmented)
             }
-            Divider()
-            DatePicker(copy("Туда", "Departure", "Ketish", "Кетиш"), selection: $flightDeparture, in: Date()..., displayedComponents: .date)
-            DatePicker(copy("Обратно", "Return", "Qaytish", "Қайтиш"), selection: $flightReturn, in: flightDeparture..., displayedComponents: .date)
-            Divider()
+            DatePicker(copy("Туда", "Departure", "Ketish", "Кетиш"), selection: $flightDeparture, in: Date()..., displayedComponents: .date).iumrahDiscoveryFormRow()
+            DatePicker(copy("Обратно", "Return", "Qaytish", "Қайтиш"), selection: $flightReturn, in: flightDeparture..., displayedComponents: .date).iumrahDiscoveryFormRow()
             travelerControls
             Picker(copy("Класс", "Cabin", "Klass", "Класс"), selection: $flightCabin) {
                 Text(copy("Эконом", "Economy", "Ekonom", "Эконом")).tag(FlightCabinClass.economy)
@@ -331,18 +341,17 @@ struct HotelsHomeView: View {
                 Text(copy("Бизнес", "Business", "Biznes", "Бизнес")).tag(FlightCabinClass.business)
                 Text(copy("Первый", "First", "Birinchi", "Биринчи")).tag(FlightCabinClass.first)
             }
-            .pickerStyle(.menu).tint(.primary)
+            .pickerStyle(.menu).tint(.primary).iumrahDiscoveryFormRow()
         }
     }
 
     private var weekendFields: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            AirportSelectorButton(airport: $browseTrip.originAirport, fallbackCode: $browseTrip.origin, monochrome: true, compact: true)
-            DatePicker(copy("Дата начала", "Start date", "Boshlanish", "Бошланиш"), selection: $weekendDate, in: Date()..., displayedComponents: .date)
+        VStack(alignment: .leading, spacing: IumrahDiscoveryLayout.formSpacing) {
+            AirportSelectorButton(airport: $browseTrip.originAirport, fallbackCode: $browseTrip.origin, monochrome: true, compact: true).iumrahDiscoveryFormRow()
+            DatePicker(copy("Дата начала", "Start date", "Boshlanish", "Бошланиш"), selection: $weekendDate, in: Date()..., displayedComponents: .date).iumrahDiscoveryFormRow()
             Stepper(value: $weekendNights, in: 2...4) {
                 Label("\(weekendNights) " + copy("ночей", "nights", "tun", "тун"), systemImage: "moon.stars")
-            }
-            Divider()
+            }.iumrahDiscoveryFormRow()
             travelerControls
             Text(copy("Вылет и возвращение будут проверены по наличию рейсов. Цены не гарантированы до подтверждения тарифа.",
                       "Flights and fares are subject to live availability and confirmation.",
@@ -356,7 +365,7 @@ struct HotelsHomeView: View {
         VStack(alignment: .leading, spacing: 5) {
             Stepper(value: $flightAdults, in: 1...6) {
                 Label("\(flightAdults) " + copy("взрослых", "adults", "kattalar", "катталар"), systemImage: "person.2")
-            }
+            }.iumrahDiscoveryFormRow()
             Text(copy("Дети и несколько номеров — в пошаговом режиме.", "Children and multiple rooms: guided mode.", "Bolalar va bir nechta xona — bosqichma-bosqich rejimda.", "Болалар ва бир нечта хона — босқичма-босқич режимда.")).font(.caption2).foregroundStyle(.secondary)
         }
     }
@@ -400,22 +409,14 @@ struct HotelsHomeView: View {
                 familyJourney = store
                 showFamilyJourney = true
             } label: {
-                Text(copy("Настроить путешествие", "Build your trip", "Safarni sozlash", "Сафарни созлаш")).frame(maxWidth: .infinity).frame(height: 48)
-            }.buttonStyle(.borderedProminent).tint(.black)
+                Text(copy("Настроить путешествие", "Build your trip", "Safarni sozlash", "Сафарни созлаш"))
+            }.buttonStyle(IumrahPrimaryButtonStyle())
         }.padding(18).background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 24)).padding(.horizontal, IumrahDesign.pagePadding)
     }
 
     private func discoveryPrompt(icon: String, title: String, detail: String) -> some View {
-        VStack(alignment: .leading, spacing: 11) {
-            Image(systemName: icon).font(.system(size: 28, weight: .light)).foregroundStyle(.secondary)
-            Text(title).font(.system(size: 23, weight: .bold))
-            Text(detail).font(.subheadline).foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(22)
-        .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 30, style: .continuous))
-        .padding(.horizontal, IumrahDesign.pagePadding)
+        IumrahDiscoveryStatus(kind: .empty, title: title, detail: detail, symbol: icon)
+            .padding(.horizontal, IumrahDesign.pagePadding)
     }
 
     private func fieldTitle(_ title: String) -> some View {
@@ -465,7 +466,7 @@ struct HotelsHomeView: View {
     @ViewBuilder private var flightConfirmationBar: some View {
         if let flight = pendingFlight {
             Button(copy("Добавить рейс в мой пакет", "Add flight to my package", "Reysni paketimga qo‘shish", "Рейсни пакетимга қўшиш")) { addManualFlight(flight) }
-                .buttonStyle(IumrahPrimaryButtonStyle()).padding(.horizontal, 18).padding(.vertical, 8)
+                .buttonStyle(IumrahPrimaryButtonStyle())
         } else if flightDirection == 0 && manual.outbound != nil && manual.inbound == nil {
             Button(copy("Выбрать обратный рейс", "Choose return flight", "Qaytish reysini tanlash", "Қайтиш рейсини танлаш")) {
                 IumrahHaptics.selection()
@@ -473,10 +474,10 @@ struct HotelsHomeView: View {
                 withAnimation { flightDirection = 1; searchExpanded = false }
                 requestedSaudiAirport = manual.plannedTrip.returnOriginCode
                 updateRequestedFlightDay(); flightSearchRevision += 1
-            }.buttonStyle(IumrahPrimaryButtonStyle()).padding(.horizontal, 18).padding(.vertical, 8)
+            }.buttonStyle(IumrahPrimaryButtonStyle())
         } else if manual.componentCount > 0 {
             Button(copy("Перейти в мой пакет", "Open my package", "Paketimni ochish", "Пакетимни очиш")) { chrome.openHotels(board: .summary) }
-                .buttonStyle(IumrahPrimaryButtonStyle()).padding(.horizontal, 18).padding(.vertical, 8)
+                .buttonStyle(IumrahPrimaryButtonStyle())
         }
     }
 

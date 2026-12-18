@@ -10,13 +10,17 @@ struct ProfileSettingsView: View {
                 Section(L10n.text("profile_section", settings.language)) {
                     TextField(L10n.text("field_first_name", settings.language), text: $settings.firstName)
                         .textContentType(.givenName)
+                        .iumrahField()
                     TextField(L10n.text("field_last_name", settings.language), text: $settings.lastName)
                         .textContentType(.familyName)
+                        .iumrahField()
                     TextField(L10n.text("field_telegram", settings.language), text: $settings.telegram)
                         .textContentType(.username)
                         .autocapitalization(.none)
+                        .iumrahField()
                     TextField(L10n.text("field_whatsapp", settings.language), text: $settings.whatsapp)
                         .keyboardType(.phonePad)
+                        .iumrahField()
                 }
 
                 Section(L10n.text("language_section", settings.language)) {

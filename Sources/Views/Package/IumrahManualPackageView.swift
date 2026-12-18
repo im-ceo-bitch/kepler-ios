@@ -76,9 +76,9 @@ struct IumrahManualTransferCatalog: View {
                         Text(t("Джидда", "Jeddah", "Jidda", "Жидда")).tag(SaudiArrivalAirport.jeddah)
                         if manual.scope == .makkahAndMadinah { Text(t("Медина", "Madinah", "Madina", "Мадина")).tag(SaudiArrivalAirport.madinah) }
                     }.pickerStyle(.segmented).disabled(manual.outbound != nil)
-                    DatePicker(t("Начало поездки", "Trip start", "Safar boshlanishi", "Сафар бошланиши"), selection: $manual.plannedDeparture, in: Calendar.current.startOfDay(for: Date())..., displayedComponents: .date).disabled(manual.outbound != nil)
-                    DatePicker(t("Окончание поездки", "Trip end", "Safar tugashi", "Сафар тугаши"), selection: $manual.plannedReturn, in: min(manual.plannedDeparture, manual.plannedReturn)..., displayedComponents: .date).disabled(manual.inbound != nil)
-                    Stepper(t("Взрослых", "Adults", "Kattalar", "Катталар") + ": \(manual.adults)", value: $manual.adults, in: 1...6)
+                    DatePicker(t("Начало поездки", "Trip start", "Safar boshlanishi", "Сафар бошланиши"), selection: $manual.plannedDeparture, in: Calendar.current.startOfDay(for: Date())..., displayedComponents: .date).iumrahDiscoveryFormRow().disabled(manual.outbound != nil)
+                    DatePicker(t("Окончание поездки", "Trip end", "Safar tugashi", "Сафар тугаши"), selection: $manual.plannedReturn, in: min(manual.plannedDeparture, manual.plannedReturn)..., displayedComponents: .date).iumrahDiscoveryFormRow().disabled(manual.inbound != nil)
+                    Stepper(t("Взрослых", "Adults", "Kattalar", "Катталар") + ": \(manual.adults)", value: $manual.adults, in: 1...6).iumrahDiscoveryFormRow()
                     Divider()
                     Text(t("Ваш маршрут", "Your route", "Yo‘nalishingiz", "Йўналишингиз")).font(.headline)
                     IumrahTransferRouteDetails().environmentObject(transferJourney)
@@ -89,7 +89,7 @@ struct IumrahManualTransferCatalog: View {
                     }.buttonStyle(IumrahPrimaryButtonStyle())
                 }.tint(.primary)
             }
-            .padding(.top, -40)
+            .padding(.top, -IumrahDiscoveryLayout.searchOverlap)
             if showVehicles || manual.transfer != nil {
                 TransferSelectionView(manualConfirm: { vehicle in
                     manual.transfer = vehicle
@@ -146,8 +146,8 @@ struct IumrahManualPackageView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             IumrahGraphiteSearchSurface(isExpanded: $expanded, summary: t("Ваша поездка", "Your journey", "Safaringiz", "Сафарингиз"), subtitle: "\(plan.originCode) → \(plan.outboundDestinationCode) · \(plan.travelerCount) " + t("чел.", "travelers", "kishi", "киши")) { tripDetails }
-                .padding(.top, -40)
-            Text(t("Мой пакет", "My package", "Mening paketim", "Менинг пакетим")).font(.title.bold())
+                .padding(.top, -IumrahDiscoveryLayout.searchOverlap)
+            IumrahFoundationSectionTitle(title: t("Состав поездки", "Trip components", "Safar tarkibi", "Сафар таркиби"))
             flightCard(manual.outbound, title: t("Рейс туда", "Outbound flight", "Borish reysi", "Бориш рейси"), direction: 0)
             flightCard(manual.inbound, title: t("Рейс обратно", "Return flight", "Qaytish reysi", "Қайтиш рейси"), direction: 1)
             if manual.outbound != nil && manual.inbound != nil && (manual.trip == nil || !manual.sourceCompatible) {
@@ -173,7 +173,7 @@ struct IumrahManualPackageView: View {
             Text(manual.guidePreference?.displayName ?? t("Подбор от iumrah", "Selected by iumrah", "iumrah tanlovi", "iumrah танлови")).font(.title3.bold())
             Text(t("Сопровождение включено в расчёт пакета. Назначение подтверждается после проверки дат.", "Accompaniment is included in the package quote. Assignment is confirmed after checking dates.", "Hamrohlik paket hisobiga kiradi. Gid sanalar tekshirilgach tasdiqlanadi.", "Ҳамроҳлик пакет ҳисобига киради. Гид саналар текширилгач тасдиқланади.")).font(.footnote).foregroundStyle(.secondary)
             Button(t("Выбрать гида", "Choose guide", "Gid tanlash", "Гид танлаш")) { chrome.openHotels(board: .guide) }.buttonStyle(IumrahSecondaryButtonStyle())
-        }.padding(20).frame(maxWidth: .infinity, alignment: .leading).background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 28))
+        }.iumrahLiveInformationCard()
     }
     private var tripDetails: some View {
         VStack(alignment: .leading, spacing: 7) {
@@ -189,7 +189,7 @@ struct IumrahManualPackageView: View {
             fact(t("Ночей в Мекке", "Makkah nights", "Makkada tun", "Маккада тун"), "\(stay.makkahNights)")
             if manual.scope == .makkahAndMadinah { fact(t("Ночей в Медине", "Madinah nights", "Madinada tun", "Мадинада тун"), "\(stay.madinahNights)") }
             Divider()
-            Stepper(t("Взрослых", "Adults", "Kattalar", "Катталар") + ": \(manual.adults)", value: $manual.adults, in: 1...6)
+            Stepper(t("Взрослых", "Adults", "Kattalar", "Катталар") + ": \(manual.adults)", value: $manual.adults, in: 1...6).iumrahDiscoveryFormRow()
             fact(t("Номеров на город", "Rooms per city", "Shaharga xona", "Шаҳарга хона"), "\(manual.roomCount)")
             fact(t("Класс перелёта", "Cabin", "Parvoz klassi", "Парвоз класси"), cabinLabel)
             fact(t("Выбрано компонентов", "Selected components", "Tanlangan qismlar", "Танланган қисмлар"), "\(manual.componentCount) / \(manual.cities.count + 3)")
@@ -220,7 +220,7 @@ struct IumrahManualPackageView: View {
                 if preview.provisionalTier { Text(t("До выбора отеля применяется тариф Standard.", "Standard tier is assumed until a hotel is selected.", "Mehmonxona tanlanguncha Standard tarif qo‘llanadi.", "Меҳмонхона танлангунча Standard тариф қўлланади.")).font(.footnote).foregroundStyle(.secondary) }
             } else if busy { ProgressView().tint(.primary) }
             else if !manual.hasPriceComponent {
-                Text("$0.00").font(.largeTitle.bold().monospacedDigit())
+                Text(t("Цена ещё не рассчитана", "Price not calculated", "Narx hali hisoblanmagan", "Нарх ҳали ҳисобланмаган")).font(.title3.bold())
                 Text(t("Чтобы получить цену, выберите отель или авиабилет.", "Choose a hotel or a flight to get a price.", "Narx olish uchun mehmonxona yoki aviachipta tanlang.", "Нарх олиш учун меҳмонхона ёки авиачипта танланг.")).foregroundStyle(.secondary)
             } else {
                 Text(t("Цена не подтверждена", "Price not confirmed", "Narx tasdiqlanmadi", "Нарх тасдиқланмади")).font(.title3.bold())
@@ -234,7 +234,7 @@ struct IumrahManualPackageView: View {
             if !manual.complete { Text(t("Для бронирования выберите все необходимые рейсы, отели и автомобиль.", "Select all required flights, hotels and a vehicle to book.", "Bron uchun barcha reyslar, mehmonxonalar va avtomobilni tanlang.", "Брон учун барча рейслар, меҳмонхоналар ва автомобилни танланг.")).font(.footnote).foregroundStyle(.secondary) }
             Button(t("Перейти к бронированию", "Continue to booking", "Bron qilishga o‘tish", "Брон қилишга ўтиш")) { if canBook { showFinal = true } }
                 .buttonStyle(IumrahPrimaryButtonStyle()).disabled(!canBook).opacity(canBook ? 1 : 0.4)
-        }.padding(20).frame(maxWidth: .infinity, alignment: .leading).background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 28))
+        }.iumrahLiveInformationCard()
     }
     private func money(_ value: Decimal) -> String { "$" + String(format: "%.2f", NSDecimalNumber(decimal: value).doubleValue) }
     @MainActor private func requestQuote() async {
@@ -348,8 +348,7 @@ struct IumrahManualPackageView: View {
     }
     private func actions(selected: Bool, choose: @escaping () -> Void, remove: @escaping () -> Void) -> some View {
         HStack {
-            Button(selected ? t("Изменить", "Change", "O‘zgartirish", "Ўзгартириш") : t("Выбрать", "Choose", "Tanlash", "Танлаш"), action: choose).font(.subheadline.bold()).tint(.primary)
-            Spacer()
+            Button(selected ? t("Изменить", "Change", "O‘zgartirish", "Ўзгартириш") : t("Выбрать", "Choose", "Tanlash", "Танлаш"), action: choose).buttonStyle(IumrahSecondaryButtonStyle())
             if selected { IumrahGlassIconButton(systemName: "trash", size: 44, accessibilityLabel: t("Удалить", "Remove", "O‘chirish", "Ўчириш"), action: remove) }
         }
     }
@@ -358,8 +357,6 @@ struct IumrahManualPackageView: View {
 private struct IumrahManualComponentCard: ViewModifier {
     let selected: Bool
     func body(content: Content) -> some View {
-        content.padding(18).frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 26))
-            .overlay(RoundedRectangle(cornerRadius: 26).strokeBorder(Color.primary.opacity(selected ? 0.20 : 0.10), style: StrokeStyle(lineWidth: 1, dash: selected ? [] : [5, 5])))
+        content.iumrahLiveInformationCard(selected: selected)
     }
 }

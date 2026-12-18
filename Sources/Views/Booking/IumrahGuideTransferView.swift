@@ -20,7 +20,7 @@ struct IumrahGuideTransferView: View {
 
     private var session: StoredBookingSession? { bookings.booking(id: bookingID) }
     private var guide: BookingGuideSnapshot? { session?.guide }
-    private var vehicle: TransferVehicleKind { session?.transferVehicle ?? .carnival }
+    private var vehicle: TransferVehicleKind? { session?.transferVehicle }
 
     var body: some View {
         ScrollView(showsIndicators: false) {
@@ -58,7 +58,7 @@ struct IumrahGuideTransferView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 7) {
             Text(tr("Your team in Saudi Arabia", "Ваша команда в Саудии", "Saudiya jamoangiz", "Саудия жамоангиз"))
-                .font(.system(size: 31, weight: .bold, design: .default))
+                .font(IumrahType.sectionTitle)
                 .tracking(-0.6)
             Text(tr(
                 "Your lead guide, iumrah founder and confirmed transfer details are kept together for the airport meeting.",
@@ -210,35 +210,16 @@ struct IumrahGuideTransferView: View {
 
     private var transferCard: some View {
         VStack(alignment: .leading, spacing: 16) {
-            VStack(spacing: 10) {
+            if let vehicle {
                 Image(vehicle.assetName)
-                    .resizable()
-                    .scaledToFit()
+                    .resizable().scaledToFit()
                     .frame(maxWidth: .infinity)
                     .frame(height: 178)
-                    .padding(.horizontal, 8)
-                    .padding(.top, 8)
-
-                HStack(alignment: .firstTextBaseline) {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(vehicle.modelName)
-                            .font(.system(size: 21, weight: .bold, design: .default))
-                        Text(tr("Your selected transfer vehicle", "Выбранный автомобиль трансфера", "Tanlangan transfer avtomobili", "Танланган трансфер автомобили"))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                    Spacer()
-                    Label("\(vehicle.passengerCapacity)", systemImage: "person.2.fill")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                }
-                .padding(.horizontal, 14)
-                .padding(.bottom, 12)
-            }
-            .background(Color.iumrahRaisedBackground, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 22, style: .continuous)
-                    .strokeBorder(Color.primary.opacity(0.07), lineWidth: 0.7)
+                    .accessibilityHidden(true)
+                Text(vehicle.modelName).font(IumrahType.sectionTitle)
+                IumrahTravelFact(title: tr("Capacity", "Вместимость", "Sig‘im", "Сиғим"), value: String(vehicle.passengerCapacity), symbol: "person.2")
+            } else {
+                IumrahTravelRow(title: tr("Vehicle pending", "Автомобиль уточняется", "Avtomobil aniqlanmoqda", "Автомобиль аниқланмоқда"), symbol: "car", navigates: false)
             }
 
             HStack(spacing: 12) {
@@ -488,16 +469,7 @@ struct IumrahGuideTransferView: View {
     }
 
     private func routeRow(icon: String, text: String) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            Image(systemName: icon)
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(.secondary)
-                .frame(width: 24)
-            Text(text)
-                .font(.subheadline)
-                .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 0)
-        }
+        IumrahTravelRow(title: text, symbol: icon, navigates: false)
     }
 
     @MainActor

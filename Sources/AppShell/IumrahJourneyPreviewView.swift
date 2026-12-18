@@ -51,7 +51,7 @@ private struct IumrahPreviewPage: View {
                             }.pickerStyle(.menu)
                         }
                         Text(page.tab == .home ? "Актуально для вас" : IumrahAdaptivePages.title(page.tab, phase: page.phase))
-                            .font(.system(.title2, design: .rounded, weight: .bold))
+                            .font(.system(.title2, design: .default, weight: .bold))
                         IumrahAdaptiveCardShelf(cards: cards, detail: { $0.subtitle }, isEnabled: { _ in true }, open: { open($0) })
                         Text("Ознакомительный режим. Реальные данные, документы и оплата не изменяются.")
                             .font(.footnote).foregroundStyle(.secondary)
@@ -60,8 +60,12 @@ private struct IumrahPreviewPage: View {
                 }
             }
         }
-        .background(Color.iumrahPageBackground.ignoresSafeArea())
-        .overlay(alignment: .top) { Color.iumrahSignatureBlack.frame(height: 1).ignoresSafeArea(edges: .top).allowsHitTesting(false).accessibilityHidden(true) }
+        .background {
+            ZStack {
+                Color.iumrahSignatureBlack.ignoresSafeArea(edges: .top)
+                Color.iumrahPageBackground
+            }
+        }
         .sheet(item: $selectedCard) { card in
             if card.action == .airport {
                 NavigationStack { IumrahAirportBoardScreen(demo: true).toolbar { ToolbarItem(placement: .confirmationAction) { Button("Закрыть") { selectedCard = nil } } } }
@@ -70,7 +74,7 @@ private struct IumrahPreviewPage: View {
                 VStack(alignment: .leading, spacing: 16) {
                     Text("Демонстрационный режим").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
                     Image(systemName: card.action.symbol).font(.largeTitle)
-                    Text(card.title).font(.system(.largeTitle, design: .rounded, weight: .bold))
+                    Text(card.title).font(.system(.largeTitle, design: .default, weight: .bold))
                     Text(card.subtitle)
                     Text("Данные и действия доступны только в соответствующей реальной поездке. В предпросмотре операции не выполняются.").font(.footnote).foregroundStyle(.secondary)
                     Button("Закрыть") { selectedCard = nil }.buttonStyle(IumrahPrimaryButtonStyle())
@@ -91,10 +95,10 @@ private struct IumrahPreviewPage: View {
                     selectedCard = IumrahPageCard(.status, "Демонстрационный режим", "Вы знакомитесь с интерфейсом. Реальное состояние не изменяется.", .live)
                 }
             }
-            Text("Демонстрационный режим · \(page.phase.title)").font(.system(.caption, design: .rounded, weight: .semibold)).foregroundStyle(Color(white: 0.8))
+            Text("Демонстрационный режим · \(page.phase.title)").font(.system(.caption, design: .default, weight: .semibold)).foregroundStyle(Color(white: 0.8))
             Image(systemName: page.symbol).font(.system(size: 40, weight: .medium)).accessibilityHidden(true)
-            Text(page.title).font(.system(.largeTitle, design: .rounded, weight: .bold)).accessibilityAddTraits(.isHeader)
-            Text(page.subtitle).font(.system(.body, design: .rounded)).foregroundStyle(Color(white: 0.76))
+            Text(page.title).font(.system(.largeTitle, design: .default, weight: .bold)).accessibilityAddTraits(.isHeader)
+            Text(page.subtitle).font(.system(.body, design: .default)).foregroundStyle(Color(white: 0.76))
             Divider().overlay(Color.white.opacity(0.14))
             IumrahHeaderPills(labels: page.quick.map(\.title), symbols: page.quick.map(\.symbol), onSelect: { index in
                 guard page.quick.indices.contains(index), let card = cards.first(where: { $0.action == page.quick[index] }) else { return }

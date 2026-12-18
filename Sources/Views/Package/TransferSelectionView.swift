@@ -48,7 +48,7 @@ struct TransferSelectionView: View {
     var body: some View {
         Group {
             if manualConfirm != nil {
-                VStack(spacing: 20) {
+                VStack(spacing: IumrahDiscoveryLayout.resultSpacing) {
                     vehicleStage
                     vehicleInformation
                     IumrahRefundPolicyCard(component: .transfer, compact: false)
@@ -59,7 +59,9 @@ struct TransferSelectionView: View {
                     }.buttonStyle(IumrahPrimaryButtonStyle())
                         .disabled(selectedVehicle.passengerCapacity < journey.trip.travelerCount)
                         .opacity(selectedVehicle.passengerCapacity < journey.trip.travelerCount ? 0.45 : 1)
-                }.environment(\.colorScheme, isVIP ? .dark : .light)
+                }.padding(IumrahFoundation.Space.sm)
+                    .background(pageBackground, in: RoundedRectangle(cornerRadius: IumrahFoundation.Radius.card, style: .continuous))
+                    .environment(\.colorScheme, isVIP ? .dark : .light)
             } else if familyFlow && reviewing { familyReview } else {
             matchedExperience
                 .environment(\.colorScheme, isVIP ? .dark : .light)
@@ -153,14 +155,10 @@ struct TransferSelectionView: View {
                         haramainExpandedCard
                     }
 
-                    if familyFlow {
-                        Button(localized("Проверить поездку","Review trip","Safarni tekshirish","Сафарни текшириш")) { reviewing = true }
-                            .buttonStyle(IumrahPrimaryButtonStyle())
-                    } else { confirmationButton }
                 }
                 .padding(.horizontal, IumrahDesign.pagePadding)
                 .padding(.top, 20)
-                .padding(.bottom, 46)
+                .padding(.bottom, IumrahFoundation.Space.section)
                 }
                 .background(IumrahNoVerticalBounce())
             }
@@ -169,6 +167,14 @@ struct TransferSelectionView: View {
             })
             .scrollBounceBehavior(.basedOnSize)
             .scrollContentBackground(.hidden)
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                IumrahDiscoveryFooter {
+                    if familyFlow {
+                        Button(localized("Проверить поездку","Review trip","Safarni tekshirish","Сафарни текшириш")) { reviewing = true }
+                            .buttonStyle(IumrahPrimaryButtonStyle())
+                    } else { confirmationButton }
+                }
+            }
         }
     }
 

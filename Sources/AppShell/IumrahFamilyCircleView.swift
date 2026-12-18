@@ -28,14 +28,24 @@ private final class IumrahFamilyLocation: NSObject, ObservableObject, CLLocation
 }
 
 struct IumrahFamilyEntryCard: View {
+    @EnvironmentObject private var settings: AppSettingsStore
     var body: some View {
-        NavigationLink { IumrahFamilyCircleView() } label: {
-            VStack(alignment: .leading, spacing: 9) {
+        NavigationLink { IumrahFamilyCircleView().toolbar(.hidden, for: .tabBar) } label: {
+            HStack(alignment: .top, spacing: IumrahFoundation.Space.sm) {
                 Image(systemName: "person.2.fill").font(.title2)
-                Text("Ваши близкие").font(.system(.title2, design: .rounded, weight: .bold))
-                Text("Путешествие, местоположение и помощь — по приглашению.").font(.subheadline).foregroundStyle(.secondary)
-                Text("Открыть семейное пространство").font(.subheadline.weight(.semibold))
-            }.frame(maxWidth: .infinity, alignment: .leading).iumrahLiveInformationCard()
+                    .frame(width: 44, height: 44).background(Color.iumrahRaisedBackground, in: Circle())
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: IumrahFoundation.Space.xs) {
+                    Text(IumrahNavigationCopy.text(settings.language, "Ваши близкие", "Your loved ones", "Yaqinlaringiz", "Яқинларингиз", "أحباؤك", "Sevdikleriniz", "Orang terdekat", "Orang tersayang"))
+                        .font(IumrahType.cardTitle)
+                    Text(IumrahNavigationCopy.text(settings.language, "Путешествие, местоположение и помощь — по приглашению.", "Travel, location and help by invitation.", "Taklif orqali safar, joylashuv va yordam.", "Таклиф орқали сафар, жойлашув ва ёрдам.", "السفر والموقع والمساعدة عبر الدعوة.", "Davetle seyahat, konum ve yardım.", "Perjalanan, lokasi, dan bantuan melalui undangan.", "Perjalanan, lokasi dan bantuan melalui jemputan."))
+                        .font(IumrahType.secondary).foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.secondary).accessibilityHidden(true)
+            }
+            .foregroundStyle(Color.primary)
+            .iumrahLiveInformationCard()
         }.buttonStyle(.plain)
     }
 }
@@ -85,7 +95,7 @@ struct IumrahFamilyCircleView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Text(observerSection == .locator ? "Локатор." : "Ваши близкие.").font(.system(.largeTitle, design: .rounded, weight: .bold))
+                Text(observerSection == .locator ? "Локатор." : "Ваши близкие.").font(IumrahType.sectionTitle)
                 Text("Следите за разрешёнными событиями поездки, даже оставаясь дома.").foregroundStyle(.secondary)
                 if let id = account.iumrahID { Text("Ваш iumrah ID: " + id).font(.subheadline.monospacedDigit()) }
                 if scope == nil { Text(bookings.journeySnapshot.presentation.isPreview ? "Выйдите из демонстрационного режима для доступа к реальным семейным событиям." : "Войдите или создайте аккаунт в профиле. Покупать поездку не требуется.").iumrahLiveInformationCard() }
@@ -102,16 +112,17 @@ struct IumrahFamilyCircleView: View {
                     if let message { Text(message).font(.footnote).foregroundStyle(.secondary).iumrahLiveInformationCard() }
                     if let warning = background.message { Text(warning).font(.caption).foregroundStyle(.secondary) }
                     if let error = locator.message { Text(error).font(.caption).foregroundStyle(.secondary) }
-                    if !loaded && busy { ProgressView() }
-                    if loaded && links.isEmpty { Text("Нет подключённых близких.").foregroundStyle(.secondary) }
+                    if !loaded && busy { IumrahDiscoveryStatus(kind: .loading, title: "Загружаем семейные сведения") }
+                    if loaded && links.isEmpty { IumrahDiscoveryStatus(kind: .empty, title: "Нет подключённых близких", symbol: "person.2") }
                     ForEach(links) { link in
                         Button { if selected != link.id { shareBattery = false; arrivalAlerts = false; meetingConsent = nil; automaticID = nil; publishID = nil; locator.cancel() }; selected = link.id; camera = .automatic; player?.stop() } label: {
                             VStack(alignment: .leading, spacing: 5) {
                                 Text(link.isOwner ? "Вы делитесь с № \(link.otherID)" : "Близкий № \(link.otherID)").font(.headline)
                                 Text(link.accepted ? (IumrahJourneyBookingStatus(link.trip.status).phase?.title ?? "Статус уточняется") : "Ожидает принятия приглашения").font(.subheadline)
                                 if let route = link.trip.route { Text(route.origin + " → " + route.destination).font(.caption).foregroundStyle(.secondary) }
-                            }.frame(maxWidth: .infinity, alignment: .leading).iumrahLiveInformationCard()
+                            }.frame(maxWidth: .infinity, alignment: .leading).iumrahLiveInformationCard(selected: selected == link.id)
                         }.buttonStyle(.plain)
+                        .accessibilityAddTraits(selected == link.id ? .isSelected : [])
                     }
                     if let current { relationship(current) }
                     if observerSection != .locator && observerSection != .overview { invitationPanel }
@@ -126,7 +137,7 @@ struct IumrahFamilyCircleView: View {
                     Text("Сервис не заменяет экстренные службы. Позиция может быть недоступна, особенно в помещении или при отсутствии сети.").font(.caption).foregroundStyle(.secondary)
                 }
             }.padding(IumrahDesign.pagePadding)
-        }.navigationTitle("Близкие и локатор").navigationBarTitleDisplayMode(.inline)
+        }.background(Color.iumrahPageBackground).navigationTitle("Близкие и локатор").navigationBarTitleDisplayMode(.inline)
         .task(id: "\(scope ?? "")|\(scenePhase == .active)") {
             reset(); guard IumrahClientReleasePolicy.familyEnabled, scope != nil, scenePhase == .active else { return }
             while !Task.isCancelled { await refresh(); try? await Task.sleep(for: .seconds(15)) }
@@ -174,14 +185,14 @@ struct IumrahFamilyCircleView: View {
                     Text("Выберите поездку").tag("")
                     ForEach(trips) { trip in Text(trip.displayBookingNumber + " · " + trip.booking.input.startDate).tag(trip.id) }
                 }
-                TextField("Восьмизначный ID близкого", text: $target).keyboardType(.numberPad).textFieldStyle(.roundedBorder)
+                TextField("Восьмизначный ID близкого", text: $target).keyboardType(.numberPad).iumrahField()
                 Button("Создать приглашение") { Task { await command(.init(action: "invite", bookingID: bookingID, targetID: target, adultConsent: adult)) } }.buttonStyle(IumrahPrimaryButtonStyle()).disabled(busy || !adult || !IumrahFamilyPolicy.target(target) || !trips.contains { $0.id == bookingID })
                 if let issuedCode {
                     Text("Код действует 24 часа и только для выбранного аккаунта.").font(.caption)
                     ShareLink(item: issuedCode) { Text("Поделиться кодом") }.buttonStyle(IumrahSecondaryButtonStyle())
                 }
             }
-            TextField("Код приглашения", text: $invite).textInputAutocapitalization(.never).autocorrectionDisabled().textFieldStyle(.roundedBorder)
+            TextField("Код приглашения", text: $invite).textInputAutocapitalization(.never).autocorrectionDisabled().iumrahField()
             Button("Принять приглашение") { Task { await command(.init(action: "accept", code: invite.trimmingCharacters(in: .whitespacesAndNewlines), adultConsent: adult)) } }.buttonStyle(IumrahSecondaryButtonStyle()).disabled(busy || !adult || !IumrahFamilyPolicy.invite(invite.trimmingCharacters(in: .whitespacesAndNewlines)))
         }.iumrahLiveInformationCard()
     }
@@ -374,7 +385,7 @@ private struct IumrahFamilyNearbyView: View {
     var body: some View {
         VStack(spacing: 18) {
             Image(systemName: "location.north.circle").font(.system(size: 110, weight: .thin)).rotationEffect(.radians(nearby.direction.map { Double(atan2($0.x, $0.z * -1)) } ?? 0)).opacity(nearby.direction == nil ? 0.3 : 1)
-            if let d = nearby.distance, d.isFinite, d >= 0 { Text(String(format: "%.1f м", d)).font(.system(size: 48, weight: .bold, design: .rounded)) } else { Text("Расстояние не определено").font(.headline) }
+            if let d = nearby.distance, d.isFinite, d >= 0 { Text(String(format: "%.1f м", d)).font(.system(size: 48, weight: .bold, design: .default)) } else { Text("Расстояние не определено").font(.headline) }
             Text(nearby.message).foregroundStyle(.secondary).multilineTextAlignment(.center)
             if nearby.direction == nil { Text("Направление недоступно").font(.caption) }
             Text("Оба человека должны открыть поиск и оставаться рядом. UWB зависит от модели, региона и разрешений.").font(.footnote).multilineTextAlignment(.center)

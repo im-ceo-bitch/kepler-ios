@@ -47,7 +47,6 @@ struct TripBuilderView: View {
                                     FlightSearchFiltersCard(filters: flightFiltersBinding, infantCount: journey.trip.infants)
                                 }
                                 packageCard
-                                continueButton
                             }
                             .frame(maxWidth: .infinity, alignment: .top)
                         }
@@ -63,18 +62,18 @@ struct TripBuilderView: View {
                             FlightSearchFiltersCard(filters: flightFiltersBinding, infantCount: journey.trip.infants)
                         }
                         packageCard
-                        continueButton
                     }
                 }
                 .frame(width: contentWidth, alignment: .top)
                 .padding(.horizontal, IumrahDesign.pagePadding)
                 .padding(.top, 12)
-                .padding(.bottom, 42)
+                .padding(.bottom, IumrahFoundation.Space.section)
                 .frame(width: proxy.size.width)
             }
         }
         .background(Color.iumrahPageBackground.ignoresSafeArea())
         .iumrahInternalNavigation(progress: .trip, showsGeneratorAmbient: true)
+        .safeAreaInset(edge: .bottom, spacing: 0) { IumrahDiscoveryFooter { continueButton } }
         .task(id: curatedFlightsQueryKey) {
             curatedDisplayMode = .separate
             await loadCuratedFlights()
@@ -168,7 +167,7 @@ struct TripBuilderView: View {
             Label(L10n.text("trip_origin_title", settings.language), systemImage: "airplane.departure")
                 .font(.headline)
 
-            AirportSelectorButton(airport: $journey.trip.originAirport, fallbackCode: $journey.trip.origin)
+            AirportSelectorButton(airport: $journey.trip.originAirport, fallbackCode: $journey.trip.origin, monochrome: true, compact: true).iumrahDiscoveryFormRow()
 
             if journey.trip.isWeekendUmrah {
                 weekendRouteSummary
@@ -281,9 +280,7 @@ struct TripBuilderView: View {
                             .font(.caption.weight(.bold))
                             .foregroundStyle(.secondary)
                     }
-                    .padding(.horizontal, 14)
-                    .frame(height: 76)
-                    .iumrahGlass(in: RoundedRectangle(cornerRadius: 20, style: .continuous), interactive: true)
+                    .iumrahDiscoveryFormRow()
                 }
                 .buttonStyle(.plain)
 
@@ -342,7 +339,7 @@ struct TripBuilderView: View {
     }
 
     private var dateModePicker: some View {
-        HStack(spacing: 8) {
+        VStack(spacing: IumrahFoundation.Space.xs) {
             Button {
                 guard journey.packageFlightPath != .publishedDirect || journey.trip.isWeekendUmrah else { return }
                 journey.resetAfterTripChange()
@@ -384,17 +381,7 @@ struct TripBuilderView: View {
     }
 
     private func dateModeChip(_ title: String, selected: Bool, systemImage: String? = nil) -> some View {
-        HStack(spacing: 6) {
-            if let systemImage { Image(systemName: systemImage).font(.caption.weight(.bold)) }
-            Text(title)
-                .font(.system(size: 14, weight: .semibold, design: .default))
-                .lineLimit(1)
-                .minimumScaleFactor(0.72)
-        }
-        .frame(maxWidth: .infinity)
-        .frame(height: 42)
-        .foregroundStyle(selected ? Color.iumrahCardBackground : Color.primary)
-        .iumrahGlass(in: Capsule(), interactive: true, tint: selected ? Color.primary : nil)
+        IumrahDiscoveryChoiceLabel(title: title, symbol: systemImage, selected: selected)
     }
 
     private func dateSummaryColumn(title: String, date: Date) -> some View {

@@ -79,6 +79,7 @@ struct RootView: View {
                 bookings.returnToActualJourney()
                 handleAdaptiveRequest(newValue)
                 chrome.requestedTab = nil
+                chrome.requestedContextBookingID = nil
             }
             .task {
                 // Keep the first rendered app frame cheap and deterministic. Heavy
@@ -278,17 +279,8 @@ struct RootView: View {
     private var journeyHost: some View {
         IumrahAdaptiveLayoutHost { rootContent }
             .task(id: travelPrayerTaskID) { await synchronizeTravelPrayer() }
-            .onChange(of: actualPhase) { _, next in
-                if legacyDestination == nil {
-                    chrome.currentTab = IumrahAdaptivePages.normalized(chrome.currentTab, phase: next)
-                    lastActualTab = chrome.currentTab
-                }
-            }
-            .onChange(of: adaptiveSnapshot?.actualBookingID) { _, _ in
-                // Drop the old navigation stack and never retain another trip's route.
-                if legacyDestination == nil && chrome.requestedTab == nil { chrome.currentTab = .home; lastActualTab = .home }
-            }
             .onChange(of: account.bearerToken) { _, _ in
+                chrome.requestedContextBookingID = nil
                 legacyDestination = nil; legacyReturnTab = .home; lastActualTab = .home; chrome.currentTab = .home
             }
             .fullScreenCover(item: $legacyDestination, onDismiss: {
@@ -299,11 +291,31 @@ struct RootView: View {
                 chrome.requestedChatBookingID = nil
             }) { route in
                 IumrahAdaptiveLayoutHost {
-                    VStack(spacing: 0) {
-                        Button("Закрыть") { legacyDestination = nil }
-                            .buttonStyle(IumrahSecondaryButtonStyle())
-                            .padding(.horizontal, 16).padding(.vertical, 8)
-                        legacyTabScreen(for: route.tab)
+                    if route.tab == .flights || route.tab == .documents {
+                        NavigationStack {
+                            contextualTripScreen(route)
+                                .toolbar {
+                                    ToolbarItem(placement: .topBarTrailing) {
+                                        Button { legacyDestination = nil } label: { Image(systemName: "xmark") }
+                                            .accessibilityLabel(IumrahNavigationCopy.close(settings.language))
+                                    }
+                                }
+                                .navigationBarTitleDisplayMode(.inline)
+                                .toolbarBackground(Color.iumrahSignatureBlack, for: .navigationBar)
+                                .toolbarBackground(.visible, for: .navigationBar)
+                                .toolbarColorScheme(.dark, for: .navigationBar)
+                        }
+                    } else {
+                        VStack(spacing: 0) {
+                            HStack {
+                                IumrahGlassIconButton(systemName: "xmark", foreground: .white,
+                                    accessibilityLabel: IumrahNavigationCopy.close(settings.language)) { legacyDestination = nil }
+                                Spacer()
+                            }
+                            .padding(.horizontal, IumrahDesign.pagePadding).padding(.vertical, 6)
+                            .background(Color.iumrahSignatureBlack.ignoresSafeArea(edges: .top))
+                            legacyTabScreen(for: route.tab)
+                        }
                     }
                 }
                 .environmentObject(settings).environmentObject(chrome).environmentObject(bookings)
@@ -645,7 +657,7 @@ struct RootView: View {
         let flight = pendingExternalFlight; pendingExternalFlight = false
         bookings.returnToActualJourney()
         if flight, let session = bookings.journeySessions(accountToken: account.bearerToken).first(where: { $0.id == id }), [.ready, .travel].contains(session.journeyCandidate.status.phase ?? .discovery), bookings.selectJourneyBooking(id: id) {
-            chrome.navigate(to: .flights)
+            chrome.openJourneyContext(.flights, bookingID: id)
         } else { chrome.openBooking(id: id) }
     }
 
@@ -662,8 +674,8 @@ struct RootView: View {
         case "flights", "documents", "route":
             guard let bookingID, bookings.canOpenBookingFromPush(id: bookingID), bookings.selectJourneyBooking(id: bookingID) else { return }
             chrome.closeNotifications()
-            if destination == "flights" { chrome.navigate(to: .flights) }
-            else if destination == "documents" { chrome.navigate(to: .documents) }
+            if destination == "flights" { chrome.openJourneyContext(.flights, bookingID: bookingID) }
+            else if destination == "documents" { chrome.openJourneyContext(.documents, bookingID: bookingID) }
             else { chrome.navigate(to: .booking) }
         case "booking":
             if let bookingID, bookings.canOpenBookingFromPush(id: bookingID) { chrome.openBooking(id: bookingID) }
@@ -766,6 +778,7 @@ struct RootView: View {
     }
 
     private func handleAdaptiveRequest(_ tab: AppTab) {
+        chrome.closeSidebar()
         // Existing deep links, account and new-trip operations keep their
         // original destination. A hidden tab never gets inserted as a sixth tab.
         let explicitHome = tab == .home && (chrome.shouldOpenUmrahPlan || chrome.homeActivityRequested || chrome.sidebarActivityRoute != nil)
@@ -783,37 +796,46 @@ struct RootView: View {
 
     private func openLegacyPage(_ tab: AppTab) {
         guard adaptiveSnapshot?.presentation.isPreview != true else { return }
+        if tab == .account, let route = legacyDestination, route.tab == .flights || route.tab == .documents {
+            closeContextAndSelect(.account)
+            return
+        }
         if legacyDestination == nil {
             legacyReturnTab = IumrahAdaptivePages.normalized(lastActualTab, phase: actualPhase)
         }
-        chrome.currentTab = tab
-        if legacyDestination?.tab != tab { legacyDestination = IumrahLegacyPageRoute(tab: tab) }
+        if IumrahAdaptivePages.tabs(nil).contains(tab) { chrome.currentTab = tab }
+        let contextual = tab == .flights || tab == .documents
+        let bookingID = contextual ? (chrome.requestedContextBookingID ?? adaptiveSnapshot?.operationalBookingID) : nil
+        if legacyDestination?.tab != tab || legacyDestination?.bookingID != bookingID {
+            legacyDestination = IumrahLegacyPageRoute(tab: tab, bookingID: bookingID)
+        }
     }
 
     private var tabs: some View {
         TabView(selection: adaptiveTabSelection) {
             ForEach(visibleTabs, id: \.self) { tab in
                 selectedTabScreen(for: tab)
-                    .tabItem { Label(IumrahAdaptivePages.title(tab, phase: actualPhase), systemImage: IumrahAdaptivePages.symbol(tab, phase: actualPhase)) }
+                    .tabItem { Label(tab.title(for: settings.language), systemImage: tab.systemImage) }
                     .tag(tab)
             }
         }
         .tint(Color.primary)
         .toolbar((chrome.isImmersiveMode || chrome.isInternalNavigationActive) ? .hidden : .visible, for: .tabBar)
-        // Reset internal destinations when the authorized booking or actual phase changes.
-        .id(IumrahAdaptiveRootIdentity(phase: actualPhase, bookingID: adaptiveSnapshot?.actualBookingID))
+        // Keep five identities stable across phases. Reset private navigation when
+        // the account's selected booking changes; the selected tab is retained.
+        .id(IumrahAdaptiveRootIdentity(bookingID: adaptiveSnapshot?.actualBookingID, owner: account.iumrahID))
     }
 
     @ViewBuilder
     private func selectedTabScreen(for tab: AppTab) -> some View {
-        if actualPhase == .discovery {
+        if actualPhase == .discovery || tab == .account {
             legacyTabScreen(for: tab)
         } else if let phase = actualPhase, let id = adaptiveSnapshot?.operationalBookingID,
                   let page = IumrahAdaptivePages.definition(phase, tab) {
             tabScreen(for: tab) { IumrahAdaptivePageView(page: page, bookingID: id, openLegacy: openLegacyPage) }
         } else {
             switch tab {
-            case .booking, .care, .account: legacyTabScreen(for: tab)
+            case .booking, .care, .account, .hotels: legacyTabScreen(for: tab)
             default:
                 tabScreen(for: tab) {
                     IumrahRootScrollingPage(onRefresh: { await retryJourneyState() }) {
@@ -844,8 +866,40 @@ struct RootView: View {
         case .care: tabScreen(for: .care) { CareHomeView() }
         case .account: tabScreen(for: .account) { IumrahAccountView() }
         case .flights, .documents:
-            tabScreen(for: tab) { Text("Выберите актуальную поездку") }
+            // Auxiliary destinations are never TabView children.
+            contextualTripScreen(IumrahLegacyPageRoute(tab: tab, bookingID: adaptiveSnapshot?.operationalBookingID))
         }
+    }
+
+    @ViewBuilder
+    private func contextualTripScreen(_ route: IumrahLegacyPageRoute) -> some View {
+        if let id = route.bookingID,
+           let session = bookings.journeySessions(accountToken: account.bearerToken).first(where: { $0.id == id && $0.journeyCandidate.status.phase != nil }),
+           adaptiveSnapshot?.presentation.isPreview != true {
+            if adaptiveSnapshot?.operationalBookingID == id,
+               let phase = session.journeyCandidate.status.phase,
+               let page = IumrahAdaptivePages.definition(phase, route.tab) {
+                IumrahAdaptivePageView(page: page, bookingID: id, openLegacy: openLegacyPage,
+                    contextual: true, selectContextTab: closeContextAndSelect)
+                    .navigationTitle(route.tab.title(for: settings.language))
+                    .toolbar(.visible, for: .navigationBar)
+            } else if route.tab == .flights {
+                IumrahAdaptiveFlightDetails(session: session)
+                    .navigationTitle(route.tab.title(for: settings.language))
+            } else {
+                IumrahTravelWalletScreen(bookingID: id)
+            }
+        } else {
+            ContentUnavailableView("Поездка недоступна", systemImage: "suitcase", description: Text("Выберите доступную поездку в разделе «Поездки»."))
+                .navigationTitle(route.tab.title(for: settings.language))
+        }
+    }
+
+    private func closeContextAndSelect(_ tab: AppTab) {
+        guard visibleTabs.contains(tab) else { return }
+        legacyReturnTab = tab
+        chrome.currentTab = tab
+        legacyDestination = nil
     }
 
     private func tabScreen<Content: View>(for tab: AppTab, @ViewBuilder content: () -> Content) -> some View {
@@ -856,10 +910,11 @@ struct RootView: View {
 private struct IumrahLegacyPageRoute: Identifiable {
     let id = UUID()
     let tab: AppTab
+    let bookingID: String?
 }
 private struct IumrahAdaptiveRootIdentity: Hashable {
-    let phase: IumrahJourneyPhase?
     let bookingID: String?
+    let owner: String?
 }
 
 // Compatibility boundary for the launch wrapper. Keep the existing URL router

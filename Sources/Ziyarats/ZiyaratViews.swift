@@ -114,12 +114,13 @@ struct ZiyaratJourneyView: View {
             .frame(maxWidth: 760)
             .frame(maxWidth: .infinity)
         }
-        .background(Color(uiColor: .systemGroupedBackground))
+        .background(Color.iumrahPageBackground)
         .navigationTitle("iumrah Ziyarats")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .tabBar)
         
         .task(id: selectedCity) { await load(city: selectedCity) }
+        .refreshable { await load(city: selectedCity) }
         .sheet(item: $selectedPlace) { place in
             ZiyaratPlaceDetailSheet(place: place, copy: copy)
         }
@@ -145,12 +146,11 @@ struct ZiyaratJourneyView: View {
     }
 
     private var cityPicker: some View {
-        Picker(copy.text("Город", "City", "Shahar", "Шаҳар"), selection: $selectedCity) {
-            ForEach(ZiyaratCity.allCases) { city in
-                Text(copy.city(city)).tag(city)
-            }
-        }
-        .pickerStyle(.segmented)
+        IumrahGlassPillSelector<ZiyaratCity>(
+            options: ZiyaratCity.allCases.map { .init($0, copy.city($0)) },
+            selection: selectedCity,
+            onSelect: { selectedCity = $0 }
+        )
         .onChange(of: selectedCity) { _, next in
             selectedPlace = nil
             route = ZiyaratFallbackCatalog.route(city: next.rawValue)

@@ -12,24 +12,61 @@ struct BookingRefundView: View {
     private func money(_ cents:Int)->String { (Double(cents)/100).formatted(.currency(code:"USD")) }
     private var headers:[String:String] { var h:[String:String]=[:]; if !bookingToken.isEmpty { h["x-booking-token"]=bookingToken }; if let token=account.bearerToken { h["Authorization"]="Bearer "+token }; return h }
     var body: some View {
-        ScrollView { VStack(alignment:.leading,spacing:16) {
-            Text(t("Расчёт возврата","Refund calculation","Qaytarishning dastlabki hisobi","Қайтаришнинг дастлабки ҳисоби")).font(.title2.bold())
-            if let preview {
-                if preview.available {
-                    VStack(alignment:.leading,spacing:12) {
-                        ForEach(preview.items) { item in
-                            HStack { VStack(alignment:.leading,spacing:4) { Text(item.label).font(.subheadline); Text(money(item.amountCents)).font(.caption).foregroundStyle(.secondary) }; Spacer(); Text(item.refundCents.map(money) ?? t("Уточняется","Review required","Aniqlanadi","Аниқланади")).font(.subheadline.weight(.semibold)) }; Divider()
-                        }
-                        if let support=preview.supportCents { HStack { Text(t("Комиссия 9%","9% fee · estimated","9% komissiya · taxminiy","9% комиссия · тахминий")); Spacer(); Text(money(support)) }.font(.subheadline) }
-                        if let estimate=preview.estimateCents { Text(money(estimate)).font(.largeTitle.bold()) }
-                        Text(t("Итог проверит менеджер. Комиссия оплаты и тарифы поставщиков уточняются отдельно.","A manager will verify the final amount, payment fee and supplier rules.","Yakuniy summani menejer tekshiradi.","Якуний суммани менежер текширади.")).font(.caption).foregroundStyle(.secondary)
-                    }.iumrahCard()
-                } else { Text(t("Расчёт подготовит менеджер.","A manager will calculate the refund.","Menejer qaytarishni hisoblaydi.","Менежер қайтаришни ҳисоблайди.")).iumrahCard() }
-                Button { confirm=true } label: { Text(sent ? t("Запрос отправлен","Request sent","So‘rov yuborildi","Сўров юборилди") : t("Запросить отмену всей поездки","Request cancellation of entire trip","Safarni bekor qilishni so‘rash","Сафарни бекор қилишни сўраш")) }.buttonStyle(IumrahPrimaryButtonStyle()).disabled(busy||sent)
-                Text(t("Запрос не отменяет поездку автоматически и не переводит деньги.","The request does not automatically cancel the trip or transfer money.","So‘rov safarni avtomatik bekor qilmaydi.","Сўров сафарни автоматик бекор қилмайди.")).font(.caption).foregroundStyle(.secondary)
-            } else if error == nil { ProgressView() }
-            if let error { Text(error).font(.caption).foregroundStyle(.red); Button(t("Повторить","Retry","Qayta urinish","Қайта уриниш")) { Task { await load() } } }
-        }.padding(IumrahDesign.pagePadding) }.navigationTitle(t("Отмена и возврат","Cancellation and refund","Bekor qilish va qaytarish","Бекор қилиш ва қайтариш")).navigationBarTitleDisplayMode(.inline).task { await load() }.confirmationDialog(t("Отправить запрос на отмену всей поездки?","Request cancellation of the entire trip?","Safarni bekor qilish so‘rovi?","Сафарни бекор қилиш сўрови?"),isPresented:$confirm,titleVisibility:.visible) { Button(t("Отправить запрос","Send request","So‘rov yuborish","Сўров юбориш"),role:.destructive){Task{await submit()}} }
+        ScrollView {
+            VStack(alignment: .leading, spacing: IumrahFoundation.Space.md) {
+                if let preview {
+                    if preview.available {
+                        VStack(alignment: .leading, spacing: IumrahFoundation.Space.sm) {
+                            IumrahFoundationSectionTitle(title: t("Предварительный расчёт", "Refund estimate", "Dastlabki hisob", "Дастлабки ҳисоб"))
+                            ForEach(preview.items) { item in
+                                VStack(alignment: .leading, spacing: IumrahFoundation.Space.xs) {
+                                    Text(item.label).font(IumrahType.cardTitle)
+                                    IumrahTravelFact(title: t("Стоимость", "Cost", "Narx", "Нарх"), value: money(item.amountCents))
+                                    IumrahTravelFact(title: t("Возврат", "Refund", "Qaytarish", "Қайтариш"), value: item.refundCents.map(money) ?? t("Уточняется", "Review required", "Aniqlanadi", "Аниқланади"))
+                                }
+                                Divider()
+                            }
+                            if let support = preview.supportCents { IumrahTravelFact(title: t("Комиссия · предварительно", "Fee · estimated", "Komissiya · taxminiy", "Комиссия · тахминий"), value: money(support)) }
+                            if let estimate = preview.estimateCents {
+                                Text(t("Предварительно к возврату", "Estimated refund", "Taxminiy qaytarish", "Тахминий қайтариш")).font(IumrahType.caption).foregroundStyle(.secondary)
+                                Text(money(estimate)).font(.title.bold().monospacedDigit())
+                            }
+                            Text(t("Итог проверит менеджер. Комиссия оплаты и тарифы поставщиков уточняются отдельно.", "A manager will verify the final amount, payment fee and supplier rules.", "Yakuniy summani menejer tekshiradi.", "Якуний суммани менежер текширади."))
+                                .font(IumrahType.secondary).foregroundStyle(.secondary)
+                        }.iumrahLiveInformationCard()
+                    } else {
+                        IumrahDiscoveryStatus(kind: .empty, title: t("Расчёт подготовит менеджер.", "A manager will calculate the refund.", "Menejer qaytarishni hisoblaydi.", "Менежер қайтаришни ҳисоблайди."), symbol: "doc.text")
+                    }
+                    if sent {
+                        IumrahTravelRow(title: t("Запрос отправлен", "Request sent", "So‘rov yuborildi", "Сўров юборилди"), symbol: "checkmark.circle.fill", tint: .green, navigates: false).iumrahLiveInformationCard()
+                    }
+                    Text(t("Запрос не отменяет поездку автоматически и не переводит деньги.", "The request does not automatically cancel the trip or transfer money.", "So‘rov safarni avtomatik bekor qilmaydi.", "Сўров сафарни автоматик бекор қилмайди.")).font(IumrahType.secondary).foregroundStyle(.secondary)
+                } else if error == nil {
+                    IumrahDiscoveryStatus(kind: .loading, title: t("Загружаем расчёт", "Loading estimate", "Hisob yuklanmoqda", "Ҳисоб юкланмоқда"))
+                }
+                if let error {
+                    IumrahDiscoveryStatus(kind: .failed, title: t("Не удалось обновить данные", "Could not refresh", "Yangilab bo‘lmadi", "Янгилаб бўлмади"), detail: error, symbol: "exclamationmark.triangle", actionTitle: t("Повторить", "Retry", "Qayta urinish", "Қайта уриниш"), action: { Task { await load() } })
+                }
+            }.padding(IumrahDesign.pagePadding)
+        }
+        .background(Color.iumrahPageBackground)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if preview != nil && !sent {
+                Button { confirm = true } label: {
+                    HStack {
+                        if busy { ProgressView().tint(Color.iumrahPrimaryButtonText) }
+                        Text(t("Запросить отмену поездки", "Request trip cancellation", "Safarni bekor qilishni so‘rash", "Сафарни бекор қилишни сўраш"))
+                    }
+                }.buttonStyle(IumrahPrimaryButtonStyle()).disabled(busy)
+                    .padding(IumrahDesign.pagePadding).background(Color.iumrahPageBackground)
+            }
+        }
+        .navigationTitle(t("Отмена и возврат", "Cancellation and refund", "Bekor qilish va qaytarish", "Бекор қилиш ва қайтариш"))
+        .navigationBarTitleDisplayMode(.inline)
+        .task { await load() }
+        .confirmationDialog(t("Отправить запрос на отмену всей поездки?", "Request cancellation of the entire trip?", "Safarni bekor qilish so‘rovi?", "Сафарни бекор қилиш сўрови?"), isPresented: $confirm, titleVisibility: .visible) {
+            Button(t("Отправить запрос", "Send request", "So‘rov yuborish", "Сўров юбориш"), role: .destructive) { Task { await submit() } }
+        }
     }
     @MainActor private func load() async { error=nil; do { preview=try await APIClient.shared.get("/api/catalog/hotels/client/bookings/\(bookingID)/refund-preview",headers:headers) } catch { self.error=error.localizedDescription } }
     @MainActor private func submit() async { busy=true; defer{busy=false}; do { let result=try await BookingService().requestCancellation(id:bookingID,headers:headers); sent=result.ok==true; if !sent { self.error=t("Запрос не подтверждён","Request not confirmed","So‘rov tasdiqlanmadi","Сўров тасдиқланмади") } } catch {self.error=error.localizedDescription} }

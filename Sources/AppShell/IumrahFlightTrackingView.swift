@@ -34,7 +34,7 @@ struct IumrahFlightTrackingView: View {
                         let point = IumrahFlightTrackingPolicy.current(result, now: timeline.date)
                         let history = IumrahFlightTrackingPolicy.merge([], trail, now: timeline.date)
                         VStack(alignment: .leading, spacing: 12) {
-                            Text("Отслеживание самолёта").font(.system(.title2, design: .rounded, weight: .bold))
+                            Text("Отслеживание самолёта").font(.system(.title2, design: .default, weight: .bold))
                             flightMap(point: point, history: history)
                             Picker("Карта", selection: $satellite) { Text("Карта").tag(false); Text("Спутник").tag(true) }.pickerStyle(.segmented)
                             Button(following ? "Остановить слежение" : "Следовать за самолётом") {

@@ -80,6 +80,7 @@ private enum IumrahWalletPage: String, Hashable {
 
 private struct IumrahTripWalletScreen: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.scenePhase) private var scenePhase
     @EnvironmentObject private var account: IumrahAccountStore
@@ -113,12 +114,18 @@ private struct IumrahTripWalletScreen: View {
 
                 TabView(selection: $page) {
                     ForEach(availablePages, id: \.self) { item in
-                        pageView(item)
-                            .tag(item)
+                        Group {
+                            if typeSize.isAccessibilitySize {
+                                ScrollView { pageView(item).padding(.vertical, IumrahFoundation.Space.sm) }
+                            } else {
+                                pageView(item)
+                            }
+                        }
+                        .tag(item)
                     }
                 }
                 .tabViewStyle(.page(indexDisplayMode: .never))
-                .frame(maxHeight: 560)
+                .frame(maxHeight: typeSize.isAccessibilitySize ? .infinity : 560)
 
                 pageIndicator
                     .padding(.top, 16)
@@ -174,7 +181,7 @@ private struct IumrahTripWalletScreen: View {
             if let vehicle = session.transferVehicle {
                 VStack(alignment: .leading, spacing: 16) {
                     Image(vehicle.assetName).resizable().scaledToFit().accessibilityHidden(true)
-                    Text("Ваш трансфер").font(.system(.title2, design: .rounded, weight: .bold))
+                    Text("Ваш трансфер").font(.system(.title2, design: .default, weight: .bold))
                     Text(vehicle.modelName).font(.title3.weight(.semibold))
                     Text("Информация о выбранном транспорте. Оригинал ваучера доступен при публикации.").font(.subheadline).foregroundStyle(.secondary)
                 }.padding(24).iumrahLiveInformationCard().padding(22)

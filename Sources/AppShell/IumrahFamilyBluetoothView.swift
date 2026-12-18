@@ -15,7 +15,7 @@ import CoreBluetooth
             Image(systemName: "dot.radiowaves.left.and.right").font(.system(size: 84, weight: .thin))
             if let rssi = bluetooth.rssi {
                 Text("Устройство обнаружено").font(.title2.bold())
-                Text("\(rssi) дБм").font(.system(.largeTitle, design: .rounded).monospacedDigit())
+                Text("\(rssi) дБм").font(.system(.largeTitle, design: .default).monospacedDigit())
                 Text(rssi >= -60 ? "Сильный сигнал" : rssi >= -80 ? "Умеренный сигнал" : "Слабый сигнал").font(.headline)
             } else { Text("Сигнал не обнаружен").font(.headline) }
             Text(bluetooth.message).foregroundStyle(.secondary)

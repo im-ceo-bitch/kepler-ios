@@ -15,30 +15,23 @@ struct BookingPageSwitcher: View {
     var onSchedule: () -> Void = {}
 
     var body: some View {
-        Picker(
-            localized("Раздел бронирования", "Booking section", "Bron bo‘limi", "Брон бўлими"),
-            selection: Binding(
-                get: { selection },
-                set: { newValue in
-                    guard newValue != selection else { return }
-                    IumrahHaptics.selection()
-                    switch newValue {
-                    case .booking: onBooking()
-                    case .status: onStatus()
-                    case .schedule: onSchedule()
-                    }
+        IumrahGlassPillSelector<BookingPrimaryPage>(
+            options: [
+                .init(.booking, localized("Пакет", "Package", "Paket", "Пакет")),
+                .init(.status, localized("Документы", "Documents", "Hujjatlar", "Ҳужжатлар")),
+                .init(.schedule, localized("Расписание", "Schedule", "Jadval", "Жадвал"))
+            ],
+            selection: selection,
+            onSelect: { newValue in
+                guard newValue != selection else { return }
+                switch newValue {
+                case .booking: onBooking()
+                case .status: onStatus()
+                case .schedule: onSchedule()
                 }
-            )
-        ) {
-            Text(localized("Бронирование", "Booking", "Bron", "Брон"))
-                .tag(BookingPrimaryPage.booking)
-            Text(localized("Статус", "Status", "Holat", "Ҳолат"))
-                .tag(BookingPrimaryPage.status)
-            Text(localized("Расписание", "Schedule", "Jadval", "Жадвал"))
-                .tag(BookingPrimaryPage.schedule)
-        }
-        .pickerStyle(.segmented)
-        .accessibilityElement(children: .contain)
+            }
+        )
+        .accessibilityLabel(localized("Раздел бронирования", "Booking section", "Bron bo‘limi", "Брон бўлими"))
     }
 
     private func localized(_ ru: String, _ en: String, _ uz: String, _ cyrl: String) -> String {

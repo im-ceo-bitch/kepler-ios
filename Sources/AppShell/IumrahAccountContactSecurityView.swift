@@ -343,9 +343,7 @@ struct IumrahAccountContactSecurityView: View {
             SecureField(tr("Current password", "Текущий пароль", "Joriy parol", "Жорий парол"), text: $currentPassword)
                 .focused($focusedField, equals: .password)
                 .textContentType(.password)
-                .padding(.horizontal, 15)
-                .frame(height: 54)
-                .background(Color.iumrahRaisedBackground, in: RoundedRectangle(cornerRadius: 17, style: .continuous))
+                .iumrahFieldSurface()
 
             Button {
                 Task { await verifyPasswordOwner() }
@@ -507,9 +505,7 @@ struct IumrahAccountContactSecurityView: View {
                         if kind == .phone { newValue = Self.formatPhone(value) }
                     }
             }
-            .padding(.horizontal, 15)
-            .frame(height: 56)
-            .background(Color.iumrahRaisedBackground, in: RoundedRectangle(cornerRadius: 17, style: .continuous))
+            .iumrahFieldSurface()
 
             Text(newContactSecurityText)
                 .font(.footnote)
@@ -651,9 +647,7 @@ struct IumrahAccountContactSecurityView: View {
             .font(.system(size: 25, weight: .bold, design: .monospaced))
             .multilineTextAlignment(.center)
             .tracking(8)
-            .padding(.horizontal, 15)
-            .frame(height: 58)
-            .background(Color.iumrahRaisedBackground, in: RoundedRectangle(cornerRadius: 17, style: .continuous))
+            .iumrahFieldSurface()
     }
 
     private func actionLabel(title: String, icon: String) -> some View {
@@ -1218,9 +1212,7 @@ struct IumrahTrustedDeviceVerificationView: View {
             if method == .password {
                 SecureField(tr("Current password", "Текущий пароль", "Joriy parol", "Жорий парол"), text: $password)
                     .textContentType(.password)
-                    .padding(.horizontal, 15)
-                    .frame(height: 54)
-                    .background(Color.iumrahRaisedBackground, in: RoundedRectangle(cornerRadius: 17, style: .continuous))
+                    .iumrahFieldSurface()
 
                 Button { Task { await verifyPassword() } } label: {
                     actionLabel(tr("Confirm device", "Подтвердить устройство", "Qurilmani tasdiqlash", "Қурилмани тасдиқлаш"))
@@ -1247,9 +1239,7 @@ struct IumrahTrustedDeviceVerificationView: View {
                     .font(.system(size: 25, weight: .bold, design: .monospaced))
                     .multilineTextAlignment(.center)
                     .tracking(8)
-                    .padding(.horizontal, 15)
-                    .frame(height: 58)
-                    .background(Color.iumrahRaisedBackground, in: RoundedRectangle(cornerRadius: 17, style: .continuous))
+                    .iumrahFieldSurface()
                     .onChange(of: code) { _, value in code = String(value.filter(\.isNumber).prefix(6)) }
 
                 Button { Task { await confirmCode() } } label: {

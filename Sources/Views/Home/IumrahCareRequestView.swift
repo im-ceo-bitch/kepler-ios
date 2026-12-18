@@ -3,6 +3,7 @@ import SwiftUI
 struct IumrahCareRequestView: View {
     @EnvironmentObject private var settings: AppSettingsStore
     @EnvironmentObject private var account: IumrahAccountStore
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
 
@@ -37,6 +38,7 @@ struct IumrahCareRequestView: View {
     @State private var telegram = ""
     @State private var isSubmitting = false
     @State private var response: IumrahCarePackageRequestResponse?
+    @State private var successRevealed = false
     @State private var errorMessage: String?
     @State private var carePhone = ""
 
@@ -46,21 +48,29 @@ struct IumrahCareRequestView: View {
     var body: some View {
         ScrollView(showsIndicators: false) {
             VStack(spacing: 18) {
-                introCard
-                IumrahPageHelpCard("care.request")
-                timingCard
-                travelersCard
-                routeCard
-                priorityCard
-                comfortCard
-                servicesCard
-                contactCard
-                notesCard
-                submitArea
+                if let response {
+                    successCard(response)
+                } else {
+                    introCard
+                    IumrahPageHelpCard("care.request")
+                    timingCard
+                    travelersCard
+                    routeCard
+                    priorityCard
+                    comfortCard
+                    servicesCard
+                    contactCard
+                    notesCard
+                }
             }
             .padding(.horizontal, IumrahDesign.pagePadding)
             .padding(.top, 10)
             .padding(.bottom, 48)
+        }
+        .safeAreaInset(edge: .bottom) {
+            if response == nil {
+                IumrahDiscoveryFooter { submitArea }
+            }
         }
         .scrollDismissesKeyboard(.interactively)
         .background(Color.iumrahPageBackground)
@@ -210,7 +220,7 @@ struct IumrahCareRequestView: View {
 
     private var priorityCard: some View {
         formCard(title: priorityTitle, icon: "scope") {
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: typeSize.isAccessibilitySize ? 1 : 2), spacing: 10) {
                 priorityButton(.lowestPrice, icon: "tag.fill", title: lowestPriceTitle, subtitle: lowestPriceSubtitle)
                 priorityButton(.nearHaram, icon: "location.fill", title: nearHaramTitle, subtitle: nearHaramSubtitle)
                 priorityButton(.balanced, icon: "slider.horizontal.3", title: balancedTitle, subtitle: balancedSubtitle)
@@ -251,7 +261,7 @@ struct IumrahCareRequestView: View {
 
             TextField(budgetTitle, text: $budgetText)
                 .keyboardType(.numberPad)
-                .textFieldStyle(.roundedBorder)
+                .iumrahField()
         }
     }
 
@@ -278,18 +288,18 @@ struct IumrahCareRequestView: View {
         formCard(title: contactTitle, icon: "person.crop.circle.fill") {
             TextField(firstNameTitle, text: $firstName)
                 .textContentType(.givenName)
-                .textFieldStyle(.roundedBorder)
+                .iumrahField()
             TextField(lastNameTitle, text: $lastName)
                 .textContentType(.familyName)
-                .textFieldStyle(.roundedBorder)
+                .iumrahField()
             TextField(phoneTitle, text: $phone)
                 .textContentType(.telephoneNumber)
                 .keyboardType(.phonePad)
-                .textFieldStyle(.roundedBorder)
+                .iumrahField()
             TextField(telegramTitle, text: $telegram)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
-                .textFieldStyle(.roundedBorder)
+                .iumrahField()
         }
     }
 
@@ -298,8 +308,7 @@ struct IumrahCareRequestView: View {
             TextEditor(text: $notes)
                 .frame(minHeight: 112)
                 .scrollContentBackground(.hidden)
-                .padding(10)
-                .background(Color.iumrahRaisedBackground, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .iumrahField(.multiline)
                 .overlay(alignment: .topLeading) {
                     if notes.isEmpty {
                         Text(wishesPlaceholder)
@@ -315,43 +324,25 @@ struct IumrahCareRequestView: View {
 
     @ViewBuilder
     private var submitArea: some View {
-        if let response {
-            successCard(response)
-        } else {
-            Button {
-                Task { await submit() }
-            } label: {
-                HStack(spacing: 10) {
-                    if isSubmitting {
-                        ProgressView()
-                            .tint(.white)
-                    } else {
-                        Text(submitTitle)
-                        Spacer(minLength: 8)
-                        Image(systemName: "arrow.forward")
-                    }
-                }
-                .font(.headline)
-                .foregroundStyle(.white)
-                .padding(.horizontal, 19)
-                .frame(maxWidth: .infinity)
-                .frame(height: 56)
-                .background(Color.black, in: RoundedRectangle(cornerRadius: 19, style: .continuous))
+        Button {
+            Task { await submit() }
+        } label: {
+            if isSubmitting {
+                ProgressView().tint(Color.iumrahPrimaryButtonText)
+                    .accessibilityLabel(submitTitle)
+            } else {
+                Text(submitTitle)
             }
-            .buttonStyle(.plain)
-            .disabled(isSubmitting || !isValid)
-            .opacity(isValid ? 1 : 0.48)
-
-            Text("iumrah Care")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
         }
+        .buttonStyle(IumrahPrimaryButtonStyle())
+        .disabled(isSubmitting || !isValid)
     }
 
     private func successCard(_ response: IumrahCarePackageRequestResponse) -> some View {
         VStack(alignment: .leading, spacing: 15) {
             HStack {
-                IumrahIconBadge(systemName: "checkmark", role: .success, size: 44, symbolSize: 17, shape: .circle)
+                IumrahSuccessMark(revealed: successRevealed, size: 44)
+                    .onAppear { successRevealed = true }
                 Spacer()
                 Text(newRequestTitle)
                     .font(.caption.weight(.bold))
@@ -361,7 +352,7 @@ struct IumrahCareRequestView: View {
             }
 
             Text(successTitle)
-                .font(.system(size: 27, weight: .bold, design: .default))
+                .font(IumrahType.sectionTitle)
                 .tracking(-0.5)
             Text(successBody)
                 .font(.subheadline)
@@ -369,7 +360,7 @@ struct IumrahCareRequestView: View {
 
             Divider()
 
-            HStack {
+            VStack(alignment: .leading, spacing: 12) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(requestNumberTitle)
                         .font(.caption)
@@ -377,17 +368,11 @@ struct IumrahCareRequestView: View {
                     Text(response.requestID)
                         .font(.subheadline.monospaced().weight(.semibold))
                 }
-                Spacer()
                 responseTimer(response.responseDueAt)
             }
 
             Button(doneTitle) { dismiss() }
-                .font(.headline)
-                .foregroundStyle(.white)
-                .frame(maxWidth: .infinity)
-                .frame(height: 52)
-                .background(Color.black, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                .buttonStyle(.plain)
+                .buttonStyle(IumrahPrimaryButtonStyle())
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .iumrahMarketingCard()
@@ -427,20 +412,15 @@ struct IumrahCareRequestView: View {
     }
 
     private func stepperRow(title: String, value: Binding<Int>, range: ClosedRange<Int>) -> some View {
-        HStack {
-            Text(title)
-                .font(.body.weight(.medium))
-            Spacer()
-            Stepper(value: value, in: range) {
-                Text("\(value.wrappedValue)")
-                    .font(.headline.monospacedDigit())
-                    .frame(minWidth: 24, alignment: .trailing)
+        Stepper(value: value, in: range) {
+            HStack {
+                Text(title).font(IumrahType.body)
+                Spacer(minLength: 8)
+                Text("\(value.wrappedValue)").font(.headline.monospacedDigit())
             }
-            .labelsHidden()
-            Text("\(value.wrappedValue)")
-                .font(.headline.monospacedDigit())
-                .frame(minWidth: 26, alignment: .trailing)
         }
+        .accessibilityLabel(title)
+        .accessibilityValue(String(value.wrappedValue))
     }
 
     private func priorityButton(_ item: IumrahCareTripPriority, icon: String, title: String, subtitle: String) -> some View {
@@ -448,24 +428,10 @@ struct IumrahCareRequestView: View {
             priority = item
             IumrahHaptics.selection()
         } label: {
-            VStack(alignment: .leading, spacing: 10) {
-                Image(systemName: icon)
-                    .font(.system(size: 17, weight: .semibold))
-                Text(title)
-                    .font(.subheadline.weight(.bold))
-                    .lineLimit(2)
-                Text(subtitle)
-                    .font(.caption2)
-                    .foregroundStyle(priority == item ? Color.white.opacity(0.76) : Color.secondary)
-                    .lineLimit(2)
-            }
-            .foregroundStyle(priority == item ? Color.white : Color.primary)
-            .frame(maxWidth: .infinity, minHeight: 118, alignment: .topLeading)
-            .padding(14)
-            .background(priority == item ? Color.black : Color.iumrahRaisedBackground)
-            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            IumrahDiscoveryChoiceLabel(title: title, subtitle: subtitle, symbol: icon, selected: priority == item)
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(priority == item ? .isSelected : [])
     }
 
     private var isValid: Bool {
@@ -514,6 +480,9 @@ struct IumrahCareRequestView: View {
 
         do {
             let result = try await service.submit(request, accountToken: account.bearerToken)
+            guard result.ok, !result.requestID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                throw APIError.invalidResponse
+            }
             response = result
             IumrahHaptics.success()
         } catch {

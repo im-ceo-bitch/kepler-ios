@@ -10,16 +10,16 @@ struct HotelCard: View {
             ZStack(alignment: .topLeading) {
                 HotelCachedImage(rawURL: hotel.coverImageURL, thumbnailPixelDimension: 768)
                     .frame(maxWidth: .infinity)
-                    .frame(height: 210)
+                    .frame(height: IumrahDiscoveryLayout.imageHeight)
                     .clipped()
-                    .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: IumrahFoundation.Radius.smallCard, style: .continuous))
 
                 if let badge {
                     Text(badge)
                         .font(.caption.weight(.semibold))
                         .padding(.horizontal, 11)
                         .padding(.vertical, 7)
-                        .iumrahGlass(in: Capsule())
+                        .foregroundStyle(.primary).background(Color.iumrahCardBackground, in: Capsule())
                         .padding(12)
                 }
             }
@@ -27,7 +27,7 @@ struct HotelCard: View {
             VStack(alignment: .leading, spacing: 7) {
                 Text(hotel.name)
                     .font(.title3.weight(.bold))
-                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
 
                 HStack(spacing: 10) {
                     if let stars = hotel.stars {
@@ -36,10 +36,10 @@ struct HotelCard: View {
                             Text("\(stars)★")
                         }
                     }
-                    if let rating = hotel.rating {
+                    if let rating = hotel.rating, rating.isFinite, rating > 0, let reviewCount = hotel.reviewCount, reviewCount > 0 {
                         HStack(spacing: 4) {
                             IumrahInlineIcon(systemName: "heart.fill", role: .care, size: 11)
-                            Text(String(format: "%.1f", rating))
+                            Text(String(format: "%.1f", rating) + " (\(reviewCount))")
                         }
                     }
                     HStack(spacing: 4) {
@@ -52,7 +52,7 @@ struct HotelCard: View {
 
             }
         }
-        .iumrahCard()
+        .iumrahLiveInformationCard()
     }
 
     private var placeholder: some View {

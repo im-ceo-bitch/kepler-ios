@@ -212,7 +212,7 @@ struct IumrahGuidedFlightSelectionView: View {
                     }
                     .padding(.horizontal, 20)
                     .padding(.top, 18)
-                    .padding(.bottom, 50)
+                    .padding(.bottom, IumrahFoundation.Space.section)
                 }
                 .background(IumrahFlightPalette.page)
                 .background(IumrahNoVerticalBounce())
@@ -276,12 +276,14 @@ struct IumrahGuidedFlightSelectionView: View {
     @ViewBuilder
     private var stageContinueButton: some View {
         if pendingChoice != nil || (step == .outbound ? outbound != nil : inbound != nil) {
+            IumrahDiscoveryFooter {
             Button {
                 if pendingChoice == nil { pendingChoice = step == .outbound ? outbound : inbound }
                 confirmPendingChoice()
             } label: {
                 Text(step == .outbound ? tr("Выбрать этот авиабилет", "Choose this flight", "Shu reysni tanlash", "Шу рейсни танлаш") : tr("Выбрать обратный рейс", "Choose this return flight", "Qaytish reysini tanlash", "Қайтиш рейсини танлаш"))
-            }.buttonStyle(IumrahPrimaryButtonStyle()).padding(.horizontal, 20).padding(.vertical, 8)
+            }.buttonStyle(IumrahPrimaryButtonStyle())
+            }
         }
     }
 
@@ -331,42 +333,25 @@ struct IumrahGuidedFlightSelectionView: View {
 
     private func resultsSection(_ snapshot: Snapshot) -> some View {
         LazyVStack(alignment: .leading, spacing: 15) {
-            if isLoading && snapshot.available.isEmpty { ProgressView().frame(maxWidth: .infinity) }
-
-            if step == .inbound && outbound != nil && snapshot.available.isEmpty && !isLoading && loadError == nil {
-                Text(tr("Для выбранного рейса туда пока нет совместимых обратных вариантов. Выберите другой рейс туда или измените даты.",
-                        "No compatible return flights for your outbound choice. Choose another outbound flight or change dates.",
-                        "Tanlangan borish reysiga mos qaytish reysi yo‘q. Boshqa reys yoki sanani tanlang.",
-                        "Танланган бориш рейсига мос қайтиш рейси йўқ. Бошқа рейс ёки санани танланг."))
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .padding(16)
-                    .background(IumrahFlightPalette.card, in: RoundedRectangle(cornerRadius: 18))
-                Button(tr("Изменить рейс туда", "Change outbound", "Borish reysini o‘zgartirish", "Бориш рейсини ўзгартириш")) {
-                    inbound = nil
-                    outbound = nil
-                    withAnimation(.easeInOut(duration: 0.2)) { step = .outbound }
-                }
-                .buttonStyle(IumrahSecondaryButtonStyle())
-            }
-
-            if loadError != nil, snapshot.available.isEmpty {
-                Text(tr("Не удалось загрузить рейсы. Повторите поиск.", "Could not load flights. Try again.", "Reyslar yuklanmadi. Qayta urinib ko‘ring.", "Рейслар юкланмади. Қайта уриниб кўринг.")).font(.footnote).foregroundStyle(.secondary)
-                Button(tr("Повторить", "Retry", "Qayta urinish", "Қайта уриниш")) {
-                    Task { await loadFlights() }
-                }
-                .buttonStyle(IumrahSecondaryButtonStyle())
-            }
-
-            if !isLoading && snapshot.available.isEmpty && loadError == nil {
-                Label(tr("Подходящих рейсов пока нет. Попробуйте другие даты или класс.",
-                         "No matching flights yet. Try different dates or cabin class.",
-                         "Mos reyslar hozircha yo‘q. Boshqa sana yoki klassni tanlang.",
-                         "Мос рейслар ҳозирча йўқ. Бошқа сана ёки классни танланг."), systemImage: "airplane.circle")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .padding(18)
-                    .background(IumrahFlightPalette.card, in: RoundedRectangle(cornerRadius: 18))
+            if isLoading && snapshot.available.isEmpty {
+                IumrahDiscoveryStatus(kind: .loading, title: tr("Ищем рейсы", "Searching flights", "Reyslar qidirilmoqda", "Рейслар қидирилмоқда"))
+            } else if loadError != nil && snapshot.available.isEmpty {
+                IumrahDiscoveryStatus(kind: .failed, title: tr("Не удалось загрузить рейсы", "Could not load flights", "Reyslar yuklanmadi", "Рейслар юкланмади"),
+                    symbol: "wifi.exclamationmark", actionTitle: tr("Повторить", "Retry", "Qayta urinish", "Қайта уриниш"), action: { Task { await loadFlights() } })
+            } else if !isLoading && snapshot.available.isEmpty && step == .inbound && outbound != nil {
+                IumrahDiscoveryStatus(kind: .empty, title: tr("Нет совместимого обратного рейса", "No compatible return flight", "Mos qaytish reysi yo‘q", "Мос қайтиш рейси йўқ"),
+                    detail: tr("Выберите другой рейс туда или измените даты.", "Choose another outbound flight or change dates.", "Boshqa borish reysini yoki sanani tanlang.", "Бошқа бориш рейсини ёки санани танланг."),
+                    symbol: "airplane", actionTitle: tr("Изменить рейс туда", "Change outbound", "Borish reysini o‘zgartirish", "Бориш рейсини ўзгартириш"), action: {
+                        inbound = nil
+                        outbound = nil
+                        withAnimation(.easeInOut(duration: 0.2)) { step = .outbound }
+                    })
+            } else if !isLoading && snapshot.available.isEmpty {
+                IumrahDiscoveryStatus(kind: .empty, title: tr("Подходящих рейсов пока нет", "No matching flights yet", "Mos reyslar hozircha yo‘q", "Мос рейслар ҳозирча йўқ"),
+                    detail: tr("Попробуйте другие даты или класс.", "Try different dates or cabin class.", "Boshqa sana yoki klassni tanlang.", "Бошқа сана ёки классни танланг."), symbol: "airplane")
+            } else if !isLoading && snapshot.direct.isEmpty && snapshot.connecting.isEmpty && snapshot.nearby.isEmpty {
+                IumrahDiscoveryStatus(kind: .empty, title: tr("Нет рейсов по фильтрам", "No flights match filters", "Filtrga mos reys yo‘q", "Фильтрга мос рейс йўқ"),
+                    actionTitle: tr("Сбросить фильтры", "Reset filters", "Filtrlarni tozalash", "Фильтрларни тозалаш"), action: { filters.directOnly = false; filters.airline = ""; filters.sort = 0; filters.day = nil })
             }
 
             flightGroup(snapshot.direct, title: tr("Прямые рейсы", "Non-stop flights", "To‘g‘ridan-to‘g‘ri reyslar", "Тўғридан-тўғри рейслар"))
@@ -386,8 +371,7 @@ struct IumrahGuidedFlightSelectionView: View {
     private func flightGroup(_ flights: [FlightChoice], title: String) -> some View {
         if !flights.isEmpty {
             LazyVStack(alignment: .leading, spacing: 10) {
-                Text(title)
-                    .font(.headline)
+                IumrahFoundationSectionTitle(title: title)
                 ForEach(flights) { choice in
                     flightCard(choice)
                 }
@@ -661,7 +645,8 @@ struct IumrahGuidedFlightSelectionView: View {
             case .failure(let error): loadError = error.localizedDescription
             }
         }
-        switch await curated {
+        let curatedResult = await curated
+        switch curatedResult {
         case .success(let result):
             guard !Task.isCancelled, loadingRequestID == requestID else { return }
             published = result; dataRevision &+= 1

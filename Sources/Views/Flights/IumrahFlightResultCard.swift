@@ -22,6 +22,7 @@ struct IumrahFlightResultCard: View {
     var onSelect: (() -> Void)? = nil
     static let standardHeight: CGFloat = 224
     @ScaledMetric(relativeTo: .body) private var cardHeight: CGFloat = 224
+    @Environment(\.dynamicTypeSize) private var typeSize
     let action: () -> Void
 
     private func tr(_ ru: String, _ en: String, _ uz: String, _ cy: String) -> String {
@@ -45,13 +46,13 @@ struct IumrahFlightResultCard: View {
         let arrival = self.arrival
         let localDeparture = self.localDeparture
         Button(action: action) {
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: IumrahFoundation.Space.xs) {
                 HStack(spacing: 10) {
                     AirlineLogoView(airlineCode: airlineCode, size: 34)
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(airline).font(IumrahType.bold(16, relativeTo: .headline)).lineLimit(1).minimumScaleFactor(0.75)
+                        Text(airline).font(IumrahType.bold(16, relativeTo: .headline)).fixedSize(horizontal: false, vertical: true)
                         HStack(spacing: 6) {
-                            if let number { Text(number).font(IumrahType.bold(12, relativeTo: .caption)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.75) }
+                            if let number { Text(number).font(IumrahType.bold(12, relativeTo: .caption)).monospacedDigit().fixedSize(horizontal: false, vertical: true) }
                             Text(isAviasales ? tr("Авиабилет", "Flight", "Aviachipta", "Авиачипта") : "iumrah Direct")
                                 .font(IumrahType.regular(10, relativeTo: .caption2)).foregroundStyle(.secondary).lineLimit(1)
                         }
@@ -60,35 +61,37 @@ struct IumrahFlightResultCard: View {
                     if selected && onSelect == nil { Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.primary) }
                 }
                 .padding(.trailing, onSelect == nil ? 0 : 44)
-                .frame(height: 42)
-                HStack(alignment: .top, spacing: 8) {
+                .frame(minHeight: 44)
+                let routeLayout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(alignment: .top, spacing: 8))
+                routeLayout {
                     endpoint(origin, time: IumrahFlightClock.time(localDeparture), day: localDeparture, trailing: false)
                     VStack(spacing: 5) {
-                        Text(duration > 0 ? durationTitle : "—").font(IumrahType.regular(11)).foregroundStyle(.secondary).lineLimit(2).minimumScaleFactor(0.75).multilineTextAlignment(.center).frame(height: 28)
+                        Text(duration > 0 ? durationTitle : "—").font(IumrahType.regular(11)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true).multilineTextAlignment(.center)
                         Image(systemName: stops == 0 ? "airplane" : "arrow.triangle.branch")
                             .font(.system(size: 18, weight: .medium)).foregroundStyle(.primary)
                             .frame(height: 22).accessibilityHidden(true)
                         if stops >= 0 {
                             Text(stops == 0 ? tr("Прямой", "Direct", "To‘g‘ri", "Тўғри") : tr("Пересадок: \(stops)", "Stops: \(stops)", "Transfer: \(stops)", "Трансфер: \(stops)"))
-                                .font(IumrahType.regular(11, relativeTo: .caption2)).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.7).multilineTextAlignment(.center)
+                                .font(IumrahType.regular(11, relativeTo: .caption2)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true).multilineTextAlignment(.center)
                         }
-                    }.frame(width: 86).padding(.top, 2)
+                    }.frame(maxWidth: typeSize.isAccessibilitySize ? .infinity : 106).padding(.top, 2)
                     endpoint(destination, time: arrival?.time, day: arrival?.day, trailing: true, estimated: arrival?.estimated == true)
                 }
                 Spacer(minLength: 0)
                 Rectangle().fill(Color.primary.opacity(0.08)).frame(height: 1)
-                HStack(alignment: .center, spacing: 8) {
+                let fareLayout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(alignment: .center, spacing: 8))
+                fareLayout {
                     if usablePrice != nil {
                         Text(isRoundTripFare ? tr("Туда и обратно · за пассажира", "Round trip · per passenger", "Borib qaytish · bir yo‘lovchi", "Бориб қайтиш · бир йўловчи") : tr("За пассажира", "Per passenger", "Bir yo‘lovchi uchun", "Бир йўловчи учун"))
-                            .font(IumrahType.regular(12, relativeTo: .caption)).foregroundStyle(.secondary).lineLimit(2).minimumScaleFactor(0.8)
+                            .font(IumrahType.regular(12, relativeTo: .caption)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     }
                     Spacer(minLength: 6)
                     if let price = usablePrice {
-                        Text("$" + price.formatted(.number.precision(.fractionLength(0)))).font(IumrahType.bold(25, relativeTo: .title2)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.65)
+                        Text("$" + price.formatted(.number.precision(.fractionLength(0)))).font(IumrahType.bold(25, relativeTo: .title2)).monospacedDigit().fixedSize(horizontal: false, vertical: true)
                     } else {
                         Text(tr("Подробнее", "Details", "Batafsil", "Батафсил")).font(IumrahType.bold(15)).lineLimit(1).minimumScaleFactor(0.7)
                     }
-                }.frame(height: 35)
+                }.frame(minHeight: 35)
             }
             .foregroundStyle(Color.primary)
             .frame(minHeight: max(Self.standardHeight, cardHeight) - 28)
@@ -114,9 +117,9 @@ struct IumrahFlightResultCard: View {
     private func endpoint(_ code: String, time: String?, day: String?, trailing: Bool, estimated: Bool = false) -> some View {
         VStack(alignment: trailing ? .trailing : .leading, spacing: 3) {
             Text(time ?? "—").font(IumrahType.bold(28, relativeTo: .title2)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
-            Text(code.uppercased()).font(IumrahType.bold(19, relativeTo: .headline)).lineLimit(1).minimumScaleFactor(0.75)
-            Text(day.map { IumrahFlightClock.day($0, locale: locale) } ?? "—").font(IumrahType.regular(12)).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.75)
-            Text(tr("Расчётное", "Estimated", "Hisoblangan", "Ҳисобланган")).font(IumrahType.regular(10)).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.7).opacity(estimated ? 1 : 0).accessibilityHidden(!estimated)
+            Text(code.uppercased()).font(IumrahType.bold(19, relativeTo: .headline)).fixedSize(horizontal: false, vertical: true)
+            Text(day.map { IumrahFlightClock.day($0, locale: locale) } ?? "—").font(IumrahType.regular(12)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            if estimated { Text(tr("Расчётное", "Estimated", "Hisoblangan", "Ҳисобланган")).font(.caption).foregroundStyle(.secondary) }
         }.frame(maxWidth: .infinity, alignment: trailing ? .trailing : .leading)
     }
 
@@ -241,17 +244,14 @@ struct IumrahFlightSearchControls: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
                     Button { filters.directOnly.toggle() } label: {
-                        Text(tr("Прямой", "Direct", "To‘g‘ri", "Тўғри"))
-                            .foregroundStyle(filters.directOnly ? Color.iumrahPrimaryButtonText : Color.primary)
-                            .padding(.horizontal, 14).padding(.vertical, 10)
-                            .background(filters.directOnly ? Color.iumrahPrimaryButtonBackground : IumrahFlightPalette.card, in: Capsule())
-                    }.buttonStyle(.plain)
+                        IumrahDiscoveryFilterLabel(title: tr("Прямой", "Direct", "To‘g‘ri", "Тўғри"), symbol: "airplane", selected: filters.directOnly)
+                    }.buttonStyle(.plain).accessibilityAddTraits(filters.directOnly ? .isSelected : [])
                     Menu {
                         Picker(tr("Авиакомпания", "Airline", "Aviakompaniya", "Авиакомпания"), selection: $filters.airline) {
                             Text(tr("Все", "All", "Barchasi", "Барчаси")).tag("")
                             ForEach(airlines, id: \.self) { Text(FlightReferenceCatalog.airlineName(code: $0, fallback: $0)).tag($0) }
                         }
-                    } label: { pill(filters.airline.isEmpty ? tr("Авиакомпания", "Airline", "Aviakompaniya", "Авиакомпания") : filters.airline) }
+                    } label: { pill(filters.airline.isEmpty ? tr("Авиакомпания", "Airline", "Aviakompaniya", "Авиакомпания") : filters.airline, selected: !filters.airline.isEmpty) }
                     Menu {
                         Picker(tr("Сортировка", "Sort", "Saralash", "Саралаш"), selection: $filters.sort) {
                             Text(tr("По дате", "Date", "Sana", "Сана")).tag(0)
@@ -314,8 +314,8 @@ struct IumrahFlightSearchControls: View {
         if feedback { IumrahHaptics.selection() }
         if let onSelectDay { onSelectDay(day) } else { filters.day = day }
     }
-    private func pill(_ title: String) -> some View {
-        Text(title).foregroundStyle(Color.primary).padding(.horizontal, 14).padding(.vertical, 10).background(IumrahFlightPalette.card, in: Capsule())
+    private func pill(_ title: String, selected: Bool = false) -> some View {
+        IumrahDiscoveryFilterLabel(title: title, selected: selected, menu: true)
     }
     static func priceDays(_ fares: [(String, Double?)]) -> [IumrahFlightPriceDay] {
         var lowest: [String: Double] = [:]

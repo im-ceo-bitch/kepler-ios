@@ -49,8 +49,9 @@ struct AppNavigationContainer<Content: View>: View {
 
     var body: some View {
         ZStack {
+            // The root status area belongs to the signature header, not the page.
+            Color.iumrahSignatureBlack.ignoresSafeArea(edges: .top)
             Color.iumrahPageBackground
-                .ignoresSafeArea(edges: .top)
 
             // CRITICAL: Always retain ONE NavigationStack identity. Previously
             // setImmersive(true) swapped two branches, dismissing Umrah Flow right
@@ -76,10 +77,11 @@ struct AppNavigationContainer<Content: View>: View {
                         .environmentObject(settings)
                         .environmentObject(chrome)
                         .environmentObject(bookings)
+                        .toolbar(.hidden, for: .tabBar)
                 }
-                .navigationDestination(isPresented: isPrayerDestinationActive) { IumrahPrayerTimesView() }
+                .navigationDestination(isPresented: isPrayerDestinationActive) { IumrahPrayerTimesView().toolbar(.hidden, for: .tabBar) }
                 .navigationDestination(isPresented: isNotificationsDestinationActive) {
-                    AccountNotificationsView()
+                    AccountNotificationsView().toolbar(.hidden, for: .tabBar)
                 }
         }
     }

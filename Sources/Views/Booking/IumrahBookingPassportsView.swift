@@ -33,8 +33,13 @@ struct IumrahBookingPassportsView: View {
                     .iumrahCard()
                 } else if let travelers = checkout?.travelers, !travelers.isEmpty {
                     let attached = travelers.filter(\.hasPassport).count
-                    ProgressView(value: Double(attached), total: Double(travelers.count))
-                    Text("\(attached) / \(travelers.count)").font(.headline.monospacedDigit())
+                    if let progress = IumrahBookingExperiencePolicy.passportProgress(expected: session?.booking.input.travelers.totalPeople ?? 0,
+                        returned: travelers.count, attached: attached) {
+                        IumrahTravelDocumentProgress(title: tr("Attached", "Прикреплено", "Biriktirilgan", "Бириктирилган"), attached: progress.attached, expected: progress.expected)
+                            .iumrahLiveInformationCard()
+                    } else {
+                        IumrahDiscoveryStatus(kind: .empty, title: tr("Traveler list needs verification", "Состав участников уточняется", "Ro‘yxat aniqlanmoqda", "Рўйхат аниқланмоқда"), symbol: "person.2")
+                    }
                     ForEach(travelers) { traveler in
                         NavigationLink {
                             IumrahTravelerProfileView(
@@ -51,7 +56,7 @@ struct IumrahBookingPassportsView: View {
                     }
                 } else if checkout == nil && account.bearerToken == nil {
                     IumrahBookingAccessCard(bookingID: bookingID)
-                } else {
+                } else if errorMessage == nil {
                     Text(tr("No travelers found.", "Участники не найдены.", "Sayohatchilar topilmadi.", "Саёҳатчилар топилмади."))
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
@@ -60,9 +65,9 @@ struct IumrahBookingPassportsView: View {
                 }
 
                 if let errorMessage {
-                    Label(errorMessage, systemImage: "exclamationmark.triangle.fill")
-                        .font(.footnote)
-                        .foregroundStyle(.red)
+                    IumrahDiscoveryStatus(kind: .failed, title: tr("Could not load passports", "Не удалось загрузить паспорта", "Pasportlarni yuklab bo‘lmadi", "Паспортларни юклаб бўлмади"),
+                        detail: errorMessage, symbol: "exclamationmark.triangle",
+                        actionTitle: tr("Retry", "Повторить", "Qayta urinish", "Қайта уриниш"), action: { Task { await loadCheckout(showLoader: false) } })
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -99,9 +104,6 @@ struct IumrahBookingPassportsView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 7) {
-            Text(tr("Attach passports", "Прикрепите паспорта", "Pasportlarni biriktiring", "Паспортларни бириктиринг"))
-                .font(.system(size: 31, weight: .bold, design: .default))
-                .tracking(-0.6)
             Text(tr(
                 "One clear information-page photo for every pilgrim. No forms to repeat.",
                 "Для каждого паломника — одна чёткая фотография страницы с данными. Повторно заполнять анкеты не нужно.",
@@ -134,33 +136,13 @@ struct IumrahBookingPassportsView: View {
     }
 
     private func travelerRow(_ traveler: IumrahTravelerForm) -> some View {
-        HStack(spacing: 14) {
-            IumrahIconBadge(
-                systemName: traveler.hasPassport ? "checkmark.circle.fill" : "person.text.rectangle.fill",
-                role: traveler.hasPassport ? .success : .document,
-                size: 52,
-                symbolSize: 21,
-                cornerRadius: 17
-            )
-
-            VStack(alignment: .leading, spacing: 4) {
-                Text(travelerName(traveler))
-                    .font(.headline)
-                    .foregroundStyle(.primary)
-                Text(traveler.hasPassport
-                     ? tr("Passport attached", "Паспорт прикреплён", "Pasport biriktirilgan", "Паспорт бириктирилган")
-                     : tr("Passport photo required", "Нужно фото паспорта", "Pasport rasmi kerak", "Паспорт расми керак"))
-                    .font(.subheadline)
-                    .foregroundStyle(traveler.hasPassport ? Color.green : Color.secondary)
-            }
-
-            Spacer(minLength: 8)
-            Image(systemName: "chevron.forward")
-                .font(.caption.weight(.bold))
-                .foregroundStyle(.tertiary)
-        }
-        .padding(17)
-        .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        IumrahTravelRow(title: travelerName(traveler),
+            subtitle: traveler.hasPassport
+                ? tr("Passport attached", "Паспорт прикреплён", "Pasport biriktirilgan", "Паспорт бириктирилган")
+                : tr("Passport photo required", "Нужно фото паспорта", "Pasport rasmi kerak", "Паспорт расми керак"),
+            symbol: traveler.hasPassport ? "checkmark.circle.fill" : "person.text.rectangle",
+            tint: traveler.hasPassport ? .green : .primary)
+            .iumrahLiveInformationCard()
     }
 
     @MainActor

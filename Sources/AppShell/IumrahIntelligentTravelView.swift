@@ -11,12 +11,8 @@ struct IumrahTravelTodayPanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 9) {
-                HStack {
-                    Image(systemName: context.stage?.travelSymbol ?? "location.circle").font(.title2)
-                    Text(context.stage?.travelLabel ?? "Уточните текущий этап").font(.headline)
-                    Spacer()
-                }
-                Text(context.evidence).font(.caption).foregroundStyle(.secondary)
+                IumrahTravelRow(title: context.stage?.travelLabel ?? "Уточните текущий этап", subtitle: context.evidence,
+                    symbol: context.stage?.travelSymbol ?? "location.circle", navigates: false)
                 if context.requiresConfirmation { Text("Подтвердите, где вы сейчас. Плановое время не означает, что событие уже произошло.").font(.footnote).foregroundStyle(.secondary) }
                 Menu {
                     Button("Определять автоматически") { choose(nil, nil) }
@@ -34,9 +30,9 @@ struct IumrahTravelTodayPanel: View {
                 VStack(alignment: .leading, spacing: 7) {
                     Text(next.executionState == "in_progress" && !offline ? "Текущее событие" : "Следующее по программе").font(.caption).foregroundStyle(.secondary)
                     if let time = next.timeLocal, IumrahTravelContextPolicy.date(next.dateLocal, time) != nil {
-                        Text(String(time.prefix(5))).font(.system(.largeTitle, design: .rounded, weight: .bold)).monospacedDigit()
+                        Text(String(time.prefix(5))).font(.system(.largeTitle, design: .default, weight: .bold)).monospacedDigit()
                     }
-                    Text(next.title).font(.system(.title2, design: .rounded, weight: .bold))
+                    Text(next.title).font(.system(.title2, design: .default, weight: .bold))
                     Text([next.dateLocal, next.location].filter { !$0.isEmpty }.joined(separator: " · ")).font(.caption).foregroundStyle(.secondary)
                     if conflict { Text("Время требует уточнения после изменения рейса.").font(.footnote.weight(.semibold)).foregroundStyle(.orange) }
                     if offline { Text("По сохранённой программе. Актуальность не подтверждена.").font(.caption).foregroundStyle(.secondary) }
@@ -81,7 +77,7 @@ struct IumrahSmartItineraryView: View {
     }
     var body: some View {
         VStack(alignment: .leading, spacing: 15) {
-            Text("Программа путешествия").font(.system(.title2, design: .rounded, weight: .bold))
+            Text("Программа путешествия").font(IumrahType.sectionTitle)
             if let observedAt {
                 Text((offline ? "Сохранённая программа · " : "Получено · ") + observedAt.formatted(date: .abbreviated, time: .shortened)).font(.caption).foregroundStyle(.secondary)
             }
@@ -93,9 +89,11 @@ struct IumrahSmartItineraryView: View {
                             Button { selectedDay = value } label: {
                                 VStack(spacing: 4) {
                                     Text("День \((days.firstIndex(of: value) ?? 0) + 1)").font(.caption)
-                                    Text(String(value.suffix(5))).font(.system(.headline, design: .rounded)).monospacedDigit()
-                                }.padding(12).foregroundStyle(day == value ? Color.white : Color.primary)
-                                    .background(day == value ? Color.black : Color.secondary.opacity(0.10), in: RoundedRectangle(cornerRadius: 14))
+                                    Text(String(value.suffix(5))).font(.system(.headline, design: .default)).monospacedDigit()
+                                }.padding(IumrahFoundation.Space.sm)
+                                    .frame(minHeight: IumrahFoundation.Size.minimumTapTarget)
+                                    .foregroundStyle(day == value ? Color.iumrahPrimaryButtonText : Color.primary)
+                                    .background(day == value ? Color.iumrahPrimaryButtonBackground : Color.iumrahRaisedBackground, in: RoundedRectangle(cornerRadius: IumrahFoundation.Radius.control, style: .continuous))
                             }.buttonStyle(.plain).accessibilityAddTraits(day == value ? .isSelected : [])
                         }
                     }
@@ -232,7 +230,7 @@ struct IumrahTravelWorshipPanel: View {
     }
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("В \(city == .makkah ? "Мекке" : "Медине")").font(.system(.title2, design: .rounded, weight: .bold))
+            Text("В \(city == .makkah ? "Мекке" : "Медине")").font(.system(.title2, design: .default, weight: .bold))
             if preferredPage == .weather { weatherCard }
             TimelineView(.periodic(from: .now, by: 30)) { timeline in prayerCard(now: timeline.date) }
             if preferredPage != .weather { weatherCard }
@@ -259,7 +257,7 @@ struct IumrahTravelWorshipPanel: View {
             Label("Время молитв", systemImage: "moon.stars").font(.headline)
             if let next {
                 Text("Следующая молитва · " + title(next.kind)).font(.subheadline)
-                Text(timerInterval: now...max(now, next.date), countsDown: true).font(.system(.largeTitle, design: .rounded, weight: .bold)).monospacedDigit()
+                Text(timerInterval: now...max(now, next.date), countsDown: true).font(.system(.largeTitle, design: .default, weight: .bold)).monospacedDigit()
             } else { Text("Расписание недоступно").font(.subheadline) }
             ForEach(local) { entry in
                 HStack { Text(title(entry.kind)); Spacer(); Text(schedule.displayTime(entry.date)).monospacedDigit().fontWeight(.semibold) }.font(.subheadline)
@@ -282,7 +280,7 @@ struct IumrahTravelWorshipPanel: View {
             if let weather = model.weather, weather.city == holyCity, (-100...100).contains(weather.currentTemperature) {
                 HStack(alignment: .center) {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("\(Int(weather.currentTemperature.rounded()))°").font(.system(.largeTitle, design: .rounded, weight: .bold))
+                        Text("\(Int(weather.currentTemperature.rounded()))°").font(.system(.largeTitle, design: .default, weight: .bold))
                         Text(weather.currentCondition.localized(.russian)).font(.subheadline)
                     }
                     Spacer(); Image(systemName: weather.currentCondition.symbol).font(.largeTitle)

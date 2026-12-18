@@ -59,7 +59,7 @@ struct BusinessOfferView: View {
                             }, createBooking: { _ in throw APIError.invalidResponse })
                         } label: { Text(copy("Забронировать умру", "Book Umrah", "Umrani bron qilish", "Умрани брон қилиш")).font(.headline).frame(maxWidth: .infinity).padding(16).foregroundStyle(.white).background(.black, in: Capsule()) }.buttonStyle(.plain)
                     } else if let session = bookings.sessions.first(where: { $0.booking.offerPackageID == offer.packageID }) {
-                        Button(copy("Открыть бронирование", "Open booking", "Bronni ochish", "Бронни очиш")) { dismiss(); chrome.openBooking(id: session.id, showStatus: true) }.buttonStyle(.borderedProminent)
+                        Button(copy("Открыть бронирование", "Open booking", "Bronni ochish", "Бронни очиш")) { dismiss(); chrome.openBooking(id: session.id, showStatus: true) }.buttonStyle(IumrahPrimaryButtonStyle())
                     } else { Text(copy("Предложение больше недоступно", "Offer no longer available", "Taklif endi mavjud emas", "Таклиф энди мавжуд эмас")).foregroundStyle(.secondary) }
                 }
                 if let errorMessage { Text(errorMessage).foregroundStyle(.red); Button(copy("Повторить", "Retry", "Qayta urinish", "Қайта уриниш")) { Task { await load() } } }

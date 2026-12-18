@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Opaque operational data surface; the caller supplies actual data and actions.
 struct IumrahLiveInformationCardStyle: ViewModifier {
-    var padding: CGFloat = 14
+    var padding: CGFloat = IumrahDesign.cardPadding
     var selected = false
     var selectionColor: Color = .primary
     var surface: Color = .iumrahCardBackground
@@ -21,7 +21,7 @@ struct IumrahLiveInformationCardStyle: ViewModifier {
 }
 
 extension View {
-    func iumrahLiveInformationCard(padding: CGFloat = 14, selected: Bool = false,
+    func iumrahLiveInformationCard(padding: CGFloat = IumrahDesign.cardPadding, selected: Bool = false,
                                    selectionColor: Color = .primary, surface: Color = .iumrahCardBackground) -> some View {
         modifier(IumrahLiveInformationCardStyle(padding: padding, selected: selected, selectionColor: selectionColor, surface: surface))
     }

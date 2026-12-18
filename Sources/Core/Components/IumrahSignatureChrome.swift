@@ -5,6 +5,7 @@ import SwiftUI
 struct IumrahGraphiteSearchSurface<Content: View>: View {
     @Binding var isExpanded: Bool
     let summary: String
+    let summaryVariants: [String]
     @State private var displayedSummary: String
     @State private var headlineOpacity: Double = 1
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -15,10 +16,11 @@ struct IumrahGraphiteSearchSurface<Content: View>: View {
     @EnvironmentObject private var settings: AppSettingsStore
 
 
-    init(isExpanded: Binding<Bool>, summary: String, subtitle: String,
+    init(isExpanded: Binding<Bool>, summary: String, subtitle: String, summaryVariants: [String] = [],
          @ViewBuilder content: () -> Content) {
         _isExpanded = isExpanded
         self.summary = summary
+        self.summaryVariants = summaryVariants
         _displayedSummary = State(initialValue: summary)
         self.subtitle = subtitle
         self.content = content()
@@ -27,7 +29,7 @@ struct IumrahGraphiteSearchSurface<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Button {
-                withAnimation(.easeInOut(duration: 0.22)) {
+                withAnimation(reduceMotion ? nil : IumrahFoundation.Motion.change) {
                     isExpanded.toggle()
                 }
                 IumrahHaptics.selection()
@@ -36,12 +38,19 @@ struct IumrahGraphiteSearchSurface<Content: View>: View {
                     Image(systemName: "magnifyingglass")
                         .font(.system(size: 23, weight: .medium))
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(displayedSummary).font(.system(.headline, design: .rounded))
-                            .lineLimit(2).minimumScaleFactor(0.8)
-                            .contentTransition(.identity)
-                            .opacity(headlineOpacity)
-                        Text(subtitle).font(.caption).foregroundStyle(.secondary)
-                            .lineLimit(1)
+                        // Keep the form still while a longer localized headline cycles in.
+                        ZStack(alignment: .leading) {
+                            ForEach(summaryVariants.indices, id: \.self) { index in
+                                Text(summaryVariants[index]).hidden().accessibilityHidden(true)
+                            }
+                            Text(displayedSummary)
+                                .contentTransition(.identity)
+                                .opacity(headlineOpacity)
+                        }
+                        .font(IumrahType.cardTitle)
+                        .fixedSize(horizontal: false, vertical: true)
+                        Text(subtitle).font(IumrahType.caption).foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                     Spacer(minLength: 0)
                     Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
@@ -49,26 +58,27 @@ struct IumrahGraphiteSearchSurface<Content: View>: View {
                         .foregroundStyle(.secondary)
                 }
                 .foregroundStyle(Color.primary)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 10)
+                .padding(.horizontal, IumrahFoundation.Space.md)
+                .padding(.vertical, IumrahFoundation.Space.sm)
+                .frame(minHeight: IumrahFoundation.Size.fieldHeight)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityHint(isExpanded
-                ? localized("Свернуть поиск", "Qidiruvni yopish", "Collapse search")
-                : localized("Изменить параметры", "Qidiruv shartlarini o‘zgartirish", "Edit search"))
+                ? IumrahNavigationCopy.text(settings.language, "Свернуть поиск", "Collapse search", "Qidiruvni yopish", "Қидирувни ёпиш", "طي البحث", "Aramayı daralt", "Ciutkan pencarian", "Kecilkan carian")
+                : IumrahNavigationCopy.text(settings.language, "Изменить параметры", "Edit search", "Qidiruv shartlarini o‘zgartirish", "Қидирув шартларини ўзгартириш", "تعديل البحث", "Aramayı düzenle", "Ubah pencarian", "Ubah carian"))
 
             if isExpanded {
-                Rectangle().fill(Color.black.opacity(0.12)).frame(height: 1)
+                Divider()
                 content
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 8)
+                .padding(.horizontal, IumrahFoundation.Space.md)
+                .padding(.vertical, IumrahFoundation.Space.sm)
                 .transition(.opacity)
             }
         }
-        .frame(minHeight: 62)
+        .frame(minHeight: IumrahFoundation.Size.fieldHeight)
         .modifier(IumrahAnimatedSearchBorder(forceOnEfficiency: true))
         // Fade the only text layer out, replace while invisible, then fade in.
         // A parent-wide animation can otherwise render two headlines together.
@@ -91,14 +101,7 @@ struct IumrahGraphiteSearchSurface<Content: View>: View {
         }
     }
 
-    private func localized(_ ru: String, _ uz: String, _ en: String) -> String {
-        switch settings.language {
-        case .russian: return ru
-        case .uzbek: return uz
-        case .uzbekCyrillic: return ru
-        default: return en
-        }
-    }
+
 }
 
 /// A measured, bounded viewport for long search forms. Unlike ViewThatFits,
@@ -125,7 +128,7 @@ struct IumrahCompactSearchFields<Content: View>: View {
 struct IumrahAnimatedSearchBorder: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
-    var radius: CGFloat = 34
+    var radius: CGFloat = IumrahFoundation.Radius.hero
     var guidance: Bool = false
     var greenAccent: Bool = false
     var animate: Bool = true

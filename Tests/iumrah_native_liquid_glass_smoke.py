@@ -18,20 +18,24 @@ section=chrome.split('struct IumrahNativeHeaderActionGroup',1)[1].split('struct 
 assert 'IumrahGlassGroup(spacing: 0)' in section and 'IumrahHeaderGlassButton.spacing' in section
 assert '.modifier(IumrahNativeChromeButton())' not in section
 control=chrome.split('struct IumrahHeaderGlassButton:',1)[1].split('struct IumrahNativeHeaderActionGroup',1)[0]
-assert 'static let diameter: CGFloat = 44' in control and '.frame(width: Self.diameter, height: Self.diameter)' in control
-assert '.glassEffect(.regular.interactive(), in: Circle())' in control and control.count('.glassEffect(')==1
-assert 'if #available(iOS 26.0, *)' in control and 'icon.background(Color(white: 0.18), in: Circle())' in control
-assert all(x not in control for x in ['.stroke', '.overlay', '.shadow', '.blur', '.buttonStyle(.glass'])
+assert 'static let diameter = IumrahFoundation.Size.chromeDiameter' in control
+assert 'IumrahGlassIconButton(systemName: systemName' in control and 'accessibilityLabel: accessibilityLabel, action: action' in control
+icon = design.split('struct IumrahGlassIconButton:',1)[1].split('struct IumrahGlassSurface',1)[0]
+assert 'max(IumrahFoundation.Size.minimumTapTarget, size)' in icon
+assert '.iumrahGlass(in: Circle(), interactive: isEnabled, tint: tint, chrome: true)' in icon
+assert '.buttonStyle(.plain)' in icon and '.glassEffect(' not in icon
+assert all(x not in control for x in ['.stroke', '.overlay', '.shadow', '.blur'])
 assert '.iumrahGlass(' not in section and '.opacity(' not in section
 assert 'GlassEffectContainer(spacing: spacing)' in design
 assert '.glassEffect(.regular.interactive(interactive)' in design
 fallback=design.split('} else if chrome || allowsStaticGlass {',1)[1].split('} else {',1)[0]
-assert 'secondarySystemBackground' in fallback and '.stroke(' not in fallback
+assert 'shape.fill(Color.iumrahRaisedBackground)' in fallback and '.glassEffect(' not in fallback and '.blur(' not in fallback
 assert 'chrome.openSidebar()' in header and 'chrome.openNotifications()' in header
 assert 'IumrahNativeHeaderActionGroup' in header and 'helpInHeader ? IumrahHeaderGlassButton.pairWidth : IumrahHeaderGlassButton.diameter' in header
 assert 'IumrahHeaderGlassButton(systemName: "line.3.horizontal"' in header and 'IumrahHeaderGlassButton(systemName: notifications.unreadCount' in header and 'IumrahHeaderGlassButton(systemName: "questionmark"' in header
-pinned=read('Sources/Core/Components/IumrahSignatureChrome.swift').split('private var trailingControls:',1)[1].split('/// The scroll view',1)[0]
-assert pinned.count('IumrahHeaderGlassButton(')==2 and 'IumrahNativeHeaderActionGroup' in pinned and 'IumrahNativeChromeButton' not in pinned
+# Root scrolling masthead replaced the obsolete pinned helper before Block 01.
+assert 'struct IumrahRootScrollingPage' in read('Sources/Core/Components/IumrahRootScrollingPage.swift')
+assert 'IumrahNativeHeaderActionGroup' in header and 'IumrahPrimaryHeaderBrandRow' in header
 assert read('Sources/Views/Package/FinalPackageView.swift').split('var summaryHeader:',1)[1].split('var ',1)[0].count('IumrahHeaderGlassButton(')==2
 assert 'IumrahSignatureHelpButton()' in chrome and 'IumrahHeaderGlassButton(systemName: "chevron.backward"' in chrome
 assert 'IumrahGlassIconButton(systemName: clientNotifications.unreadCount' in root_title
@@ -43,6 +47,7 @@ assert 'chrome.startNewTrip()' in controls and controls.count('Button {')==1 and
 assert '.iumrahGlass(' not in controls
 assert '.buttonStyle(.glass)' in care and 'tint: tint, chrome: true' in care
 assert 'chrome: true' in ritual
-assert 'struct IumrahPrimaryButtonStyle' in design and 'Color.iumrahPrimaryButtonBackground.opacity(configuration.isPressed' in design
+assert 'struct IumrahPrimaryButtonStyle' in design and 'case .primary: return .iumrahPrimaryButtonBackground' in design
+assert '.background(surface, in: Capsule())' in design and 'IumrahActionButtonBody' in design
 assert 'IumrahHeaderActionLabelStyle' not in '\n'.join(p.read_text() for p in (root/'Sources').rglob('*.swift'))
 print('PASS: native button renderer, grouped controls, opaque fallback, header routes, sidebar, chat, ritual navigation, opaque CTA')

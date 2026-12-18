@@ -11,7 +11,7 @@ struct IumrahHomeStorefrontShelf<Content: View>: View {
 
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            LazyHStack(alignment: .top, spacing: 14) {
+            LazyHStack(alignment: .top, spacing: IumrahDiscoveryLayout.resultSpacing) {
                 content
             }
             .scrollTargetLayout()
@@ -23,7 +23,7 @@ struct IumrahHomeStorefrontShelf<Content: View>: View {
 
 /// Shared geometry for editorial cards. Compact activities are 70% in both axes.
 enum IumrahHomeCardGeometry {
-    static let radius: CGFloat = 32
+    static let radius: CGFloat = IumrahFoundation.Radius.card
     static let mediaHeight: CGFloat = 192
     static func width(_ viewport: CGFloat, accessibility: Bool, compact: Bool = false) -> CGFloat {
         min(viewport, max(1, min(accessibility ? 460 : 360, viewport * (accessibility ? 1 : 0.88)))) * (compact ? 0.7 : 1)
@@ -53,25 +53,29 @@ struct IumrahHomeEditorialCard<Media: View>: View {
             .background(Color(white: 0.93))
             .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: compact ? 5 : 10) {
-                HStack(spacing: 5) {
-                    Text(eyebrow).lineLimit(typeSize.isAccessibilitySize ? nil : 2)
-                    Spacer(minLength: 0)
-                }.font(compact ? .caption.weight(.medium) : .subheadline.weight(.medium)).foregroundStyle(Color.black.opacity(0.62))
-                Text(title).font(.system(compact ? .title3 : .title, design: .rounded, weight: .bold)).foregroundStyle(Color.black).lineLimit(typeSize.isAccessibilitySize ? nil : (compact ? 2 : 3)).minimumScaleFactor(0.8)
-                Text(subtitle).font(compact ? .subheadline : .body).foregroundStyle(Color.black.opacity(0.68)).lineLimit(typeSize.isAccessibilitySize ? nil : (compact ? 2 : 3)).minimumScaleFactor(0.85)
+                if !eyebrow.isEmpty {
+                    Text(eyebrow).font(IumrahType.caption.weight(.medium)).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Text(title).font(compact ? IumrahType.cardTitle : IumrahType.sectionTitle)
+                    .foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
+                if !subtitle.isEmpty {
+                    Text(subtitle).font(IumrahType.secondary).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
-            .padding(compact ? 12 : 18)
+            .padding(compact ? IumrahFoundation.Space.sm : IumrahDesign.cardPadding)
             .frame(maxWidth: .infinity, alignment: .topLeading)
             .frame(minHeight: panelHeight * scale, alignment: .topLeading)
-            .background(Color.white)
+            .background(Color.iumrahCardBackground)
         }
         .containerRelativeFrame(.horizontal) { width, _ in IumrahHomeCardGeometry.width(width, accessibility: typeSize.isAccessibilitySize, compact: compact) }
-        .background(Color.white)
+        .background(Color.iumrahCardBackground)
         .clipShape(RoundedRectangle(cornerRadius: IumrahHomeCardGeometry.radius, style: .continuous))
-        .overlay { RoundedRectangle(cornerRadius: IumrahHomeCardGeometry.radius, style: .continuous).strokeBorder(Color.black.opacity(0.07), lineWidth: 0.75) }
+        .overlay { RoundedRectangle(cornerRadius: IumrahHomeCardGeometry.radius, style: .continuous).strokeBorder(Color.primary.opacity(0.07), lineWidth: 0.75) }
         .contentShape(RoundedRectangle(cornerRadius: IumrahHomeCardGeometry.radius, style: .continuous))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel([eyebrow, title, subtitle].joined(separator: ", "))
+        .accessibilityLabel([eyebrow, title, subtitle].filter { !$0.isEmpty }.joined(separator: ", "))
     }
 }
 
@@ -107,7 +111,7 @@ struct IumrahHomeOrbitCard: View {
                 IumrahOrbitV5(services: services, diameter: min(340, min(proxy.size.width - 12, proxy.size.height - 8)), lightOnDark: true, logo: Image("HeaderWordmarkDark"), accessibilityTitle: title, centerText: centerText)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }.frame(height: max(100, height - footer)).accessibilityHidden(true)
-            Text(title).font(.system(.headline, design: .rounded, weight: .semibold)).foregroundStyle(.white)
+            Text(title).font(.system(.headline, design: .default, weight: .semibold)).foregroundStyle(.white)
                 .lineLimit(typeSize.isAccessibilitySize ? 3 : 2).minimumScaleFactor(0.8)
                 .multilineTextAlignment(.center).padding(.horizontal, 14)
                 .frame(maxWidth: .infinity, minHeight: footer)

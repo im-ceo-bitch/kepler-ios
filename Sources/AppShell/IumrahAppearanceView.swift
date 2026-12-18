@@ -4,6 +4,7 @@ import UIKit
 struct IumrahAppearanceView: View {
     @EnvironmentObject private var settings: AppSettingsStore
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     @State private var currentAlternateIconName: String? = nil
     @State private var iconBeingChanged: AppIconOption? = nil
@@ -88,6 +89,7 @@ struct IumrahAppearanceView: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .accessibilityAddTraits(settings.appearance == appearance ? .isSelected : [])
 
                     if index < AppSettingsStore.Appearance.allCases.count - 1 {
                         Divider().padding(.leading, 70)
@@ -111,6 +113,13 @@ struct IumrahAppearanceView: View {
             )
 
             VStack(spacing: 16) {
+                if typeSize.isAccessibilitySize {
+                    VStack(alignment: .leading, spacing: 12) {
+                        ForEach(AppIconOption.allCases) { option in
+                            appIconButton(option)
+                        }
+                    }
+                } else {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(alignment: .top, spacing: 12) {
                         ForEach(AppIconOption.allCases) { option in
@@ -120,6 +129,7 @@ struct IumrahAppearanceView: View {
                     .padding(.horizontal, 1)
                 }
                 .scrollClipDisabled()
+                }
 
                 Divider()
 

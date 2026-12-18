@@ -155,18 +155,13 @@ enum IumrahTripMoment: String, CaseIterable {
 
 enum IumrahAdaptivePages {
     static func tabs(_ phase: IumrahJourneyPhase?) -> [AppTab] {
-        switch phase {
-        case .discovery, .verification, .completed: return [.home, .hotels, .booking, .care, .account]
-        case .payment: return [.home, .documents, .booking, .care, .account]
-        case .preparation, .ready, .travel: return [.home, .flights, .booking, .documents, .care]
-        case nil: return [.home, .booking, .documents, .care, .account]
-        }
+        [.home, .hotels, .booking, .care, .account]
     }
     static func title(_ tab: AppTab, phase: IumrahJourneyPhase?) -> String {
         switch tab {
-        case .home: return phase == .travel ? "Сегодня" : "Главная"
+        case .home: return "Главная"
         case .hotels: return "Отели"
-        case .booking: return phase == .travel ? "Маршрут" : (phase == .payment || phase == .preparation || phase == .ready ? "Поездка" : "Поездки")
+        case .booking: return "Поездки"
         case .care: return "Поддержка"
         case .account: return "Профиль"
         case .flights: return "Рейсы"
@@ -177,17 +172,17 @@ enum IumrahAdaptivePages {
         switch tab {
         case .home: return "house"
         case .hotels: return "building.2"
-        case .booking: return phase == .travel ? "map" : "suitcase"
+        case .booking: return "suitcase"
         case .care: return "heart.fill"
         case .account: return "person.crop.circle"
         case .flights: return "airplane"
         case .documents: return "doc.on.doc"
         }
     }
-    static func normalized(_ tab: AppTab, phase: IumrahJourneyPhase?) -> AppTab { tabs(phase).contains(tab) ? tab : .home }
+    static func normalized(_ tab: AppTab, phase: IumrahJourneyPhase?) -> AppTab { tabs(phase).contains(tab) ? tab : .booking }
     /// Explicit pre-existing workflows are presented separately without changing the five-tab matrix.
     static func usesLegacyDestination(_ tab: AppTab, phase: IumrahJourneyPhase?, explicit: Bool) -> Bool {
-        phase != .discovery && (!tabs(phase).contains(tab) || explicit)
+        !tabs(phase).contains(tab) || (phase != .discovery && explicit)
     }
     static func targetTab(for action: IumrahPageAction, phase: IumrahJourneyPhase, from: AppTab) -> AppTab? {
         let target: AppTab?
@@ -219,7 +214,22 @@ enum IumrahAdaptivePages {
         }.map(\.element)
     }
     static func definition(_ phase: IumrahJourneyPhase, _ tab: AppTab) -> IumrahPageDefinition? {
-        definitions.first { $0.phase == phase && $0.tab == tab }
+        if let page = definitions.first(where: { $0.phase == phase && $0.tab == tab }) { return page }
+        // The former phase-specific tabs are now contextual destinations.
+        // The hotel tab remains available with actual booking-backed content.
+        if tab == .hotels {
+            return p(phase, tab, "Ваши отели.", "Проживание в Мекке и Медине.", [.hotels, .overview, .care], [
+                c(.hotels, "Проживание", "Отели выбранной поездки", .standard),
+                c(.overview, "Состав поездки", "Услуги и данные бронирования"),
+                c(.care, "Поддержка", "Связь с командой")])
+        }
+        if tab == .account {
+            return p(phase, tab, "Ваш профиль.", "Личные данные и настройки.", [.profile, .wallet, .history], [
+                c(.profile, "Профиль", "Личные данные", .standard),
+                c(.wallet, "iumrah ID", "Идентификация"),
+                c(.history, "История", "Поездки")])
+        }
+        return nil
     }
     private static func p(_ phase: IumrahJourneyPhase, _ tab: AppTab, _ title: String, _ subtitle: String, _ quick: [IumrahPageAction], _ cards: [IumrahPageCard]) -> IumrahPageDefinition {
         .init(phase: phase, tab: tab, title: title, subtitle: subtitle, symbol: tab == .home ? phase.symbol : symbol(tab, phase: phase), quick: quick, cards: cards)

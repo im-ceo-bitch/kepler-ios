@@ -22,13 +22,14 @@ struct PrimaryHotelView: View {
             } else if needsFlights {
                 IumrahGuidedFlightSelectionView()
             } else {
-                VStack(spacing: 16) {
+                Group {
                     if let error {
-                        Text(ConfiguratorBookingCopy.message(error, language: settings.language)).font(.subheadline).multilineTextAlignment(.center)
-                        Button(IumrahFlightCopy.text(settings.language, "Повторить", "Retry", "Qayta urinish", "Қайта уриниш")) { Task { await prepare() } }
-                            .buttonStyle(IumrahPrimaryButtonStyle())
-                    } else { ProgressView() }
-                }.padding(24).frame(maxWidth: .infinity, maxHeight: .infinity)
+                        IumrahDiscoveryStatus(kind: .failed, title: ConfiguratorBookingCopy.message(error, language: settings.language),
+                            symbol: "wifi.exclamationmark", actionTitle: IumrahFlightCopy.text(settings.language, "Повторить", "Retry", "Qayta urinish", "Қайта уриниш"), action: { Task { await prepare() } })
+                    } else {
+                        IumrahDiscoveryStatus(kind: .loading, title: IumrahFlightCopy.text(settings.language, "Готовим подбор отелей", "Preparing hotel selection", "Mehmonxonalar tanlovi tayyorlanmoqda", "Меҳмонхоналар танлови тайёрланмоқда"))
+                    }
+                }.padding(IumrahDesign.pagePadding).frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .background(Color.iumrahPageBackground)

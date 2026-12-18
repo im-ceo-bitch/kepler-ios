@@ -402,7 +402,7 @@ struct NuiteeHotelsCatalogView: View {
 
     var body: some View {
         let matches = model.matches(city: city, checkin: checkin, checkout: checkout, adults: adults, childrenAges: childrenAges, stars: stars, query: normalizedQuery, favorites: favoritesOnly ? favorites : nil) ? model.visibleHotels(stars: stars, query: normalizedQuery, favorites: favoritesOnly ? favorites : nil) : []
-        LazyVStack(alignment: .leading, spacing: 16) {
+        LazyVStack(alignment: .leading, spacing: IumrahDiscoveryLayout.resultSpacing) {
             if showsSearchControls {
             IumrahGraphiteSearchSurface(
                 isExpanded: $searchExpanded,
@@ -426,8 +426,7 @@ struct NuiteeHotelsCatalogView: View {
                             }.accessibilityLabel(NuiteeCopy.text("Очистить поиск", "Qidiruvni tozalash", "Clear search", settings.language))
                         }
                     }
-                    .padding(13)
-                    .background(Color.black.opacity(0.045), in: RoundedRectangle(cornerRadius: 15))
+                    .iumrahFieldSurface(.search, focused: hotelSearchFocused)
                     HStack(spacing: 12) {
                         Label(NuiteeCopy.text("Даты проживания", "Yashash sanalari", "Stay dates", settings.language), systemImage: "calendar")
                             .font(.subheadline.weight(.semibold))
@@ -443,20 +442,18 @@ struct NuiteeHotelsCatalogView: View {
                             }
                             .foregroundStyle(Color.primary)
                         }.buttonStyle(.plain)
-                    }
-                    Divider()
+                    }.iumrahDiscoveryFormRow()
                     HStack(spacing: 12) {
                         Label(NuiteeCopy.text("Ночей", "Tunlar", "Nights", settings.language), systemImage: "moon")
                             .font(.subheadline.weight(.semibold))
                         Spacer()
                         Stepper("\(draftNights)", value: $draftNights, in: 1...28)
                             .fixedSize()
-                    }
-                    Divider()
+                    }.iumrahDiscoveryFormRow()
                     Stepper(value: $draftAdults, in: 1...6) {
                         Label("\(draftAdults) " + NuiteeCopy.text("взрослых", "katta", "adults", settings.language), systemImage: "person.2")
                             .font(.subheadline.weight(.semibold))
-                    }
+                    }.iumrahDiscoveryFormRow()
                     Button {
                         checkin = draftCheckin
                         nights = draftNights
@@ -467,11 +464,8 @@ struct NuiteeHotelsCatalogView: View {
                         // stay parameters trigger a supplier rate refresh.
                     } label: {
                         Label(NuiteeCopy.text("Найти отели", "Mehmonxonalarni topish", "Find hotels", settings.language), systemImage: "magnifyingglass")
-                            .font(.system(size: 16, weight: .bold))
-                            .frame(maxWidth: .infinity).frame(height: 54)
                     }
-                    .buttonStyle(.borderedProminent).tint(Color.iumrahPrimaryButtonBackground)
-                    .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .buttonStyle(IumrahPrimaryButtonStyle())
                 }
             }
 
@@ -495,24 +489,19 @@ struct NuiteeHotelsCatalogView: View {
             .frame(minHeight: 44)
 
             if (model.busy && model.hotels.isEmpty) || !model.matches(city: city, checkin: checkin, checkout: checkout, adults: adults, childrenAges: childrenAges, stars: stars, query: normalizedQuery, favorites: favoritesOnly ? favorites : nil) {
-                ProgressView().frame(maxWidth: .infinity).padding(.vertical, 48)
+                IumrahDiscoveryStatus(kind: .loading, title: NuiteeCopy.text("Загружаем отели", "Mehmonxonalar yuklanmoqda", "Loading hotels", settings.language))
             } else if model.errorMessage != nil {
-                VStack(spacing: 10) {
-                    Text(NuiteeCopy.text("Не удалось загрузить каталог", "Katalog yuklanmadi", "Could not load hotels", settings.language))
-                        .font(.headline)
-                    Text(NuiteeCopy.text("Попробуйте ещё раз", "Qayta urinib ko‘ring", "Please try again", settings.language)).font(.footnote).foregroundStyle(.secondary)
-                    Button(NuiteeCopy.text("Повторить", "Qayta", "Retry", settings.language)) {
-                        Task { await reload() }
-                    }
-                    .buttonStyle(.borderedProminent).tint(Color.iumrahPrimaryButtonBackground)
-                }
-                .frame(maxWidth: .infinity).padding(25)
+                IumrahDiscoveryStatus(kind: .failed,
+                    title: NuiteeCopy.text("Не удалось загрузить каталог", "Katalog yuklanmadi", "Could not load hotels", settings.language),
+                    detail: NuiteeCopy.text("Попробуйте ещё раз", "Qayta urinib ko‘ring", "Please try again", settings.language),
+                    symbol: "wifi.exclamationmark", actionTitle: NuiteeCopy.text("Повторить", "Qayta", "Retry", settings.language),
+                    action: { Task { await reload() } })
             } else if favoritesOnly && matches.isEmpty && !model.busy {
-                ContentUnavailableView(NuiteeCopy.text("Нет сохранённых отелей в этом городе", "Bu shaharda saqlangan mehmonxonalar yo‘q", "No saved hotels in this city", settings.language), systemImage: "heart", description: Text(NuiteeCopy.text("Отмечайте понравившиеся отели сердечком в каталоге.", "Katalogda yoqqan mehmonxonalarni yurakcha bilan belgilang.", "Tap the heart on hotels you like in the catalog.", settings.language)))
+                IumrahDiscoveryStatus(kind: .empty, title: NuiteeCopy.text("Нет сохранённых отелей в этом городе", "Bu shaharda saqlangan mehmonxonalar yo‘q", "No saved hotels in this city", settings.language), detail: NuiteeCopy.text("Отмечайте понравившиеся отели сердечком в каталоге.", "Katalogda yoqqan mehmonxonalarni yurakcha bilan belgilang.", "Tap the heart on hotels you like in the catalog.", settings.language), symbol: "heart")
             } else if matches.isEmpty && !model.busy {
-                ContentUnavailableView(NuiteeCopy.text("Нет отелей", "Mehmonxonalar topilmadi", "No hotels", settings.language), systemImage: "building.2", description: Text(NuiteeCopy.text("Попробуйте другой фильтр или даты", "Filtr yoki sanani almashtiring", "Change stars or dates", settings.language)))
+                IumrahDiscoveryStatus(kind: .empty, title: NuiteeCopy.text("Нет отелей", "Mehmonxonalar topilmadi", "No hotels", settings.language), detail: NuiteeCopy.text("Попробуйте другой фильтр или даты", "Filtr yoki sanani almashtiring", "Change stars or dates", settings.language), symbol: "building.2")
                 if !normalizedQuery.isEmpty {
-                    Button(NuiteeCopy.text("Показать все отели города", "Shahardagi barcha mehmonxonalar", "Show all hotels in this city", settings.language)) { hotelQuery = "" }
+                    Button(NuiteeCopy.text("Показать все отели города", "Shahardagi barcha mehmonxonalar", "Show all hotels in this city", settings.language)) { hotelQuery = ""; stars = 0 }
                         .buttonStyle(IumrahSecondaryButtonStyle())
                 }
             } else {
@@ -659,35 +648,15 @@ struct NuiteeHotelListingCard: View {
     }
 
     var body: some View {
-        GeometryReader { proxy in
-            let width = proxy.size.width * 0.43
-            HStack(spacing: 0) {
-                ZStack(alignment: .topLeading) {
-                    NuiteeHotelCollage(images: verifiedPhotoHotelID == hotel.id && !additionalPhotos.isEmpty ? additionalPhotos : Array(cataloguePhotos.prefix(3)))
-                        .frame(width: width, height: 232)
-                    HStack(spacing: 5) {
-                        Button(action: onFavorite) {
-                            Image(systemName: favorite ? "heart.fill" : "heart")
-                                .font(.system(size: 15, weight: .medium))
-                                .foregroundStyle(.white)
-                                .frame(width: 32, height: 32)
-                                .background(.black.opacity(0.35), in: Circle())
-                        }
-                        .buttonStyle(.plain)
-                        ShareLink(item: hotel.name + " — " + (hotel.address ?? hotel.city)) {
-                            Image(systemName: "square.and.arrow.up")
-                                .font(.system(size: 14, weight: .medium))
-                                .foregroundStyle(.white)
-                                .frame(width: 32, height: 32)
-                                .background(.black.opacity(0.35), in: Circle())
-                        }
-                        .buttonStyle(.plain)
-                    }.padding(8)
-                }
-                VStack(alignment: .leading, spacing: 6) {
+        Button(action: onOpen) {
+            VStack(alignment: .leading, spacing: 0) {
+                NuiteeHotelCollage(images: verifiedPhotoHotelID == hotel.id && !additionalPhotos.isEmpty ? additionalPhotos : Array(cataloguePhotos.prefix(3)))
+                    .frame(height: IumrahDiscoveryLayout.imageHeight)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: IumrahFoundation.Space.xs) {
                     Text(hotel.name)
-                        .font(.system(size: 16, weight: .bold, design: .default))
-                        .lineLimit(2)
+                        .font(IumrahType.cardTitle)
+                        .fixedSize(horizontal: false, vertical: true)
                     HStack(spacing: 7) {
                         if hotel.roundedStars > 0 {
                             Text(String(repeating: "★", count: hotel.roundedStars))
@@ -704,12 +673,11 @@ struct NuiteeHotelListingCard: View {
                     }
                     Label(catalogueDistance ?? L10n.city(hotel.city, settings.language), systemImage: "mappin.and.ellipse")
                         .font(.caption).foregroundStyle(.secondary)
-                    Spacer(minLength: 0)
                     if let rate = hotel.minimumRate, rate.currency.uppercased() == "USD", rate.price.isFinite, rate.price > 0 {
                         Text(hotel.rateStatus == "cached" || rate.verifiedAt.map({ Date().timeIntervalSince($0) >= 300 }) == true ? NuiteeCopy.text("Последняя цена", "Oxirgi narx", "Last price", settings.language) : NuiteeCopy.text("От", "Dan", "From", settings.language)).font(.caption2).foregroundStyle(.secondary)
                         Text(NuiteeHotelService.usd(rate.price))
-                            .font(.system(size: 23, weight: .bold, design: .default))
-                            .lineLimit(1).minimumScaleFactor(0.7)
+                            .font(.title2.bold()).monospacedDigit()
+                            .fixedSize(horizontal: false, vertical: true)
                         Text("\(nights) " + NuiteeCopy.text("ночь · 1 номер · ", "tun · 1 xona · ", "nights · 1 room · ", settings.language) + "\(adults + childrenCount) " + NuiteeCopy.text("гостя", "mehmon", "guests", settings.language))
                             .font(.caption2).foregroundStyle(.secondary)
                     } else {
@@ -728,19 +696,38 @@ struct NuiteeHotelListingCard: View {
                                 .font(.caption).foregroundStyle(.secondary)
                         }
                     }
-                    HStack { Spacer(); Image(systemName: "chevron.right").font(.caption2.weight(.bold)).foregroundStyle(.secondary) }
-
+                    HStack {
+                        Spacer()
+                        Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.secondary).accessibilityHidden(true)
+                    }
                 }
-                .padding(.horizontal, 12).padding(.vertical, 12)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .padding(IumrahFoundation.Space.md)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .frame(width: proxy.size.width, height: 232)
+            .foregroundStyle(Color.primary)
+            .background(Color.iumrahCardBackground)
+            .clipShape(RoundedRectangle(cornerRadius: IumrahFoundation.Radius.card, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: IumrahFoundation.Radius.card, style: .continuous))
         }
-        .frame(height: 232)
-        .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 30, style: .continuous))
-        .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
-        .contentShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
-        .onTapGesture(perform: onOpen)
+        .buttonStyle(.plain)
+        .accessibilityHint(NuiteeCopy.text("Открыть отель", "Mehmonxonani ochish", "Open hotel", settings.language))
+        .overlay(alignment: .topTrailing) {
+            HStack(spacing: IumrahFoundation.Space.xs) {
+                IumrahGlassIconButton(systemName: favorite ? "heart.fill" : "heart", foreground: .white,
+                    accessibilityLabel: favorite ? NuiteeCopy.text("Удалить из избранного", "Saqlanganlardan olib tashlash", "Remove from favorites", settings.language) : NuiteeCopy.text("В избранное", "Saqlash", "Save to favorites", settings.language),
+                    action: onFavorite)
+                    .accessibilityAddTraits(favorite ? .isSelected : [])
+                ShareLink(item: hotel.name + " — " + (hotel.address ?? hotel.city)) {
+                    Image(systemName: "square.and.arrow.up").font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(.white).frame(width: 44, height: 44)
+                        .iumrahGlass(in: Circle(), interactive: true, chrome: true)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(NuiteeCopy.text("Поделиться", "Ulashish", "Share", settings.language))
+            }
+            .environment(\.colorScheme, .dark)
+            .padding(IumrahFoundation.Space.sm)
+        }
         .task(id: hotel.id) {
             // A card can reappear many times during scrolling. Do not restart
             // several image requests each time it enters the visible window.
@@ -853,12 +840,12 @@ struct NuiteeHotelDetailView: View {
             LazyVStack(alignment: .leading, spacing: 24) {
                 collage
                 VStack(alignment: .leading, spacing: 9) {
-                    Text(hotel.name).font(.system(size: 30, weight: .bold, design: .default))
+                    Text(hotel.name).font(IumrahType.sectionTitle).fixedSize(horizontal: false, vertical: true)
                     if hotel.roundedStars > 0 {
                         Text(String(repeating: "★", count: hotel.roundedStars)).foregroundStyle(Color.primary)
                     }
-                    if let rating = hotel.rating {
-                        Text(String(format: "%.1f / 10", rating)).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+                    if let rating = hotel.rating, rating.isFinite, rating > 0, let count = hotel.reviewCount, count > 0 {
+                        Text(String(format: "%.1f / 10", rating) + " (\(count))").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
                     }
                     if let address = detail?.address ?? hotel.address, !address.isEmpty {
                         Label(address, systemImage: "mappin.and.ellipse")
@@ -908,12 +895,11 @@ struct NuiteeHotelDetailView: View {
                         Text(NuiteeCopy.text("Цена будет повторно проверена после оформления заявки.", "Ariza yuborilgach narx qayta tekshiriladi.", "Price will be rechecked after you submit your request.", settings.language)).font(.caption).foregroundStyle(.secondary)
                     }.frame(maxWidth: .infinity, alignment: .leading)
                 }
-                if ratesLoading && rates.isEmpty { ProgressView().frame(maxWidth: .infinity).padding(22) }
+                if ratesLoading && rates.isEmpty { IumrahDiscoveryStatus(kind: .loading, title: NuiteeCopy.text("Проверяем номера", "Xonalar tekshirilmoqda", "Checking rooms", settings.language)) }
                 else if ratesError != nil && rates.isEmpty {
-                    Label(NuiteeCopy.text("Не удалось загрузить цены", "Narxlarni yuklab bo‘lmadi", "Could not load prices", settings.language), systemImage: "exclamationmark.circle")
-                        .font(.footnote).foregroundStyle(.secondary)
-                    Button(NuiteeCopy.text("Повторить", "Qayta urinish", "Retry", settings.language)) { Task { await refreshRates() } }.tint(.primary)
-                } else if rates.isEmpty && !ratesCompleted { ProgressView().frame(maxWidth: .infinity).padding(22) }
+                    IumrahDiscoveryStatus(kind: .failed, title: NuiteeCopy.text("Не удалось загрузить цены", "Narxlarni yuklab bo‘lmadi", "Could not load prices", settings.language),
+                        symbol: "wifi.exclamationmark", actionTitle: NuiteeCopy.text("Повторить", "Qayta urinish", "Retry", settings.language), action: { Task { await refreshRates() } })
+                } else if rates.isEmpty && !ratesCompleted { IumrahDiscoveryStatus(kind: .loading, title: NuiteeCopy.text("Проверяем номера", "Xonalar tekshirilmoqda", "Checking rooms", settings.language)) }
                 else if rates.isEmpty {
                     // Reaching this branch means the server confirmed an empty answer
                     // (availabilityConfirmed == true); ambiguous empties throw above.
@@ -963,14 +949,14 @@ struct NuiteeHotelDetailView: View {
             }
             .padding(.horizontal, IumrahDesign.pagePadding)
             .padding(.top, 14)
-            .padding(.bottom, 70)
+            .padding(.bottom, IumrahFoundation.Space.section)
         }
         .onChange(of: galleryScrollToRooms) { _, value in
             if value { withAnimation(.snappy) { scrollProxy.scrollTo("nuitee.rooms", anchor: .top) }; galleryScrollToRooms = false }
         }
         }
         .background(Color.iumrahPageBackground.ignoresSafeArea())
-        .navigationTitle(hotel.name)
+        .navigationTitle(NuiteeCopy.text("Отель", "Mehmonxona", "Hotel", settings.language))
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(Color.iumrahSignatureBlack, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
@@ -1054,15 +1040,14 @@ struct NuiteeHotelDetailView: View {
     private var staySelector: some View {
         VStack(alignment: .leading, spacing: 13) {
             sectionTitle(NuiteeCopy.text("Даты проживания", "Yashash sanalari", "Stay dates", settings.language))
-            HStack(spacing: 10) {
+            VStack(spacing: IumrahDiscoveryLayout.formSpacing) {
                 DatePicker(NuiteeCopy.text("Заезд", "Kirish", "Check-in", settings.language), selection: $checkin, in: Date()..., displayedComponents: .date)
-                    .datePickerStyle(.compact)
-                Spacer(minLength: 0)
-                Stepper("\(nights)", value: $nights, in: 1...28)
-                    .fixedSize()
+                    .datePickerStyle(.compact).iumrahDiscoveryFormRow()
+                Stepper("\(nights) " + NuiteeCopy.text("ночей", "tun", "nights", settings.language), value: $nights, in: 1...28)
+                    .iumrahDiscoveryFormRow()
             }
             Stepper("\(adults) " + NuiteeCopy.text("взрослых", "kattalar", "adults", settings.language), value: $adults, in: 1...6)
-                .font(.subheadline)
+                .font(.subheadline).iumrahDiscoveryFormRow()
             Text("\(checkin.formatted(date: .abbreviated, time: .omitted)) — \(checkout.formatted(date: .abbreviated, time: .omitted))")
                 .font(.caption).foregroundStyle(.secondary)
         }
@@ -1126,22 +1111,19 @@ struct NuiteeHotelDetailView: View {
                     Text(NuiteeCopy.text("Подробнее о номере", "Xona haqida batafsil", "Room details", settings.language))
                     Spacer()
                     Image(systemName: "chevron.right")
-                }.font(.subheadline.weight(.semibold)).padding(.vertical, 8)
+                }.font(.subheadline.weight(.semibold)).frame(minHeight: IumrahFoundation.Size.minimumTapTarget)
             }
             .buttonStyle(.plain)
             rateSelectionButton(rate)
         }
-        .padding(16)
-        .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 20))
+        .iumrahLiveInformationCard()
     }
 
     private func rateSelectionButton(_ rate: NuiteeRoomRate) -> some View {
             Button { saveRate(rate) } label: {
                 Text(NuiteeCopy.text("Добавить в пакет Умры", "Umra paketiga qo‘shish", "Add to Umrah package", settings.language))
-                    .font(.subheadline.weight(.bold))
-                    .frame(maxWidth: .infinity).frame(height: 48)
             }
-            .buttonStyle(.borderedProminent).tint(Color.iumrahPrimaryButtonBackground)
+            .buttonStyle(IumrahPrimaryButtonStyle())
             .disabled(!rate.isUsable || ratesLoading)
     }
 
@@ -1321,8 +1303,8 @@ private struct NuiteeHotelGallery: View {
             .toolbar { ToolbarItem(placement: .topBarLeading) { Button { dismiss() } label: { Image(systemName: "xmark") } }; ToolbarItem(placement: .topBarTrailing) { ShareLink(item: hotelName) { Image(systemName: "square.and.arrow.up") } } }
             .safeAreaInset(edge: .bottom) {
                 if let onChooseRooms {
-                    Button(action: onChooseRooms) { Text(NuiteeCopy.text("Выбрать номера", "Xonalarni tanlash", "Choose rooms", settings.language)).font(.headline).frame(maxWidth: .infinity).frame(height: 50) }
-                        .buttonStyle(.borderedProminent).tint(Color.iumrahPrimaryButtonBackground).padding(16).background(.regularMaterial)
+                    Button(action: onChooseRooms) { Text(NuiteeCopy.text("Выбрать номера", "Xonalarni tanlash", "Choose rooms", settings.language)) }
+                        .buttonStyle(IumrahPrimaryButtonStyle()).padding(16).background(.regularMaterial)
                 }
             }
             .fullScreenCover(item: $viewer) { value in NuiteePhotoViewer(images: current, initialIndex: value.index) }
@@ -1458,24 +1440,23 @@ private struct NuiteeRoomDetailsPage: View {
                     }
                     }
                     Text(NuiteeHotelService.usd(rate.price))
-                        .font(.system(size: 30, weight: .bold, design: .default))
+                        .font(.title.bold()).monospacedDigit()
                     Text("\(nights) " + NuiteeCopy.text("ночей · 1 номер", "tun · 1 xona", "nights · 1 room", settings.language))
                         .font(.caption).foregroundStyle(.secondary)
                     Text(NuiteeCopy.text("Наличие и стоимость проверим после заявки, до оплаты", "Mavjudlik va narx arizadan keyin, to‘lovdan oldin tekshiriladi", "We check availability and price after your request, before payment", settings.language))
                         .font(.footnote).foregroundStyle(.secondary)
                 }
                 .padding(20)
-                .padding(.bottom, 80)
+                .padding(.bottom, IumrahFoundation.Space.section)
             }
-            .safeAreaInset(edge: .bottom) {
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                IumrahDiscoveryFooter {
                 Button(action: onAdd) {
                     Text(NuiteeCopy.text("Добавить в пакет Умры", "Umra paketiga qo‘shish", "Add to Umrah package", settings.language))
-                        .frame(maxWidth: .infinity).frame(height: 48)
                 }
-                .buttonStyle(.borderedProminent).tint(Color.iumrahPrimaryButtonBackground)
+                .buttonStyle(IumrahPrimaryButtonStyle())
                 .disabled(rate.offerId.isEmpty)
-                .padding(.horizontal, 20).padding(.vertical, 8)
-                .background(.regularMaterial)
+                }
             }
             .navigationTitle(NuiteeCopy.text("Номер", "Xona", "Room", settings.language))
             .navigationBarTitleDisplayMode(.inline)
@@ -1530,9 +1511,9 @@ private struct NuiteeStayCalendarSheet: View {
                     Text(NuiteeCopy.text("Выбрать даты", "Sanalarni tanlash", "Select dates", settings.language)
                          + " · \(max(1, calendar.dateComponents([.day], from: proposedStart, to: proposedEnd).day ?? 1)) "
                          + NuiteeCopy.text("ночей", "tun", "nights", settings.language))
-                        .font(.headline).frame(maxWidth: .infinity).frame(height: 48)
+                        .font(.headline)
                 }
-                .buttonStyle(.borderedProminent).tint(Color.iumrahPrimaryButtonBackground)
+                .buttonStyle(IumrahPrimaryButtonStyle())
                 .padding(.horizontal, 18).padding(.vertical, 8)
                 .background(.regularMaterial)
             }

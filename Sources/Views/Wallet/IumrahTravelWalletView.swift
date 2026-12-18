@@ -7,6 +7,7 @@ import PassKit
 /// Global archive entry: no synthetic booking and no new tab. Each selection
 /// re-enters the same protected wallet with a scoped booking identifier.
 struct IumrahWalletTripsView: View {
+    @EnvironmentObject private var settings: AppSettingsStore
     @EnvironmentObject private var account: IumrahAccountStore
     @EnvironmentObject private var bookings: BookingStore
     var body: some View {
@@ -16,15 +17,11 @@ struct IumrahWalletTripsView: View {
                 if trips.isEmpty { Text("Нет доступных поездок с документами.").font(.subheadline).foregroundStyle(.secondary) }
                 ForEach(trips) { trip in
                     NavigationLink { IumrahTravelWalletScreen(bookingID: trip.id) } label: {
-                        VStack(alignment: .leading, spacing: 5) {
-                            Text("Поездка №" + trip.displayBookingNumber).font(.headline)
-                            Text(trip.booking.input.startDate + " — " + trip.booking.input.endDate).font(.subheadline)
-                            Text(trip.journeyCandidate.status.phase?.title ?? "Статус уточняется").font(.caption).foregroundStyle(.secondary)
-                        }.frame(maxWidth: .infinity, alignment: .leading).iumrahLiveInformationCard()
+                        IumrahStoredTripSummaryCard(session: trip, language: settings.language)
                     }.buttonStyle(.plain)
                 }
             }.padding(IumrahDesign.pagePadding)
-        }.navigationTitle("Документы путешествий").navigationBarTitleDisplayMode(.inline)
+        }.navigationTitle("Документы путешествий").navigationBarTitleDisplayMode(.inline).toolbar(.hidden, for: .tabBar)
     }
 }
 
@@ -40,11 +37,12 @@ struct IumrahTravelWalletScreen: View {
                 .padding(IumrahDesign.pagePadding).padding(.bottom, 30)
         }
         .background(Color.iumrahPageBackground.ignoresSafeArea())
-        .navigationTitle("Документы поездки").navigationBarTitleDisplayMode(.inline)
+        .navigationTitle("Документы поездки").navigationBarTitleDisplayMode(.inline).toolbar(.hidden, for: .tabBar)
     }
 }
 
 struct IumrahTravelWalletPanel: View {
+    @EnvironmentObject private var settings: AppSettingsStore
     let bookingID: String
     var initialDocumentID: String? = nil
     var initialKind: IumrahWalletKind? = nil
@@ -98,7 +96,7 @@ struct IumrahTravelWalletPanel: View {
             } else if !unlocked {
                 VStack(alignment: .leading, spacing: 12) {
                     Image(systemName: "lock.shield").font(.largeTitle)
-                    Text("Защищённый кошелёк").font(.system(.title2, design: .rounded, weight: .bold))
+                    Text("Защищённый кошелёк").font(.system(.title2, design: .default, weight: .bold))
                     Text("Подтвердите доступ с помощью Face ID, Touch ID или кода устройства. Сохранённые документы можно открыть без интернета.").font(.subheadline).foregroundStyle(.secondary)
                     Button("Разблокировать") { Task { await unlock() } }.buttonStyle(IumrahPrimaryButtonStyle()).disabled(authContext != nil || scenePhase != .active)
                     if let notice { Text(notice).font(.footnote).foregroundStyle(.secondary) }
@@ -133,12 +131,12 @@ struct IumrahTravelWalletPanel: View {
     private var walletContent: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack {
-                Text("Ваш цифровой кошелёк").font(.system(.title2, design: .rounded, weight: .bold))
+                Text(IumrahFlightCopy.text(settings.language, "Документы", "Documents", "Hujjatlar", "Ҳужжатлар")).font(IumrahType.sectionTitle)
                 Spacer(minLength: 8)
-                Button("Закрыть доступ") { lock() }.font(.caption.weight(.semibold))
+                IumrahGlassIconButton(systemName: "lock", size: 44, accessibilityLabel: IumrahFlightCopy.text(settings.language, "Закрыть доступ", "Lock wallet", "Hamyonni qulflash", "Ҳамённи қулфлаш")) { lock() }
             }
             if let session {
-                IumrahTripWalletEntry(session: session, profile: account.account, language: .russian, onOpenDocuments: { kind in kindFilter = kind; member = nil })
+                IumrahTripWalletEntry(session: session, profile: account.account, language: settings.language, onOpenDocuments: { kind in kindFilter = kind; member = nil })
                 if !IumrahJourneyFlight.all(session).isEmpty {
                     NavigationLink { IumrahAdaptiveFlightDetails(session: session) } label: { Text("Подробнее о рейсах") }.buttonStyle(IumrahSecondaryButtonStyle())
                     NavigationLink { IumrahAirportBoardScreen(bookingID: session.id) } label: { Text("Табло аэропорта поездки") }.buttonStyle(IumrahSecondaryButtonStyle())
@@ -148,12 +146,12 @@ struct IumrahTravelWalletPanel: View {
                 }
             }
             if let catalogue {
-                Text("Опубликовано документов: \(catalogue.documents.count)").font(.system(.headline, design: .rounded))
+                Text("Опубликовано документов: \(catalogue.documents.count)").font(.system(.headline, design: .default))
                 Text("Последняя синхронизация: \(catalogue.syncedAt.formatted(date: .abbreviated, time: .shortened))").font(.caption).foregroundStyle(.secondary)
                 if stale { Text("Показана сохранённая версия. Без связи с сервером нельзя проверить, не изменился ли документ.").font(.footnote).foregroundStyle(.secondary) }
                 offlinePanel(catalogue)
                 if !catalogue.members.isEmpty {
-                    Text("Документы семьи").font(.system(.title2, design: .rounded, weight: .bold))
+                    Text("Документы семьи").font(.system(.title2, design: .default, weight: .bold))
                     Picker("Паломник", selection: $member) {
                         Text("Все паломники").tag(Int?.none)
                         ForEach(catalogue.members) { person in Text(person.name).tag(Optional(person.position)) }
@@ -178,7 +176,7 @@ struct IumrahTravelWalletPanel: View {
                 if visible.isEmpty { Text("Нет опубликованных документов для этого выбора.").font(.subheadline).foregroundStyle(.secondary) }
                 ForEach(grouped(visible), id: \.kind) { group in
                     VStack(alignment: .leading, spacing: 10) {
-                        Text(group.kind.title).font(.system(.title3, design: .rounded, weight: .bold))
+                        Text(group.kind.title).font(.system(.title3, design: .default, weight: .bold))
                         ForEach(group.documents) { doc in documentRow(doc) }
                     }
                 }
@@ -198,7 +196,7 @@ struct IumrahTravelWalletPanel: View {
     }
     private func offlinePanel(_ value: IumrahWalletCatalogue) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Доступ без интернета").font(.system(.headline, design: .rounded))
+            Text("Доступ без интернета").font(.system(.headline, design: .default))
             Text("На устройстве: \(saved.count) из \(value.documents.count)").font(.subheadline)
             if !value.documents.isEmpty { ProgressView(value: Double(saved.count), total: Double(value.documents.count)).tint(.primary) }
             Button("Скачать все документы") { Task { await downloadAll() } }.buttonStyle(IumrahPrimaryButtonStyle()).disabled(busy || value.documents.isEmpty || connectivity.status == .offline)
@@ -208,11 +206,14 @@ struct IumrahTravelWalletPanel: View {
     }
     private func documentRow(_ doc: IumrahWalletDocument) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(doc.title).font(.system(.headline, design: .rounded))
+            IumrahTravelRow(title: doc.title, subtitle: doc.kind.title,
+                symbol: "doc.text", navigates: false)
             if let reference = doc.reference, !reference.isEmpty { Text("Код: \(reference)").font(.caption.monospaced()).foregroundStyle(.secondary) }
             if doc.positions.isEmpty { Text("Общий документ или принадлежность не указана").font(.caption).foregroundStyle(.secondary) }
             else { Text(doc.positions.compactMap { pos in catalogue?.members.first(where: { $0.position == pos })?.name }.joined(separator: " · ")).font(.caption).foregroundStyle(.secondary) }
-            Text(saved.contains(doc.id) ? "Сохранён на устройстве" : "Требуется загрузка").font(.caption).foregroundStyle(.secondary)
+            Label(saved.contains(doc.id) ? "Сохранён на устройстве" : "Требуется загрузка",
+                systemImage: saved.contains(doc.id) ? "checkmark.circle" : "arrow.down.circle")
+                .font(IumrahType.caption).foregroundStyle(.secondary)
             Button("Открыть оригинал") { Task { await open(doc) } }.buttonStyle(IumrahSecondaryButtonStyle()).disabled(busy || (stale && !saved.contains(doc.id)))
         }.iumrahLiveInformationCard()
     }

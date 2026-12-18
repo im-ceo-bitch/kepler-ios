@@ -109,6 +109,7 @@ struct IumrahAccountView: View {
     @State private var showIdentityUnlockSheet = false
     @State private var identityRevealProgress: CGFloat = 0
     @State private var loginScrollNonce = 0
+    @State private var settingsScrollNonce = 0
     private enum DiscoveryProfileDestination: String, Identifiable { case data, family, settings, saved; var id: String { rawValue } }
     @State private var discoveryProfileDestination: DiscoveryProfileDestination?
     @State private var walletPass: PKPass?
@@ -130,10 +131,11 @@ struct IumrahAccountView: View {
                         compactAccountContent(profile)
                     } else {
                         seamlessGuestProfile
+                        loginCard.id("account-login")
                         IumrahFriendsAnimatedCard(language: settings.language)
                         IumrahDashboardRewardsCard()
                         compactGuestActions
-                        compactGuestSettings
+                        compactGuestSettings.id("account-settings")
                     }
                     IumrahSloganCard()
                 }
@@ -155,6 +157,9 @@ struct IumrahAccountView: View {
                 withAnimation(.spring(response: 0.55, dampingFraction: 0.90)) {
                     proxy.scrollTo("account-login", anchor: .top)
                 }
+            }
+            .onChange(of: settingsScrollNonce) { _, _ in
+                withAnimation(.snappy) { proxy.scrollTo("account-settings", anchor: .top) }
             }
         }
         .background(Color.iumrahPageBackground.ignoresSafeArea(edges: .bottom))
@@ -180,7 +185,7 @@ struct IumrahAccountView: View {
         .navigationDestination(item: $discoveryProfileDestination) { destination in
             switch destination {
             case .data: if account.isAuthenticated { IumrahUserDataView() }
-            case .family: if account.isAuthenticated { IumrahTravelCompanionsView() }
+            case .family: IumrahFamilyCircleView()
             case .settings: IumrahAppearanceView()
             case .saved: SavedJourneysView()
             }
@@ -261,8 +266,8 @@ struct IumrahAccountView: View {
 
     private var accountHeader: some View {
         IumrahPrimaryTabHeader(
-            title: "Ваше личное пространство.",
-            subtitle: "Личные данные, семья и настройки.",
+            title: tr("Your personal space.", "Ваше личное пространство.", "Shaxsiy makoningiz.", "Шахсий маконингиз."),
+            subtitle: tr("Personal details, family and settings.", "Личные данные, семья и настройки.", "Shaxsiy ma’lumotlar, oila va sozlamalar.", "Шахсий маълумотлар, оила ва созламалар."),
             symbol: "person.crop.circle",
             footer: AnyView(profileHeaderActions),
             animateMap: true
@@ -273,23 +278,23 @@ struct IumrahAccountView: View {
         VStack(spacing: 12) {
             if let profile = account.account {
                 accountHeaderProfile(profile)
-                IumrahHeaderPills(labels: ["Профиль", "Семья", "iumrah ID", "Настройки"],
+                IumrahHeaderPills(labels: [tr("Profile", "Профиль", "Profil", "Профил"), tr("Family", "Семья", "Oila", "Оила"), "iumrah ID", tr("Settings", "Настройки", "Sozlamalar", "Созламалар")],
                     symbols: ["person.crop.circle", "person.2", "person.text.rectangle", "gearshape"], onSelect: { index in
                         switch index {
                         case 0: discoveryProfileDestination = .data
                         case 1: discoveryProfileDestination = .family
                         case 2: showIdentityFullscreen = true
-                        case 3: discoveryProfileDestination = .settings
+                        case 3: settingsScrollNonce &+= 1
                         default: break
                         }
                     })
             } else {
-                IumrahHeaderPills(labels: ["Войти", "Сохранённое", "Настройки"],
+                IumrahHeaderPills(labels: [tr("Sign in", "Войти", "Kirish", "Кириш"), tr("Saved", "Сохранённое", "Saqlangan", "Сақланган"), tr("Settings", "Настройки", "Sozlamalar", "Созламалар")],
                     symbols: ["person.crop.circle", "bookmark", "gearshape"], onSelect: { index in
                         switch index {
-                        case 0: loginScrollNonce &+= 1
+                        case 0: guestAccountMode = .signIn; loginScrollNonce &+= 1
                         case 1: discoveryProfileDestination = .saved
-                        case 2: discoveryProfileDestination = .settings
+                        case 2: settingsScrollNonce &+= 1
                         default: break
                         }
                     })
@@ -325,19 +330,22 @@ struct IumrahAccountView: View {
     // primary benefits without making users search inside those groups.
     private func compactAccountContent(_ profile: IumrahAccountProfile) -> some View {
         VStack(spacing: 16) {
-            IumrahDashboardBalanceCard()
-            if dashboardTypeSize.isAccessibilitySize {
-                VStack(spacing: 12) {
-                    IumrahDashboardFriendsTile()
-                    IumrahDashboardRewardsCard()
-                }
-            } else {
-                HStack(alignment: .top, spacing: 12) {
-                    IumrahDashboardFriendsTile()
-                    IumrahDashboardRewardsCard(compact: true)
-                }.fixedSize(horizontal: false, vertical: true)
-            }
             IumrahDashboardIdentityCard { showIdentityFullscreen = true }
+
+            compactAccountGroup(tr("Personal details", "Личные данные", "Shaxsiy ma’lumotlar", "Шахсий маълумотлар")) {
+                NavigationLink { IumrahUserDataView() } label: {
+                    compactAccountRow("person.crop.circle", tr("Profile details", "Данные профиля", "Profil ma’lumotlari", "Профил маълумотлари"))
+                }.buttonStyle(.plain)
+                compactAccountDivider
+                NavigationLink { IumrahTravelCompanionsView() } label: {
+                    compactAccountRow("person.2", tr("My pilgrims", "Мои паломники", "Ziyoratchilarim", "Зиёратчиларим"))
+                }.buttonStyle(.plain)
+                compactAccountDivider
+                NavigationLink { IumrahFamilyCircleView() } label: {
+                    compactAccountRow("location.circle", tr("Loved ones & locator", "Близкие и локатор", "Yaqinlar va lokator", "Яқинлар ва локатор"),
+                        tr("Sharing by invitation", "Доступ по приглашению", "Taklif orqali", "Таклиф орқали"))
+                }.buttonStyle(.plain)
+            }
 
             compactAccountGroup(tr("Your journeys", "Ваши путешествия", "Safarlaringiz", "Сафарларингиз")) {
                 Button { chrome.navigate(to: .booking) } label: {
@@ -346,7 +354,7 @@ struct IumrahAccountView: View {
                 }.buttonStyle(.plain)
                 compactAccountDivider
                 NavigationLink { IumrahWalletTripsView() } label: {
-                    compactAccountRow("wallet.pass", "Документы путешествий", "Защищённый кошелёк и архив")
+                    compactAccountRow("wallet.pass", tr("Travel documents", "Документы путешествий", "Safar hujjatlari", "Сафар ҳужжатлари"), tr("Protected wallet and archive", "Защищённый кошелёк и архив", "Himoyalangan hamyon va arxiv", "Ҳимояланган ҳамён ва архив"))
                 }.buttonStyle(.plain)
                 compactAccountDivider
                 NavigationLink { SavedJourneysView() } label: {
@@ -371,36 +379,20 @@ struct IumrahAccountView: View {
                 }.buttonStyle(.plain)
             }
 
-            compactAccountGroup(tr("Personal details", "Личные данные", "Shaxsiy ma’lumotlar", "Шахсий маълумотлар")) {
-                NavigationLink { IumrahUserDataView() } label: {
-                    compactAccountRow("person.crop.circle", tr("Profile details", "Данные профиля", "Profil ma’lumotlari", "Профил маълумотлари"))
-                }.buttonStyle(.plain)
-                compactAccountDivider
-                NavigationLink { IumrahTravelCompanionsView() } label: {
-                    compactAccountRow("person.2", tr("My pilgrims", "Мои паломники", "Ziyoratchilarim", "Зиёратчиларим"))
-                }.buttonStyle(.plain)
-                compactAccountDivider
-                Button {
-                    IumrahHaptics.soft()
-                    showIdentityFullscreen = true
-                } label: {
-                    compactAccountRow("person.text.rectangle", "iumrah ID",
-                        tr("Digital pilgrim ID", "Карта паломника", "Ziyoratchi kartasi", "Зиёратчи картаси"))
-                }.buttonStyle(.plain)
+            VStack(alignment: .leading, spacing: IumrahFoundation.Space.sm) {
+                IumrahFoundationSectionTitle(title: tr("Benefits", "Бонусы", "Bonuslar", "Бонуслар"))
+            IumrahDashboardBalanceCard()
+            if dashboardTypeSize.isAccessibilitySize {
+                VStack(spacing: 12) {
+                    IumrahDashboardFriendsTile()
+                    IumrahDashboardRewardsCard()
+                }
+            } else {
+                HStack(alignment: .top, spacing: 12) {
+                    IumrahDashboardFriendsTile()
+                    IumrahDashboardRewardsCard(compact: true)
+                }.fixedSize(horizontal: false, vertical: true)
             }
-
-            compactAccountGroup(tr("Benefits", "Бонусы", "Bonuslar", "Бонуслар")) {
-                NavigationLink { IumrahBalanceVisualPage(language: settings.language) } label: {
-                    compactAccountRow("wallet.bifold", "iumrah Balance")
-                }.buttonStyle(.plain)
-                compactAccountDivider
-                NavigationLink { IumrahRewardsVisualPage(language: settings.language) } label: {
-                    compactAccountRow("star", IumrahServiceLabels.rewards(settings.language))
-                }.buttonStyle(.plain)
-                compactAccountDivider
-                NavigationLink { IumrahFriendsVisualPage(language: settings.language) } label: {
-                    compactAccountRow("gift", tr("Invite a friend", "Пригласите друга", "Do‘stingizni taklif qiling", "Дўстингизни таклиф қилинг"))
-                }.buttonStyle(.plain)
             }
 
             compactAccountGroup(tr("Settings", "Настройки", "Sozlamalar", "Созламалар")) {
@@ -444,7 +436,7 @@ struct IumrahAccountView: View {
                     compactAccountRow("clock.arrow.circlepath", tr("Clear recent activity", "Очистить недавние действия", "So‘nggi tarixni tozalash", "Сўнгги тарихни тозалаш"))
                 }
                 .buttonStyle(.plain)
-            }
+            }.id("account-settings")
 
             compactAccountGroup(tr("Help & information", "Помощь и информация", "Yordam va ma’lumot", "Ёрдам ва маълумот")) {
                 Button { chrome.navigate(to: .care) } label: {
@@ -468,29 +460,11 @@ struct IumrahAccountView: View {
                 }.buttonStyle(.plain)
             }
 
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: dashboardTypeSize.isAccessibilitySize ? 1 : 2), spacing: 12) {
-                NavigationLink { ESIMView() } label: {
-                    IumrahDashboardServiceTile(symbol: "simcard", title: "iumrah Mobile", subtitle: tr("Your eSIM", "Ваша eSIM", "Sizning eSIM", "Сизнинг eSIM"), tone: .silver)
-                }.buttonStyle(IumrahDashboardPressStyle())
-                Button { chrome.navigate(to: .care) } label: {
-                    IumrahDashboardServiceTile(symbol: "headphones", title: "iumrah Care", subtitle: tr("Support 24/7", "Поддержка 24/7", "Yordam 24/7", "Ёрдам 24/7"), tone: .graphite)
-                }.buttonStyle(IumrahDashboardPressStyle())
-            }
-
-            Button { chrome.openHotels(board: .guide) } label: {
-                HStack(spacing: 12) {
-                    Image(systemName: "person.2").font(.title2)
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(tr("Guides & team", "Гиды и команда iumrah", "Gidlar va jamoa", "Гидлар ва жамоа")).font(.headline)
-                        Text(tr("People who care for you", "Люди, которые заботятся о вас", "Sizga g‘amxo‘rlik qiladigan insonlar", "Сизга ғамхўрлик қиладиган инсонлар")).font(.subheadline).foregroundStyle(.secondary)
-                    }
-                    Spacer(minLength: 0)
-                    Image(systemName: "chevron.right").foregroundStyle(.secondary)
-                }.padding(18).frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 22))
-            }.buttonStyle(IumrahDashboardPressStyle())
-
             compactAccountGroup(tr("Services", "Сервисы", "Xizmatlar", "Хизматлар")) {
+                Button { chrome.openHotels(board: .guide) } label: {
+                    compactAccountRow("person.2", tr("Guides & team", "Гиды и команда iumrah", "Gidlar va jamoa", "Гидлар ва жамоа"))
+                }.buttonStyle(.plain)
+                compactAccountDivider
                 NavigationLink { IumrahFlightsView(preferredBookingID: activeTrip?.id) } label: {
                     compactAccountRow("airplane", "iumrah Flights")
                 }.buttonStyle(.plain)
@@ -546,44 +520,13 @@ struct IumrahAccountView: View {
     private func compactAccountGroup<Content: View>(
         _ title: String, @ViewBuilder content: () -> Content
     ) -> some View {
-        VStack(alignment: .leading, spacing: 9) {
-            Text(title)
-                .font(.system(size: 18, weight: .bold, design: .default))
-                .foregroundStyle(.primary)
-                .padding(.horizontal, 3)
-            VStack(spacing: 0) { content() }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 5)
-                .background(Color.iumrahCardBackground,
-                            in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        IumrahAccountGroup(title: title, content: content)
     }
 
-    private var compactAccountDivider: some View {
-        Divider().padding(.leading, 46)
-    }
+    private var compactAccountDivider: some View { IumrahAccountDivider() }
 
     private func compactAccountRow(_ icon: String, _ title: String, _ detail: String? = nil) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: icon)
-                .font(.system(size: 17, weight: .medium))
-                .foregroundStyle(.primary)
-                .frame(width: 34, height: 38)
-                .background(Color.iumrahRaisedBackground,
-                            in: RoundedRectangle(cornerRadius: 11, style: .continuous))
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(.subheadline.weight(.semibold))
-                if let detail {
-                    Text(detail).font(.caption).foregroundStyle(.secondary).lineLimit(2)
-                }
-            }
-            Spacer(minLength: 5)
-            Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
-        }
-        .foregroundStyle(.primary)
-        .frame(minHeight: 53)
-        .contentShape(Rectangle())
+        IumrahAccountRow(symbol: icon, title: title, detail: detail)
     }
 
     private var seamlessGuestProfile: some View {
@@ -591,15 +534,21 @@ struct IumrahAccountView: View {
             HStack(spacing: 14) {
                 Image(systemName: "person.crop.circle.fill").font(.system(size: 48)).foregroundStyle(.primary)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(bookings.sessions.first?.travelerName ?? tr("Welcome to iumrah", "Добро пожаловать в iumrah", "iumrah’ga xush kelibsiz", "iumrah’га хуш келибсиз"))
+                    Text(bookings.journeySessions(accountToken: account.bearerToken).first?.travelerName ?? tr("Welcome to iumrah", "Добро пожаловать в iumrah", "iumrah’ga xush kelibsiz", "iumrah’га хуш келибсиз"))
                         .font(.title3.weight(.bold))
-                    if let id = bookings.sessions.first?.displayPilgrimID {
+                    if let id = bookings.journeySessions(accountToken: account.bearerToken).first?.displayPilgrimID {
                         Text("iumrah ID " + id).font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
                     } else {
                         Text(tr("Your profile appears with your first booking.", "Ваш профиль появится после первого бронирования.", "Profilingiz birinchi brondan keyin paydo bo‘ladi.", "Профилингиз биринчи брондан кейин пайдо бўлади.")).font(.subheadline).foregroundStyle(.secondary)
                     }
                 }
             }
+            Button {
+                guestAccountMode = .signIn
+                loginScrollNonce &+= 1
+            } label: {
+                Text(tr("Sign in", "Войти", "Kirish", "Кириш"))
+            }.buttonStyle(IumrahPrimaryButtonStyle())
             Button { chrome.navigate(to: .booking) } label: {
                 HStack {
                     Image(systemName: "ticket")
@@ -868,11 +817,9 @@ struct IumrahAccountView: View {
                                 ? tr("Preparing Wallet", "Подготавливаем Wallet", "Wallet tayyorlanmoqda", "Wallet тайёрланмоқда")
                                 : tr("Add to Apple Wallet", "Добавить в Apple Wallet", "Apple Wallet’ga qo‘shish", "Apple Wallet’га қўшиш"),
                                 systemImage: "wallet.pass")
-                                .font(.subheadline.weight(.semibold))
-                                .frame(maxWidth: .infinity, minHeight: 48)
+                                
                         }
-                        .buttonStyle(.borderedProminent)
-                        .tint(.black)
+                        .buttonStyle(IumrahPrimaryButtonStyle())
                         .disabled(isLoadingWalletPass)
                     }
 
@@ -975,10 +922,7 @@ struct IumrahAccountView: View {
                     }
                     .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
-                .buttonBorderShape(.roundedRectangle(radius: 15))
-                .controlSize(.large)
-                .tint(.black)
+                .buttonStyle(IumrahPrimaryButtonStyle())
             } else {
                 HStack(spacing: 9) {
                     Image(systemName: "apple.logo")
@@ -1699,6 +1643,12 @@ struct IumrahAccountView: View {
                     : tr("Create one permanent account for all future trips", "Создайте один постоянный аккаунт для всех будущих поездок", "Barcha keyingi safarlar uchun bitta doimiy akkaunt yarating", "Барча кейинги сафарлар учун битта доимий аккаунт яратинг")
             )
 
+            IumrahGlassPillSelector<IumrahGuestAccountMode>(
+                options: [.init(.signIn, tr("Sign in", "Войти", "Kirish", "Кириш")),
+                          .init(.register, tr("Create account", "Создать аккаунт", "Akkaunt yaratish", "Аккаунт яратиш"))],
+                selection: guestAccountMode, onSelect: { guestAccountMode = $0 })
+                .accessibilityLabel(tr("Account action", "Действие с аккаунтом", "Akkaunt amali", "Аккаунт амали"))
+
             Picker("", selection: $guestAuthMethod) {
                 Text("SMS").tag(IumrahGuestAuthMethod.sms)
                 Text("Email").tag(IumrahGuestAuthMethod.email)
@@ -1722,7 +1672,7 @@ struct IumrahAccountView: View {
                     Text(tr("Invitation code (optional)", "Код приглашения (необязательно)", "Taklif kodi (ixtiyoriy)", "Таклиф коди (ихтиёрий)")).font(.subheadline.weight(.semibold))
                     TextField("IUMR-…", text: $pendingReferralCode)
                         .textInputAutocapitalization(.characters).autocorrectionDisabled()
-                        .padding(12).background(Color.iumrahRaisedBackground, in: RoundedRectangle(cornerRadius: 12))
+                        .iumrahField()
                         .onChange(of: pendingReferralCode) { _, _ in referralConsent = false }
                     if IumrahReferralLink.normalized(pendingReferralCode) != nil {
                         Toggle(tr("Share my name, pilgrim ID and referral progress with the inviter", "Разрешаю показать пригласившему моё имя, ID паломника и статус приглашения", "Taklif qiluvchiga ismim, ID va taklif holatini ko‘rsatishga roziman", "Таклиф қилувчига исмим, ID ва таклиф ҳолатини кўрсатишга розиман"), isOn: $referralConsent).font(.footnote)
@@ -2062,41 +2012,19 @@ struct IumrahAccountView: View {
         contentType: UITextContentType?,
         onChange: ((String) -> Void)? = nil
     ) -> some View {
-        HStack(spacing: 11) {
-            Image(systemName: symbol)
-                .foregroundStyle(.secondary)
-                .frame(width: 22)
-            TextField(placeholder, text: text)
-                .keyboardType(keyboard)
-                .textContentType(contentType)
-                .textInputAutocapitalization(keyboard == .emailAddress ? .never : .words)
-                .autocorrectionDisabled(keyboard == .emailAddress)
-                .onChange(of: text.wrappedValue) { _, raw in onChange?(raw) }
-        }
-        .padding(.horizontal, 16)
-        .frame(minHeight: 56)
-        .background(Color.iumrahRaisedBackground, in: RoundedRectangle(cornerRadius: 19, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 19, style: .continuous)
-                .strokeBorder(Color.primary.opacity(0.08), lineWidth: 0.8)
-        }
+        TextField(placeholder, text: text)
+            .keyboardType(keyboard)
+            .textContentType(contentType)
+            .textInputAutocapitalization(keyboard == .emailAddress ? .never : .words)
+            .autocorrectionDisabled(keyboard == .emailAddress)
+            .onChange(of: text.wrappedValue) { _, raw in onChange?(raw) }
+            .iumrahField(contentType == .oneTimeCode ? .oneTimeCode : .standard, symbol: symbol)
     }
 
     private func accountPasswordField(text: Binding<String>, placeholder: String) -> some View {
-        HStack(spacing: 11) {
-            Image(systemName: "lock.fill")
-                .foregroundStyle(.secondary)
-                .frame(width: 22)
-            SecureField(placeholder, text: text)
-                .textContentType(.password)
-        }
-        .padding(.horizontal, 16)
-        .frame(height: 56)
-        .background(Color.iumrahRaisedBackground, in: RoundedRectangle(cornerRadius: 19, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 19, style: .continuous)
-                .strokeBorder(Color.primary.opacity(0.08), lineWidth: 0.8)
-        }
+        SecureField(placeholder, text: text)
+            .textContentType(.password)
+            .iumrahField(symbol: "lock.fill")
     }
 
     private var guestLoginReady: Bool {
@@ -2273,29 +2201,11 @@ struct IumrahAccountView: View {
             .textContentType(contentType)
             .textInputAutocapitalization(autocapitalization)
             .autocorrectionDisabled(keyboard == .emailAddress)
-            .padding(.horizontal, 16)
-            .frame(height: 54)
-            .background(Color.iumrahRaisedBackground, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                .overlay { RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Color.primary.opacity(0.06), lineWidth: 0.7) }
+            .iumrahField(contentType == .oneTimeCode ? .oneTimeCode : .standard)
     }
 
     private func settingsRow(icon: String, title: String, value: String, showsChevron: Bool = true) -> some View {
-        HStack(spacing: 12) {
-            IumrahIconBadge(systemName: icon, size: 40, symbolSize: 16, cornerRadius: 13)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
-                Text(value).font(.caption).foregroundStyle(.secondary).lineLimit(2)
-            }
-            Spacer(minLength: 8)
-            if showsChevron {
-                Image(systemName: "chevron.right")
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(.tertiary)
-            }
-        }
-        .padding(.horizontal, 4)
-        .frame(minHeight: 58)
-        .contentShape(Rectangle())
+        IumrahAccountRow(symbol: icon, title: title, detail: value, navigates: showsChevron)
     }
 
     private func tripRole(_ status: String) -> IumrahIconRole {
@@ -2334,7 +2244,7 @@ struct IumrahAccountView: View {
     }
 
     private var allTrips: [StoredBookingSession] {
-        bookings.sessions.sorted { lhs, rhs in
+        bookings.journeySessions(accountToken: account.bearerToken).sorted { lhs, rhs in
             let l = lhs.booking.input.startDate
             let r = rhs.booking.input.startDate
             if l == r { return lhs.booking.createdAt > rhs.booking.createdAt }

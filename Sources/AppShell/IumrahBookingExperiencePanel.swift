@@ -46,16 +46,9 @@ struct IumrahBookingExperiencePanel: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityIdentifier("iumrah.booking.experience.\(phase.rawValue).\(page.tab.rawValue)")
     }
-    private func title(_ value: String) -> some View { Text(value).font(.system(.title2, design: .rounded, weight: .bold)).accessibilityAddTraits(.isHeader) }
+    private func title(_ value: String) -> some View { Text(value).font(IumrahType.sectionTitle).accessibilityAddTraits(.isHeader) }
     private func fact(_ title: String, _ subtitle: String, symbol: String) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            Image(systemName: symbol).font(.title3).accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 4) {
-                Text(title).font(.system(.headline, design: .rounded))
-                Text(subtitle).font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer(minLength: 0)
-        }
+        IumrahTravelRow(title: title, subtitle: subtitle, symbol: symbol, navigates: false)
     }
     private func action(_ title: String, _ target: IumrahPageAction) -> some View {
         Button(title) { open(target) }.buttonStyle(IumrahPrimaryButtonStyle())
@@ -67,7 +60,7 @@ struct IumrahBookingExperiencePanel: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(label).font(.caption).foregroundStyle(.secondary)
                     Text(seconds == 0 ? expired : String(format: "%02d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60))
-                        .font(.system(.title2, design: .rounded, weight: .bold)).monospacedDigit()
+                        .font(.system(.title2, design: .default, weight: .bold)).monospacedDigit()
                     Text("Истечение времени само по себе не меняет статус поездки.").font(.caption).foregroundStyle(.secondary)
                 }.frame(maxWidth: .infinity, alignment: .leading)
             }.iumrahLiveInformationCard()
@@ -105,7 +98,7 @@ struct IumrahBookingExperiencePanel: View {
                     fact("Условия бронирования", "Ознакомьтесь с правилами оплаты и возврата", symbol: "doc.text")
                     Divider()
                     fact("Оплата", receiptText, symbol: "creditcard")
-                    if let payable { Text("К оплате: " + money(payable)).font(.system(.title2, design: .rounded, weight: .bold)).monospacedDigit() }
+                    if let payable { Text("К оплате: " + money(payable)).font(.system(.title2, design: .default, weight: .bold)).monospacedDigit() }
                     else if receipt == .none { Text("Актуальная сумма к оплате доступна после проверки оформления.").font(.footnote).foregroundStyle(.secondary) }
                 }.iumrahLiveInformationCard()
                 action(receipt == .none ? "Перейти к оформлению" : "Открыть статус оплаты", .payment)
@@ -157,7 +150,7 @@ struct IumrahBookingExperiencePanel: View {
             fact("Паломники", "\(session.booking.input.travelers.totalPeople) чел. · \(session.booking.input.travelers.rooms) ном.", symbol: "person.2")
             if let total = IumrahBookingExperiencePolicy.validMoney(session.booking.totalUsd) {
                 Text(phase == .verification ? "Предварительная стоимость" : "Стоимость пакета по бронированию").font(.caption).foregroundStyle(.secondary)
-                Text(money(total)).font(.system(.title2, design: .rounded, weight: .bold)).monospacedDigit()
+                Text(money(total)).font(.system(.title2, design: .default, weight: .bold)).monospacedDigit()
             }
             if let payable { Text("К оплате по данным оформления: " + money(payable)).font(.subheadline) }
             action("Открыть бронирование", .overview)

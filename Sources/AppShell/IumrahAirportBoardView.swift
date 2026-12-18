@@ -22,6 +22,14 @@ struct IumrahAirportBoardScreen: View {
     var initialAirport: String? = nil
     var initialDirection: IumrahAirportBoardDirection? = nil
     var demo = false
+    @EnvironmentObject private var settings: AppSettingsStore
+    @Environment(\.dynamicTypeSize) private var typeSize
+    private func tr(_ ru: String, _ en: String, _ uz: String, _ cy: String) -> String {
+        IumrahServiceLabels.text(settings.language, ru, en, uz, cy)
+    }
+    private var hasFilters: Bool {
+        !query.isEmpty || !airline.isEmpty || !terminal.isEmpty || !status.isEmpty || onlyMine
+    }
     @EnvironmentObject private var bookings: BookingStore
     @EnvironmentObject private var account: IumrahAccountStore
     @Environment(\.scenePhase) private var scenePhase
@@ -76,7 +84,8 @@ struct IumrahAirportBoardScreen: View {
             VStack(alignment: .leading, spacing: 0) {
                 hero
                 VStack(alignment: .leading, spacing: 16) {
-                    controls
+                    if board != nil { controls }
+                    if !favorites.isEmpty { favoriteAirports }
                     if loading { ProgressView().frame(maxWidth: .infinity) }
                     if !demo { sourceInfo }
                     if let board {
@@ -101,16 +110,27 @@ struct IumrahAirportBoardScreen: View {
                                 }
                             }.padding(12).background(Color.iumrahSignatureBlack, in: RoundedRectangle(cornerRadius: 28, style: .continuous)).environment(\.colorScheme, .dark)
                         }
-                    } else if !loading {
-                        Text(!demo && !IumrahClientReleasePolicy.airportBoardEnabled ? "Серверное табло пока не подключено." : IumrahAirportBoardPolicy.reason(result?.reason)).iumrahLiveInformationCard()
+                    } else if !demo && !IumrahClientReleasePolicy.airportBoardEnabled {
+                        IumrahDiscoveryStatus(kind: .empty,
+                            title: tr("Онлайн-табло недоступно", "Live flight information is unavailable", "Onlayn tablo mavjud emas", "Онлайн табло мавжуд эмас"),
+                            detail: tr("Уточните расписание у авиакомпании или в аэропорту.", "Check the schedule with your airline or airport.", "Jadvalni aviakompaniya yoki aeroportdan aniqlang.", "Жадвални авиакомпания ёки аэропортдан аниқланг."),
+                            symbol: "clock")
+                    } else if !loading, result != nil {
+                        Text(IumrahAirportBoardPolicy.reason(result?.reason)).iumrahLiveInformationCard()
                     }
-                    if !demo && IumrahClientReleasePolicy.airportBoardEnabled { Button("Обновить табло") { Task { await refresh() } }.buttonStyle(IumrahSecondaryButtonStyle()).disabled(loading) }
-                    Text(demo ? "Демонстрационный режим. Все номера, времена и статусы условные." : "Табло отражает доступные сведения поставщика, а не гарантированно полное официальное расписание аэропорта. Перед посадкой сверяйте данные с авиакомпанией и аэропортом.").font(.footnote).foregroundStyle(.secondary)
+                    if !demo && IumrahClientReleasePolicy.airportBoardEnabled { Button(tr("Обновить табло", "Refresh board", "Tabloni yangilash", "Таблони янгилаш")) { Task { await refresh() } }.buttonStyle(IumrahSecondaryButtonStyle()).disabled(loading) }
+                    if board != nil { Text(demo ? "Демонстрационный режим. Все номера, времена и статусы условные." : "Табло отражает доступные сведения поставщика, а не гарантированно полное официальное расписание аэропорта. Перед посадкой сверяйте данные с авиакомпанией и аэропортом.").font(.footnote).foregroundStyle(.secondary) }
                 }.padding(IumrahDesign.pagePadding).padding(.bottom, 24)
             }
         }
+        .scrollDismissesKeyboard(.interactively)
         .background(Color.iumrahPageBackground.ignoresSafeArea())
-        .navigationTitle("Табло аэропорта").navigationBarTitleDisplayMode(.inline).toolbar(.visible, for: .navigationBar)
+        .navigationTitle(IumrahNavigationCopy.airport(settings.language)).navigationBarTitleDisplayMode(.inline)
+        .toolbar(.visible, for: .navigationBar)
+        .toolbar(.hidden, for: .tabBar)
+        .toolbarBackground(Color.iumrahSignatureBlack, for: .navigationBar)
+        .toolbarBackground(.visible, for: .navigationBar)
+        .toolbarColorScheme(.dark, for: .navigationBar)
         .onAppear { visible = true; initialize() }
         .onDisappear { visible = false; generation = UUID(); loading = false }
         .task(id: "\(airport)|\(scenePhase == .active)|\(visible)|\(initialized)") {
@@ -133,39 +153,48 @@ struct IumrahAirportBoardScreen: View {
     private var hero: some View {
         VStack(alignment: .leading, spacing: 13) {
             HStack {
-                Image("HeaderWordmarkLight").resizable().renderingMode(.template).scaledToFit().foregroundStyle(.white).frame(width: 145, height: 50).accessibilityLabel("iumrah")
+                Image(systemName: direction.symbol).font(.system(size: 28, weight: .medium)).accessibilityHidden(true)
+                Text(airport).font(.system(.largeTitle, design: .default, weight: .bold)).monospacedDigit()
                 Spacer()
-                IumrahHeaderGlassButton(systemName: favorites.contains(airport) ? "star.fill" : "star", accessibilityLabel: favorites.contains(airport) ? "Открепить аэропорт" : "Закрепить аэропорт") { toggleFavorite(airport) }
+                IumrahHeaderGlassButton(systemName: favorites.contains(airport) ? "star.fill" : "star", accessibilityLabel: favorites.contains(airport) ? tr("Открепить аэропорт", "Unpin airport", "Aeroportni ajratish", "Аэропортни ажратиш") : tr("Закрепить аэропорт", "Pin airport", "Aeroportni biriktirish", "Аэропортни бириктириш")) { toggleFavorite(airport) }
             }
-            Text(demo ? "Демонстрационный режим · Табло аэропорта" : "Табло аэропорта").font(.caption.weight(.semibold)).foregroundStyle(Color.white.opacity(0.75))
-            Image(systemName: direction.symbol).font(.system(size: 40, weight: .medium)).accessibilityHidden(true)
-            Text(airport).font(.system(size: 52, weight: .bold, design: .rounded)).monospacedDigit()
-            Text(city).font(.system(.title, design: .rounded, weight: .bold))
+            if demo { Text("Демонстрационный режим").font(.caption.weight(.semibold)).foregroundStyle(Color.white.opacity(0.75)) }
+            Text(city).font(.system(.title, design: .default, weight: .bold))
             if let name = FlightReferenceCatalog.airport(airport)?.name { Text(name).font(.subheadline).foregroundStyle(Color.white.opacity(0.76)) }
             if let zone = FlightReferenceCatalog.timeZone(for: airport), !demo {
                 TimelineView(.periodic(from: .now, by: 60)) { timeline in
-                    Text("Местное время · " + formatted(timeline.date, zone: zone, pattern: "HH:mm")).font(.subheadline.monospacedDigit())
+                    Text(tr("Местное время", "Local time", "Mahalliy vaqt", "Маҳаллий вақт") + " · " + formatted(timeline.date, zone: zone, pattern: "HH:mm")).font(.subheadline.monospacedDigit())
                 }
             }
-            Button("Выбрать аэропорт") { showAirports = true }.buttonStyle(IumrahSecondaryButtonStyle())
+            Button(tr("Выбрать аэропорт", "Choose airport", "Aeroportni tanlash", "Аэропортни танлаш")) { showAirports = true }.buttonStyle(IumrahGlassActionButtonStyle())
         }.foregroundStyle(.white).padding(20).frame(maxWidth: .infinity, alignment: .leading)
             .background(IumrahWorldDotsHeaderBackground(mapOpacity: 0.30, isAnimating: !reduceMotion, baseColor: .iumrahSignatureBlack))
             .environment(\.colorScheme, .dark)
     }
     private var controls: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Picker("Направление", selection: $direction) {
-                ForEach(IumrahAirportBoardDirection.allCases, id: \.self) { item in Text(item.title).tag(item) }
-            }.pickerStyle(.segmented)
-            TextField("Рейс, город или авиакомпания", text: $query).textFieldStyle(.roundedBorder).autocorrectionDisabled()
+            IumrahGlassPillSelector<IumrahAirportBoardDirection>(options: [
+                .init(.departure, tr("Вылеты", "Departures", "Uchishlar", "Учишлар")),
+                .init(.arrival, tr("Прилёты", "Arrivals", "Qo‘nishlar", "Қўнишлар"))
+            ], selection: direction, onSelect: { direction = $0 })
+            TextField(tr("Рейс, город или авиакомпания", "Flight, city or airline", "Reys, shahar yoki aviakompaniya", "Рейс, шаҳар ёки авиакомпания"), text: $query).autocorrectionDisabled().iumrahField(.search)
             HStack {
-                Button("Фильтры") { showFilters = true }.buttonStyle(IumrahSecondaryButtonStyle())
-                if !airline.isEmpty || !terminal.isEmpty || !status.isEmpty { Button("Сбросить") { resetFilters() }.buttonStyle(IumrahSecondaryButtonStyle()) }
+                Button(tr("Фильтры", "Filters", "Filtrlar", "Фильтрлар")) { showFilters = true }.buttonStyle(IumrahGlassActionButtonStyle())
+                if hasFilters { Button(tr("Сбросить", "Reset", "Tozalash", "Тозалаш")) { resetFilters() }.buttonStyle(IumrahSecondaryButtonStyle()) }
             }
-            if !identities.isEmpty { Toggle("Только мои рейсы", isOn: $onlyMine) }
-            if !favorites.isEmpty {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack { ForEach(favorites.sorted(), id: \.self) { code in Button(code) { selectAirport(code) }.buttonStyle(IumrahSecondaryButtonStyle()) } }
+            if !identities.isEmpty { Toggle(tr("Только мои рейсы", "My flights only", "Faqat mening reyslarim", "Фақат менинг рейсларим"), isOn: $onlyMine) }
+        }
+    }
+    private var favoriteAirports: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(favorites.sorted(), id: \.self) { code in
+                    Button { selectAirport(code) } label: {
+                        IumrahDiscoveryFilterLabel(title: code, symbol: "star.fill", selected: airport == code)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(cityName(code))
+                    .accessibilityAddTraits(airport == code ? .isSelected : [])
                 }
             }
         }
@@ -187,25 +216,26 @@ struct IumrahAirportBoardScreen: View {
     private func boardRow(_ row: IumrahAirportBoardRow, mine: Bool) -> some View {
         let fresh = !demo && result?.fresh() == true && row.sourceFresh(now: .now)
         let zone = FlightReferenceCatalog.timeZone(for: airport)
-        return HStack(alignment: .top, spacing: 12) {
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
+        return layout {
             VStack(alignment: .leading, spacing: 3) {
-                Text(row.own.scheduled.display(zone: zone) ?? "—").font(.system(.subheadline, design: .rounded, weight: .semibold)).monospacedDigit()
+                Text(row.own.scheduled.display(zone: zone) ?? "—").font(.system(.subheadline, design: .default, weight: .semibold)).monospacedDigit()
                 if let value = row.own.actual.display(zone: zone) { Text("Факт: " + value).font(.caption2).monospacedDigit() }
                 else if let value = row.own.revised.display(zone: zone) { Text("Ожид.: " + value).font(.caption2).monospacedDigit() }
-            }.frame(maxWidth: 108, alignment: .leading)
+            }.frame(maxWidth: typeSize.isAccessibilitySize ? .infinity : 108, alignment: .leading)
             VStack(alignment: .leading, spacing: 4) {
                 Text(row.number).font(.headline.monospacedDigit())
-                Text(row.other.airport.map { IumrahAirportBoardPolicy.cities[$0] ?? row.other.city ?? $0 } ?? row.other.city ?? "Город не указан").font(.system(.headline, design: .rounded))
+                Text(row.other.airport.map { IumrahAirportBoardPolicy.cities[$0] ?? row.other.city ?? $0 } ?? row.other.city ?? "Город не указан").font(.system(.headline, design: .default))
                 Text(row.airline ?? row.airlineCode ?? "Авиакомпания не указана").font(.caption).foregroundStyle(Color.white.opacity(0.7))
                 if mine { Text("Ваш рейс").font(.caption.weight(.semibold)) }
             }.frame(maxWidth: .infinity, alignment: .leading)
             VStack(alignment: .trailing, spacing: 4) {
-                Text(direction == .departure ? (row.own.gate ?? "—") : (row.own.baggageBelt ?? "—")).font(.system(.title3, design: .rounded, weight: .bold))
+                Text(direction == .departure ? (row.own.gate ?? "—") : (row.own.baggageBelt ?? "—")).font(.system(.title3, design: .default, weight: .bold))
                 Text(IumrahFlightIntelligencePolicy.status(row.status)).font(.caption.weight(.medium)).multilineTextAlignment(.trailing)
                     .foregroundStyle((fresh || demo) && IumrahFlightIntelligencePolicy.disrupted(row.status) ? Color.orange : Color.white.opacity(0.8))
                 if let terminal = row.own.terminal { Text("Терминал " + terminal).font(.caption2) }
                 if !fresh && !demo { Text("Не подтверждено").font(.caption2).foregroundStyle(Color.white.opacity(0.65)).multilineTextAlignment(.trailing) }
-            }.frame(maxWidth: 108, alignment: .trailing)
+            }.frame(maxWidth: typeSize.isAccessibilitySize ? .infinity : 108, alignment: typeSize.isAccessibilitySize ? .leading : .trailing)
         }.foregroundStyle(.white).padding(10).background(mine ? Color.white.opacity(0.14) : Color.clear, in: RoundedRectangle(cornerRadius: 16, style: .continuous)).contentShape(Rectangle())
     }
     private var airportPicker: some View {
@@ -219,17 +249,18 @@ struct IumrahAirportBoardScreen: View {
                         HStack { VStack(alignment: .leading) { Text(cityName(code)).font(.headline); Text(code).font(.caption).foregroundStyle(.secondary) }; Spacer(); if favorites.contains(code) { Image(systemName: "star.fill") }; if code == airport { Image(systemName: "checkmark") } }
                     }.tint(.primary)
                 }
-            }.searchable(text: $airportQuery, prompt: "Город или код IATA").navigationTitle("Аэропорты").toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Закрыть") { showAirports = false } } }
+            }.searchable(text: $airportQuery, prompt: tr("Город или код IATA", "Search airports", "Aeroportlarni qidirish", "Аэропортларни қидириш")).navigationTitle(tr("Аэропорты", "Airports", "Aeroportlar", "Аэропортлар")).toolbar { ToolbarItem(placement: .topBarTrailing) { Button(IumrahNavigationCopy.close(settings.language)) { showAirports = false } } }
         }
     }
     private var filters: some View {
-        NavigationStack {
+        let allLabel = IumrahNavigationCopy.text(settings.language, "Все", "All", "Barchasi", "Барчаси", "الكل", "Tümü", "Semua", "Semua")
+        return NavigationStack {
             Form {
-                Picker("Авиакомпания", selection: $airline) { Text("Все").tag(""); ForEach(Array(Set(directionRows.compactMap(\.airlineKey))).sorted(), id: \.self) { Text($0).tag($0) } }
-                Picker("Терминал", selection: $terminal) { Text("Все").tag(""); ForEach(Array(Set(directionRows.compactMap { $0.own.terminal })).sorted(), id: \.self) { Text($0).tag($0) } }
-                Picker("Статус", selection: $status) { Text("Все").tag(""); ForEach(Array(Set(directionRows.compactMap(\.status))).sorted(), id: \.self) { Text(IumrahFlightIntelligencePolicy.status($0)).tag($0) } }
-                Button("Сбросить фильтры") { resetFilters() }
-            }.navigationTitle("Фильтры").toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Готово") { showFilters = false } } }
+                Picker(IumrahNavigationCopy.text(settings.language, "Авиакомпания", "Airline", "Aviakompaniya", "Авиакомпания", "شركة الطيران", "Havayolu", "Maskapai", "Syarikat penerbangan"), selection: $airline) { Text(allLabel).tag(""); ForEach(Array(Set(directionRows.compactMap(\.airlineKey))).sorted(), id: \.self) { Text($0).tag($0) } }
+                Picker(IumrahNavigationCopy.text(settings.language, "Терминал", "Terminal", "Terminal", "Терминал", "مبنى الركاب", "Terminal", "Terminal", "Terminal"), selection: $terminal) { Text(allLabel).tag(""); ForEach(Array(Set(directionRows.compactMap { $0.own.terminal })).sorted(), id: \.self) { Text($0).tag($0) } }
+                Picker(IumrahNavigationCopy.text(settings.language, "Статус", "Status", "Holat", "Ҳолат", "الحالة", "Durum", "Status", "Status"), selection: $status) { Text(allLabel).tag(""); ForEach(Array(Set(directionRows.compactMap(\.status))).sorted(), id: \.self) { Text(IumrahFlightIntelligencePolicy.status($0)).tag($0) } }
+                Button(IumrahNavigationCopy.text(settings.language, "Сбросить фильтры", "Reset filters", "Filtrlarni tozalash", "Фильтрларни тозалаш", "إعادة ضبط عوامل التصفية", "Filtreleri sıfırla", "Atur ulang filter", "Tetapkan semula penapis")) { resetFilters() }
+            }.navigationTitle(tr("Фильтры", "Filters", "Filtrlar", "Фильтрлар")).toolbar { ToolbarItem(placement: .topBarTrailing) { Button(IumrahNavigationCopy.text(settings.language, "Готово", "Done", "Tayyor", "Тайёр", "تم", "Bitti", "Selesai", "Selesai")) { showFilters = false } } }
         }
     }
     private func formatted(_ date: Date, zone: TimeZone?, pattern: String) -> String {
@@ -292,7 +323,7 @@ struct IumrahAirportBoardFlightDetail: View {
             VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(demo ? "Демонстрационный режим" : "Табло аэропорта").font(.caption).foregroundStyle(.secondary)
-                    Text(row.number).font(.system(.largeTitle, design: .rounded, weight: .bold))
+                    Text(row.number).font(.system(.largeTitle, design: .default, weight: .bold))
                     HStack(spacing: 10) {
                         if !demo, let code = row.airlineCode { AirlineLogoView(airlineCode: code, size: 42) }
                         Text(row.airline ?? row.airlineCode ?? "Авиакомпания не указана")
@@ -308,9 +339,9 @@ struct IumrahAirportBoardFlightDetail: View {
                     fact("Источник", demo ? "Демонстрация" : snapshot?.source)
                 }.iumrahLiveInformationCard()
                 if let premiumLeg { NavigationLink { IumrahFlightTrackingView(flight: .init(leg: premiumLeg, outbound: true, index: 0)) } label: { Text("Отслеживать самолёт") }.buttonStyle(IumrahSecondaryButtonStyle()) }
-                if let premiumLeg { NavigationLink { ScrollView { IumrahPremiumFlightDetail(leg: premiumLeg, language: .russian).padding(IumrahDesign.pagePadding) }.navigationTitle("Детали рейса") } label: { Text("Подробнее о рейсе") }.buttonStyle(IumrahPrimaryButtonStyle()) }
+                if let premiumLeg { NavigationLink { ScrollView { IumrahPremiumFlightDetail(leg: premiumLeg, language: .russian).padding(IumrahDesign.pagePadding) }.navigationTitle("Детали рейса").toolbar(.hidden, for: .tabBar) } label: { Text("Подробнее о рейсе") }.buttonStyle(IumrahPrimaryButtonStyle()) }
             }.padding(IumrahDesign.pagePadding)
-        }.background(Color.iumrahPageBackground.ignoresSafeArea()).navigationTitle("Рейс " + row.number).navigationBarTitleDisplayMode(.inline)
+        }.background(Color.iumrahPageBackground.ignoresSafeArea()).navigationTitle("Рейс " + row.number).navigationBarTitleDisplayMode(.inline).toolbar(.hidden, for: .tabBar)
     }
     private func fact(_ title: String, _ value: String?) -> some View {
         HStack(alignment: .top) { Text(title).foregroundStyle(.secondary); Spacer(minLength: 10); Text(value ?? "Нет данных").multilineTextAlignment(.trailing) }.font(.subheadline)
@@ -318,7 +349,7 @@ struct IumrahAirportBoardFlightDetail: View {
     private func movement(_ title: String, _ m: IumrahAirportBoardMovement, departure: Bool) -> some View {
         let zone = m.airport.flatMap(FlightReferenceCatalog.timeZone(for:))
         return VStack(alignment: .leading, spacing: 9) {
-            Text(title).font(.system(.title2, design: .rounded, weight: .bold))
+            Text(title).font(.system(.title2, design: .default, weight: .bold))
             Text((m.airport ?? "—") + " · " + (IumrahAirportBoardPolicy.cities[m.airport ?? ""] ?? m.city ?? "Город не указан")).font(.headline)
             fact("Плановое время", m.scheduled.display(zone: zone)); fact("Ожидаемое время", m.revised.display(zone: zone)); fact("Фактическое время (ВПП)", m.actual.display(zone: zone)); fact("Терминал", m.terminal); fact(departure ? "Выход на посадку" : "Выход прибытия", m.gate)
             if departure { fact("Стойки регистрации", m.checkInDesk) } else { fact("Багажная лента", m.baggageBelt) }

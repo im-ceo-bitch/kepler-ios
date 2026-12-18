@@ -20,6 +20,9 @@ struct BookingItineraryCalendarView: View {
     @State private var selectedDay: String?
     @State private var loading = true
     @State private var errorText: String?
+    @State private var refreshRevision = 0
+    @ScaledMetric(relativeTo: .body) private var dayWidth: CGFloat = 58
+    @ScaledMetric(relativeTo: .body) private var dayHeight: CGFloat = 64
 
     init(
         bookingID: String,
@@ -53,16 +56,16 @@ struct BookingItineraryCalendarView: View {
     /// A legacy operational itinerary can contain every event on a single day.
     /// When that happens, use the package-aware baseline generated from the exact
     /// hotel stay dates and arrival city instead of presenting a broken schedule.
-    private var items: [BookingItineraryItem] {
-        if serverItems.contains(where: { $0.timeLocal != nil || $0.executionState != nil }) {
-            return serverItems
-        }
+    private var hasServerSchedule: Bool {
+        if serverItems.contains(where: { $0.timeLocal != nil || $0.executionState != nil }) { return true }
         let distinctServerDays = Set(serverItems.map(\.dateLocal)).count
         let tripDayCount = Self.dayRange(from: startDate, through: endDate).count
         let minimumUsefulDays = min(3, max(2, tripDayCount - 1))
-        if distinctServerDays >= minimumUsefulDays {
-            return serverItems
-        }
+        return distinctServerDays >= minimumUsefulDays
+    }
+
+    private var items: [BookingItineraryItem] {
+        if hasServerSchedule { return serverItems }
         return BookingItineraryPlanner.make(booking: booking, language: settings.language)
     }
 
@@ -110,33 +113,41 @@ struct BookingItineraryCalendarView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: bodySpacing) {
             header
+            if !hasServerSchedule && !items.isEmpty {
+                IumrahTravelRow(title: tr("Preliminary itinerary", "Предварительный план", "Dastlabki reja", "Дастлабки режа"),
+                    subtitle: tr("Based on booking details. Operational times are pending.", "По данным бронирования. Оперативное время уточняется.", "Bron asosida. Vaqt aniqlanmoqda.", "Брон асосида. Вақт аниқланмоқда."),
+                    symbol: "calendar", navigates: false)
+            }
+            if let errorText, !items.isEmpty {
+                IumrahDiscoveryStatus(kind: .failed, title: tr("Could not refresh itinerary", "Не удалось обновить расписание", "Jadval yangilanmadi", "Жадвал янгиланмади"), detail: errorText,
+                    symbol: "arrow.clockwise", actionTitle: tr("Retry", "Повторить", "Qayta urinish", "Қайта уриниш"), action: { refreshRevision += 1 })
+            }
 
             if presentation == .fullScreen {
                 selectedDaySummary
             }
 
             if !days.isEmpty {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 10) {
-                        ForEach(days, id: \.self) { day in
-                            dayChip(day)
+                ScrollViewReader { proxy in
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: IumrahFoundation.Space.xs) {
+                            ForEach(days, id: \.self) { day in
+                                dayChip(day).id(day)
+                            }
                         }
+                        .padding(.horizontal, 1)
                     }
-                    .padding(.horizontal, 1)
+                    .task(id: effectiveDay) {
+                        if let effectiveDay { proxy.scrollTo(effectiveDay, anchor: .center) }
+                    }
                 }
             }
 
             content
         }
-        .padding(presentation == .fullScreen ? 20 : 19)
-        .background(Color.iumrahCardBackground)
-        .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 30, style: .continuous)
-                .strokeBorder(Color.primary.opacity(0.055), lineWidth: 0.7)
-        }
-        .shadow(color: .black.opacity(0.045), radius: 18, y: 8)
-        .task(id: "\(bookingID)|\(settings.language.rawValue)") {
+        .padding(IumrahFoundation.Space.cardInset)
+        .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: IumrahFoundation.Radius.card, style: .continuous))
+        .task(id: "\(bookingID)|\(settings.language.rawValue)|\(refreshRevision)") {
             if selectedDay == nil { selectedDay = preferredInitialDay(in: days) }
             loading = true
             do {
@@ -161,7 +172,7 @@ struct BookingItineraryCalendarView: View {
         HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(title)
-                    .font(.system(size: presentation == .fullScreen ? 27 : 25, weight: .bold, design: .default))
+                    .font(IumrahType.sectionTitle)
                     .tracking(-0.4)
                 Text(subtitle)
                     .font(.caption)
@@ -182,7 +193,7 @@ struct BookingItineraryCalendarView: View {
                         Image(systemName: "arrow.up.right")
                             .font(.system(size: 16, weight: .bold))
                             .foregroundStyle(.primary)
-                            .frame(width: 40, height: 40)
+                            .frame(width: 44, height: 44)
                             .iumrahGlass(in: Circle(), interactive: true, allowsStaticGlass: true, chrome: true)
                     }
                 }
@@ -263,8 +274,8 @@ struct BookingItineraryCalendarView: View {
     private func dayChip(_ day: String) -> some View {
         let selected = effectiveDay == day
         let today = day == Self.todaySaudiString()
-        let width: CGFloat = today && selected ? 68 : 58
-        let height: CGFloat = today && selected ? 70 : 64
+        let width: CGFloat = max(44, dayWidth)
+        let height: CGFloat = max(44, dayHeight)
 
         return Button {
             withAnimation(.snappy(duration: 0.22)) {
@@ -274,27 +285,26 @@ struct BookingItineraryCalendarView: View {
         } label: {
             VStack(spacing: 4) {
                 Text(Self.dayNumber(day))
-                    .font(.system(size: today && selected ? 20 : 18, weight: .bold, design: .default))
+                    .font(.title3.weight(.bold))
                     .monospacedDigit()
                 Text(Self.weekday(day, locale: settings.language.localeIdentifier))
                     .font(.caption2.weight(.semibold))
-                    .foregroundStyle(selected ? Color.white.opacity(0.78) : Color.secondary)
+                    .foregroundStyle(selected ? Color.iumrahPrimaryButtonText : Color.secondary)
                 if today {
                     Circle()
-                        .fill(selected ? Color.white.opacity(0.88) : Color.blue)
+                        .fill(selected ? Color.iumrahPrimaryButtonText : Color.primary)
                         .frame(width: 5, height: 5)
                 }
             }
-            .foregroundStyle(selected ? Color.white : Color.primary)
-            .frame(width: width, height: height)
-            .scaleEffect(today && selected ? 1.03 : 1.0)
-            .iumrahGlass(
-                in: RoundedRectangle(cornerRadius: 19, style: .continuous),
-                interactive: true,
-                tint: selected ? Color.primary.opacity(0.78) : nil
-            )
+            .foregroundStyle(selected ? Color.iumrahPrimaryButtonText : Color.primary)
+            .frame(minWidth: width, minHeight: height)
+            .padding(.horizontal, IumrahFoundation.Space.xxs)
+            .background(selected ? Color.iumrahPrimaryButtonBackground : Color.iumrahRaisedBackground,
+                in: RoundedRectangle(cornerRadius: IumrahFoundation.Radius.control, style: .continuous))
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(fullDateTitle(day))
+        .accessibilityAddTraits(selected ? [.isSelected] : [])
     }
 
     private func compactEventRow(_ item: BookingItineraryItem) -> some View {

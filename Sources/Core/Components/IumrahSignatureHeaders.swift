@@ -7,7 +7,7 @@ enum IumrahSignatureHeaderGeometry {
     static let logoHeight: CGFloat = 57.6
     static let topInset: CGFloat = 14
     static let lowerInset: CGFloat = 100
-    static let bottomRadius: CGFloat = 30
+    static let bottomRadius = IumrahFoundation.Radius.hero
     static let summaryOverlap: CGFloat = 46
     static let contentHeight: CGFloat = logoHeight + topInset + lowerInset
 }
@@ -64,7 +64,7 @@ struct IumrahPrimaryHeaderBrandRow: View {
                             .overlay(alignment: .topTrailing) {
                                 if notifications.unreadCount > 0 {
                                     Text(notifications.unreadCount > 99 ? "99+" : String(notifications.unreadCount))
-                                        .font(.system(size: 10, weight: .semibold, design: .rounded))
+                                        .font(.system(size: 10, weight: .semibold, design: .default))
                                         .foregroundStyle(.black).padding(.horizontal, 4).padding(.vertical, 2)
                                         .background(.white, in: Capsule()).allowsHitTesting(false).accessibilityHidden(true)
                                 }
@@ -84,8 +84,8 @@ struct IumrahSignatureHelpButton: View {
     }
 }
 
-/// Four visible contextual destinations at most. Additional existing routes
-/// remain accessible through a native menu, not removed from the product.
+/// Horizontal contextual carousel. A nil selection denotes quick actions;
+/// selectors expose the active destination visually and to VoiceOver.
 struct IumrahHeaderPills: View {
     let labels: [String]
     let symbols: [String]
@@ -93,70 +93,63 @@ struct IumrahHeaderPills: View {
     var enabled: [Bool] = []
     var textOnly = false
     let onSelect: (Int) -> Void
-    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private var directIndices: [Int] { Array(labels.indices.prefix(labels.count > 4 ? 3 : 4)) }
-    private var extraIndices: [Int] { Array(labels.indices.dropFirst(directIndices.count)) }
     private func allowed(_ index: Int) -> Bool { !enabled.indices.contains(index) || enabled[index] }
-    private func select(_ index: Int) { guard allowed(index) else { return }; IumrahHaptics.selection(); onSelect(index) }
 
     var body: some View {
-        let count = max(1, directIndices.count + (extraIndices.isEmpty ? 0 : 1))
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(minimum: 0), spacing: 8), count: typeSize.isAccessibilitySize ? min(2, count) : count), spacing: 10) {
-            ForEach(directIndices, id: \.self) { index in
-                Button { select(index) } label: {
-                    navigationLabel(labels[index], symbol: symbols.indices.contains(index) ? symbols[index] : "square.grid.2x2", active: selection == index)
-                }
-                .buttonStyle(.plain)
-                .disabled(!allowed(index))
-                .opacity(allowed(index) ? 1 : 0.45)
-                .accessibilityAddTraits(selection == index ? .isSelected : [])
-            }
-            if !extraIndices.isEmpty {
-                Menu {
-                    ForEach(extraIndices, id: \.self) { index in
-                        Button { select(index) } label: {
-                            if selection == index { Label(labels[index], systemImage: "checkmark") }
-                            else { Text(labels[index]) }
-                        }.disabled(!allowed(index))
+        ScrollViewReader { proxy in
+            ScrollView(.horizontal, showsIndicators: false) {
+                IumrahGlassGroup(spacing: 8) {
+                    HStack(spacing: 8) {
+                        ForEach(labels.indices, id: \.self) { index in
+                            Button {
+                                guard allowed(index) else { return }
+                                IumrahHaptics.selection()
+                                onSelect(index)
+                            } label: {
+                                capsule(index)
+                            }
+                            .buttonStyle(.plain)
+                            .disabled(!allowed(index))
+                            .opacity(allowed(index) ? 1 : 0.45)
+                            .accessibilityAddTraits(selection == index ? .isSelected : [])
+                            .id(index)
+                        }
                     }
-                } label: {
-                    navigationLabel("Ещё", symbol: "ellipsis", active: selection.map { extraIndices.contains($0) } ?? false)
+                    .padding(.horizontal, IumrahDesign.pagePadding)
+                    .padding(.vertical, 6)
                 }
-                .accessibilityLabel("Другие разделы")
+            }
+            .accessibilityIdentifier("iumrah.header.actions")
+            .onAppear { if let selection, labels.indices.contains(selection) { proxy.scrollTo(selection, anchor: .center) } }
+            .onChange(of: selection) { _, next in
+                guard let next, labels.indices.contains(next) else { return }
+                withAnimation(reduceMotion ? nil : .snappy) { proxy.scrollTo(next, anchor: .center) }
             }
         }
-        .padding(.horizontal, IumrahDesign.pagePadding)
         .environment(\.colorScheme, .dark)
     }
 
-    @ViewBuilder private func navigationLabel(_ label: String, symbol: String, active: Bool) -> some View {
-        if textOnly {
-            Text(label)
-                .font(.system(.subheadline, design: .rounded, weight: .semibold))
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .padding(.horizontal, 6)
-                .foregroundStyle(.white)
-                .iumrahGlass(in: Capsule(), interactive: true, chrome: true)
-        } else {
-            VStack(spacing: 7) {
-                Image(systemName: symbol)
-                    .font(.system(size: 23, weight: .medium))
-                    .foregroundStyle(.white)
-                    .frame(height: 27)
-                    .accessibilityHidden(true)
-                Text(label)
-                    .font(.system(.caption, design: .rounded, weight: active ? .semibold : .medium))
-                    .foregroundStyle(active ? .white : Color(white: 0.76))
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-                Capsule().fill(active ? Color.white : Color.clear).frame(width: 18, height: 3)
+    private func capsule(_ index: Int) -> some View {
+        let active = selection == index
+        return HStack(spacing: 8) {
+            if !textOnly, symbols.indices.contains(index) {
+                Image(systemName: symbols[index])
+                    .font(.system(size: 17, weight: .medium))
                     .accessibilityHidden(true)
             }
-            .frame(maxWidth: .infinity, minHeight: 62, alignment: .top)
-            .contentShape(Rectangle())
+            Text(labels[index])
+                .font(.system(.subheadline, design: .default, weight: .semibold))
+                .fixedSize(horizontal: true, vertical: false)
         }
+        .padding(.horizontal, 16)
+        .padding(.vertical, IumrahFoundation.Space.xs)
+        .frame(minHeight: IumrahFoundation.Size.minimumTapTarget)
+        .foregroundStyle(active ? Color.black : Color.white)
+        .background(active ? Color.white : Color.clear, in: Capsule())
+        .iumrahGlass(in: Capsule(), interactive: allowed(index), tint: active ? .white : nil, chrome: true)
+        .contentShape(Capsule())
     }
 }
 
@@ -176,35 +169,40 @@ struct IumrahDiscoveryMasthead: View {
     @EnvironmentObject private var settings: AppSettingsStore
     @EnvironmentObject private var manual: IumrahManualJourneyStore
     let selection: Int
+    var onHomeSelect: (() -> Void)? = nil
+    var onFlightsSelect: (() -> Void)? = nil
+    var onPackagesSelect: (() -> Void)? = nil
     private func tr(_ ru: String, _ en: String, _ uz: String, _ cy: String) -> String {
-        IumrahFlightCopy.text(settings.language, ru, en, uz, cy)
+        IumrahServiceLabels.text(settings.language, ru, en, uz, cy)
     }
     var body: some View {
+        let l = settings.language
         let headings: [(String, String, String)] = [
-            ("Ваше путешествие начинается здесь.", "Индивидуальная умра для всей семьи.", "globe"),
-            ("Ваш дом вдали от дома.", "Проживание в Мекке и Медине.", "bed.double"),
-            ("Ваши перелёты.", "Выберите рейсы для своей поездки.", "airplane"),
-            ("Ваше передвижение.", "Индивидуальные трансферы.", "car.side"),
-            ("Персональное сопровождение.", "Гиды и команда iumrah.", "person.2"),
-            ("Ваш индивидуальный пакет.", "Все выбранные услуги в одном месте.", "suitcase")
+            (tr("Ваше путешествие начинается здесь.", "Your journey starts here.", "Sayohatingiz shu yerdan boshlanadi.", "Саёҳатингиз шу ердан бошланади."), tr("Индивидуальная умра для всей семьи.", "Individual Umrah for the whole family.", "Butun oila uchun individual umra.", "Бутун оила учун индивидуал умра."), "globe"),
+            (tr("Ваш дом вдали от дома.", "Your home away from home.", "Uydan uzoqdagi uyingiz.", "Уйдан узоқдаги уйингиз."), tr("Проживание в Мекке и Медине.", "Stay in Makkah and Madinah.", "Makka va Madinada turar joy.", "Макка ва Мадинада турар жой."), "bed.double"),
+            (tr("Ваши перелёты.", "Your flights.", "Parvozlaringiz.", "Парвозларингиз."), tr("Выберите рейсы для своей поездки.", "Choose flights for your trip.", "Safaringiz uchun reyslarni tanlang.", "Сафарингиз учун рейсларни танланг."), "airplane"),
+            (tr("Ваше передвижение.", "Your transport.", "Transportingiz.", "Транспортингиз."), tr("Индивидуальные трансферы.", "Private transfers.", "Individual transferlar.", "Индивидуал трансферлар."), "car.side"),
+            (tr("Персональное сопровождение.", "Personal assistance.", "Shaxsiy hamrohlik.", "Шахсий ҳамроҳлик."), tr("Гиды и команда iumrah.", "Guides and the iumrah team.", "Gidlar va iumrah jamoasi.", "Гидлар ва iumrah жамоаси."), "person.2"),
+            (tr("Ваш индивидуальный пакет.", "Your individual package.", "Individual paketingiz.", "Индивидуал пакетингиз."), tr("Все выбранные услуги в одном месте.", "All selected services in one place.", "Tanlangan xizmatlar bir joyda.", "Танланган хизматлар бир жойда."), "suitcase")
         ]
         let heading = headings.indices.contains(selection) ? headings[selection] : headings[0]
+        let labels = [
+            IumrahNavigationCopy.create(l), AppTab.hotels.title(for: l),
+            IumrahNavigationCopy.flights(l), IumrahNavigationCopy.transfer(l),
+            IumrahNavigationCopy.team(l), IumrahNavigationCopy.myPackage(l) + (manual.componentCount > 0 ? " · \(manual.componentCount)" : "")
+        ] + (onPackagesSelect == nil ? [] : [IumrahNavigationCopy.packages(l)])
+        let symbols = ["sparkles", "bed.double", "airplane", "car.side", "person.2", "suitcase"] + (onPackagesSelect == nil ? [] : ["square.grid.2x2"])
         IumrahPrimaryTabHeader(title: heading.0, subtitle: heading.1, symbol: heading.2, footer: AnyView(IumrahHeaderPills(
-            labels: [tr("Собрать умру", "Build Umrah", "Umra tuzish", "Умра тузиш"),
-                     tr("Отели", "Hotels", "Mehmonxonalar", "Меҳмонхоналар"),
-                     tr("Авиабилеты", "Flights", "Aviachiptalar", "Авиачипталар"),
-                     tr("Трансфер", "Transfer", "Transfer", "Трансфер"),
-                     tr("Гиды и команда", "Guides & team", "Gidlar va jamoa", "Гидлар ва жамоа"),
-                     tr("Мой пакет", "My package", "Mening paketim", "Менинг пакетим") + (manual.componentCount > 0 ? " · \(manual.componentCount)" : "")],
-            symbols: ["sparkles", "bed.double", "airplane", "car.side", "person.crop.circle.badge.checkmark", "suitcase"], selection: selection,
+            labels: labels, symbols: symbols, selection: selection,
             onSelect: { index in
                 switch index {
-                case 0: chrome.openUmrahPlan()
+                case 0: if let onHomeSelect { onHomeSelect() } else { chrome.openUmrahPlan() }
                 case 1: chrome.openHotels(board: .hotels)
-                case 2: chrome.openHotels(board: .flights)
+                case 2: if let onFlightsSelect { onFlightsSelect() } else { chrome.openHotels(board: .flights) }
                 case 3: chrome.openHotels(board: .transfer)
                 case 4: chrome.openHotels(board: .guide)
                 case 5: chrome.openHotels(board: .summary)
+                case 6: onPackagesSelect?()
                 default: break
                 }
             })), discovery: true)
@@ -246,14 +244,14 @@ struct IumrahPrimaryTabHeader: View {
                 }
                 if let title {
                     Text(title)
-                        .font(.system(.largeTitle, design: .rounded, weight: .bold))
+                        .font(.system(.largeTitle, design: .default, weight: .bold))
                         .foregroundStyle(.white)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
                 }
                 if let subtitle {
                     Text(subtitle)
-                        .font(.system(.body, design: .rounded))
+                        .font(.system(.body, design: .default))
                         .foregroundStyle(Color(white: 0.76))
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -267,12 +265,11 @@ struct IumrahPrimaryTabHeader: View {
                     .accessibilityHidden(true)
                 footer
             }
-            Spacer(minLength: 0)
         }
         .padding(.top, IumrahSignatureHeaderGeometry.topInset)
         // Discovery search overlaps the lower edge by 40 points; reserve space.
         .padding(.bottom, discovery ? 52 : 24)
-        .frame(maxWidth: .infinity, minHeight: max(260, min(420, viewportHeight * 0.48)), alignment: .topLeading)
+        .frame(maxWidth: .infinity, minHeight: min(260, viewportHeight * 0.36), alignment: .topLeading)
         .background {
             IumrahWorldDotsHeaderBackground(mapOpacity: 0.30, isAnimating: animateMap && !reduceMotion, baseColor: .iumrahSignatureBlack)
                 .clipShape(UnevenRoundedRectangle(bottomLeadingRadius: discovery ? IumrahSignatureHeaderGeometry.bottomRadius : 0, bottomTrailingRadius: discovery ? IumrahSignatureHeaderGeometry.bottomRadius : 0))
@@ -283,9 +280,9 @@ struct IumrahPrimaryTabHeader: View {
     }
 }
 
-/// The scrolling header owns its top inset. Never leave a black status-bar plate.
+/// Root status-area backing continues the signature header above its safe area.
 struct IumrahPrimaryTabScrollChrome: ViewModifier {
     func body(content: Content) -> some View {
-        content.background(Color.iumrahPageBackground.ignoresSafeArea())
+        content.background(Color.iumrahSignatureBlack.ignoresSafeArea(edges: .top))
     }
 }

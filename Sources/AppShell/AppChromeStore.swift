@@ -33,6 +33,7 @@ struct IumrahHotelTabSearch: Equatable {
 
 final class AppChromeStore: ObservableObject {
     @Published var requestedTab: AppTab?
+    var requestedContextBookingID: String?
     @Published var currentTab: AppTab = .home
     @Published var shouldStartTripBuilder = false
     @Published var shouldStartFlightFirstBuilder = false
@@ -66,8 +67,16 @@ final class AppChromeStore: ObservableObject {
     @Published private(set) var internalNavigationDepth = 0
 
     func navigate(to tab: AppTab) {
+        requestedContextBookingID = nil
         requestedTab = tab
-        currentTab = tab
+        if IumrahAdaptivePages.tabs(nil).contains(tab) { currentTab = tab }
+        IumrahHaptics.selection()
+    }
+
+    func openJourneyContext(_ tab: AppTab, bookingID: String) {
+        guard tab == .flights || tab == .documents else { return }
+        requestedContextBookingID = bookingID
+        requestedTab = tab
         IumrahHaptics.selection()
     }
 

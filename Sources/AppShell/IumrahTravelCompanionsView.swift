@@ -12,6 +12,20 @@ struct IumrahTravelCompanionsView: View {
     @State private var isLoading = false
     @State private var errorMessage: String?
 
+    private var scopedSessions: [StoredBookingSession] {
+        bookings.journeySessions(accountToken: account.bearerToken)
+    }
+    private struct LoadKey: Hashable {
+        let token: String?
+        let ids: [String]
+    }
+    private var loadKey: LoadKey {
+        LoadKey(token: account.bearerToken, ids: scopedSessions.map(\.id).sorted())
+    }
+    @State private var loadedToken: String?
+    @State private var hasLoaded = false
+    @State private var loadRevision = UUID()
+
     private let service = IumrahAccountService()
 
     var body: some View {
@@ -20,9 +34,9 @@ struct IumrahTravelCompanionsView: View {
                 pageHeader
                 passportIntroCard
 
-                if isLoading && checkouts.isEmpty {
+                if (!hasLoaded || isLoading) && checkouts.isEmpty {
                     loadingCard
-                } else if companions.isEmpty {
+                } else if companions.isEmpty && errorMessage == nil {
                     emptyCard
                 } else {
                     ForEach(companions) { item in
@@ -31,23 +45,29 @@ struct IumrahTravelCompanionsView: View {
                 }
 
                 if let errorMessage {
-                    Label(errorMessage, systemImage: "exclamationmark.triangle.fill")
-                        .font(.footnote)
-                        .foregroundStyle(.orange)
-                        .fixedSize(horizontal: false, vertical: true)
+                    IumrahDiscoveryStatus(kind: .failed, title: tr("Could not load", "Не удалось загрузить", "Yuklanmadi", "Юкланмади"), detail: errorMessage, symbol: "exclamationmark.triangle", actionTitle: tr("Retry", "Повторить", "Takrorlash", "Такрорлаш")) {
+                        Task { await loadTravelers() }
+                    }
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, IumrahDesign.pagePadding)
-            .padding(.top, 58)
+            .padding(.top, 12)
             .padding(.bottom, 48)
         }
         .background(Color.iumrahPageBackground.ignoresSafeArea())
-        .navigationTitle("")
+        .navigationTitle(tr("My pilgrims", "Мои паломники", "Ziyoratchilarim", "Зиёратчиларим"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .tabBar)
         
-        .task { await loadTravelers() }
+        .task(id: loadKey) {
+            checkouts = [:]
+            errorMessage = nil
+            hasLoaded = false
+            isLoading = false
+            await loadTravelers()
+        }
+        .refreshable { await loadTravelers() }
     }
 
     private var pageHeader: some View {
@@ -163,7 +183,9 @@ struct IumrahTravelCompanionsView: View {
     private func travelerCard(_ item: TravelerItem) -> some View {
         let traveler = item.traveler
         let passportReady = traveler.hasPassport
-
+        let status = passportReady
+            ? tr("Passport attached", "Паспорт прикреплён", "Pasport biriktirilgan", "Паспорт бириктирилган")
+            : tr("Attach passport", "Прикрепить паспорт", "Pasportni biriktirish", "Паспортни бириктириш")
         return NavigationLink {
             IumrahTravelerProfileView(
                 bookingID: item.bookingID,
@@ -171,80 +193,17 @@ struct IumrahTravelCompanionsView: View {
                 onSaved: { Task { await loadTravelers() } }
             )
         } label: {
-            VStack(alignment: .leading, spacing: 16) {
-                HStack(alignment: .top, spacing: 13) {
-                    IumrahIconBadge(
-                        systemName: "person.text.rectangle.fill",
-                        role: passportReady ? .success : .profile,
-                        size: 54,
-                        symbolSize: 22,
-                        cornerRadius: 18
-                    )
-
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(relationshipTitle(traveler.relationship))
-                            .font(.caption.weight(.bold))
-                            .foregroundStyle(.secondary)
-                            .textCase(.uppercase)
-                        Text(travelerName(traveler))
-                            .font(.system(size: 21, weight: .bold, design: .default))
-                            .foregroundStyle(.primary)
-                            .lineLimit(2)
-                        Text(item.tripTitle)
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(2)
-                    }
-
-                    Spacer(minLength: 6)
-
-                    Image(systemName: passportReady ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
-                        .font(.title3.weight(.semibold))
-                        .foregroundStyle(passportReady ? .green : .orange)
-                }
-
-                HStack(spacing: 11) {
-                    Image(systemName: "person.text.rectangle.fill")
-                        .font(.system(size: 16, weight: .semibold))
-                        .frame(width: 24)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(tr("Passport photo", "Фото паспорта", "Pasport rasmi", "Паспорт расми"))
-                            .font(.subheadline.weight(.semibold))
-                        Text(passportReady
-                             ? tr("Attached · ready for processing", "Прикреплено · готово к обработке", "Biriktirilgan · qayta ishlashga tayyor", "Бириктирилган · қайта ишлашга тайёр")
-                             : tr("Attach the information page", "Прикрепите страницу с данными", "Ma’lumotlar sahifasini biriktiring", "Маълумотлар саҳифасини бириктиринг"))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                    Spacer(minLength: 0)
-                }
-
-                HStack(spacing: 9) {
-                    Text(passportReady
-                         ? tr("Review passport", "Проверить паспорт", "Pasportni tekshirish", "Паспортни текшириш")
-                         : tr("Attach passport", "Прикрепить паспорт", "Pasportni biriktirish", "Паспортни бириктириш"))
-                    Spacer()
-                    Image(systemName: "arrow.forward")
-                }
-                .font(.system(size: 16, weight: .bold, design: .default))
-                .foregroundStyle(.white)
-                .padding(.horizontal, 18)
-                .frame(height: 52)
-                .background(Color.black, in: RoundedRectangle(cornerRadius: 17, style: .continuous))
-            }
-            .padding(18)
-            .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 26, style: .continuous)
-                    .strokeBorder(Color.primary.opacity(0.075), lineWidth: 0.8)
-            }
-            .shadow(color: .black.opacity(0.035), radius: 14, y: 6)
+            IumrahAccountRow(symbol: passportReady ? "person.text.rectangle.fill" : "person.text.rectangle",
+                             title: travelerName(traveler),
+                             detail: [relationshipTitle(traveler.relationship), item.tripTitle, status].joined(separator: " · "))
+                .iumrahLiveInformationCard()
         }
         .buttonStyle(.plain)
     }
 
     private var companions: [TravelerItem] {
-        bookings.sessions.flatMap { session -> [TravelerItem] in
+        guard hasLoaded, loadedToken == account.bearerToken else { return [] }
+        return scopedSessions.flatMap { session -> [TravelerItem] in
             let travelers: [IumrahTravelerForm] = checkouts[session.id]?.travelers ?? []
             return travelers.compactMap { traveler -> TravelerItem? in
                 let relationship = traveler.relationship?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() ?? ""
@@ -270,24 +229,32 @@ struct IumrahTravelCompanionsView: View {
 
     @MainActor
     private func loadTravelers() async {
-        guard !isLoading else { return }
+        let token = account.bearerToken
+        guard !isLoading || loadedToken != token else { return }
+        let revision = UUID()
+        loadRevision = revision
+        loadedToken = token
         isLoading = true
         errorMessage = nil
-        defer { isLoading = false }
+        defer { if loadRevision == revision { isLoading = false } }
 
         var loaded: [String: IumrahCheckoutResponse] = [:]
-        for session in bookings.sessions {
+        let sessions = scopedSessions
+        for session in sessions {
+            guard !Task.isCancelled, account.bearerToken == token else { return }
             if let checkout = try? await service.checkout(
                 bookingID: session.id,
                 bookingToken: session.accessToken,
-                accountToken: account.bearerToken
+                accountToken: token
             ) {
                 loaded[session.id] = checkout
             }
         }
+        guard !Task.isCancelled, account.bearerToken == token, loadRevision == revision else { return }
         checkouts = loaded
+        hasLoaded = true
 
-        if loaded.isEmpty && !bookings.sessions.isEmpty {
+        if loaded.count < sessions.count {
             errorMessage = tr(
                 "Travelers could not be loaded. Pull down to try again.",
                 "Не удалось загрузить участников. Потяните экран вниз, чтобы повторить.",

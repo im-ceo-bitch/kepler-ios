@@ -67,11 +67,16 @@ struct IumrahUserDataView: View {
                     .padding(.horizontal, 4)
                 }
 
-                saveButton
             }
             .padding(.horizontal, IumrahDesign.pagePadding)
             .padding(.top, 12)
             .padding(.bottom, 52)
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            saveButton
+                .padding(.horizontal, IumrahDesign.pagePadding)
+                .padding(.vertical, IumrahFoundation.Space.xs)
+                .background(Color.iumrahPageBackground)
         }
         .scrollDismissesKeyboard(.interactively)
         .background(Color.iumrahPageBackground)
@@ -79,17 +84,6 @@ struct IumrahUserDataView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
         .toolbar(.hidden, for: .tabBar)
-        .toolbar {
-            ToolbarItem(placement: .principal) {
-                VStack(spacing: 1) {
-                    Text(tr("Your details", "Ваши данные", "Ma’lumotlaringiz", "Маълумотларингиз"))
-                        .font(.headline)
-                    Text("iumrah Security · Profile")
-                        .font(.caption2.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                }
-            }
-        }
         .sheet(item: $contactChangeKind) { kind in
             IumrahAccountContactSecurityView(
                 kind: kind,
@@ -131,56 +125,10 @@ struct IumrahUserDataView: View {
     }
 
     private var sectionPicker: some View {
-        HStack(spacing: 6) {
-            sectionButton(
-                .booking,
-                icon: "airplane",
-                title: tr("Booking details", "Данные бронирования", "Bron ma’lumotlari", "Брон маълумотлари")
-            )
-            sectionButton(
-                .account,
-                icon: "person.crop.circle",
-                title: tr("Account details", "Данные аккаунта", "Akkaunt ma’lumotlari", "Аккаунт маълумотлари")
-            )
-        }
-        .padding(5)
-        .background(Color.iumrahRaisedBackground, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .strokeBorder(Color.primary.opacity(0.055), lineWidth: 0.8)
-        }
-    }
-
-    private func sectionButton(_ section: DataSection, icon: String, title: String) -> some View {
-        let selected = selectedSection == section
-        return Button {
-            guard selectedSection != section else { return }
-            IumrahHaptics.selection()
-            withAnimation(.spring(response: 0.34, dampingFraction: 0.88)) {
-                selectedSection = section
-            }
-        } label: {
-            HStack(spacing: 7) {
-                Image(systemName: icon)
-                    .font(.system(size: 13, weight: .semibold))
-                Text(title)
-                    .font(.system(size: 13, weight: .semibold, design: .default))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.82)
-            }
-            .foregroundStyle(selected ? Color.white : Color.primary)
-            .frame(maxWidth: .infinity)
-            .frame(height: 43)
-            .background {
-                if selected {
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .fill(Color.black)
-                        .matchedGeometryEffect(id: "user-data-segment", in: segmentNamespace)
-                }
-            }
-            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-        }
-        .buttonStyle(.plain)
+        IumrahGlassPillSelector<DataSection>(options: [
+            .init(.booking, tr("Booking details", "Данные бронирования", "Bron ma’lumotlari", "Брон маълумотлари")),
+            .init(.account, tr("Account details", "Данные аккаунта", "Akkaunt ma’lumotlari", "Аккаунт маълумотлари"))
+        ], selection: selectedSection, onSelect: { selectedSection = $0 })
     }
 
     private var introCopy: some View {
@@ -606,7 +554,7 @@ struct IumrahUserDataView: View {
             Task { await save() }
         } label: {
             HStack(spacing: 10) {
-                if isSaving { ProgressView().tint(.white) }
+                if isSaving { ProgressView().tint(Color.iumrahPrimaryButtonText) }
                 
                 Text(selectedSection == .booking
                      ? tr("Save booking details", "Сохранить данные бронирования", "Bron ma’lumotlarini saqlash", "Брон маълумотларини сақлаш")
@@ -619,41 +567,11 @@ struct IumrahUserDataView: View {
     }
 
     private func sectionHeader(icon: String, title: String, subtitle: String) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: icon)
-                .font(.system(size: 18, weight: .semibold))
-                .frame(width: 42, height: 42)
-                .background(Color.iumrahRaisedBackground, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.headline)
-                Text(subtitle).font(.caption).foregroundStyle(.secondary)
-            }
-            Spacer()
-        }
+        IumrahAccountRow(symbol: icon, title: title, detail: subtitle, navigates: false)
     }
 
     private func readOnlyRow(icon: String, title: String, value: String) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: icon)
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(.secondary)
-                .frame(width: 22)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                Text(value)
-                    .font(.body.weight(.semibold))
-                    .textSelection(.enabled)
-            }
-            Spacer(minLength: 8)
-            Image(systemName: "lock.fill")
-                .font(.caption.weight(.bold))
-                .foregroundStyle(.tertiary)
-        }
-        .padding(.horizontal, 15)
-        .frame(minHeight: 58)
-        .background(Color.iumrahRaisedBackground, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        IumrahAccountReadOnlyRow(symbol: icon, title: title, value: value)
     }
 
     private func secureField(
@@ -671,13 +589,8 @@ struct IumrahUserDataView: View {
                 .textContentType(contentType)
                 .textInputAutocapitalization(.words)
                 .focused($focusedField, equals: field)
-                .padding(.horizontal, 15)
-                .frame(height: 56)
-                .background(Color.iumrahRaisedBackground, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                .overlay {
-                    RoundedRectangle(cornerRadius: 18, style: .continuous)
-                        .strokeBorder(focusedField == field ? Color.primary.opacity(0.18) : Color.primary.opacity(0.05), lineWidth: 1)
-                }
+                .textFieldStyle(.plain)
+                .iumrahFieldSurface(focused: focusedField == field)
         }
     }
 
@@ -698,13 +611,7 @@ struct IumrahUserDataView: View {
                 .textContentType(contentType)
                 .textInputAutocapitalization(capitalization)
                 .autocorrectionDisabled()
-                .padding(.horizontal, 15)
-                .frame(height: 56)
-                .background(Color.iumrahRaisedBackground, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                .overlay {
-                    RoundedRectangle(cornerRadius: 18, style: .continuous)
-                        .strokeBorder(Color.primary.opacity(0.05), lineWidth: 1)
-                }
+                .iumrahField()
         }
     }
 
@@ -716,13 +623,7 @@ struct IumrahUserDataView: View {
             TextField("+998 90 123 45 67", text: text)
                 .keyboardType(.phonePad)
                 .textContentType(.telephoneNumber)
-                .padding(.horizontal, 15)
-                .frame(height: 56)
-                .background(Color.iumrahRaisedBackground, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                .overlay {
-                    RoundedRectangle(cornerRadius: 18, style: .continuous)
-                        .strokeBorder(Color.primary.opacity(0.05), lineWidth: 1)
-                }
+                .iumrahField()
                 .onChange(of: text.wrappedValue) { _, raw in
                     let formatted = Self.formatPhoneInput(raw)
                     if formatted != raw { text.wrappedValue = formatted }
@@ -751,9 +652,7 @@ struct IumrahUserDataView: View {
                         .foregroundStyle(Self.isoDate(text.wrappedValue) == nil ? Color.red : Color.green)
                 }
             }
-            .padding(.horizontal, 15)
-            .frame(height: 56)
-            .background(Color.iumrahRaisedBackground, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .iumrahFieldSurface(invalid: text.wrappedValue.count == 10 && Self.isoDate(text.wrappedValue) == nil)
         }
     }
 

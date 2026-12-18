@@ -51,6 +51,10 @@ struct PilgrimCheckoutView: View {
         let accessToken: String?
         let visible: Bool
     }
+    private struct PaymeQRTaskKey: Equatable {
+        let checkout: CheckoutTaskKey
+        let url: String?
+    }
     private var checkoutTaskKey: CheckoutTaskKey {
         .init(bookingID: bookingID, status: session?.effectiveStatus, accountToken: account.bearerToken, accessToken: session?.accessToken, visible: activeTab && scenePhase == .active)
     }
@@ -81,6 +85,7 @@ struct PilgrimCheckoutView: View {
     @State private var receiptPhoto: PhotosPickerItem?
     @State private var isUploadingReceipt = false
     @State private var paymeQRImage: UIImage?
+    @State private var loadingPaymeQR = false
     @State private var friendsSummaryLocal: IumrahFriendsBookingSummary?
     @State private var friendsSummaryOwner: String?
     private var friendsSummary: IumrahFriendsBookingSummary? {
@@ -227,10 +232,10 @@ struct PilgrimCheckoutView: View {
         if session?.isCheckingAvailability == true && checkout == nil {
             VStack(alignment: .leading, spacing: 12) {
                 Image(systemName: "clock").font(.title2).padding(12).background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 14))
-                Text(tr("Nothing to do yet", "Пока ничего делать не нужно", "Hozircha hech narsa qilish shart emas", "Ҳозирча ҳеч нарса қилиш шарт эмас")).font(.title2.bold())
+                Text(tr("Availability check", "Проверка наличия", "Mavjudlik tekshiruvi", "Мавжудлик текшируви")).font(IumrahType.sectionTitle)
                 Text(tr("We are checking your trip. Passport and payment actions will appear after confirmation.", "Проверяем наличие. Паспорта можно подготовить заранее; оплата откроется после подтверждения.", "Safar tekshirilmoqda. Tasdiqdan keyin pasport va to‘lov ochiladi.", "Сафар текширилмоқда. Тасдиқдан кейин паспорт ва тўлов очилади.")).font(.subheadline).foregroundStyle(.secondary)
                 NavigationLink { IumrahBookingPassportsView(bookingID: bookingID) } label: {
-                    Text("Открыть паспорта")
+                    Text(tr("Open passports", "Открыть паспорта", "Pasportlarni ochish", "Паспортларни очиш"))
                 }.buttonStyle(IumrahSecondaryButtonStyle())
             }.frame(maxWidth: .infinity, alignment: .leading).iumrahCard()
         } else if isLoading && checkout == nil {
@@ -283,14 +288,10 @@ struct PilgrimCheckoutView: View {
         }
 
         if let errorMessage {
-            Label(errorMessage, systemImage: "exclamationmark.triangle.fill")
-                .font(.footnote)
-                .foregroundStyle(.red)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 4)
-            Button(tr("Retry", "Повторить", "Qayta urinish", "Қайта уриниш")) {
-                Task { await loadCheckout(showLoader: false) }
-            }.buttonStyle(.bordered)
+            IumrahDiscoveryStatus(kind: .failed, title: tr("Could not refresh checkout", "Не удалось обновить оформление", "Yangilab bo‘lmadi", "Янгилаб бўлмади"),
+                detail: errorMessage, symbol: "exclamationmark.triangle",
+                actionTitle: tr("Retry", "Повторить", "Qayta urinish", "Қайта уриниш"),
+                action: { Task { await loadCheckout(showLoader: false) } })
         }
     }
 
@@ -972,25 +973,19 @@ struct PilgrimCheckoutView: View {
 
     private func travelersCard(_ value: IumrahCheckoutResponse) -> some View {
         let attached = value.travelers.filter(\.hasPassport).count
-        let total = value.travelers.count
-        let ready = total > 0 && attached == total
+        let progress = IumrahBookingExperiencePolicy.passportProgress(expected: session?.booking.input.travelers.totalPeople ?? 0,
+            returned: value.travelers.count, attached: attached)
+        let ready = progress.map { $0.attached == $0.expected } ?? false
 
-        return VStack(alignment: .leading, spacing: 15) {
-            stageHeader(
-                number: "01",
-                icon: ready ? "checkmark.circle.fill" : "person.text.rectangle.fill",
-                title: tr("Attach passports", "Прикрепить паспорта", "Pasportlarni biriktirish", "Паспортларни бириктириш")
-            )
-
-            HStack(spacing: 12) {
-                IumrahOrbitV5(services: [.init(id: "passport", symbol: "person.text.rectangle.fill")], diameter: 78, accessibilityTitle: "Passport", pinnedSymbol: "person.text.rectangle.fill")
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(tr("Passports", "Паспорта", "Pasportlar", "Паспортлар")).font(.title3.bold())
-                    Text("\(attached) / \(total)").font(.subheadline.monospacedDigit().weight(.semibold)).foregroundStyle(.secondary)
-                }
-                Spacer()
+        return VStack(alignment: .leading, spacing: IumrahFoundation.Space.sm) {
+            stageHeader(number: "01", icon: ready ? "checkmark.circle.fill" : "person.text.rectangle.fill",
+                title: tr("Passports", "Паспорта", "Pasportlar", "Паспортлар"))
+            if let progress {
+                IumrahTravelDocumentProgress(title: tr("Attached", "Прикреплено", "Biriktirilgan", "Бириктирилган"), attached: progress.attached, expected: progress.expected)
+            } else {
+                Text(tr("Traveler list needs verification", "Состав участников уточняется", "Ishtirokchilar ro‘yxati aniqlanmoqda", "Иштирокчилар рўйхати аниқланмоқда"))
+                    .font(IumrahType.secondary).foregroundStyle(.secondary)
             }
-            ProgressView(value: Double(attached), total: Double(max(1, total))).tint(Color.iumrahCareDark)
 
             Text(ready
                  ? tr("Every pilgrim passport is attached.", "Паспорта всех паломников прикреплены.", "Barcha ziyoratchilar pasporti biriktirilgan.", "Барча зиёратчилар паспорти бириктирилган.")
@@ -1009,32 +1004,13 @@ struct PilgrimCheckoutView: View {
                         onSaved: { Task { await loadCheckout(showLoader: false) } }
                     )
                 } label: {
-                    HStack(spacing: 13) {
-                        IumrahIconBadge(
-                            systemName: traveler.hasPassport ? "checkmark.circle.fill" : "person.text.rectangle.fill",
-                            role: traveler.hasPassport ? .success : .document,
-                            size: 48,
-                            symbolSize: 19,
-                            cornerRadius: 16
-                        )
-
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(travelerName(traveler))
-                                .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(.primary)
-                            Text(traveler.hasPassport
-                                 ? tr("Passport attached", "Паспорт прикреплён", "Pasport biriktirilgan", "Паспорт бириктирилган")
-                                 : tr("Attach passport photo", "Прикрепите фото паспорта", "Pasport rasmini biriktiring", "Паспорт расмини бириктиринг"))
-                                .font(.caption)
-                                .foregroundStyle(traveler.hasPassport ? Color.green : Color.secondary)
-                        }
-                        Spacer()
-                        Image(systemName: "chevron.forward")
-                            .font(.caption.weight(.bold))
-                            .foregroundStyle(.tertiary)
-                    }
-                    .padding(14)
-                    .background(Color.iumrahRaisedBackground, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                    IumrahTravelRow(title: travelerName(traveler),
+                        subtitle: traveler.hasPassport
+                            ? tr("Passport attached", "Паспорт прикреплён", "Pasport biriktirilgan", "Паспорт бириктирилган")
+                            : tr("Attach passport photo", "Прикрепите фото паспорта", "Pasport rasmini biriktiring", "Паспорт расмини бириктиринг"),
+                        symbol: traveler.hasPassport ? "checkmark.circle.fill" : "person.text.rectangle",
+                        tint: traveler.hasPassport ? .green : .primary)
+                        .padding(.vertical, IumrahFoundation.Space.xs)
                 }
                 .buttonStyle(.plain)
             }
@@ -1082,7 +1058,7 @@ struct PilgrimCheckoutView: View {
                 .background(Color.iumrahRaisedBackground, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
             } else if isPaymentPending && accountMatchesTrip {
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("Оплата по реквизитам").font(.system(.headline, design: .rounded))
+                    Text("Оплата по реквизитам").font(.system(.headline, design: .default))
                     Text("Используйте только актуальные реквизиты вашего бронирования. После перевода прикрепите чек; подтверждение оплаты выполняет команда iumrah.").font(.subheadline).foregroundStyle(.secondary)
                     NavigationLink { IumrahPolicyDetailView(kind: .paymentSecurity) } label: { Text("Безопасность оплаты") }
                         .buttonStyle(IumrahSecondaryButtonStyle())
@@ -1106,22 +1082,14 @@ struct PilgrimCheckoutView: View {
                     Label(tr("Payment details will appear after iumrah Business adds them.", "Реквизиты появятся после того, как iumrah Business их добавит.", "To‘lov rekvizitlari iumrah Business qo‘shgandan keyin paydo bo‘ladi.", "Тўлов реквизитлари iumrah Business қўшгандан кейин пайдо бўлади."), systemImage: "clock")
                         .font(.subheadline).foregroundStyle(.secondary)
                 } else {
-                    HStack(spacing: 8) {
-                        ForEach(paymentOptions(value), id: \.self) { method in
-                            Button {
-                                paymentMethod = method
-                                if method == "payme" { Task { await loadPaymeQR(value) } }
-                            } label: {
-                                Text(paymentTitle(method))
-                                    .font(.caption.weight(.bold))
-                                    .foregroundStyle(paymentMethod == method ? Color.iumrahPrimaryButtonText : Color.primary)
-                                    .frame(maxWidth: .infinity)
-                                    .frame(height: 42)
-                                    .background(paymentMethod == method ? Color.iumrahPrimaryButtonBackground : Color.iumrahRaisedBackground, in: Capsule())
-                            }
-                            .buttonStyle(.plain)
-                        }
+                    if let amount = IumrahBookingExperiencePolicy.validMoney(value.rewards?.payableUsd) {
+                        IumrahTravelFact(title: tr("Amount due", "К оплате", "To‘lanadi", "Тўланади"),
+                            value: amount.formatted(.currency(code: "USD").locale(Locale(identifier: settings.language.localeIdentifier))))
                     }
+                    IumrahGlassPillSelector<String>(options: paymentOptions(value).map { .init($0, paymentTitle($0)) },
+                        selection: paymentMethod, onSelect: { method in
+                            paymentMethod = method
+                        }, height: IumrahFoundation.Size.minimumTapTarget)
 
                     if paymentOptions(value).contains(paymentMethod) { paymentDetails(value) }
                     else { Text("Выберите доступный способ оплаты.").font(.footnote).foregroundStyle(.secondary) }
@@ -1449,41 +1417,19 @@ struct PilgrimCheckoutView: View {
                 readyDocumentButton(document, title: document.title.isEmpty ? title : document.title, icon: icon)
             }
         } else {
-            HStack(spacing: 13) {
-                IumrahIconBadge(systemName: icon, role: .document, size: 48, symbolSize: 18, cornerRadius: 16)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(title).font(.subheadline.weight(.semibold))
-                    Text(tr("Being prepared", "Готовится", "Tayyorlanmoqda", "Тайёрланмоқда"))
-                        .font(.caption).foregroundStyle(.secondary)
-                }
-                Spacer()
-                ProgressView().controlSize(.small)
-            }
-            .padding(14)
-            .background(Color.iumrahRaisedBackground, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            IumrahTravelRow(title: title, subtitle: tr("Being prepared", "Готовится", "Tayyorlanmoqda", "Тайёрланмоқда"),
+                symbol: "clock", tint: .secondary, navigates: false)
+                .padding(.vertical, IumrahFoundation.Space.xs)
         }
     }
 
     private func readyDocumentButton(_ document: IumrahTravelDocument, title: String, icon: String) -> some View {
         NavigationLink { IumrahTravelWalletScreen(bookingID: bookingID, initialDocumentID: "doc:" + document.id) } label: {
-            HStack(spacing: 13) {
-                IumrahIconBadge(systemName: icon, role: .success, size: 48, symbolSize: 18, cornerRadius: 16)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
-                    Text(tr("Ready to open", "Готов · можно открыть", "Tayyor · ochish mumkin", "Тайёр · очиш мумкин"))
-                        .font(.caption).foregroundStyle(.secondary)
-                    if let reference = document.bookingReference, !reference.isEmpty {
-                        Text(tr("Booking code: ", "Код бронирования: ", "Bron kodi: ", "Брон коди: ") + reference)
-                            .font(.caption2.monospaced().weight(.semibold))
-                            .foregroundStyle(.secondary)
-                            .textSelection(.enabled)
-                    }
-                }
-                Spacer()
-                Image(systemName: "chevron.right").foregroundStyle(.tertiary)
-            }
-            .padding(14)
-            .background(Color.iumrahRaisedBackground, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            IumrahTravelRow(title: title,
+                subtitle: [tr("Ready to open", "Готов · можно открыть", "Tayyor · ochish mumkin", "Тайёр · очиш мумкин"),
+                    document.bookingReference.flatMap { $0.isEmpty ? nil : $0 }].compactMap { $0 }.joined(separator: " · "),
+                symbol: icon, tint: .green)
+                .padding(.vertical, IumrahFoundation.Space.xs)
         }
         .buttonStyle(.plain)
     }
@@ -1499,15 +1445,20 @@ struct PilgrimCheckoutView: View {
                         .padding(14)
                         .frame(maxWidth: 260, maxHeight: 260)
                         .background(.white, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                } else if loadingPaymeQR {
+                    IumrahDiscoveryStatus(kind: .loading, title: tr("Loading payment QR", "Загружаем QR оплаты", "QR yuklanmoqda", "QR юкланмоқда"))
                 } else {
-                    ProgressView()
-                        .frame(maxWidth: .infinity, minHeight: 150)
-                        .task { await loadPaymeQR(value) }
+                    Button(tr("Load payment QR", "Загрузить QR оплаты", "QR yuklash", "QR юклаш")) {
+                        Task { await displayPaymeQR(value) }
+                    }.buttonStyle(IumrahSecondaryButtonStyle())
                 }
                 Text(tr("Scan the QR in PayMe, then attach the receipt below.", "Отсканируйте QR в PayMe, затем прикрепите чек ниже.", "PayMe orqali QR ni skanerlang, so‘ng chekni biriktiring.", "PayMe орқали QR ни сканерланг, сўнг чекни бириктиринг."))
                     .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
             }
             .frame(maxWidth: .infinity)
+            .task(id: PaymeQRTaskKey(checkout: checkoutTaskKey, url: value.payment.paymeQRURL)) {
+                if paymeQRImage == nil { await displayPaymeQR(value) }
+            }
         case "humo":
             paymentNumberBlock(title: "Humo", number: value.payment.humoCardNumber, holder: value.payment.humoHolder)
         default:
@@ -1522,21 +1473,15 @@ struct PilgrimCheckoutView: View {
                     Text(title).font(.caption.weight(.bold)).foregroundStyle(.secondary)
                     Text(groupedCard(number))
                         .font(.system(size: 22, weight: .semibold, design: .monospaced))
-                        .minimumScaleFactor(0.78)
-                        .lineLimit(1)
+                        .fixedSize(horizontal: false, vertical: true)
                     if !holder.isEmpty { Text(holder).font(.caption.weight(.medium)).foregroundStyle(.secondary) }
                 }
                 Spacer(minLength: 8)
-                Button {
+                IumrahGlassIconButton(systemName: "doc.on.doc", size: 44,
+                    accessibilityLabel: tr("Copy payment details", "Копировать реквизиты", "Rekvizitlarni nusxalash", "Реквизитларни нусхалаш")) {
                     UIPasteboard.general.string = number
                     IumrahHaptics.success()
-                } label: {
-                    Image(systemName: "doc.on.doc")
-                        .frame(width: 42, height: 42)
-                        .contentShape(Circle())
-                        .iumrahGlass(in: Circle(), interactive: true)
                 }
-                .buttonStyle(.plain)
             }
         }
         .padding(15)
@@ -1551,10 +1496,7 @@ struct PilgrimCheckoutView: View {
                 symbolSize: 15,
                 cornerRadius: 12
             )
-            VStack(alignment: .leading, spacing: 1) {
-                Text(number).font(.caption2.monospaced().weight(.bold)).foregroundStyle(.secondary)
-                Text(title).font(.headline)
-            }
+            Text(title).font(IumrahType.sectionTitle).fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -1848,6 +1790,14 @@ struct PilgrimCheckoutView: View {
             errorMessage = L10n.error(error, settings.language)
             IumrahHaptics.error()
         }
+    }
+
+    @MainActor
+    private func displayPaymeQR(_ value: IumrahCheckoutResponse) async {
+        guard !loadingPaymeQR else { return }
+        loadingPaymeQR = true
+        defer { loadingPaymeQR = false }
+        await loadPaymeQR(value)
     }
 
     @MainActor

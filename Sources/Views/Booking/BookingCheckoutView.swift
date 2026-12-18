@@ -11,7 +11,7 @@ struct BookingCheckoutView: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 22) {
+            VStack(spacing: IumrahFoundation.Space.section) {
                 summaryHero
                 IumrahManualPaymentNotice()
                 IumrahRefundPolicyCard(component: .package, compact: false)
@@ -47,7 +47,7 @@ struct BookingCheckoutView: View {
     private var summaryHero: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text(L10n.text("checkout_title", settings.language))
-                .font(.system(size: 30, weight: .bold, design: .default))
+                .font(IumrahType.sectionTitle)
             Text(L10n.text("checkout_subtitle", settings.language))
                 .font(.body)
                 .foregroundStyle(.secondary)
@@ -68,13 +68,11 @@ struct BookingCheckoutView: View {
                         .foregroundStyle(.secondary)
                     PackagePriceView(amount: quote.totalPackagePrice, currency: quote.currency, showsPerPerson: false)
                 }
-                .padding(16)
-                .background(Color.iumrahRaisedBackground)
-                .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .iumrahMarketingCard()
+        .iumrahLiveInformationCard()
     }
 
     private var nextStepsCard: some View {

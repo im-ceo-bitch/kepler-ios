@@ -169,9 +169,7 @@ struct IumrahPasswordSecurityView: View {
     private func secureField(_ title: String, text: Binding<String>) -> some View {
         SecureField(title, text: text)
             .textContentType(.password)
-            .padding(.horizontal, 15)
-            .frame(height: 54)
-            .background(Color.iumrahRaisedBackground, in: RoundedRectangle(cornerRadius: 17, style: .continuous))
+            .iumrahFieldSurface()
     }
 
     private func requirementRow(met: Bool, text: String) -> some View {

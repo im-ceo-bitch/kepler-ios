@@ -90,13 +90,17 @@ struct IumrahFlightBrowseCatalog: View {
                     filters.day = day
                     Task { await model.loadDay(day, trip: trip, direction: direction, language: settings.language) }
                 })
-            if model.loading && snapshot.filtered.isEmpty { ProgressView().frame(maxWidth: .infinity).padding(18) }
-            if let error = model.error {
-                Text(error).font(.footnote).foregroundStyle(.secondary)
-                Button(NuiteeCopy.text("Повторить", "Qayta urinish", "Retry", settings.language)) { Task { await model.load(trip: trip, language: settings.language, force: true) } }
+            if model.loading && snapshot.filtered.isEmpty {
+                IumrahDiscoveryStatus(kind: .loading, title: NuiteeCopy.text("Ищем рейсы", "Reyslar qidirilmoqda", "Searching flights", settings.language))
+            } else if let error = model.error {
+                IumrahDiscoveryStatus(kind: .failed, title: NuiteeCopy.text("Не удалось загрузить рейсы", "Reyslar yuklanmadi", "Could not load flights", settings.language),
+                    detail: error, symbol: "wifi.exclamationmark", actionTitle: NuiteeCopy.text("Повторить", "Qayta urinish", "Retry", settings.language),
+                    action: { Task { await model.load(trip: trip, language: settings.language, force: true) } })
             } else if !model.loading && snapshot.filtered.isEmpty {
-                Text(NuiteeCopy.text("Пока нет рейсов на выбранном направлении", "Bu yo‘nalishda reyslar hali yo‘q", "No flights available for this direction", settings.language))
-                    .foregroundStyle(.secondary).padding(.vertical, 24)
+                IumrahDiscoveryStatus(kind: .empty, title: NuiteeCopy.text("Нет подходящих рейсов", "Mos reyslar yo‘q", "No matching flights", settings.language),
+                    detail: NuiteeCopy.text("Попробуйте другие даты или фильтры.", "Boshqa sana yoki filtrni tanlang.", "Try different dates or filters.", settings.language),
+                    symbol: "airplane", actionTitle: NuiteeCopy.text("Сбросить фильтры", "Filtrlarni tozalash", "Reset filters", settings.language),
+                    action: { filters = IumrahFlightFilterState() })
             }
             ForEach(snapshot.filtered) { flight in
                 IumrahFlightResultCard(airline: flight.airline, airlineCode: flight.airlineCode,

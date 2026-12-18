@@ -39,6 +39,14 @@ struct IumrahRootScrollingPage<Header: View, Page: View>: View {
             ScrollView(showsIndicators: false) {
                 VStack(spacing: 0) {
                     masthead
+                        // Fill the reveal during a pull without moving the logo under the status bar.
+                        .background(alignment: .top) {
+                            Color.iumrahSignatureBlack
+                                .frame(height: viewport.size.height)
+                                .offset(y: -viewport.size.height)
+                                .allowsHitTesting(false)
+                                .accessibilityHidden(true)
+                        }
                     page.environment(\.iumrahSearchPullActive, false)
                 }
                 .frame(maxWidth: .infinity, alignment: .top)
@@ -47,14 +55,14 @@ struct IumrahRootScrollingPage<Header: View, Page: View>: View {
                     else { IumrahNoVerticalBounce() }
                 }
             }
+            .scrollDismissesKeyboard(.interactively)
             .environment(\.iumrahHeaderViewportHeight, viewport.size.height + viewport.safeAreaInsets.top)
         }
-        .background(Color.iumrahPageBackground.ignoresSafeArea())
-        // Keep white system status content on black without pinning the masthead.
-        .overlay(alignment: .top) {
-            Color.iumrahSignatureBlack.frame(height: 1)
-                .ignoresSafeArea(edges: .top)
-                .allowsHitTesting(false).accessibilityHidden(true)
+        .background {
+            ZStack {
+                Color.iumrahSignatureBlack.ignoresSafeArea(edges: .top)
+                Color.iumrahPageBackground
+            }
         }
         .coordinateSpace(name: "iumrah.root.nonstickyScroll")
         .modifier(IumrahHelpOverlayHost(enabled: headerHelp, explicitContext: helpContext.map { IumrahHelpContext(key: $0) }, autoOnContextChange: true))
@@ -83,7 +91,7 @@ private struct IumrahNativePullRefresh: UIViewRepresentable {
             self.action = action
             super.init()
             control.addTarget(self, action: #selector(refresh), for: .valueChanged)
-            control.tintColor = .secondaryLabel
+            control.tintColor = .white
         }
         func attach(to view: UIView) {
             var parent = view.superview

@@ -267,9 +267,7 @@ struct IumrahPasswordRecoveryView: View {
             Image(systemName: icon).foregroundStyle(.secondary).frame(width: 22)
             content()
         }
-        .padding(.horizontal, 16)
-        .frame(height: 56)
-        .iumrahGlass(in: RoundedRectangle(cornerRadius: 18, style: .continuous), interactive: true)
+        .iumrahFieldSurface()
     }
 
     private func resetToEmailStep() {

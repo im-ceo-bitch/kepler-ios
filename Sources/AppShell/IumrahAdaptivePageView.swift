@@ -58,7 +58,7 @@ struct IumrahAdaptiveCardShelf: View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: card.action.symbol).font(.title2).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 6) {
-                Text(card.title).font(.system(.headline, design: .rounded, weight: .semibold))
+                Text(card.title).font(.system(.headline, design: .default, weight: .semibold))
                 Text(detail(card)).font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
@@ -76,6 +76,8 @@ struct IumrahAdaptivePageView: View {
     let page: IumrahPageDefinition
     let bookingID: String
     let openLegacy: (AppTab) -> Void
+    var contextual = false
+    var selectContextTab: ((AppTab) -> Void)? = nil
     @EnvironmentObject private var bookings: BookingStore
     @EnvironmentObject private var account: IumrahAccountStore
     @EnvironmentObject private var chrome: AppChromeStore
@@ -167,10 +169,18 @@ struct IumrahAdaptivePageView: View {
         Group {
             if let session {
                 IumrahRootScrollingPage(onRefresh: { await refresh() }, helpContext: "bookings.active", scrollingRefresh: true) {
-                    IumrahPrimaryTabHeader(title: page.phase == .travel && page.tab == .home ? (travelPresentation.stage?.travelTitle ?? "Ваше путешествие.") : page.title,
-                                          subtitle: page.phase == .travel && page.tab == .home ? travelPresentation.evidence : page.subtitle,
-                                          symbol: page.phase == .travel && page.tab == .home ? (travelPresentation.stage?.travelSymbol ?? page.symbol) : page.symbol,
-                                          footer: AnyView(headerFooter(session)))
+                    if contextual {
+                        headerFooter(session)
+                            .padding(.vertical, 12)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(Color.iumrahSignatureBlack)
+                            .environment(\.colorScheme, .dark)
+                    } else {
+                        IumrahPrimaryTabHeader(title: page.phase == .travel && page.tab == .home ? (travelPresentation.stage?.travelTitle ?? "Ваше путешествие.") : page.title,
+                                              subtitle: page.phase == .travel && page.tab == .home ? travelPresentation.evidence : page.subtitle,
+                                              symbol: page.phase == .travel && page.tab == .home ? (travelPresentation.stage?.travelSymbol ?? page.symbol) : page.symbol,
+                                              footer: AnyView(headerFooter(session)))
+                    }
                 } content: {
                     VStack(alignment: .leading, spacing: 18) {
                         if let snap = bookings.journeySnapshot(accountToken: account.bearerToken), !snap.syncState.isCurrent {
@@ -223,8 +233,10 @@ struct IumrahAdaptivePageView: View {
                         if page.tab == .documents {
                             IumrahTravelWalletPanel(bookingID: session.id)
                         }
-                        Text(page.tab == .home ? "Актуально для вас" : IumrahAdaptivePages.title(page.tab, phase: page.phase))
-                            .font(.system(.title2, design: .rounded, weight: .bold)).accessibilityAddTraits(.isHeader)
+                        if !contextual {
+                            Text(page.tab == .home ? "Актуально для вас" : IumrahAdaptivePages.title(page.tab, phase: page.phase))
+                                .font(.system(.title2, design: .default, weight: .bold)).accessibilityAddTraits(.isHeader)
+                        }
                         IumrahAdaptiveCardShelf(cards: cards.filter { !((isEarlyBooking || isPreparation || page.phase == .travel) && page.tab == .home && $0.action == .notifications) }, detail: { description($0, session: session) }, isEnabled: { available($0.action) }, open: { open($0.action) })
                         if monitorsFlights && page.tab == .home && !shouldShowFlightFirst { flightPanel(session) }
 
@@ -234,13 +246,13 @@ struct IumrahAdaptivePageView: View {
                             BookingItineraryCalendarView(bookingID: session.id, startDate: session.booking.input.startDate, endDate: session.booking.input.endDate, booking: session.booking, presentation: .preview, onOpenFullSchedule: { open(.schedule) })
                         }
                         if isPreparation && page.tab == .booking && activeTab && scenePhase == .active {
-                            Text("В Мекке и Медине").font(.system(.title2, design: .rounded, weight: .bold)).accessibilityAddTraits(.isHeader)
+                            Text("В Мекке и Медине").font(.system(.title2, design: .default, weight: .bold)).accessibilityAddTraits(.isHeader)
                             JourneyTravelInfoView(initialPage: .prayer, onOpenPrayer: { open(.prayer) }, onOpenWeather: { open(.weather) }, showsPageSelector: true)
                         }
                     }.padding(IumrahDesign.pagePadding).padding(.bottom, 28)
                 }
                 .navigationDestination(item: $destination) { action in
-                    if let current = self.session { detail(action, session: current).toolbar(.visible, for: .navigationBar) }
+                    if let current = self.session { detail(action, session: current).toolbar(.visible, for: .navigationBar).toolbar(.hidden, for: .tabBar) }
                     else { Text("Поездка больше недоступна.") }
                 }
             } else {
@@ -310,7 +322,7 @@ struct IumrahAdaptivePageView: View {
     @ViewBuilder private func flightPanel(_ session: StoredBookingSession) -> some View {
         if let preferredJourneyFlight {
             VStack(alignment: .leading, spacing: 12) {
-                Text(page.tab == .flights ? "Ваши перелёты" : "Ваш ближайший рейс").font(.system(.title2, design: .rounded, weight: .bold))
+                Text(page.tab == .flights ? "Ваши перелёты" : "Ваш ближайший рейс").font(.system(.title2, design: .default, weight: .bold))
                 if page.tab == .flights {
                     ForEach(flightItems) { flight in IumrahFlightIntelligenceCard(flight: flight, result: flightResults[flight.id]) }
                 } else { IumrahFlightIntelligenceCard(flight: preferredJourneyFlight, result: flightResults[preferredJourneyFlight.id]) }
@@ -418,23 +430,23 @@ struct IumrahAdaptivePageView: View {
             VStack(alignment: .leading, spacing: 8) {
                 if page.tab == .home && page.phase == .payment {
                     Text(session.booking.totalUsd.formatted(.currency(code: "USD").locale(Locale(identifier: "ru_RU"))))
-                        .font(.system(.title, design: .rounded, weight: .bold)).monospacedDigit()
+                        .font(.system(.title, design: .default, weight: .bold)).monospacedDigit()
                     Text("Стоимость пакета по бронированию").font(.caption)
                 } else if page.tab == .home && page.phase == .ready, let departure = session.outboundFlight?.departureAt ?? IumrahBookingExperiencePolicy.parseDate(session.booking.generatorTrace?.outbound.departureAt), departure > .now {
                     TimelineView(.periodic(from: .now, by: 60)) { timeline in
                         let minutes = IumrahPreparationPolicy.countdown(departure, now: timeline.date)
                         Text(minutes.map { "\($0 / 1440) дн. · \(($0 / 60) % 24) ч · \($0 % 60) мин" } ?? "Уточните статус отправления")
-                            .font(.system(.title2, design: .rounded, weight: .bold)).monospacedDigit()
+                            .font(.system(.title2, design: .default, weight: .bold)).monospacedDigit()
                     }
                     Text("До отправления по сохранённому расписанию").font(.caption)
                 } else if page.tab == .flights {
-                    Text(flightHeadline(session)).font(.system(.title2, design: .rounded, weight: .bold))
+                    Text(flightHeadline(session)).font(.system(.title2, design: .default, weight: .bold))
                     if let offer = preferredFlight(session) {
                         let iso = ISO8601DateFormatter()
                         let departure = IumrahPremiumFlightLeg.localParts(iso.string(from: offer.departureAt), code: offer.origin)
                         let arrival = IumrahPremiumFlightLeg.localParts(iso.string(from: offer.arrivalAt), code: offer.destination)
                         Text("\(offer.flightNumber) · \(departure?.time ?? "—") → \(arrival?.time ?? "—")")
-                            .font(.system(.title3, design: .rounded, weight: .semibold)).monospacedDigit()
+                            .font(.system(.title3, design: .default, weight: .semibold)).monospacedDigit()
                         if let departure { Text(departure.day + " · местное время аэропорта").font(.caption) }
                     }
                     Text("Сохранённое расписание · оперативные сведения в деталях рейса").font(.caption)
@@ -463,12 +475,22 @@ struct IumrahAdaptivePageView: View {
         if action == .care && (isEarlyBooking || isPreparation) {
             if page.tab == .care {
                 if bookings.canUseCareChat(for: bookingID) { destination = .care } else { chrome.requestedChatBookingID = nil; openLegacy(.care) }
-            } else { chrome.currentTab = .care }
+            } else { selectPrimary(.care) }
             return
         }
         if let target = IumrahAdaptivePages.targetTab(for: action, phase: page.phase, from: page.tab) {
             // Contextual navigation does not replay a legacy deep link.
-            chrome.currentTab = target; IumrahHaptics.selection(); return
+            selectPrimary(target); return
+        }
+        // The former Flights/Documents tab roots keep their operational panels,
+        // but open as scoped contextual screens from the five-tab shell.
+        if !contextual && page.tab != .flights && page.tab != .documents {
+            if action == .flights {
+                chrome.openJourneyContext(.flights, bookingID: bookingID); return
+            }
+            if action == .documents {
+                chrome.openJourneyContext(.documents, bookingID: bookingID); return
+            }
         }
         switch action {
         case .discovery: chrome.startNewTrip()
@@ -481,6 +503,11 @@ struct IumrahAdaptivePageView: View {
         case .esim: destination = .esim
         default: destination = action
         }
+    }
+    private func selectPrimary(_ tab: AppTab) {
+        if let selectContextTab { selectContextTab(tab) }
+        else { chrome.currentTab = tab }
+        IumrahHaptics.selection()
     }
     private func flightHeadline(_ trip: StoredBookingSession) -> String {
         let route = trip.booking.route

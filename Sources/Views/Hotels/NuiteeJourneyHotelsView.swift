@@ -96,7 +96,7 @@ struct NuiteeJourneyHotelsView: View {
                         TextField(NuiteeCopy.text("Название отеля", "Mehmonxona nomi", "Hotel name", settings.language), text: $hotelQuery)
                             .autocorrectionDisabled()
                         if !hotelQuery.isEmpty { Button { hotelQuery = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }.buttonStyle(.plain) }
-                    }.padding(12).background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 16))
+                    }.iumrahFieldSurface(.search)
                     Picker("Звёзды", selection: $stars) {
                         Text("Все").tag(0)
                         ForEach(1...5, id: \.self) { Text("\($0) ★").tag($0) }
@@ -111,9 +111,9 @@ struct NuiteeJourneyHotelsView: View {
                             .font(.subheadline).foregroundStyle(Color.iumrahJourneyGreen)
                         Text(selection.requiresRateRefresh == true ? NuiteeCopy.text("Тариф уточняется", "Narx aniqlanmoqda", "Rate pending", settings.language) : NuiteeHotelService.usd(selection.rate.price) + " · " + NuiteeCopy.text("за номер, весь срок", "butun muddat uchun xona narxi", "per room, entire stay", settings.language)).font(.caption)
                     }
-                    if loading && results.isEmpty { ProgressView().frame(maxWidth: .infinity) }
+                    if loading && results.isEmpty { IumrahDiscoveryStatus(kind: .loading, title: NuiteeCopy.text("Загружаем отели", "Mehmonxonalar yuklanmoqda", "Loading hotels", settings.language)) }
 
-                    if error != nil && !loading && !catalog.pricesLoading { Text(NuiteeCopy.text("Не удалось проверить наличие", "Mavjudlikni tekshirib bo‘lmadi", "Could not check availability", settings.language)).font(.footnote).foregroundStyle(.secondary) }
+                    if error != nil && !loading && !catalog.pricesLoading { IumrahDiscoveryStatus(kind: .failed, title: NuiteeCopy.text("Не удалось проверить наличие", "Mavjudlikni tekshirib bo‘lmadi", "Could not check availability", settings.language), symbol: "wifi.exclamationmark") }
                     if !results.isEmpty {
                         Text(IumrahFlightCopy.text(settings.language, "Показано \(results.count) отелей", "Showing \(results.count) hotels", "\(results.count) ta mehmonxona ko‘rsatildi", "\(results.count) та меҳмонхона кўрсатилди"))
                             .font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
@@ -128,7 +128,7 @@ struct NuiteeJourneyHotelsView: View {
                             }
 
                     }
-                    if ready && !loading && results.isEmpty && error == nil && catalog.nextOffset == nil { Text("На эти даты отели не найдены.").foregroundStyle(.secondary) }
+                    if ready && !loading && results.isEmpty && error == nil && catalog.nextOffset == nil { IumrahDiscoveryStatus(kind: .empty, title: NuiteeCopy.text("Нет подходящих отелей", "Mos mehmonxonalar yo‘q", "No matching hotels", settings.language), detail: NuiteeCopy.text("Попробуйте изменить фильтры.", "Filtrlarni o‘zgartiring.", "Try different filters.", settings.language), symbol: "building.2", actionTitle: NuiteeCopy.text("Сбросить фильтры", "Filtrlarni tozalash", "Reset filters", settings.language), action: { stars = 0; hotelQuery = "" }) }
                     if ready && !loading && error != nil && !catalog.pricesLoading {
                         Button(NuiteeCopy.text("Повторить", "Qayta urinish", "Retry", settings.language)) {
                             Task {
@@ -193,8 +193,10 @@ struct NuiteeJourneyHotelsView: View {
         .navigationDestination(isPresented: $showFinalAfterHotels) { AnyView(OfficialJourneyGuideStep(familyFlow: familyFlow)) }
         .safeAreaInset(edge: .bottom) {
             if ready && reviewRoomsComplete {
+                IumrahDiscoveryFooter {
                 Button(smartCity != nil ? IumrahFlightCopy.text(settings.language, "Подтвердить отель", "Confirm hotel", "Mehmonxonani tasdiqlash", "Меҳмонхонани тасдиқлаш") : transferAlreadySelected ? IumrahFlightCopy.text(settings.language, "Выбрать гида", "Choose guide", "Gidni tanlash", "Гидни танлаш") : IumrahFlightCopy.text(settings.language, "Выбрать трансфер", "Choose transfer", "Transferni tanlash", "Трансферни танлаш")) { finishRooms() }
-                    .buttonStyle(IumrahPrimaryButtonStyle()).padding(.horizontal, 18).padding(.vertical, 8)
+                    .buttonStyle(IumrahPrimaryButtonStyle())
+                }
             }
         }
     }

@@ -15,7 +15,7 @@ struct IumrahPreparationChecklist: View {
     private var checked: Set<IumrahPreparationPolicy.ChecklistItem> { IumrahPreparationPolicy.checklist(stored) }
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Перед отправлением").font(.system(.title2, design: .rounded, weight: .bold)).accessibilityAddTraits(.isHeader)
+            Text("Перед отправлением").font(.system(.title2, design: .default, weight: .bold)).accessibilityAddTraits(.isHeader)
             Text("Личный список подготовки · \(checked.count) из \(IumrahPreparationPolicy.ChecklistItem.allCases.count)").font(.subheadline).foregroundStyle(.secondary)
             ProgressView(value: Double(checked.count), total: Double(IumrahPreparationPolicy.ChecklistItem.allCases.count)).tint(.primary)
             if !compact {
@@ -68,12 +68,12 @@ struct IumrahPreparationExperiencePanel: View {
             }
         }.accessibilityIdentifier("iumrah.preparation.\(page.phase.rawValue).\(page.tab.rawValue)")
     }
-    private func heading(_ value: String) -> some View { Text(value).font(.system(.title2, design: .rounded, weight: .bold)).accessibilityAddTraits(.isHeader) }
+    private func heading(_ value: String) -> some View { Text(value).font(.system(.title2, design: .default, weight: .bold)).accessibilityAddTraits(.isHeader) }
     private func action(_ label: String, _ perform: @escaping () -> Void) -> some View { Button(label, action: perform).buttonStyle(IumrahPrimaryButtonStyle()) }
     private func fact(_ label: String, _ detail: String, _ icon: String) -> some View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: icon).font(.title3).accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 4) { Text(label).font(.system(.headline, design: .rounded)); Text(detail).font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
+            VStack(alignment: .leading, spacing: 4) { Text(label).font(.system(.headline, design: .default)); Text(detail).font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
             Spacer(minLength: 0)
         }
     }
@@ -168,7 +168,7 @@ struct IumrahPreparationExperiencePanel: View {
         let carrier = offer?.airline ?? trace?.airline
         VStack(alignment: .leading, spacing: 5) {
             Text(outbound ? "Рейс туда" : "Обратный рейс").font(.caption).foregroundStyle(.secondary)
-            if let origin, let target { Text(origin + " → " + target).font(.system(.title2, design: .rounded, weight: .bold)) }
+            if let origin, let target { Text(origin + " → " + target).font(.system(.title2, design: .default, weight: .bold)) }
             if let carrier, let number { Text(carrier + " · " + number).font(.subheadline) }
             if let date, let origin, let parts = IumrahPremiumFlightLeg.localParts(ISO8601DateFormatter().string(from: date), code: origin) { Text(parts.day + " · " + parts.time + " · местное время аэропорта").font(.caption).foregroundStyle(.secondary) }
             if date == nil { Text("Расписание уточняется").font(.subheadline).foregroundStyle(.secondary) }

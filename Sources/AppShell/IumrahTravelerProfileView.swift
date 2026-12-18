@@ -234,9 +234,7 @@ struct IumrahTravelerProfileView: View {
                 }
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(.primary)
-                .padding(.horizontal, 15)
-                .frame(height: 52)
-                .background(Color.iumrahRaisedBackground, in: RoundedRectangle(cornerRadius: 17, style: .continuous))
+                .iumrahFieldSurface()
             }
             .buttonStyle(.plain)
 
@@ -245,7 +243,7 @@ struct IumrahTravelerProfileView: View {
                     Task { await uploadPassport() }
                 } label: {
                     HStack(spacing: 10) {
-                        if isUploading { ProgressView().tint(.white) }
+                        if isUploading { ProgressView().tint(Color.iumrahPrimaryButtonText) }
                         
                         Text(tr("Attach passport", "Прикрепить паспорт", "Pasportni biriktirish", "Паспортни бириктириш"))
                         
@@ -326,9 +324,7 @@ struct IumrahTravelerProfileView: View {
                     Spacer()
                     Image(systemName: "chevron.down").font(.caption.weight(.bold)).foregroundStyle(.tertiary)
                 }
-                .padding(.horizontal, 15)
-                .frame(height: 54)
-                .background(Color.iumrahRaisedBackground, in: RoundedRectangle(cornerRadius: 17, style: .continuous))
+                .iumrahFieldSurface()
             }
             .buttonStyle(.plain)
 
@@ -336,7 +332,7 @@ struct IumrahTravelerProfileView: View {
                 Task { await saveManualDetails() }
             } label: {
                 HStack(spacing: 10) {
-                    if isSavingManual { ProgressView().tint(.white) }
+                    if isSavingManual { ProgressView().tint(Color.iumrahPrimaryButtonText) }
                     
                     Text(tr("Save manual details", "Сохранить ручные данные", "Qo‘lda kiritilganlarni saqlash", "Қўлда киритилганларни сақлаш"))
                     
@@ -357,24 +353,17 @@ struct IumrahTravelerProfileView: View {
             .keyboardType(keyboard)
             .textInputAutocapitalization(capitalization)
             .autocorrectionDisabled(keyboard == .asciiCapable)
-            .padding(.horizontal, 15)
-            .frame(height: 54)
-            .background(Color.iumrahRaisedBackground, in: RoundedRectangle(cornerRadius: 17, style: .continuous))
+            .iumrahField()
     }
 
     private func dateField(_ title: String, text: Binding<String>) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: "calendar").foregroundStyle(.secondary).frame(width: 22)
-            TextField("\(title) · DD.MM.YYYY", text: text)
-                .keyboardType(.numberPad)
-                .onChange(of: text.wrappedValue) { _, raw in
-                    let formatted = Self.formatDateInput(raw)
-                    if formatted != raw { text.wrappedValue = formatted }
-                }
-        }
-        .padding(.horizontal, 15)
-        .frame(height: 54)
-        .background(Color.iumrahRaisedBackground, in: RoundedRectangle(cornerRadius: 17, style: .continuous))
+        TextField("\(title) · DD.MM.YYYY", text: text)
+            .keyboardType(.numberPad)
+            .onChange(of: text.wrappedValue) { _, raw in
+                let formatted = Self.formatDateInput(raw)
+                if formatted != raw { text.wrappedValue = formatted }
+            }
+            .iumrahField(symbol: "calendar")
     }
 
     @MainActor

@@ -60,8 +60,27 @@ struct IumrahGlassPillSelector<Value: Hashable>: View {
     let options: [Option]
     let selection: Value
     let onSelect: (Value) -> Void
-    var height: CGFloat = 54
+    var height: CGFloat = IumrahFoundation.Size.navigationCapsuleHeight
+    @Environment(\.dynamicTypeSize) private var typeSize
     var body: some View {
+        if typeSize.isAccessibilitySize {
+            VStack(spacing: IumrahFoundation.Space.xs) {
+                ForEach(options.indices, id: \.self) { index in
+                    let option = options[index]
+                    Button {
+                        guard option.enabled else { return }
+                        IumrahHaptics.selection()
+                        onSelect(option.value)
+                    } label: {
+                        IumrahDiscoveryChoiceLabel(title: option.title, selected: selection == option.value)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(!option.enabled)
+                    .opacity(option.enabled ? 1 : 0.45)
+                    .accessibilityAddTraits(selection == option.value ? .isSelected : [])
+                }
+            }
+        } else {
         Picker("", selection: Binding(get: { selection }, set: { value in
             guard options.contains(where: { $0.value == value && $0.enabled }) else { return }
             IumrahHaptics.selection()
@@ -75,7 +94,8 @@ struct IumrahGlassPillSelector<Value: Hashable>: View {
         }
         .pickerStyle(.segmented)
         .labelsHidden()
-        .frame(minHeight: min(height, 44))
+        .frame(minHeight: max(height, IumrahFoundation.Size.minimumTapTarget))
+        }
     }
 }
 
@@ -101,7 +121,7 @@ private struct IumrahOpaqueChromeButtonStyle: ButtonStyle {
     let tint: Color?
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .frame(minWidth: 44, minHeight: 44)
+            .frame(minWidth: IumrahFoundation.Size.minimumTapTarget, minHeight: IumrahFoundation.Size.minimumTapTarget)
             .background {
                 Circle().fill(Color(uiColor: .secondarySystemBackground))
                     .overlay { if let tint { Circle().fill(tint) } }
@@ -113,7 +133,7 @@ private struct IumrahOpaqueChromeButtonStyle: ButtonStyle {
 /// All custom signature-header controls have the same actual glass bounds.
 /// The native interactive material owns the optical and touch response.
 struct IumrahHeaderGlassButton: View {
-    static let diameter: CGFloat = 44
+    static let diameter = IumrahFoundation.Size.chromeDiameter
     static let spacing: CGFloat = 6
     static let pairWidth: CGFloat = diameter * 2 + spacing
     let systemName: String
@@ -121,28 +141,10 @@ struct IumrahHeaderGlassButton: View {
     let action: () -> Void
 
     var body: some View {
-        Button {
-            IumrahHaptics.selection()
-            action()
-        } label: {
-            iconSurface
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(accessibilityLabel)
-    }
-
-    @ViewBuilder private var iconSurface: some View {
-        let icon = Image(systemName: systemName)
-            .font(.system(size: 19, weight: .medium))
-            .symbolRenderingMode(.monochrome)
-            .foregroundStyle(Color.white)
-            .frame(width: Self.diameter, height: Self.diameter)
-            .contentShape(Circle())
-        if #available(iOS 26.0, *) {
-            icon.glassEffect(.regular.interactive(), in: Circle())
-        } else {
-            icon.background(Color(white: 0.18), in: Circle())
-        }
+        IumrahGlassIconButton(systemName: systemName,
+            size: Self.diameter, fontSize: 19, foreground: .white,
+            accessibilityLabel: accessibilityLabel, action: action)
+            .environment(\.colorScheme, .dark)
     }
 }
 
@@ -163,7 +165,7 @@ struct IumrahJourneySheetStyle: ViewModifier {
         content
             .presentationDetents([.large])
             .presentationDragIndicator(.visible)
-            .presentationCornerRadius(28)
+            .presentationCornerRadius(IumrahFoundation.Radius.card)
             .presentationBackground(Color.iumrahPageBackground)
     }
 }
@@ -220,7 +222,7 @@ struct IumrahJourneyHeader<Summary: View>: View {
                             .overlay(alignment: .topTrailing) {
                                 if notifications.unreadCount > 0 {
                                     Text(notifications.unreadCount > 99 ? "99+" : String(notifications.unreadCount))
-                                        .font(.system(size: 10, weight: .semibold, design: .rounded))
+                                        .font(.system(size: 10, weight: .semibold, design: .default))
                                         .foregroundStyle(.black).padding(.horizontal, 4).padding(.vertical, 2)
                                         .background(.white, in: Capsule()).allowsHitTesting(false).accessibilityHidden(true)
                                 }

@@ -36,19 +36,12 @@ struct IumrahAccountSecurityView: View {
                     googleCard(overview)
                     sessionsCard(overview)
                 } else if isLoading {
-                    ProgressView()
-                        .controlSize(.large)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 70)
+                    IumrahDiscoveryStatus(kind: .loading, title: tr("Loading security settings", "Загружаем настройки безопасности", "Xavfsizlik sozlamalari yuklanmoqda", "Хавфсизлик созламалари юкланмоқда"), symbol: "lock.shield")
                 }
 
                 if let errorMessage {
-                    Text(errorMessage)
-                        .font(.footnote)
-                        .foregroundStyle(.red)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(16)
-                        .background(Color.red.opacity(0.08), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    IumrahDiscoveryStatus(kind: .failed, title: tr("Could not refresh security", "Не удалось обновить безопасность", "Xavfsizlik yangilanmadi", "Хавфсизлик янгиланмади"),
+                        detail: errorMessage, symbol: "lock.shield", actionTitle: tr("Retry", "Повторить", "Qayta urinish", "Қайта уриниш"), action: { Task { await load() } })
                 }
 
                 privacyNote
@@ -636,40 +629,19 @@ struct IumrahAccountSecurityView: View {
     }
 
     private func sectionTitle(icon: String, title: String, tint: Color) -> some View {
-        HStack(spacing: 10) {
-            IumrahIconBadge(
-                systemName: icon,
-                tint: tint,
-                size: 38,
-                symbolSize: 15,
-                cornerRadius: 12
-            )
-            Text(title).font(.headline)
-        }
+        IumrahAccountRow(symbol: icon, title: title, tint: tint, navigates: false)
     }
 
     private func statusRow(icon: String, title: String, detail: String, tint: Color) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            IumrahIconBadge(
-                systemName: icon,
-                tint: tint,
-                size: 42,
-                symbolSize: 17,
-                cornerRadius: 13
-            )
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(.subheadline.weight(.bold))
-                Text(detail).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            }
-        }
+        IumrahAccountRow(symbol: icon, title: title, detail: detail, tint: tint, navigates: false)
     }
 
     private func badge(_ text: String, color: Color) -> some View {
         Text(text)
-            .font(.system(size: 9, weight: .bold))
+            .font(IumrahType.caption.weight(.semibold))
             .foregroundStyle(color)
             .padding(.horizontal, 6)
-            .frame(height: 20)
+            .padding(.vertical, IumrahFoundation.Space.xxs)
             .background(color.opacity(0.10), in: Capsule())
     }
 

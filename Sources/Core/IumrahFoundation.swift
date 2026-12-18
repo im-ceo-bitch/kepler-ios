@@ -5,11 +5,7 @@ import UIKit
 extension Color {
     static let iumrahJourneyGreen = Color(red: 0.18, green: 0.51, blue: 0.36)
     static let iumrahDesertGold = Color(red: 181.0 / 255, green: 134.0 / 255, blue: 69.0 / 255)
-    static let iumrahHeaderBackground = Color(uiColor: UIColor { traits in
-        traits.userInterfaceStyle == .dark
-            ? UIColor(red: 0.18, green: 0.18, blue: 0.19, alpha: 1)
-            : UIColor(white: 17.0 / 255, alpha: 1)
-    })
+    static let iumrahHeaderBackground = Color.iumrahSignatureBlack
     static let iumrahSignatureBlack = Color(red: 17.0 / 255.0, green: 17.0 / 255.0, blue: 17.0 / 255.0)
 }
 
@@ -22,34 +18,40 @@ enum IumrahFoundation {
         static let xs: CGFloat = 8
         static let sm: CGFloat = 12
         static let md: CGFloat = 16
-        static let page: CGFloat = 18
-        static let lg: CGFloat = 22
-        static let xl: CGFloat = 28
+        static let page: CGFloat = 20
+        static let cardInset: CGFloat = 20
+        static let section: CGFloat = 32
+        static let fieldInset: CGFloat = 16
+        static let lg: CGFloat = cardInset
+        static let xl: CGFloat = section
     }
 
     enum Radius {
-        static let control: CGFloat = 19
+        static let control: CGFloat = 19 // legacy compact non-capsule accessories
         static let smallCard: CGFloat = 22
         static let card: CGFloat = 28
-        static let hero: CGFloat = 34
+        static let hero: CGFloat = 30
     }
 
     enum Size {
         static let buttonHeight: CGFloat = 56
+        static let fieldHeight: CGFloat = 56
         static let minimumTapTarget: CGFloat = 44
+        static let chromeDiameter: CGFloat = minimumTapTarget
+        static let navigationCapsuleHeight: CGFloat = minimumTapTarget
     }
 
     enum TypeStyle {
         static let eyebrow: Font = .system(.caption2, design: .default, weight: .bold)
-        static let hero: Font = .system(.largeTitle, design: .default, weight: .bold)
-        static let section: Font = .system(.title2, design: .default, weight: .bold)
-        static let title: Font = .system(.title3, design: .default, weight: .bold)
-        static let body: Font = .system(.body)
-        static let caption: Font = .system(.caption, weight: .medium)
+        static var hero: Font { IumrahType.display }
+        static var section: Font { IumrahType.sectionTitle }
+        static var title: Font { IumrahType.cardTitle }
+        static var body: Font { IumrahType.body }
+        static var caption: Font { IumrahType.caption }
     }
 
     enum Motion {
-        static let press: Animation = .easeOut(duration: 0.16)
+        static let press: Animation = .spring(response: 0.24, dampingFraction: 0.86)
         static let change: Animation = .easeInOut(duration: 0.24)
         static let entrance: Animation = .spring(response: 0.48, dampingFraction: 0.88)
         static let orbitRevolution: TimeInterval = 11
@@ -70,17 +72,12 @@ struct IumrahFoundationCard<Content: View>: View {
     }
 
     var body: some View {
-        content
-            .padding(inset)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                dark ? Color.iumrahSignatureBlack : Color.iumrahCardBackground,
-                in: RoundedRectangle(cornerRadius: IumrahFoundation.Radius.card, style: .continuous)
-            )
-            .overlay {
-                RoundedRectangle(cornerRadius: IumrahFoundation.Radius.card, style: .continuous)
-                    .strokeBorder(dark ? Color.white.opacity(0.10) : Color.primary.opacity(0.09), lineWidth: 0.8)
-            }
+        content.modifier(IumrahCardModifier(
+            padding: inset,
+            surface: dark ? .iumrahSignatureBlack : .iumrahCardBackground,
+            border: dark ? Color.white.opacity(0.10) : Color.primary.opacity(0.09),
+            elevated: false
+        ))
     }
 }
 

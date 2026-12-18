@@ -52,6 +52,7 @@ struct AirportSelectorButton: View {
                     }
                     Spacer(minLength: 8)
                 }
+                .frame(minHeight: IumrahFoundation.Size.minimumTapTarget)
                 .contentShape(Rectangle())
                 .accessibilityElement(children: .combine)
                 .accessibilityHint(airport?.name ?? "")
@@ -71,16 +72,16 @@ struct AirportSelectorButton: View {
                             .font(.system(size: 15, weight: .semibold))
                     }
                 }
-                .frame(width: 42, height: 42)
+                .frame(width: IumrahFoundation.Size.minimumTapTarget, height: IumrahFoundation.Size.minimumTapTarget)
                 .contentShape(Circle())
             }
             .buttonStyle(.plain)
             .disabled(locator.isLocating)
-            .accessibilityLabel("Определить ближайший аэропорт")
+            .accessibilityLabel(IumrahNavigationCopy.text(settings.language, "Определить ближайший аэропорт", "Find the nearest airport", "Eng yaqin aeroportni topish", "Энг яқин аэропортни топиш", "البحث عن أقرب مطار", "En yakın havalimanını bul", "Cari bandara terdekat", "Cari lapangan terbang terdekat"))
         }
         .padding(.horizontal, compact ? 0 : 12)
         .padding(.vertical, compact ? 0 : 10)
-        .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: cornerRadius))
+        .background(compact ? Color.clear : Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: cornerRadius))
         .sheet(isPresented: $isPresented) {
             AirportPickerView(selection: $airport, fallbackCode: $fallbackCode)
                 .modifier(IumrahJourneySheetStyle())
@@ -93,7 +94,7 @@ struct AirportSelectorButton: View {
             if airport == nil && (fallbackCode.isEmpty || fallbackCode.uppercased() == "TAS") { locate() }
         }
         .onDisappear { locator.cancel() }
-        .accessibilityHint(locator.errorMessage ?? "Можно выбрать город вручную.")
+        .accessibilityHint(locator.errorMessage ?? IumrahNavigationCopy.text(settings.language, "Можно выбрать город вручную.", "You can choose a city manually.", "Shaharni qo‘lda tanlash mumkin.", "Шаҳарни қўлда танлаш мумкин.", "يمكنك اختيار المدينة يدويًا.", "Şehri elle seçebilirsiniz.", "Anda dapat memilih kota secara manual.", "Anda boleh memilih bandar secara manual."))
     }
 
     private func locate() {

@@ -50,12 +50,12 @@ struct BookingDetailView: View {
                 content
             } else {
                 ScrollView(showsIndicators: false) {
-                    content
+                    VStack(alignment: .leading, spacing: IumrahFoundation.Space.md) { content }
                         .padding(.horizontal, IumrahDesign.pagePadding)
                         .padding(.vertical, 12)
-                        .padding(.bottom, 44)
+                        .padding(.bottom, IumrahFoundation.Space.section)
                 }
-                .navigationTitle(selectedPrimaryPage == .status ? localizedDetail("Документы", "Documents", "Hujjatlar", "Ҳужжатлар") : localizedDetail("Пакет Умры", "Umrah package", "Umra paketi", "Умра пакети"))
+                .navigationTitle(selectedPrimaryPage == .schedule ? localizedDetail("Расписание", "Schedule", "Jadval", "Жадвал") : selectedPrimaryPage == .status ? localizedDetail("Документы", "Documents", "Hujjatlar", "Ҳужжатлар") : localizedDetail("Пакет Умры", "Umrah package", "Umra paketi", "Умра пакети"))
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar(.hidden, for: .tabBar)
             }
@@ -88,12 +88,21 @@ struct BookingDetailView: View {
 
     @ViewBuilder private var content: some View {
         if let session {
+            if !embedded {
+                BookingPageSwitcher(selection: selectedPrimaryPage, onBooking: { selectedPrimaryPage = .booking },
+                    onStatus: { selectedPrimaryPage = .status }, onSchedule: { selectedPrimaryPage = .schedule })
+                    .padding(.bottom, IumrahFoundation.Space.sm)
+            }
             if !embedded && selectedPrimaryPage == .status {
+                IumrahCompactBookingIdentity(session: session)
                 PilgrimCheckoutView(bookingID: bookingID, presentation: .bookingStatus)
+            } else if !embedded && selectedPrimaryPage == .schedule {
+                IumrahCompactBookingIdentity(session: session)
+                BookingItineraryCalendarView(bookingID: session.id, startDate: session.booking.input.startDate, endDate: session.booking.input.endDate,
+                    booking: session.booking, presentation: .fullScreen)
             } else {
                 VStack(alignment: .leading, spacing: 16) {
                     IumrahCompactBookingIdentity(session: session)
-                    IumrahBookingNotificationChannels(session: session)
                     bookingMetaCard(session.booking)
                     BookingFlightFirstComponentsView(
                         session: session,
@@ -101,23 +110,22 @@ struct BookingDetailView: View {
                         onChangeMadinahHotel: { showMadinahHotelChange = true }
                     )
                     contactCard(session)
+                    if !embedded { IumrahBookingNotificationChannels(session: session) }
                     if session.isCheckingAvailability && session.paymentReceivedAt == nil {
                         Button(role: .destructive) { showDeleteConfirmation = true } label: {
-                            Text(localizedDetail("Удалить бронирование", "Delete booking", "Bronni o‘chirish", "Бронни ўчириш"))
-                                .font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity).padding(14)
-                                .foregroundStyle(.red).overlay(Capsule().strokeBorder(Color.red.opacity(0.45)))
-                        }.buttonStyle(.plain).disabled(isDeleting)
+                            Label(localizedDetail("Удалить бронирование", "Delete booking", "Bronni o‘chirish", "Бронни ўчириш"), systemImage: "trash")
+                        }.buttonStyle(IumrahActionButtonStyle(appearance: .destructive)).disabled(isDeleting)
                         if let deleteError { Text(deleteError).font(.footnote).foregroundStyle(.red) }
                     } else {
                         NavigationLink { BookingRefundView(bookingID: bookingID, bookingToken: session.accessToken) } label: {
-                            HStack { Image(systemName: "arrow.uturn.backward.circle"); Text(localizedDetail("Отмена и возврат", "Cancellation and refund", "Bekor qilish va qaytarish", "Бекор қилиш ва қайтариш")); Spacer(); Image(systemName: "chevron.forward").font(.caption) }.font(.headline).iumrahCard()
+                            IumrahTravelRow(title: localizedDetail("Отмена и возврат", "Cancellation and refund", "Bekor qilish va qaytarish", "Бекор қилиш ва қайтариш"), symbol: "arrow.uturn.backward.circle").iumrahLiveInformationCard(padding: IumrahFoundation.Space.sm)
                         }.buttonStyle(.plain)
                     }
                     if session.pendingChangeConfirmation == true || confirmationSent { confirmationCard(session) }
                 }
             }
         } else {
-            ContentUnavailableView(L10n.text("detail_not_found", settings.language), systemImage: "suitcase")
+            IumrahDiscoveryStatus(kind: .empty, title: L10n.text("detail_not_found", settings.language), symbol: "suitcase")
         }
     }
 
@@ -625,37 +633,27 @@ struct BookingDetailView: View {
     }
 
     private func bookingMetaCard(_ booking: RemoteBooking) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text(localizedDetail("Ваше путешествие", "Your journey", "Safaringiz", "Сафарингиз")).font(.title3.bold())
-            Label("\(L10n.date(booking.input.startDate, settings.language)) – \(L10n.date(booking.input.endDate, settings.language))", systemImage: "calendar").font(.subheadline)
-            Label("\(booking.input.travelers.totalPeople) · " + L10n.text("travelers", settings.language), systemImage: "person.2").font(.subheadline)
-            HStack(spacing: 8) {
-                tripMetric(booking.stay.totalDays, localizedDetail("дней", "days", "kun", "кун"))
-                tripMetric(booking.stay.makkahNights, localizedDetail("ночей · Мекка", "nights · Makkah", "tun · Makka", "тун · Макка"))
-                if let nights = booking.stay.madinahNights, nights > 0 {
-                    tripMetric(nights, localizedDetail("ночей · Медина", "nights · Madinah", "tun · Madina", "тун · Мадина"))
-                }
+        VStack(alignment: .leading, spacing: IumrahFoundation.Space.sm) {
+            IumrahFoundationSectionTitle(title: localizedDetail("Параметры поездки", "Trip details", "Safar tafsilotlari", "Сафар тафсилотлари"))
+            IumrahTravelFact(title: localizedDetail("Даты", "Dates", "Sanalar", "Саналар"), value: "\(L10n.date(booking.input.startDate, settings.language)) — \(L10n.date(booking.input.endDate, settings.language))", symbol: "calendar")
+            IumrahTravelFact(title: L10n.text("travelers", settings.language), value: "\(booking.input.travelers.totalPeople)", symbol: "person.2")
+            IumrahTravelFact(title: localizedDetail("Дней", "Days", "Kun", "Кун"), value: "\(booking.stay.totalDays)")
+            IumrahTravelFact(title: localizedDetail("Ночей · Мекка", "Nights · Makkah", "Tun · Makka", "Тун · Макка"), value: "\(booking.stay.makkahNights)")
+            if let nights = booking.stay.madinahNights, nights > 0 {
+                IumrahTravelFact(title: localizedDetail("Ночей · Медина", "Nights · Madinah", "Tun · Madina", "Тун · Мадина"), value: "\(nights)")
             }
             Divider()
-            HStack(alignment: .bottom) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(localizedDetail("Общая стоимость", "Total price", "Jami", "Жами")).font(.caption).foregroundStyle(.secondary)
-                    PackagePriceView(amount: Decimal(booking.totalUsd), currency: "USD", showsPerPerson: false)
-                }
-                Spacer()
-                VStack(alignment: .trailing, spacing: 4) {
-                    Text(localizedDetail("На человека", "Per person", "Bir kishiga", "Бир кишига")).font(.caption).foregroundStyle(.secondary)
-                    Text(booking.perPilgrimUsd, format: .currency(code: "USD")).font(.headline.monospacedDigit())
-                }
+            if let total = IumrahBookingExperiencePolicy.validMoney(booking.totalUsd), total > 0 {
+                Text(localizedDetail("Стоимость пакета по бронированию", "Booked package total", "Bron bo‘yicha paket narxi", "Брон бўйича пакет нархи")).font(IumrahType.caption).foregroundStyle(.secondary)
+                Text(total.formatted(.currency(code: "USD").locale(Locale(identifier: settings.language.localeIdentifier))))
+                    .font(IumrahType.display).monospacedDigit().fixedSize(horizontal: false, vertical: true)
+            } else {
+                Text(localizedDetail("Стоимость уточняется", "Amount pending", "Narx aniqlanadi", "Нарх аниқланади")).font(IumrahType.cardTitle)
             }
-        }.iumrahCard()
-    }
-    private func tripMetric(_ value: Int, _ title: String) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text("\(value)").font(.title2.bold())
-            Text(title).font(.caption2).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-        }.frame(maxWidth: .infinity, alignment: .leading).padding(10)
-         .background(Color.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 14))
+            if let perPerson = IumrahBookingExperiencePolicy.validMoney(booking.perPilgrimUsd), perPerson > 0 {
+                IumrahTravelFact(title: localizedDetail("На человека", "Per person", "Bir kishiga", "Бир кишига"), value: perPerson.formatted(.currency(code: "USD").locale(Locale(identifier: settings.language.localeIdentifier))))
+            }
+        }.iumrahLiveInformationCard()
     }
 
     private func hotelCard(_ session: StoredBookingSession, role: HotelSelectionRole, isExpanded: Binding<Bool>) -> some View {
@@ -961,8 +959,7 @@ struct BookingDetailView: View {
     private func contactCard(_ session: StoredBookingSession) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
-                Text(L10n.text("booking_contacts", settings.language))
-                    .font(.headline)
+                Text(L10n.text("booking_contacts", settings.language)).font(IumrahType.sectionTitle).accessibilityAddTraits(.isHeader)
                 Spacer()
                 Button {
                     showContactEdit = true
@@ -970,7 +967,7 @@ struct BookingDetailView: View {
                     Label(L10n.text("booking_contact_edit", settings.language), systemImage: "pencil")
                         .font(.caption.weight(.bold))
                         .padding(.horizontal, 11)
-                        .frame(height: 34)
+                        .frame(minHeight: IumrahFoundation.Size.minimumTapTarget)
                         .background(Color.iumrahRaisedBackground, in: Capsule())
                 }
                 .buttonStyle(.plain)
@@ -1447,17 +1444,11 @@ private struct BookingContactEditSheet: View {
                     TextField("Telegram", text: $telegram)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
-                        .padding(.horizontal, 16)
-                        .frame(height: 54)
-                        .background(Color.iumrahRaisedBackground)
-                        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                        .iumrahField()
 
                     TextField("WhatsApp", text: $whatsapp)
                         .keyboardType(.phonePad)
-                        .padding(.horizontal, 16)
-                        .frame(height: 54)
-                        .background(Color.iumrahRaisedBackground)
-                        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                        .iumrahField()
                 }
 
                 if let errorMessage {
@@ -1734,34 +1725,48 @@ private enum BookingDetailLifecyclePhase {
 // animated card is mounted only on explicit expansion.
 struct IumrahCompactBookingIdentity: View {
     @EnvironmentObject private var settings: AppSettingsStore
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
     let session: StoredBookingSession
     @State private var expanded = false
     @State private var flipped = false
+    private func t(_ ru: String, _ en: String, _ uz: String, _ cy: String) -> String {
+        IumrahFlightCopy.text(settings.language, ru, en, uz, cy)
+    }
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Button { withAnimation(.easeInOut(duration: 0.22)) { expanded.toggle() } } label: {
-                HStack(spacing: 14) {
+        VStack(alignment: .leading, spacing: IumrahFoundation.Space.sm) {
+            IumrahTravelStatusLabel(status: session.effectiveStatus, language: settings.language)
+            Text("\(session.booking.route.originCode) → \(session.booking.route.outboundDestination)")
+                .font(IumrahType.sectionTitle).fixedSize(horizontal: false, vertical: true)
+            Button {
+                withAnimation(reduceMotion ? nil : IumrahFoundation.Motion.change) { expanded.toggle() }
+                IumrahHaptics.selection()
+            } label: {
+                let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 12))
+                layout {
                     ZStack(alignment: .topLeading) {
-                        RoundedRectangle(cornerRadius: 14).fill(Color.black)
+                        RoundedRectangle(cornerRadius: IumrahFoundation.Radius.control).fill(Color.black)
                         IumrahBookingDomeAnimation(paused: true).padding(6)
-                        Text("iumrah").font(.system(size: 11, weight: .bold, design: .default)).foregroundStyle(.white).padding(8)
-                    }.frame(width: 108, height: 70).clipped()
+                        Text("iumrah").font(.caption.weight(.bold)).foregroundStyle(.white).padding(8)
+                    }.frame(width: 92, height: 62).clipped().accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("Booking ID Card").font(.subheadline.weight(.semibold))
-                        Text(session.displayBookingNumber).font(.title2.bold().monospacedDigit())
-                        Text("\(session.booking.input.travelers.totalPeople) · " + L10n.text("travelers", settings.language)).font(.caption).foregroundStyle(.secondary)
+                        Text(t("Карта бронирования", "Booking ID card", "Bron kartasi", "Брон картаси")).font(IumrahType.caption).foregroundStyle(.secondary)
+                        Text(session.displayBookingNumber).font(IumrahType.cardTitle.monospacedDigit()).fixedSize(horizontal: false, vertical: true)
                     }
-                    Spacer(minLength: 4)
-                    Image(systemName: expanded ? "chevron.up" : "chevron.down").font(.caption.bold()).foregroundStyle(.secondary)
-                }.foregroundStyle(.primary)
+                    Spacer(minLength: 0)
+                    Image(systemName: expanded ? "chevron.up" : "chevron.down").font(.caption.weight(.semibold)).foregroundStyle(.secondary).accessibilityHidden(true)
+                }.foregroundStyle(Color.primary).frame(minHeight: 44).contentShape(Rectangle())
             }.buttonStyle(.plain)
+            .accessibilityHint(expanded ? t("Свернуть карту", "Collapse card", "Kartani yopish", "Картани ёпиш") : t("Открыть карту", "Expand card", "Kartani ochish", "Картани очиш"))
             if expanded {
                 IumrahBookingDomeCard(bookingNumber: session.displayBookingNumber, travelerName: session.travelerName ?? "iumrah", language: settings.language, isFlipped: $flipped)
-                Button { UIPasteboard.general.string = session.displayBookingNumber } label: {
-                    Label(IumrahFlightCopy.text(settings.language, "Копировать номер", "Copy number", "Raqamni nusxalash", "Рақамни нусхалаш"), systemImage: "doc.on.doc").frame(maxWidth: .infinity)
-                }.buttonStyle(.bordered).tint(.primary)
+                if session.displayBookingNumber != "#----" && session.displayBookingNumber != "—" {
+                    Button { UIPasteboard.general.string = session.displayBookingNumber; IumrahHaptics.success() } label: {
+                        Label(t("Копировать номер", "Copy number", "Raqamni nusxalash", "Рақамни нусхалаш"), systemImage: "doc.on.doc")
+                    }.buttonStyle(IumrahSecondaryButtonStyle())
+                }
             }
-        }.iumrahCard()
+        }.iumrahLiveInformationCard()
     }
 }
 struct IumrahBookingNotificationChannels: View {

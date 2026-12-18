@@ -10,17 +10,19 @@ struct ESIMView: View {
     @EnvironmentObject private var settings: AppSettingsStore
     @EnvironmentObject private var chrome: AppChromeStore
     @EnvironmentObject private var bookings: BookingStore
+    @EnvironmentObject private var account: IumrahAccountStore
     @State private var isRefreshing = false
     @State private var errorMessage: String?
 
     let bookingID: String?
     init(bookingID: String? = nil) { self.bookingID = bookingID }
     private var activeSession: StoredBookingSession? {
-        if let bookingID { return bookings.booking(id: bookingID) }
-        return bookings.sessions.first { session in
+        let sessions = bookings.journeySessions(accountToken: account.bearerToken)
+        if let bookingID { return sessions.first { $0.id == bookingID } }
+        return sessions.first { session in
             let value = (session.operationStatus ?? session.booking.status).lowercased()
             return value != "completed" && value != "cancelled"
-        } ?? bookings.sessions.first
+        } ?? sessions.first
     }
 
     private var profiles: [ClientESIMProfile] {
@@ -56,7 +58,7 @@ struct ESIMView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, IumrahDesign.pagePadding)
                 .padding(.top, 10)
-                .padding(.bottom, 110)
+                .padding(.bottom, IumrahFoundation.Space.section)
             }
             
         }
@@ -77,7 +79,7 @@ struct ESIMView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("iumrah eSIM")
-                .font(.system(size: 34, weight: .bold, design: .default))
+                .font(IumrahType.sectionTitle)
                 .tracking(-0.8)
             Text(copy(.headerSubtitle))
                 .font(.subheadline)
@@ -205,14 +207,14 @@ struct ESIMView: View {
                 )
             }
 
-            planRow("5 GB", validity: "30", recommended: false)
-            planRow("10 GB", validity: "30", recommended: true)
-            planRow("20 GB", validity: "30", recommended: false)
-
             Text(copy(.previewDisclaimer))
                 .font(.caption)
                 .foregroundStyle(.tertiary)
                 .fixedSize(horizontal: false, vertical: true)
+
+            planRow("5 GB", validity: "30", recommended: false)
+            planRow("10 GB", validity: "30", recommended: true)
+            planRow("20 GB", validity: "30", recommended: false)
         }
         .iumrahCard()
     }
@@ -348,7 +350,7 @@ private struct ESIMProfileCard: View {
                 }
             } else {
                 HStack(spacing: 10) {
-                    ProgressView().controlSize(.small)
+                    Image(systemName: "clock").foregroundStyle(.secondary)
                     Text(ESIMCopy.text("usage_pending", language))
                         .font(.subheadline.weight(.semibold))
                     Spacer()
@@ -440,7 +442,7 @@ private struct ESIMProfileCard: View {
                     Text(title).font(.caption).foregroundStyle(.secondary)
                     Text(value)
                         .font(.system(.footnote, design: .monospaced).weight(.medium))
-                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
                         .multilineTextAlignment(.leading)
                 }
                 Spacer()
@@ -448,7 +450,8 @@ private struct ESIMProfileCard: View {
                     .foregroundStyle(.secondary)
             }
             .padding(12)
-            .iumrahGlass(in: RoundedRectangle(cornerRadius: 16, style: .continuous), interactive: true)
+            .frame(minHeight: IumrahFoundation.Size.minimumTapTarget)
+            .background(Color.iumrahRaisedBackground, in: RoundedRectangle(cornerRadius: IumrahFoundation.Radius.control, style: .continuous))
         }
         .buttonStyle(.plain)
     }
@@ -477,9 +480,10 @@ private struct ESIMProfileCard: View {
             .joined(separator: " ")).lowercased()
         if raw.contains("expired") { return ESIMCopy.text("status_expired", language) }
         if raw.contains("used up") || raw.contains("used_up") { return ESIMCopy.text("status_used_up", language) }
-        if raw.contains("in use") || raw.contains("in_use") || raw.contains("enabled") || raw.contains("active") { return ESIMCopy.text("status_active", language) }
+        if raw.contains("in use") || raw.contains("in_use") || raw.contains("enabled") || raw.split(separator: " ").contains("active") { return ESIMCopy.text("status_active", language) }
         if raw.contains("install") || raw.contains("onboard") { return ESIMCopy.text("status_installed", language) }
-        return ESIMCopy.text("status_ready", language)
+        if profile.hasActivationData { return ESIMCopy.text("status_ready", language) }
+        return IumrahFlightCopy.text(language, "Статус уточняется", "Status pending", "Holat aniqlanmoqda", "Ҳолат аниқланмоқда")
     }
 
     private var validityText: String? {
@@ -528,15 +532,13 @@ private struct ESIMUsageRing: View {
                 }
             } else {
                 VStack(spacing: 4) {
-                    ProgressView().controlSize(.small)
-                    Text(language == .turkish ? "OTOMATİK" : "AUTO")
-                        .font(.caption2.bold())
-                        .foregroundStyle(.secondary)
+                    Image(systemName: "clock").font(.title3).foregroundStyle(.secondary)
+                    Text("—").font(.caption2.bold()).foregroundStyle(.secondary)
                 }
             }
         }
         .frame(width: 104, height: 104)
-        .accessibilityLabel(profile.usageAvailable ? (language == .turkish ? "Kalan internet: \(dataText(profile.remainingMB))" : "Remaining data \(dataText(profile.remainingMB))") : (language == .turkish ? "İnternet bakiyesi güncelleniyor" : "Data balance syncing"))
+        .accessibilityLabel(profile.usageAvailable ? (language == .turkish ? "Kalan internet: \(dataText(profile.remainingMB))" : "Remaining data \(dataText(profile.remainingMB))") : ESIMCopy.text("usage_pending", language))
     }
 
     private func dataText(_ mb: Double) -> String {

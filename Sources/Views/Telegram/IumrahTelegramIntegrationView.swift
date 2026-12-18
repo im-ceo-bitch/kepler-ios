@@ -399,7 +399,7 @@ struct IumrahTelegramIntegrationView: View {
 
                 VStack(alignment: .leading, spacing: 9) {
                     Text(pageTitle)
-                        .font(.system(size: 31, weight: .bold, design: .default))
+                        .font(IumrahType.sectionTitle)
                         .tracking(-0.7)
                     Text(pageBody)
                         .font(.body)
@@ -413,10 +413,10 @@ struct IumrahTelegramIntegrationView: View {
                     benefit(icon: "doc.text.fill", title: benefitDocsTitle, body: benefitDocsBody)
                 }
 
-                if bookings.sessions.isEmpty {
+                if scopedSessions.isEmpty {
                     noBookingCard
                 } else {
-                    if bookings.sessions.count > 1 {
+                    if scopedSessions.count > 1 {
                         bookingPicker
                     }
                     if let session = selectedSession {
@@ -443,12 +443,16 @@ struct IumrahTelegramIntegrationView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .tabBar)
         .onAppear { chooseInitialBooking() }
-        .onChange(of: bookings.sessions.map(\.id)) { _, _ in chooseInitialBooking() }
+        .onChange(of: scopedSessions.map(\.id)) { _, _ in chooseInitialBooking() }
+    }
+
+    private var scopedSessions: [StoredBookingSession] {
+        bookings.journeySessions(accountToken: account.bearerToken)
     }
 
     private var selectedSession: StoredBookingSession? {
-        guard let selectedBookingID else { return bookings.sessions.first }
-        return bookings.sessions.first(where: { $0.id == selectedBookingID }) ?? bookings.sessions.first
+        guard let selectedBookingID else { return scopedSessions.first }
+        return scopedSessions.first(where: { $0.id == selectedBookingID }) ?? scopedSessions.first
     }
 
     private var bookingPicker: some View {
@@ -457,10 +461,10 @@ struct IumrahTelegramIntegrationView: View {
                 .font(.caption.weight(.bold))
                 .foregroundStyle(.secondary)
             Picker(bookingLabel, selection: Binding(
-                get: { selectedSession?.id ?? bookings.sessions.first?.id ?? "" },
+                get: { selectedSession?.id ?? scopedSessions.first?.id ?? "" },
                 set: { selectedBookingID = $0 }
             )) {
-                ForEach(bookings.sessions) { session in
+                ForEach(scopedSessions) { session in
                     Text("\(session.displayBookingNumber) · \(session.booking.route.originCode) → \(session.booking.route.outboundDestination)")
                         .tag(session.id)
                 }
@@ -491,27 +495,16 @@ struct IumrahTelegramIntegrationView: View {
     }
 
     private func benefit(icon: String, title: String, body: String) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            IumrahIconBadge(systemName: icon, role: .connectivity, size: 42, symbolSize: 16, cornerRadius: 14)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(.subheadline.weight(.semibold))
-                Text(body)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(15)
-        .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 21, style: .continuous))
+        IumrahAccountRow(symbol: icon, title: title, detail: body, navigates: false)
+            .iumrahLiveInformationCard()
     }
 
     private func chooseInitialBooking() {
-        if let preferredBookingID, bookings.sessions.contains(where: { $0.id == preferredBookingID }) {
+        if let preferredBookingID, scopedSessions.contains(where: { $0.id == preferredBookingID }) {
             selectedBookingID = preferredBookingID
-        } else if selectedBookingID == nil || !bookings.sessions.contains(where: { $0.id == selectedBookingID }) {
-            selectedBookingID = bookings.sessions.first(where: { !["COMPLETED", "CANCELLED"].contains($0.effectiveStatus.uppercased()) })?.id
-                ?? bookings.sessions.first?.id
+        } else if selectedBookingID == nil || !scopedSessions.contains(where: { $0.id == selectedBookingID }) {
+            selectedBookingID = scopedSessions.first(where: { !["COMPLETED", "CANCELLED"].contains($0.effectiveStatus.uppercased()) })?.id
+                ?? scopedSessions.first?.id
         }
     }
 

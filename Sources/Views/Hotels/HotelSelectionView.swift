@@ -70,16 +70,7 @@ struct HotelSelectionView: View {
     }
 
     private func hotelSectionHeader(_ title: String, subtitle: String) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title)
-                .font(.headline)
-            Text(subtitle)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.top, 4)
+        IumrahFoundationSectionTitle(title: title, subtitle: subtitle)
     }
 
     private var economyHotelsTitle: String {
@@ -143,21 +134,8 @@ struct HotelSelectionView: View {
                 IumrahRefundPolicyCard(component: .hotel, compact: true)
 
                 if filteredHotels.isEmpty {
-                    VStack(spacing: 14) {
-                        if role == .makkah ? journey.isLoadingHotels : journey.isLoadingMadinahHotels {
-                            ProgressView()
-                        } else {
-                            Image(systemName: "building.2")
-                                .font(.largeTitle)
-                                .foregroundStyle(.secondary)
-                        }
-                        Text(L10n.text("primary_hotel_empty", settings.language))
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                            .multilineTextAlignment(.center)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 48)
+                    IumrahDiscoveryStatus(kind: (role == .makkah ? journey.isLoadingHotels : journey.isLoadingMadinahHotels) ? .loading : .empty,
+                        title: (role == .makkah ? journey.isLoadingHotels : journey.isLoadingMadinahHotels) ? IumrahFlightCopy.text(settings.language, "Загружаем отели", "Loading hotels", "Mehmonxonalar yuklanmoqda", "Меҳмонхоналар юкланмоқда") : L10n.text("primary_hotel_empty", settings.language), symbol: "building.2")
                 } else {
                     if journey.trip.packageTier == .economy {
                         if !primaryHotels.isEmpty {

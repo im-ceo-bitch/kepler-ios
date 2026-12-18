@@ -154,9 +154,7 @@ struct IumrahEmergencyContactView: View {
             TextField("+998 90 123 45 67", text: $phone)
                 .keyboardType(.phonePad)
                 .textContentType(.telephoneNumber)
-                .padding(.horizontal, 15)
-                .frame(height: 56)
-                .background(Color.iumrahRaisedBackground, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .iumrahFieldSurface()
                 .onChange(of: phone) { _, value in
                     let formatted = formatPhone(value)
                     if formatted != value { phone = formatted }
@@ -181,9 +179,7 @@ struct IumrahEmergencyContactView: View {
                 .keyboardType(keyboard)
                 .textContentType(contentType)
                 .textInputAutocapitalization(capitalization)
-                .padding(.horizontal, 15)
-                .frame(height: 56)
-                .background(Color.iumrahRaisedBackground, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .iumrahFieldSurface()
                 .onChange(of: text.wrappedValue) { _, _ in saved = false }
         }
     }

@@ -27,7 +27,7 @@ struct IumrahActionConfirmationSheet: View {
                     VStack(spacing: 8) { confirmButton; cancelButton }
                 }.padding(.top, 4)
             }
-            .padding(.horizontal, 20).padding(.top, 24).padding(.bottom, 18)
+            .padding(.horizontal, IumrahDesign.pagePadding).padding(.top, 24).padding(.bottom, 18)
             .frame(maxWidth: .infinity)
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
                 if height > 0 { contentHeight = height + 12 }
@@ -36,15 +36,16 @@ struct IumrahActionConfirmationSheet: View {
         .background(Color.iumrahPageBackground)
         .presentationDetents(dynamicTypeSize.isAccessibilitySize ? [.large] : [.height(contentHeight)])
         .presentationDragIndicator(.visible)
+        .presentationCornerRadius(IumrahFoundation.Radius.card)
     }
     private var cancelButton: some View {
         Button { IumrahHaptics.selection(); dismiss() } label: {
-            Text(cancelTitle).font(.headline).frame(maxWidth: .infinity).frame(minHeight: 48)
-        }.buttonStyle(.bordered).buttonBorderShape(.capsule).tint(.primary)
+            Text(cancelTitle)
+        }.buttonStyle(IumrahSecondaryButtonStyle())
     }
     private var confirmButton: some View {
         Button(role: .destructive) { IumrahHaptics.selection(); onConfirm(); dismiss() } label: {
-            Text(confirmTitle).font(.headline).frame(maxWidth: .infinity).frame(minHeight: 48)
-        }.buttonStyle(.borderedProminent).buttonBorderShape(.capsule).tint(confirmColor)
+            Text(confirmTitle)
+        }.buttonStyle(IumrahActionButtonStyle(appearance: .destructive, destructiveTint: confirmColor))
     }
 }

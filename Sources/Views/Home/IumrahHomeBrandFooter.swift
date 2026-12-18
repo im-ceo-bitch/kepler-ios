@@ -20,7 +20,7 @@ struct IumrahHomeBrandFooter: View {
             Text(t("Сделать путешествие к святым местам доступнее, прозрачнее и свободнее. Чтобы паломники могли сосредоточиться на поклонении.", "Make journeys to holy places more accessible, transparent and flexible, so pilgrims can focus on worship.", "Muqaddas joylarga safarni qulay, shaffof va erkin qilish. Ziyoratchilar ibodatga e’tibor qaratsin.", "Муқаддас жойларга сафарни қулай, шаффоф ва эркин қилиш. Зиёратчилар ибодатга эътибор қаратсин.")).foregroundStyle(.white.opacity(0.75))
             Divider().overlay(Color.white.opacity(0.18))
             VStack(spacing: 16) {
-                Label("Команда iumrah", systemImage: "person.2").font(.headline).foregroundStyle(.white.opacity(0.85))
+                Label(t("Команда iumrah", "Meet the iumrah team", "iumrah jamoasi", "iumrah жамоаси"), systemImage: "person.2").font(.headline).foregroundStyle(.white.opacity(0.85))
                 if !members.isEmpty {
                     HStack(spacing: 12) {
                         ForEach(members.prefix(3)) { member in
@@ -37,6 +37,18 @@ struct IumrahHomeBrandFooter: View {
             VStack(alignment: .leading, spacing: 12) {
                 ForEach(["iumrah.uz", "iumrahproject.com", "iumrah.app"], id: \.self) { host in link("globe", host, "https://" + host) }
             }.font(.footnote).foregroundStyle(.white.opacity(0.65))
+            ForEach([IumrahPolicyKind.privacy, .refund, .paymentSecurity]) { kind in
+                NavigationLink {
+                    IumrahPolicyDetailView(kind: kind)
+                } label: {
+                    HStack {
+                        Label(kind.title(settings.language), systemImage: kind.icon)
+                        Spacer()
+                        Image(systemName: "chevron.forward").accessibilityHidden(true)
+                    }.font(.subheadline).frame(minHeight: IumrahFoundation.Size.minimumTapTarget)
+                        .contentShape(Rectangle())
+                }.buttonStyle(.plain)
+            }
             Image("HeaderWordmarkDark").resizable().scaledToFit().frame(maxWidth: 210, maxHeight: 65).opacity(0.45).frame(maxWidth: .infinity).accessibilityHidden(true)
             Text(t("© 2026. Все права защищены.", "© 2026. All rights reserved.", "© 2026. Barcha huquqlar himoyalangan.", "© 2026. Барча ҳуқуқлар ҳимояланган.")).font(.footnote).foregroundStyle(.white.opacity(0.55)).frame(maxWidth: .infinity)
         }

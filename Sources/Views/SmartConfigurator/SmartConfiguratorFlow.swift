@@ -6,6 +6,7 @@ struct SmartConfiguratorFlow: View {
     @EnvironmentObject private var settings: AppSettingsStore
     @EnvironmentObject private var account: IumrahAccountStore
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
     @StateObject private var store = SmartConfiguratorStore()
     @State private var step: Step = .welcome
     @State private var airportPicker = false
@@ -156,7 +157,7 @@ struct SmartConfiguratorFlow: View {
                 topBar
                 ScrollViewReader { scroll in
                     ScrollView(showsIndicators: false) {
-                        LazyVStack(alignment: .leading, spacing: 16) {
+                        LazyVStack(alignment: .leading, spacing: IumrahDiscoveryLayout.resultSpacing) {
                             AnyView(step == .assembly ? AnyView(assemblyHeader) : AnyView(orbitHeader(width: proxy.size.width, height: proxy.size.height)))
                                 .id("smart-top")
                             stepContent
@@ -164,7 +165,7 @@ struct SmartConfiguratorFlow: View {
                         .padding(.horizontal, 20)
                         .padding(.top, 12)
                         .padding(.bottom, 16)
-                        .frame(maxWidth: 570)
+                        .frame(maxWidth: IumrahDiscoveryLayout.readableWidth)
                         .frame(maxWidth: .infinity)
                     }
                     .defaultScrollAnchor(.top)
@@ -228,22 +229,13 @@ struct SmartConfiguratorFlow: View {
     }
 
     private var stepProgress: some View {
-        HStack(spacing: 5) {
-            ForEach(steps, id: \.rawValue) { item in
-                Capsule().fill(item.rawValue <= step.rawValue ? Color.primary : Color.primary.opacity(0.14))
-                    .frame(height: 4)
-            }
-            Text("\((steps.firstIndex(of: step) ?? 0) + 1)/\(steps.count)")
-                .font(.caption.weight(.semibold).monospacedDigit()).padding(.leading, 5)
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(t("Шаг", "Step", "Qadam", "Қадам") + " \((steps.firstIndex(of: step) ?? 0) + 1)/\(steps.count)")
+        IumrahFoundationCompactSteps(total: steps.count, current: (steps.firstIndex(of: step) ?? 0) + 1, language: settings.language)
     }
 
     private func glassIcon(_ symbol: String, size: CGFloat = 48, interactive: Bool = false) -> some View {
         Image(systemName: symbol).font(.system(size: size * 0.40, weight: .semibold))
             .frame(width: size, height: size)
-            .iumrahGlass(in: Circle(), interactive: interactive, allowsStaticGlass: true)
+            .modifier(SmartDiscoveryIconSurface(interactive: interactive))
             .accessibilityHidden(true)
     }
 
@@ -319,7 +311,7 @@ struct SmartConfiguratorFlow: View {
                 }.padding(12).frame(maxWidth: .infinity, alignment: .leading)
                     .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 22))
             }.buttonStyle(.plain)
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: typeSize.isAccessibilitySize ? 1 : 3), spacing: 8) {
                 ForEach(["TAS", "SKD", "FEG", "NMA", "BHK", "UGC", "KSQ", "TMJ", "AZN"], id: \.self) { code in
                     choice(title: FlightReferenceCatalog.airport(code)?.city ?? code, subtitle: code, selected: store.preferences.origin == code) {
                         store.preferences.origin = code; store.preferences.airport = nil
@@ -332,7 +324,7 @@ struct SmartConfiguratorFlow: View {
         let calendar = Calendar.current
         let start = calendar.dateInterval(of: .month, for: Date())?.start ?? Date()
         let months = (0..<12).compactMap { calendar.date(byAdding: .month, value: $0, to: start) }
-        return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
+        return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: typeSize.isAccessibilitySize ? 1 : 3), spacing: 8) {
             ForEach(months, id: \.self) { month in
                 choice(title: month.formatted(.dateTime.month(.abbreviated).locale(Locale(identifier: settings.language.localeIdentifier))).capitalized,
                        subtitle: month.formatted(.dateTime.year()),
@@ -343,7 +335,7 @@ struct SmartConfiguratorFlow: View {
         }
     }
     private var durationContent: some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: typeSize.isAccessibilitySize ? 1 : 3), spacing: 10) {
             ForEach([3, 5, 7, 10, 14, 20, 25], id: \.self) { days in
                 choice(title: "\(days)", subtitle: t(days == 3 ? "дня" : "дней", "days", "kun", "кун"), selected: store.preferences.duration == days) { store.preferences.duration = days }
             }
@@ -417,7 +409,7 @@ struct SmartConfiguratorFlow: View {
     }
     private var categoryContent: some View {
         VStack(alignment: .leading, spacing: 12) {
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: typeSize.isAccessibilitySize ? 1 : 2), spacing: 10) {
                 ForEach(PackageTier.allCases) { tier in
                     choice(title: tier.title(settings.language), subtitle: tier.selectableHotelStars.sorted().map(String.init).joined(separator: "–") + " ★", selected: store.preferences.tier == tier) {
                         store.preferences.tier = tier
@@ -494,8 +486,8 @@ struct SmartConfiguratorFlow: View {
                     } else {
                     Text(ConfiguratorBookingCopy.message(error, language: settings.language)).font(.subheadline).foregroundStyle(.secondary)
                     }
-                    Button(t("Повторить расчёт", "Retry pricing", "Qayta hisoblash", "Қайта ҳисоблаш")) { runID += 1 }.buttonStyle(.borderedProminent).tint(.primary)
-                    Button(t("Изменить параметры", "Edit preferences", "Parametrlarni o‘zgartirish", "Параметрларни ўзгартириш")) { move(.month); store.clear() }.buttonStyle(.bordered).tint(.primary)
+                    Button(t("Повторить расчёт", "Retry pricing", "Qayta hisoblash", "Қайта ҳисоблаш")) { runID += 1 }.buttonStyle(IumrahPrimaryButtonStyle())
+                    Button(t("Изменить параметры", "Edit preferences", "Parametrlarni o‘zgartirish", "Параметрларни ўзгартириш")) { move(.month); store.clear() }.buttonStyle(IumrahSecondaryButtonStyle())
                 }.padding(16).frame(maxWidth: .infinity, alignment: .leading).background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 20))
             }
         }
@@ -604,16 +596,7 @@ struct SmartConfiguratorFlow: View {
     }
     private func choice(title: String, subtitle: String, selected: Bool, action: @escaping () -> Void) -> some View {
         Button { action(); IumrahHaptics.selection() } label: {
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(alignment: .firstTextBaseline, spacing: 4) {
-                    Text(title).font(.headline).fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: 0)
-                    Image(systemName: selected ? "checkmark.circle.fill" : "circle").font(.caption).opacity(selected ? 1 : 0.4)
-                }
-                Text(subtitle).font(.caption).opacity(0.72).fixedSize(horizontal: false, vertical: true)
-            }.padding(11).frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
-                .foregroundStyle(selected ? Color(uiColor: .systemBackground) : .primary)
-                .background(selected ? Color.primary : Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 16))
+            IumrahDiscoveryChoiceLabel(title: title, subtitle: subtitle, selected: selected)
         }.buttonStyle(.plain).accessibilityAddTraits(selected ? .isSelected : [])
     }
     private var footerTitle: String {
@@ -628,7 +611,8 @@ struct SmartConfiguratorFlow: View {
         }
     }
     private var footer: some View {
-        VStack(spacing: 12) {
+        IumrahDiscoveryFooter {
+        VStack(spacing: IumrahFoundation.Space.sm) {
             if step == .assembly, store.reviewReady, let journey = store.result, let quote = journey.quote {
                 HStack {
                     Text(t("Итого за всех", "Total", "Jami", "Жами")).font(.caption).foregroundStyle(.secondary)
@@ -650,12 +634,10 @@ struct SmartConfiguratorFlow: View {
                 else { next() }
             } label: {
                 Text(footerTitle)
-                    .font(.headline).frame(maxWidth: .infinity).frame(minHeight: 54)
-                    .foregroundStyle(Color(uiColor: .systemBackground))
-                    .background(Color.primary, in: RoundedRectangle(cornerRadius: 18))
-            }.buttonStyle(.plain).disabled(step == .assembly ? (store.busy || store.replacingCity != nil || pendingEdit != nil) : !canContinue).opacity((step == .assembly ? (store.busy || store.replacingCity != nil || pendingEdit != nil) : !canContinue) ? 0.45 : 1)
-        }.padding(.horizontal, 20).padding(.vertical, 12).frame(maxWidth: 570).frame(maxWidth: .infinity)
-            .background(Color(uiColor: .systemBackground))
+
+            }.buttonStyle(IumrahPrimaryButtonStyle()).disabled(step == .assembly ? (store.busy || store.replacingCity != nil || pendingEdit != nil) : !canContinue).opacity((step == .assembly ? (store.busy || store.replacingCity != nil || pendingEdit != nil) : !canContinue) ? 0.45 : 1)
+        }
+        }
     }
     private func saveActivity() {
         guard historyInitialized, !suppressHistory, step != .welcome,
@@ -697,5 +679,14 @@ struct SmartConfiguratorHomeCard: View {
         Button(action: onOpen) {
             IumrahHomeOrbitCard(title: IumrahServiceLabels.smart(settings.language))
         }.buttonStyle(.plain).accessibilityIdentifier("iumrah.smart.home")
+    }
+}
+
+
+private struct SmartDiscoveryIconSurface: ViewModifier {
+    let interactive: Bool
+    @ViewBuilder func body(content: Content) -> some View {
+        if interactive { content.iumrahGlass(in: Circle(), interactive: true, chrome: true) }
+        else { content.background(Color.iumrahCardBackground, in: Circle()) }
     }
 }

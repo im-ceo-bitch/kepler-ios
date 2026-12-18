@@ -1615,21 +1615,17 @@ private extension LegacyFinalPackageView {
 }
 
 private struct TripReviewCapsuleStyle: ButtonStyle {
-    @Environment(\.isEnabled) private var isEnabled
     var outline = false
     var fillsWidth = false
     var dark = false
     var primary = false
+
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.system(.subheadline, design: .default, weight: .semibold))
-            .multilineTextAlignment(.center)
-            .padding(.horizontal, 12).padding(.vertical, 9)
-            .frame(maxWidth: fillsWidth ? .infinity : nil, minHeight: 44)
-            .foregroundStyle(primary || dark ? Color.white : Color.black)
-            .background(primary ? Color.black : outline ? Color.clear : Color(red: 0.94, green: 0.94, blue: 0.95), in: Capsule())
-            .overlay { if outline { Capsule().strokeBorder(dark ? Color.white.opacity(0.36) : Color.black.opacity(0.16), lineWidth: 1) } }
-            .opacity(!isEnabled ? 0.45 : configuration.isPressed ? 0.75 : 1)
-            .contentShape(Capsule())
+        IumrahActionButtonStyle(
+            appearance: primary ? .primary : outline ? .outline : .secondary,
+            fillsWidth: fillsWidth,
+            compact: !fillsWidth,
+            foreground: dark && outline ? .white : nil
+        ).makeBody(configuration: configuration)
     }
 }

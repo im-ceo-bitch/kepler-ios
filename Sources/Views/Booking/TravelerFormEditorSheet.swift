@@ -420,9 +420,7 @@ struct TravelerFormEditorSheet: View {
             .textContentType(contentType)
             .textInputAutocapitalization(autocapitalization)
             .autocorrectionDisabled(keyboard == .emailAddress || keyboard == .asciiCapable)
-            .padding(.horizontal, 16)
-            .frame(height: 56)
-            .iumrahGlass(in: RoundedRectangle(cornerRadius: 19, style: .continuous), interactive: true)
+            .iumrahField(contentType == .oneTimeCode ? .oneTimeCode : .standard)
     }
 
     private func smartDateField(_ title: String, text: Binding<String>) -> some View {
@@ -444,9 +442,7 @@ struct TravelerFormEditorSheet: View {
                     .foregroundStyle(Self.isoDate(text.wrappedValue) == nil ? Color.red : Color.green)
             }
         }
-        .padding(.horizontal, 16)
-        .frame(height: 56)
-        .iumrahGlass(in: RoundedRectangle(cornerRadius: 19, style: .continuous), interactive: true)
+        .iumrahFieldSurface(invalid: text.wrappedValue.count == 10 && Self.isoDate(text.wrappedValue) == nil)
     }
 
     private func countryRow(target: CountryTarget, title: String, value: String) -> some View {
@@ -466,16 +462,14 @@ struct TravelerFormEditorSheet: View {
                     Text(CountryCatalog.displayName(for: value, language: language) ?? tr("Select country", "Выберите страну", "Davlatni tanlang", "Давлатни танланг"))
                         .font(.body)
                         .foregroundStyle(value.isEmpty ? Color.secondary : Color.primary)
-                        .lineLimit(1)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 8)
                 Image(systemName: "chevron.forward")
                     .font(.caption.weight(.bold))
                     .foregroundStyle(.tertiary)
             }
-            .padding(.horizontal, 16)
-            .frame(height: 60)
-            .iumrahGlass(in: RoundedRectangle(cornerRadius: 19, style: .continuous), interactive: true)
+            .iumrahFieldSurface()
         }
         .buttonStyle(.plain)
     }

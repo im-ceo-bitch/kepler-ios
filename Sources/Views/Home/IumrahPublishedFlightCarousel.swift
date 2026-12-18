@@ -74,7 +74,7 @@ struct IumrahPublishedFlightCarousel: View {
             if showTitle { Text(t("Прямые рейсы", "Direct flights", "To‘g‘ri reyslar", "Тўғри рейслар")).font(.system(.title2, design: .default, weight: .bold)) }
             if flights.isEmpty {
                 if catalog.failures.contains(trip.originCode.uppercased()) {
-                    Button(t("Обновить рейсы", "Refresh flights", "Reyslarni yangilash", "Рейсларни янгилаш")) { Task { await catalog.load(trip, force: true) } }.buttonStyle(.bordered)
+                    Button(t("Обновить рейсы", "Refresh flights", "Reyslarni yangilash", "Рейсларни янгилаш")) { Task { await catalog.load(trip, force: true) } }.buttonStyle(IumrahActionButtonStyle(appearance: .secondary, fillsWidth: false, compact: true))
                 } else if catalog.rows[trip.originCode.uppercased()] != nil {
                     Text(t("Нет опубликованных рейсов по этому направлению", "No published flights for this route", "Bu yo‘nalishda e’lon qilingan reyslar yo‘q", "Бу йўналишда эълон қилинган рейслар йўқ")).font(.footnote).foregroundStyle(.secondary)
                 } else { Text(t("Получаем расписание рейсов", "Getting flight schedules", "Reyslar jadvali olinmoqda", "Рейслар жадвали олинмоқда")).font(.footnote).foregroundStyle(.secondary) }
@@ -371,7 +371,7 @@ struct IumrahAllPublishedFlightBoard: View {
             if store.failed || (store.loaded && !store.complete) {
                 Text(store.failed ? t("Не удалось обновить рейсы", "Could not refresh flights", "Reyslar yangilanmadi", "Рейслар янгиланмади") : t("Полный каталог пока недоступен", "Complete catalogue not available yet", "To‘liq katalog hozircha mavjud emas", "Тўлиқ каталог ҳозирча мавжуд эмас"))
                     .font(.footnote).foregroundStyle(.secondary)
-                Button(t("Обновить рейсы", "Refresh flights", "Reyslarni yangilash", "Рейсларни янгилаш")) { Task { await store.load(force: true) } }.buttonStyle(.bordered)
+                Button(t("Обновить рейсы", "Refresh flights", "Reyslarni yangilash", "Рейсларни янгилаш")) { Task { await store.load(force: true) } }.buttonStyle(IumrahActionButtonStyle(appearance: .secondary, fillsWidth: false, compact: true))
             }
             if store.loaded && store.complete && !store.failed && flights.isEmpty {
                 Text(t("Нет опубликованных рейсов", "No published flights", "E’lon qilingan reyslar yo‘q", "Эълон қилинган рейслар йўқ")).font(.footnote).foregroundStyle(.secondary)
@@ -415,7 +415,7 @@ struct IumrahAllPublishedFlightBoard: View {
                     .font(.system(.title2, design: .default, weight: .bold)).multilineTextAlignment(.center)
                 Text(t("Перейти к выбору рейсов", "Go to flight selection", "Reyslarni tanlashga o‘tish", "Рейсларни танлашга ўтиш"))
                     .font(.footnote).foregroundStyle(.white.opacity(0.7)).multilineTextAlignment(.center)
-            }.padding(16).frame(maxWidth: .infinity).frame(height: max(IumrahFlightResultCard.standardHeight, terminalHeight))
+            }.padding(16).frame(maxWidth: .infinity).frame(minHeight: max(IumrahFlightResultCard.standardHeight, terminalHeight))
                 .foregroundStyle(.white).background(Color(white: 0.125), in: RoundedRectangle(cornerRadius: IumrahHomeCardGeometry.radius))
         }.buttonStyle(.plain).accessibilityIdentifier("iumrah.home.allTickets.\(direction ?? 0)")
     }

@@ -28,11 +28,11 @@ struct CareHomeView: View {
 
     private var fixedHeader: some View {
         IumrahPrimaryTabHeader(
-                    title: "Мы рядом.",
-                    subtitle: "Поможем на каждом этапе вашей умры.",
+                    title: tr("We’re here for you", "Мы рядом.", "Biz yoningizdamiz", "Биз ёнингиздамиз"),
+                    subtitle: tr("Help at every stage of your Umrah.", "Поможем на каждом этапе вашей умры.", "Umraning har bosqichida yordam.", "Умранинг ҳар босқичида ёрдам."),
                     symbol: "heart",
                     footer: AnyView(IumrahHeaderPills(
-                        labels: ["Позвонить", "Telegram", "Чат", "Консультант"],
+                        labels: [tr("Call", "Позвонить", "Qo‘ng‘iroq", "Қўнғироқ"), "Telegram", tr("Chat", "Чат", "Chat", "Чат"), tr("Consultant", "Консультант", "Maslahatchi", "Маслаҳатчи")],
                         symbols: ["phone.fill", "paperplane.fill", "message.fill", "person.crop.circle"],
                         enabled: [!preferredPhone.isEmpty, telegramURL != nil, chatAvailable, true],
                         onSelect: { index in
@@ -50,7 +50,7 @@ struct CareHomeView: View {
     }
 
     var body: some View {
-        IumrahRootScrollingPage(onRefresh: { await refreshCare() }, helpContext: chatAvailable ? "support.active" : "support.no_booking", header: {
+        IumrahRootScrollingPage(onRefresh: { await refreshCare() }, helpContext: chatAvailable ? "support.active" : "support.no_booking", scrollingRefresh: true, header: {
             fixedHeader
         }, content: {
             VStack(alignment: .leading, spacing: 0) {
@@ -84,15 +84,15 @@ struct CareHomeView: View {
             }
             .padding(.horizontal, IumrahDesign.pagePadding)
             .padding(.top, 10)
-            .padding(.bottom, 112)
+            .padding(.bottom, IumrahFoundation.Space.section)
             .frame(maxWidth: .infinity, alignment: .topLeading)
         })
         .background(Color.iumrahPageBackground.ignoresSafeArea(edges: .bottom))
         .modifier(IumrahPrimaryTabScrollChrome())
-        .navigationDestination(isPresented: $showDiscoveryCareRequest) { IumrahCareRequestView() }
+        .navigationDestination(isPresented: $showDiscoveryCareRequest) { IumrahCareRequestView().toolbar(.hidden, for: .tabBar) }
         .navigationDestination(isPresented: $showHeaderChat) {
             if let key = openedChatBookingID, bookings.canUseCareChat(for: key) {
-                BookingChatView(bookingID: key).id(key)
+                BookingChatView(bookingID: key).id(key).toolbar(.hidden, for: .tabBar)
             } else {
                 ContentUnavailableView("Чат будет доступен после бронирования", systemImage: "message")
             }
@@ -161,7 +161,7 @@ struct CareHomeView: View {
             VStack(alignment: .leading, spacing: 18) {
                 VStack(alignment: .leading, spacing: 7) {
                     Text("iumrah Care")
-                        .font(.system(size: 30, weight: .bold, design: .default))
+                        .font(IumrahType.sectionTitle)
                         .tracking(-0.65)
 
                     Text(tr(
@@ -174,23 +174,25 @@ struct CareHomeView: View {
                     .foregroundStyle(.secondary)
                 }
 
-                if bookings.canUseCareChat {
+                if chatAvailable {
                     Button(action: openDefaultChat) {
                         Text(tr("Open Care chat", "Открыть чат Care", "Care chatini ochish", "Care чатини очиш"))
                     }.buttonStyle(IumrahPrimaryButtonStyle())
                 } else {
                     lockedChatNote
+                    Button(tr("Request help planning", "Оставить заявку", "So‘rov qoldirish", "Сўров қолдириш")) {
+                        showDiscoveryCareRequest = true
+                    }.buttonStyle(IumrahPrimaryButtonStyle())
                 }
             }
             .padding(20)
         }
         .background(Color.iumrahCardBackground)
-        .clipShape(RoundedRectangle(cornerRadius: 34, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: IumrahFoundation.Radius.card, style: .continuous))
         .overlay {
-            RoundedRectangle(cornerRadius: 34, style: .continuous)
+            RoundedRectangle(cornerRadius: IumrahFoundation.Radius.card, style: .continuous)
                 .strokeBorder(Color.primary.opacity(0.065), lineWidth: 0.7)
         }
-        .shadow(color: .black.opacity(0.07), radius: 24, y: 12)
     }
 
     @ViewBuilder
@@ -384,21 +386,8 @@ struct CareHomeView: View {
     }
 
     private func helpTopicRow(icon: String, title: String) -> some View {
-        HStack(spacing: 13) {
-            Image(systemName: icon)
-                .font(.system(size: 15, weight: .semibold))
-                .symbolRenderingMode(.hierarchical)
-                .foregroundStyle(Color.primary)
-                .frame(width: 36, height: 36)
-                .background(neutralIconBackground, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-
-            Text(title)
-                .font(.system(size: 15.5, weight: .semibold, design: .default))
-
-            Spacer(minLength: 0)
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 13)
+        IumrahAccountRow(symbol: icon, title: title, navigates: false)
+            .padding(.horizontal, IumrahFoundation.Space.md)
     }
 
     private var divider: some View {

@@ -82,7 +82,7 @@ struct HotelDetailView: View {
                     }
                     .frame(width: contentWidth, alignment: .leading)
                     .padding(.top, 24)
-                    .padding(.bottom, shouldShowSelectionBar ? 128 : 48)
+                    .padding(.bottom, IumrahFoundation.Space.section)
                 }
                 .frame(width: proxy.size.width, alignment: .top)
             }
@@ -1206,32 +1206,25 @@ struct HotelDetailView: View {
     }
 
     private var loadingSection: some View {
-        VStack(spacing: 12) { ProgressView(); Text(L10n.text("hotel_loading_detail", settings.language)).foregroundStyle(.secondary) }
-            .frame(maxWidth: .infinity, minHeight: 210)
+        IumrahDiscoveryStatus(kind: .loading, title: L10n.text("hotel_loading_detail", settings.language))
     }
 
     private func errorSection(_ message: String) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(message).font(.subheadline).foregroundStyle(.secondary)
-            Button(L10n.text("retry", settings.language)) { Task { await load() } }
-                .buttonStyle(IumrahSecondaryButtonStyle())
-        }
-        .padding(20)
-        .background(Color.iumrahCardBackground)
-        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        IumrahDiscoveryStatus(kind: .failed, title: message, symbol: "wifi.exclamationmark",
+            actionTitle: L10n.text("retry", settings.language), action: { Task { await load() } })
     }
 
     private func selectionBar(_ selectedName: String) -> some View {
-        HStack(spacing: 12) {
+        IumrahDiscoveryFooter {
+        VStack(alignment: .leading, spacing: IumrahFoundation.Space.xs) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(FlowCopy.text(.selectedRoom, settings.language))
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
                 Text(selectedName)
                     .font(.headline)
-                    .lineLimit(1)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            Spacer(minLength: 8)
             Button {
                 IumrahHaptics.success()
                 onSelectionSaved?()
@@ -1242,10 +1235,7 @@ struct HotelDetailView: View {
             }
             .buttonStyle(IumrahPrimaryButtonStyle())
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
-        .background(Color.iumrahCardBackground)
-        .overlay(alignment: .top) { Divider().opacity(0.18) }
+        }
     }
 
     private func sectionTitle(_ text: String) -> some View {

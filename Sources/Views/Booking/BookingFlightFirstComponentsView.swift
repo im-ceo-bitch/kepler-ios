@@ -21,8 +21,8 @@ struct BookingFlightFirstComponentsView: View {
     @State private var serviceDetail: BookingIncludedServiceDetail?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 22) {
-            SectionHeader(flightsTitle, eyebrow: "iumrah Flights", subtitle: nil)
+        VStack(alignment: .leading, spacing: IumrahFoundation.Space.section) {
+            IumrahFoundationSectionTitle(title: flightsTitle)
             if let outbound = session.outboundFlight {
                 BookingFlightFirstLegCard(
                     flight: outbound,
@@ -35,6 +35,8 @@ struct BookingFlightFirstComponentsView: View {
                 traceFlightCard(trace, direction: outboundTitle)
             } else if !session.booking.flight.isEmpty {
                 Text(session.booking.flight).font(.headline).iumrahCard()
+            } else {
+                IumrahDiscoveryStatus(kind: .empty, title: localized("Детали рейса уточняются", "Flight details pending", "Reys tafsilotlari aniqlanmoqda", "Рейс тафсилотлари аниқланмоқда"), symbol: "airplane")
             }
 
             if let inbound = session.inboundFlight {
@@ -47,36 +49,54 @@ struct BookingFlightFirstComponentsView: View {
 
             else if let trace = session.booking.generatorTrace?.inbound {
                 traceFlightCard(trace, direction: returnTitle)
+            } else if !session.booking.route.returnOrigin.isEmpty {
+                IumrahDiscoveryStatus(kind: .empty, title: localized("Обратный рейс · детали уточняются", "Return flight details pending", "Qaytish reysi aniqlanmoqda", "Қайтиш рейси аниқланмоқда"), symbol: "airplane")
             }
 
             if session.hotelSelection != nil || session.madinahHotelSelection != nil || !session.booking.hotelNames.makkah.isEmpty || !session.booking.hotelNames.madinah.isEmpty {
-                SectionHeader(hotelsTitle, eyebrow: "iumrah Hotels", subtitle: nil)
+                IumrahFoundationSectionTitle(title: hotelsTitle)
 
                 if let makkah = session.hotelSelection {
                     BookingFlightFirstHotelCard(
                         hotel: makkah,
                         nights: session.booking.stay.makkahNights,
+                        checkin: session.booking.stay.makkahCheckIn, checkout: session.booking.stay.makkahCheckOut,
                         language: settings.language,
                         onOpen: onChangeMakkahHotel
                     )
                 }
 
                 if session.hotelSelection == nil, !session.booking.hotelNames.makkah.isEmpty {
-                    Label(session.booking.hotelNames.makkah, systemImage: "building.2.fill").font(.headline).frame(maxWidth: .infinity, alignment: .leading).iumrahCard()
+                    hotelSnapshotCard(name: session.booking.hotelNames.makkah, snapshot: session.booking.generatorTrace?.makkahHotel, city: "Makkah", checkin: session.booking.stay.makkahCheckIn, checkout: session.booking.stay.makkahCheckOut)
                 }
                 if let madinah = session.madinahHotelSelection {
                     BookingFlightFirstHotelCard(
                         hotel: madinah,
                         nights: session.booking.stay.madinahNights ?? 0,
+                        checkin: session.booking.stay.madinahCheckIn, checkout: session.booking.stay.madinahCheckOut,
                         language: settings.language,
                         onOpen: onChangeMadinahHotel
                     )
                 } else if !session.booking.hotelNames.madinah.isEmpty {
-                    Label(session.booking.hotelNames.madinah, systemImage: "building.2.fill").font(.headline).frame(maxWidth: .infinity, alignment: .leading).iumrahCard()
+                    hotelSnapshotCard(name: session.booking.hotelNames.madinah, snapshot: session.booking.generatorTrace?.madinahHotel, city: "Madinah", checkin: session.booking.stay.madinahCheckIn, checkout: session.booking.stay.madinahCheckOut)
                 }
             }
 
-            SectionHeader(includedTitle, eyebrow: "iumrah", subtitle: nil)
+            if let rooms = session.booking.generatorTrace?.nuiteeRooms, !rooms.isEmpty {
+                IumrahFoundationSectionTitle(title: localized("Размещение по номерам", "Room allocation", "Xonalar bo‘yicha", "Хоналар бўйича"))
+                VStack(alignment: .leading, spacing: IumrahFoundation.Space.sm) {
+                    ForEach(Array(rooms.enumerated()), id: \.offset) { index, room in
+                        if index > 0 { Divider() }
+                        IumrahTravelRow(title: L10n.city(room.city, settings.language),
+                            subtitle: localized("Взрослых: \(room.adults) · Детей: \(room.children.count)", "Adults: \(room.adults) · Children: \(room.children.count)", "Kattalar: \(room.adults) · Bolalar: \(room.children.count)", "Катталар: \(room.adults) · Болалар: \(room.children.count)"),
+                            symbol: "bed.double", navigates: false)
+                        IumrahTravelFact(title: localized("Заезд — выезд", "Check-in — check-out", "Kirish — chiqish", "Кириш — чиқиш"),
+                            value: "\(L10n.date(room.checkin, settings.language)) — \(L10n.date(room.checkout, settings.language))")
+                    }
+                }
+                .iumrahLiveInformationCard()
+            }
+            IumrahFoundationSectionTitle(title: includedTitle)
             includedServicesCard
         }
         .sheet(item: $serviceDetail) { detail in
@@ -98,8 +118,9 @@ struct BookingFlightFirstComponentsView: View {
             Label(direction, systemImage: "airplane").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
             Text("\(flight.origin) → \(flight.destination)").font(.title2.bold())
             Text("\(flight.airline) · \(flight.flightNumbers)").font(.subheadline.weight(.medium))
-            Text("\(flight.departureAt) — \(flight.arrivalAt)").font(.caption).foregroundStyle(.secondary)
-            if let stops = flight.stops { Text(stops == 0 ? localized("Прямой рейс", "Direct flight", "To‘g‘ridan-to‘g‘ri", "Тўғридан-тўғри") : "\(stops) · " + localized("Пересадки", "Stops", "Ulanishlar", "Уланишлар")).font(.caption) }
+            IumrahTravelFact(title: localized("Вылет", "Departure", "Jo‘nash", "Жўнаш"), value: traceDate(flight.departureAt, airport: flight.origin))
+            IumrahTravelFact(title: localized("Прилёт", "Arrival", "Yetib kelish", "Етиб келиш"), value: traceDate(flight.arrivalAt, airport: flight.destination))
+            if let stops = flight.stops, stops >= 0 { Text(stops == 0 ? localized("Прямой рейс", "Direct flight", "To‘g‘ridan-to‘g‘ri", "Тўғридан-тўғри") : "\(stops) · " + localized("Пересадки", "Stops", "Ulanishlar", "Уланишлар")).font(.caption) }
             if let segments = flight.segments {
                 ForEach(Array(segments.enumerated()), id: \.offset) { item in
                     Divider()
@@ -109,19 +130,38 @@ struct BookingFlightFirstComponentsView: View {
         }.frame(maxWidth: .infinity, alignment: .leading).iumrahCard()
     }
 
+    private func traceDate(_ original: String, airport: String) -> String {
+        guard !original.isEmpty else { return "—" }
+        // Keep a supplier's raw timestamp when timezone/format is not known.
+        guard FlightReferenceCatalog.timeZone(for: airport) != nil else { return original }
+        let local = IumrahFlightClock.local(original, airport: airport)
+        let date = IumrahFlightClock.day(local, locale: Locale(identifier: settings.language.localeIdentifier))
+        let time = IumrahFlightClock.time(local)
+        guard !date.isEmpty, time != "—" else { return original }
+        // A source offset that could not be converted must remain visible.
+        if local == original && (original.hasSuffix("Z") || original.dropFirst(19).contains("+") || original.dropFirst(19).contains("-")) { return original }
+        return date + " · " + time + " · " + airport.uppercased()
+    }
+
+    private func hotelSnapshotCard(name: String, snapshot: BookingGeneratorHotelSnapshot?, city: String, checkin: String?, checkout: String?) -> some View {
+        VStack(alignment: .leading, spacing: IumrahFoundation.Space.sm) {
+            IumrahTravelRow(title: name, subtitle: L10n.city(city, settings.language), symbol: "building.2", navigates: false)
+            IumrahTravelFact(title: localized("Номер", "Room", "Xona", "Хона"), value: snapshot?.roomName ?? "—")
+            if let checkin, !checkin.isEmpty { IumrahTravelFact(title: localized("Заезд", "Check-in", "Kirish", "Кириш"), value: L10n.date(checkin, settings.language)) }
+            if let checkout, !checkout.isEmpty { IumrahTravelFact(title: localized("Выезд", "Check-out", "Chiqish", "Чиқиш"), value: L10n.date(checkout, settings.language)) }
+        }
+        .iumrahLiveInformationCard()
+    }
+
     private var includedServicesCard: some View {
         VStack(spacing: 0) {
             NavigationLink {
                 IumrahGuideTransferView(bookingID: session.id)
             } label: {
-                HStack(spacing: 14) {
-                    Image(systemName: "car.fill").font(.title3).frame(width: 44, height: 44).background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 13))
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(localized("Гид и трансфер", "Guide and transfer", "Gid va transfer", "Гид ва трансфер")).font(.subheadline.bold())
-                        Text(localized("Индивидуальное сопровождение", "Private service", "Individual xizmat", "Индивидуал хизмат")).font(.caption).foregroundStyle(.secondary)
-                    }
-                    Spacer(); Image(systemName: "chevron.forward").font(.caption.bold()).foregroundStyle(.secondary)
-                }.padding(14).foregroundStyle(.primary)
+                IumrahTravelRow(title: localized("Гид и трансфер", "Guide and transfer", "Gid va transfer", "Гид ва трансфер"),
+                    subtitle: [guideSubtitle, session.transferVehicle?.modelName].compactMap { $0 }.joined(separator: " · "),
+                    symbol: "car.fill")
+                    .padding(IumrahFoundation.Space.md)
             }
             .buttonStyle(.plain)
 
@@ -163,9 +203,9 @@ struct BookingFlightFirstComponentsView: View {
                 )
             }
         }
-        .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+        .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: IumrahFoundation.Radius.card, style: .continuous))
         .overlay {
-            RoundedRectangle(cornerRadius: 28, style: .continuous)
+            RoundedRectangle(cornerRadius: IumrahFoundation.Radius.card, style: .continuous)
                 .strokeBorder(Color.primary.opacity(0.055), lineWidth: 0.7)
         }
     }
@@ -222,29 +262,8 @@ struct BookingFlightFirstComponentsView: View {
             IumrahHaptics.selection()
             serviceDetail = detail
         } label: {
-            HStack(spacing: 14) {
-                Image(systemName: icon).font(.system(size: 18, weight: .medium)).foregroundStyle(.primary)
-                    .frame(width: 44, height: 44).background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 13))
-
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(title)
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.primary)
-                    Text(subtitle)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-
-                Spacer(minLength: 8)
-
-                Image(systemName: "chevron.forward")
-                    .font(.system(size: 12, weight: .bold))
-                    .foregroundStyle(.tertiary)
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 14)
-            .contentShape(Rectangle())
+            IumrahTravelRow(title: title, subtitle: subtitle, symbol: icon)
+                .padding(IumrahFoundation.Space.md)
         }
         .buttonStyle(.plain)
     }
@@ -494,78 +513,35 @@ private struct BookingFlightFirstLegCard: View {
     let flight: FlightOffer
     let direction: String
     let language: AppSettingsStore.Language
-    @State private var expanded = false
-
     var body: some View {
-        VStack(spacing: 0) {
-            Button {
-                withAnimation(.spring(response: 0.34, dampingFraction: 0.9)) {
-                    expanded.toggle()
+        VStack(alignment: .leading, spacing: IumrahFoundation.Space.sm) {
+            HStack(alignment: .top, spacing: IumrahFoundation.Space.sm) {
+                AirlineLogoView(airlineCode: flight.airlineCode, size: 44)
+                VStack(alignment: .leading, spacing: IumrahFoundation.Space.xxs) {
+                    Text(direction).font(IumrahType.caption).foregroundStyle(.secondary)
+                    Text("\(flight.origin) → \(flight.destination)").font(IumrahType.sectionTitle)
+                    Text("\(flight.airline) · \(flight.flightNumber)").font(IumrahType.secondary).foregroundStyle(.secondary)
                 }
-                IumrahHaptics.selection()
+                Spacer(minLength: 0)
+            }
+            Divider()
+            IumrahTravelFact(title: localized("Вылет", "Departure", "Jo‘nash", "Жўнаш"), value: airportText(flight.origin))
+            Text(fullDateTime(flight.departureAt, airport: flight.origin)).font(.headline.monospacedDigit())
+            IumrahTravelFact(title: localized("Прилёт", "Arrival", "Yetib kelish", "Етиб келиш"), value: airportText(flight.destination))
+            Text(fullDateTime(flight.arrivalAt, airport: flight.destination)).font(.headline.monospacedDigit())
+            Divider()
+            IumrahTravelFact(title: localized("Пересадки", "Stops", "Ulanishlar", "Уланишлар"), value: flight.stops < 0 ? "—" : directText)
+            IumrahTravelFact(title: localized("В пути", "Duration", "Yo‘lda", "Йўлда"), value: flight.durationMinutes > 0 ? durationText(flight.durationMinutes) : "—")
+            IumrahTravelFact(title: localized("Класс", "Cabin", "Klass", "Класс"), value: nonBlank(flight.cabinClass)?.capitalized ?? "—")
+            IumrahTravelFact(title: localized("Багаж", "Baggage", "Bagaj", "Багаж"), value: baggageText)
+            NavigationLink {
+                FlightDetailsView(offer: flight)
             } label: {
-                HStack(spacing: 14) {
-                    AirlineLogoView(airlineCode: flight.airlineCode, size: 50)
-
-                    VStack(alignment: .leading, spacing: 5) {
-                        Text(direction.uppercased())
-                            .font(.caption2.weight(.bold))
-                            .foregroundStyle(.secondary)
-                        Text("\(flight.origin) → \(flight.destination)")
-                            .font(.headline)
-                            .foregroundStyle(.primary)
-                        Text("\(flight.airline) · \(flight.flightNumber)")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                        Text("\(day(flight.departureAt)) · \(clock(flight.departureAt))")
-                            .font(.caption.monospacedDigit().weight(.semibold))
-                            .foregroundStyle(.primary)
-                    }
-
-                    Spacer(minLength: 4)
-
-                    VStack(alignment: .trailing, spacing: 6) {
-                        Image(systemName: "airplane")
-                            .font(.headline)
-                            .foregroundStyle(.primary)
-                        Text(directText)
-                            .font(.caption2.weight(.semibold))
-                            .foregroundStyle(.secondary)
-                        Text(localized("Подробнее", "Details", "Batafsil", "Батафсил"))
-                            .font(.caption.weight(.semibold)).foregroundStyle(.primary)
-                            .padding(.horizontal, 10).padding(.vertical, 8)
-                            .background(Color.primary.opacity(0.055), in: Capsule())
-                    }
-                }
-                .contentShape(Rectangle())
+                Label(localized("Детали рейса", "Flight details", "Reys tafsilotlari", "Рейс тафсилотлари"), systemImage: "airplane")
             }
-            .buttonStyle(.plain)
-
-            if expanded {
-                Divider().padding(.vertical, 14)
-                NavigationLink {
-                    FlightDetailsView(offer: flight)
-                } label: {
-                    HStack {
-                        Text(localized("Детали рейса", "Flight details", "Reys tafsilotlari", "Рейс тафсилотлари")).font(IumrahType.bold(14))
-                        Spacer()
-                        Image(systemName: "chevron.right").font(.caption.weight(.semibold))
-                    }.foregroundStyle(.primary)
-                }.buttonStyle(.plain)
-                VStack(spacing: 11) {
-                    fact(localized("Аэропорт вылета", "Departure airport", "Jo‘nash aeroporti", "Жўнаш аэропорти"), airportText(flight.origin))
-                    fact(localized("Аэропорт прилёта", "Arrival airport", "Yetib borish aeroporti", "Етиб бориш аэропорти"), airportText(flight.destination))
-                    fact(localized("Вылет", "Departure", "Jo‘nash", "Жўнаш"), fullDateTime(flight.departureAt))
-                    fact(localized("Прилёт", "Arrival", "Yetib kelish", "Етиб келиш"), fullDateTime(flight.arrivalAt))
-                    fact(localized("В пути", "Duration", "Yo‘lda", "Йўлда"), durationText(flight.durationMinutes))
-                    fact(localized("Класс", "Cabin", "Klass", "Класс"), nonBlank(flight.cabinClass)?.capitalized ?? "—")
-                    fact(localized("Багаж", "Baggage", "Bagaj", "Багаж"), baggageText)
-                }
-                .transition(.opacity.combined(with: .move(edge: .top)))
-            }
+            .buttonStyle(IumrahSecondaryButtonStyle())
         }
-        .iumrahCard()
+        .iumrahLiveInformationCard()
     }
 
     private func nonBlank(_ value: String?) -> String? {
@@ -596,8 +572,8 @@ private struct BookingFlightFirstLegCard: View {
     private var baggageText: String {
         guard let baggage = flight.baggage else { return "—" }
         var parts: [String] = []
-        if let carry = baggage.carryOn { parts.append("\(carry) kg") }
-        if let checked = baggage.checked { parts.append("\(checked) kg") }
+        if let carry = baggage.carryOn { parts.append(localized("Ручная кладь", "Carry-on", "Qo‘l yuki", "Қўл юки") + ": \(carry) kg") }
+        if let checked = baggage.checked { parts.append(localized("Багаж", "Checked", "Bagaj", "Багаж") + ": \(checked) kg") }
         return parts.isEmpty ? "—" : parts.joined(separator: " + ")
     }
 
@@ -622,11 +598,13 @@ private struct BookingFlightFirstLegCard: View {
         return formatter.string(from: date)
     }
 
-    private func fullDateTime(_ date: Date) -> String {
+    private func fullDateTime(_ date: Date, airport: String) -> String {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: language.localeIdentifier)
+        let zone = FlightReferenceCatalog.timeZone(for: airport) ?? TimeZone(secondsFromGMT: 0)!
+        formatter.timeZone = zone
         formatter.setLocalizedDateFormatFromTemplate("d MMM yyyy HH:mm")
-        return formatter.string(from: date)
+        return formatter.string(from: date) + " · " + (zone.abbreviation(for: date) ?? zone.identifier)
     }
 
     private func durationText(_ minutes: Int) -> String {
@@ -651,74 +629,44 @@ private struct BookingFlightFirstLegCard: View {
 private struct BookingFlightFirstHotelCard: View {
     let hotel: BookingHotelSelectionSnapshot
     let nights: Int
+    let checkin: String?
+    let checkout: String?
     let language: AppSettingsStore.Language
     let onOpen: () -> Void
 
     var body: some View {
-        Button {
-            IumrahHaptics.selection()
-            onOpen()
-        } label: {
-            GeometryReader { proxy in
-                let mediaWidth = min(max(proxy.size.width * 0.31, 108), 124)
-                HStack(spacing: 0) {
-                    ZStack {
-                        if let imageURL = nonBlank(hotel.coverImageURL) {
-                            HotelCachedImage(rawURL: imageURL)
-                                .frame(width: mediaWidth, height: 150)
-                        } else {
-                            Color.iumrahRaisedBackground
-                                .overlay {
-                                    Image(systemName: "building.2.fill")
-                                        .font(.title2)
-                                        .foregroundStyle(.secondary)
-                                }
-                        }
-                    }
-                    .frame(width: mediaWidth, height: 150)
+        VStack(alignment: .leading, spacing: IumrahFoundation.Space.sm) {
+            if let imageURL = nonBlank(hotel.coverImageURL) {
+                HotelCachedImage(rawURL: imageURL)
+                    .frame(height: IumrahDiscoveryLayout.imageHeight)
+                    .frame(maxWidth: .infinity)
                     .clipped()
-
-                    VStack(alignment: .leading, spacing: 7) {
-                        Text(hotel.hotelName)
-                            .font(.headline)
-                            .foregroundStyle(.primary)
-                            .lineLimit(2)
-                        Text(L10n.city(hotel.city, language))
-                            .font(.caption.weight(.medium))
-                            .foregroundStyle(.secondary)
-                        Label(nightsText, systemImage: "moon.stars.fill")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(.secondary)
-
-                        Spacer(minLength: 0)
-
-                        HStack(spacing: 6) {
-                            Image(systemName: "bed.double.fill")
-                                .font(.caption)
-                            Text(nonBlank(hotel.roomName) ?? chooseRoomText)
-                                .font(.caption.weight(.semibold))
-                                .lineLimit(1)
-                            Spacer(minLength: 4)
-                            Image(systemName: "chevron.forward")
-                                .font(.caption2.weight(.bold))
-                                .foregroundStyle(.tertiary)
-                        }
-                        .foregroundStyle(nonBlank(hotel.roomName) == nil ? Color.secondary : Color.primary)
-                    }
-                    .padding(14)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                }
-                .frame(width: proxy.size.width, height: 150)
+                    .clipShape(RoundedRectangle(cornerRadius: IumrahFoundation.Radius.card, style: .continuous))
+                    .accessibilityHidden(true)
             }
-            .frame(height: 150)
-            .background(Color.iumrahCardBackground)
-            .clipShape(RoundedRectangle(cornerRadius: 25, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 25, style: .continuous)
-                    .strokeBorder(Color.primary.opacity(0.055), lineWidth: 0.6)
+            Text(hotel.hotelName).font(IumrahType.sectionTitle).fixedSize(horizontal: false, vertical: true)
+            Text(L10n.city(hotel.city, language)).font(IumrahType.secondary).foregroundStyle(.secondary)
+            IumrahTravelFact(title: copy("Номер", "Room", "Xona", "Хона"), value: nonBlank(hotel.roomName) ?? hotel.roomCategory.map { L10n.text($0.titleKey, language) } ?? "—")
+            if let beds = nonBlank(hotel.roomBeds) { IumrahTravelFact(title: copy("Кровати", "Beds", "Yotoqlar", "Ётоқлар"), value: beds) }
+            if let size = hotel.roomSizeM2, size.isFinite, size > 0 { IumrahTravelFact(title: copy("Площадь", "Room size", "Maydon", "Майдон"), value: size.formatted() + " m²") }
+            if let count = hotel.roomMaxGuests, count > 0 { IumrahTravelFact(title: copy("Вместимость", "Capacity", "Sig‘im", "Сиғим"), value: String(count)) }
+            Divider()
+            if let checkin, !checkin.isEmpty { IumrahTravelFact(title: copy("Заезд", "Check-in", "Kirish", "Кириш"), value: L10n.date(checkin, language)) }
+            if let checkout, !checkout.isEmpty { IumrahTravelFact(title: copy("Выезд", "Check-out", "Chiqish", "Чиқиш"), value: L10n.date(checkout, language)) }
+            if nights > 0 { Label(nightsText, systemImage: "moon.stars").font(IumrahType.secondary).foregroundStyle(.secondary) }
+            Button {
+                IumrahHaptics.selection()
+                onOpen()
+            } label: {
+                Text(chooseRoomText)
             }
+            .buttonStyle(IumrahSecondaryButtonStyle())
         }
-        .buttonStyle(.plain)
+        .iumrahLiveInformationCard()
+    }
+
+    private func copy(_ ru: String, _ en: String, _ uz: String, _ cy: String) -> String {
+        IumrahFlightCopy.text(language, ru, en, uz, cy)
     }
 
     private var nightsText: String {

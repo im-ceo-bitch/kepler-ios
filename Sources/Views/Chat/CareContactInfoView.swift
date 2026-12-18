@@ -22,7 +22,7 @@ struct CareContactInfoView: View {
 
     var body: some View {
         ZStack {
-            Color(uiColor: .systemGroupedBackground)
+            Color.iumrahPageBackground
                 .ignoresSafeArea()
 
             ScrollView(showsIndicators: false) {
@@ -145,7 +145,7 @@ struct CareContactInfoView: View {
                     }
                 }
                     .frame(width: 48, height: 48)
-                    .background(Color(uiColor: .secondarySystemGroupedBackground), in: Circle())
+                    .background(Color.iumrahCardBackground, in: Circle())
                     .overlay {
                         Circle().strokeBorder(Color.primary.opacity(0.055), lineWidth: 0.5)
                     }
@@ -169,7 +169,7 @@ struct CareContactInfoView: View {
                 .tag(Section.background)
         }
         .pickerStyle(.segmented)
-        .frame(maxWidth: 290)
+        .frame(maxWidth: .infinity)
         .onChange(of: section) { _, _ in
             if appearance.hapticsEnabled { IumrahHaptics.selection() }
         }
@@ -257,15 +257,15 @@ struct CareContactInfoView: View {
             .padding(.horizontal, 14)
             .padding(.vertical, 14)
             .frame(maxWidth: .infinity)
-            .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: IumrahFoundation.Radius.card, style: .continuous))
             .overlay {
-                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                RoundedRectangle(cornerRadius: IumrahFoundation.Radius.card, style: .continuous)
                     .strokeBorder(
                         appearance.founderConnected ? Color.green.opacity(0.24) : Color.primary.opacity(0.05),
                         lineWidth: 0.6
                     )
             }
-            .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: IumrahFoundation.Radius.card, style: .continuous))
         }
         .buttonStyle(.plain)
         .disabled(appearance.founderConnected)
@@ -391,7 +391,7 @@ struct CareContactInfoView: View {
                                 .scaledToFill()
                         } else {
                             ZStack {
-                                Color(uiColor: .secondarySystemGroupedBackground)
+                                Color.iumrahCardBackground
                                 Image(systemName: "photo.fill")
                                     .font(.system(size: 22, weight: .semibold))
                                     .foregroundStyle(Color.secondary)
@@ -475,9 +475,9 @@ struct CareContactInfoView: View {
     @ViewBuilder
     private func card<Content: View>(@ViewBuilder content: () -> Content) -> some View {
         content()
-            .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: IumrahFoundation.Radius.card, style: .continuous))
             .overlay {
-                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                RoundedRectangle(cornerRadius: IumrahFoundation.Radius.card, style: .continuous)
                     .strokeBorder(Color.primary.opacity(0.045), lineWidth: 0.5)
             }
     }
@@ -485,26 +485,16 @@ struct CareContactInfoView: View {
     private func settingsIcon(_ systemName: String) -> some View {
         Image(systemName: systemName)
             .font(.system(size: 15, weight: .semibold))
-            .foregroundStyle(Color(uiColor: .systemBlue))
+            .foregroundStyle(Color.primary)
             .frame(width: 36, height: 36)
             .background(Color(uiColor: .tertiarySystemFill), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
     }
 
     private func settingsToggle(title: String, icon: String, isOn: Binding<Bool>) -> some View {
-        HStack(spacing: 12) {
-            settingsIcon(icon)
-
-            Text(title)
-                .font(.system(size: 16, weight: .medium))
-                .foregroundStyle(Color.primary)
-
-            Spacer(minLength: 0)
-
-            Toggle("", isOn: isOn)
-                .labelsHidden()
-                .tint(.green)
+        Toggle(isOn: isOn) {
+            IumrahAccountRow(symbol: icon, title: title, navigates: false)
         }
-        .padding(.vertical, 10)
+        .tint(.green)
     }
 
     private var preferredPhone: String {

@@ -10,6 +10,7 @@ struct BookingHotelChangeView: View {
 
     @State private var hotels: [HotelSummary] = []
     @State private var isLoading = false
+    @State private var didLoad = false
     @State private var errorMessage: String?
 
     private let service = HotelCatalogService()
@@ -19,8 +20,6 @@ struct BookingHotelChangeView: View {
             ScrollView {
                 LazyVStack(spacing: 18) {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text(L10n.text("booking_change_hotel_title", settings.language))
-                            .font(.system(size: 30, weight: .bold, design: .default))
                         Text(L10n.text("booking_change_hotel_body", settings.language))
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
@@ -28,8 +27,9 @@ struct BookingHotelChangeView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
 
                     if isLoading && hotels.isEmpty {
-                        ProgressView()
-                            .frame(maxWidth: .infinity, minHeight: 180)
+                        IumrahDiscoveryStatus(kind: .loading, title: IumrahFlightCopy.text(settings.language, "Загружаем отели", "Loading hotels", "Mehmonxonalar yuklanmoqda", "Меҳмонхоналар юкланмоқда"))
+                    } else if didLoad && hotels.isEmpty && errorMessage == nil {
+                        IumrahDiscoveryStatus(kind: .empty, title: IumrahFlightCopy.text(settings.language, "Нет доступных отелей", "No hotels available", "Mehmonxonalar mavjud emas", "Меҳмонхоналар мавжуд эмас"), symbol: "building.2", actionTitle: L10n.text("retry", settings.language), action: { Task { await load() } })
                     }
 
                     ForEach(hotels) { hotel in
@@ -49,16 +49,8 @@ struct BookingHotelChangeView: View {
                     }
 
                     if let errorMessage {
-                        VStack(alignment: .leading, spacing: 12) {
-                            Text(errorMessage)
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
-                            Button(L10n.text("retry", settings.language)) {
-                                Task { await load() }
-                            }
-                            .buttonStyle(IumrahSecondaryButtonStyle())
-                        }
-                        .iumrahCard()
+                        IumrahDiscoveryStatus(kind: .failed, title: L10n.text("hotels_load_error", settings.language), detail: errorMessage,
+                            symbol: "exclamationmark.triangle", actionTitle: L10n.text("retry", settings.language), action: { Task { await load() } })
                     }
                 }
                 .padding(.horizontal, IumrahDesign.pagePadding)
@@ -66,12 +58,14 @@ struct BookingHotelChangeView: View {
                 .padding(.bottom, 46)
             }
             .background(Color.iumrahPageBackground)
+            .navigationTitle(L10n.text("booking_change_hotel_title", settings.language))
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button {
                         dismiss()
                     } label: {
-                        Image(systemName: "xmark")
+                        Image(systemName: "xmark").accessibilityLabel(L10n.text("cancel", settings.language))
                     }
                 }
             }
@@ -87,6 +81,7 @@ struct BookingHotelChangeView: View {
         defer { isLoading = false }
         do {
             hotels = try await service.listHotels(city: role == .madinah ? "Madinah" : "Makkah")
+            didLoad = true
         } catch {
             errorMessage = L10n.text("hotels_load_error", settings.language)
         }

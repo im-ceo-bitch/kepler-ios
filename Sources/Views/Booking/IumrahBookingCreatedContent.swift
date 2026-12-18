@@ -117,21 +117,8 @@ struct IumrahBookingCreatedContent: View {
 
     private var confirmation: some View {
         VStack(spacing: 8) {
-            ZStack {
-                Circle()
-                    .trim(from: 0, to: ringVisible ? 1 : 0)
-                    .stroke(.primary, style: StrokeStyle(lineWidth: 2.2, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-                Path { path in
-                    path.move(to: CGPoint(x: 17, y: 32))
-                    path.addLine(to: CGPoint(x: 28, y: 43))
-                    path.addLine(to: CGPoint(x: 47, y: 22))
-                }
-                .trim(from: 0, to: tickVisible ? 1 : 0)
-                .stroke(.primary, style: StrokeStyle(lineWidth: 2.8, lineCap: .round, lineJoin: .round))
-            }
-            .frame(width: 64, height: 64)
-            .accessibilityHidden(true)
+            IumrahSuccessMark(revealed: tickVisible)
+                .opacity(ringVisible ? 1 : 0)
             Text(t(.created))
                 .font(.system(.title2, design: .default).weight(.bold))
                 .multilineTextAlignment(.center)

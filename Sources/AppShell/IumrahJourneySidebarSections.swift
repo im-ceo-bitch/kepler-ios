@@ -7,11 +7,12 @@ struct IumrahJourneySidebarSections: View {
     @EnvironmentObject private var chrome: AppChromeStore
     @EnvironmentObject private var account: IumrahAccountStore
     @EnvironmentObject private var bookings: BookingStore
-    @Environment(\.colorScheme) private var colorScheme
+    @EnvironmentObject private var settings: AppSettingsStore
     @ObservedObject private var pins = IumrahSidebarPins.shared
     @State private var error: String?
-    @State private var collapsedGroups: Set<IumrahSidebarGroup> = []
+    @State private var expandedGroups: Set<IumrahSidebarGroup> = []
 
+    private var language: AppSettingsStore.Language { settings.language }
     private var sessions: [StoredBookingSession] { bookings.journeySessions(accountToken: account.bearerToken) }
     private var snapshot: IumrahJourneySnapshot? { bookings.journeySnapshot(accountToken: account.bearerToken) }
     private var owner: String? {
@@ -21,47 +22,53 @@ struct IumrahJourneySidebarSections: View {
     }
     private var index: IumrahSidebarIndex { .init(sessions.map(\.journeyCandidate)) }
     private var pinIDs: [String] { index.pinnedIDs { pins.contains($0, owner: owner) } }
+    private var unpinnedGroups: [IumrahSidebarGroup] {
+        index.nonemptyGroups.filter { group in index.members(of: group).contains { !pinIDs.contains($0.id) } }
+    }
     private func session(_ id: String) -> StoredBookingSession? { sessions.first { $0.id == id } }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Divider().padding(.top, 16)
-            OverlaySidebarHeading("Состояние поездки", weight: .semibold)
-            actualSummary
-            ForEach(IumrahJourneyPhase.bookingPhases, id: \.self) { phase in phaseRow(phase) }
+            if !sessions.isEmpty || snapshot?.syncState == .failed || snapshot?.syncState == .partial {
+                Text(IumrahNavigationCopy.tripState(settings.language))
+                    .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                    .accessibilityAddTraits(.isHeader).padding(.horizontal, 10)
+                actualSummary
+            }
             if snapshot?.presentation.isPreview == true {
                 Button("Вернуться к текущему состоянию", action: returnToActual)
                     .buttonStyle(IumrahSecondaryButtonStyle())
                     .accessibilityIdentifier("iumrah.sidebar.returnActual")
             }
-            Divider().padding(.top, 12)
             if !pinIDs.isEmpty {
-                OverlaySidebarHeading("Закреплённое", weight: .semibold)
+                sectionHeading(IumrahNavigationCopy.pinned(language))
                 ForEach(pinIDs, id: \.self) { id in
                     if let trip = session(id) { bookingRow(trip) }
                 }
             }
-            if !index.nonemptyGroups.isEmpty {
-                OverlaySidebarHeading("Мои бронирования", weight: .semibold)
-                ForEach(index.nonemptyGroups, id: \.self) { group in
+            if !unpinnedGroups.isEmpty {
+                sectionHeading(IumrahNavigationCopy.bookings(language))
+                ForEach(unpinnedGroups, id: \.self) { group in
                     groupSection(group)
                 }
-            } else if snapshot?.actualPhase == .discovery {
-                Text("Пока нет бронирований").font(.subheadline).foregroundStyle(.secondary)
             }
             if let error { Text(error).font(.footnote).foregroundStyle(.secondary).accessibilityLabel(error) }
         }
-        .onChange(of: account.bearerToken) { _, _ in error = nil; collapsedGroups = [] }
+        .onChange(of: account.bearerToken) { _, _ in error = nil; expandedGroups = [] }
+    }
+
+    private func sectionHeading(_ title: String) -> some View {
+        Text(title).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+            .accessibilityAddTraits(.isHeader).padding(.horizontal, 10)
     }
 
     private var actualSummary: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("Текущее состояние").font(.system(.caption, design: .rounded, weight: .medium)).foregroundStyle(.secondary)
-            Text(snapshot?.actualPhase?.title ?? "Уточняем состояние")
-                .font(.system(.headline, design: .rounded, weight: .bold))
+            Text(snapshot?.actualPhase.map { IumrahNavigationCopy.phase(language, $0) } ?? IumrahNavigationCopy.checking(language))
+                .font(.system(.headline, design: .default, weight: .bold))
             if let id = snapshot?.actualBookingID, let trip = session(id) {
                 Text(tripTitle(trip)).font(.subheadline).foregroundStyle(.secondary)
-                Button("Открыть поездку") { selectTrip(id) }.buttonStyle(IumrahPrimaryButtonStyle())
+                IumrahSidebarRow(IumrahNavigationCopy.openTrip(language), symbol: "arrow.forward") { selectTrip(id) }
             }
             if let snapshot, snapshot.syncState == .failed || snapshot.syncState == .partial {
                 Text("Не удалось обновить все данные. Показано последнее известное состояние, если оно доступно.")
@@ -91,52 +98,15 @@ struct IumrahJourneySidebarSections: View {
         .accessibilityIdentifier("iumrah.sidebar.actualSummary")
     }
 
-    private func phaseRow(_ phase: IumrahJourneyPhase) -> some View {
-        let actual = snapshot?.actualPhase == phase
-        let preview = snapshot?.previewPhase == phase
-        let selected = preview || (actual && snapshot?.presentation.isPreview != true)
-        let surface = colorScheme == .dark ? Color.white : Color.iumrahSignatureBlack
-        let ink = colorScheme == .dark ? Color.black : Color.white
-        return Button {
-            // The status list is always a demo selector, including the phase
-            // which happens to match the real booking. Return is a separate CTA.
-            bookings.showJourneyPreview(phase)
-            chrome.closeSidebar()
-            IumrahHaptics.selection()
-        } label: {
-            HStack(spacing: 12) {
-                Image(systemName: phase.symbol).font(.system(size: 20, weight: .medium))
-                    .frame(width: 28).accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(phase.title).font(.system(.subheadline, design: .rounded, weight: selected ? .bold : .medium))
-                        .fixedSize(horizontal: false, vertical: true)
-                    if actual { Text("Фактическое состояние").font(.caption) }
-                    if preview { Text("Демонстрационный режим").font(.caption) }
-                }
-                Spacer(minLength: 4)
-                if selected { Image(systemName: "checkmark").font(.caption.weight(.bold)).accessibilityHidden(true) }
-            }
-            .foregroundStyle(selected ? ink : Color.primary)
-            .padding(.horizontal, 12).padding(.vertical, selected ? 15 : 10)
-            .frame(minHeight: 48)
-            .background(selected ? surface : Color.clear, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(selected ? .isSelected : [])
-        .accessibilityHint("Открыть демонстрационный режим")
-        .accessibilityIdentifier("iumrah.sidebar.phase.\(phase.rawValue)")
-    }
-
     private func groupSection(_ group: IumrahSidebarGroup) -> some View {
-        let members = index.members(of: group)
-        let collapsed = collapsedGroups.contains(group)
+        let members = index.members(of: group).filter { !pinIDs.contains($0.id) }
+        let collapsed = !expandedGroups.contains(group)
         return VStack(alignment: .leading, spacing: 6) {
             Button {
-                if collapsed { collapsedGroups.remove(group) } else { collapsedGroups.insert(group) }
+                if collapsed { expandedGroups.insert(group) } else { expandedGroups.remove(group) }
             } label: {
                 HStack {
-                    Text(group.title).font(.system(.subheadline, design: .rounded, weight: .semibold))
+                    Text(IumrahNavigationCopy.group(language, group)).font(.system(.subheadline, design: .default, weight: .semibold))
                     Spacer(minLength: 4)
                     Text("\(members.count)").font(.caption).foregroundStyle(.secondary)
                     Image(systemName: collapsed ? "chevron.down" : "chevron.up").font(.caption.weight(.semibold))
@@ -160,11 +130,11 @@ struct IumrahJourneySidebarSections: View {
                     Image(systemName: trip.journeyCandidate.status.phase?.symbol ?? "suitcase")
                         .font(.system(size: 17, weight: .medium)).frame(width: 23).accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(tripTitle(trip)).font(.system(.subheadline, design: .rounded, weight: .semibold))
+                        Text(tripTitle(trip)).font(.system(.subheadline, design: .default, weight: .semibold))
                         Text(tripDate(trip.booking.input.startDate)).font(.caption).foregroundStyle(.secondary)
-                        Text(IumrahSidebarGroup(status: trip.journeyCandidate.status)?.title ?? "Статус уточняется")
+                        Text(IumrahSidebarGroup(status: trip.journeyCandidate.status).map { IumrahNavigationCopy.group(language, $0) } ?? IumrahNavigationCopy.checking(language))
                             .font(.caption).foregroundStyle(.secondary)
-                        if current { Text("Текущая поездка").font(.caption.weight(.semibold)) }
+                        if current { Text(IumrahNavigationCopy.currentTrip(language)).font(.caption.weight(.semibold)) }
                     }.fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 0)
                 }.padding(.vertical, 10).frame(minHeight: 48).contentShape(Rectangle())
@@ -194,7 +164,7 @@ struct IumrahJourneySidebarSections: View {
         parser.calendar = Calendar(identifier: .gregorian); parser.timeZone = TimeZone(secondsFromGMT: 0)
         parser.dateFormat = "yyyy-MM-dd"
         guard let date = parser.date(from: String(raw.prefix(10))) else { return "Дата уточняется" }
-        let formatter = DateFormatter(); formatter.locale = Locale(identifier: "ru_RU")
+        let formatter = DateFormatter(); formatter.locale = Locale(identifier: language.localeIdentifier)
         formatter.timeZone = parser.timeZone; formatter.dateFormat = "d MMM yyyy"
         return formatter.string(from: date)
     }
@@ -206,7 +176,7 @@ struct IumrahJourneySidebarSections: View {
         chrome.closeSidebar()
         if session(id)?.journeyCandidate.status.phase != nil {
             chrome.requestedBookingID = nil
-            chrome.navigate(to: .home)
+            chrome.navigate(to: .booking)
         } else {
             chrome.openBooking(id: id, showOverview: true)
         }

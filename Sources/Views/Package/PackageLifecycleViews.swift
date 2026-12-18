@@ -94,7 +94,7 @@ struct SavedPackageThreadView: View {
             ForEach(value?.messages ?? []) { msg in VStack(alignment:.leading,spacing:4){Text(msg.sender == "staff" ? "iumrah" : t("Вы","You","Siz","Сиз")).font(.caption.weight(.semibold));Text(msg.body).font(.subheadline).textSelection(.enabled);Text(msg.createdAt).font(.caption2).foregroundStyle(.secondary)}.padding(12).frame(maxWidth:.infinity,alignment:.leading).background(Color.secondary.opacity(0.08),in:RoundedRectangle(cornerRadius:14)) }
             if let error { Text(error).font(.caption).foregroundStyle(.red) }
             if receipt.status != "converted" {
-                TextField(t("Написать сообщение…","Write a message…","Xabar yozing…","Хабар ёзинг…"),text:$draft,axis:.vertical).textFieldStyle(.roundedBorder).lineLimit(2...6).disabled(sending || value == nil)
+                TextField(t("Написать сообщение…","Write a message…","Xabar yozing…","Хабар ёзинг…"),text:$draft,axis:.vertical).lineLimit(2...6).iumrahField(.multiline).disabled(sending || value == nil)
                 Button { Task { await send() } } label:{Label(t("Отправить","Send","Yuborish","Юбориш"),systemImage:"paperplane.fill")}.buttonStyle(IumrahPrimaryButtonStyle()).disabled(sending || value == nil || draft.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty)
             }
             Button(t("Обновить","Refresh","Yangilash","Янгилаш")){Task{await load()}}.font(.caption)

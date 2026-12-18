@@ -23,6 +23,7 @@ struct AccountNotificationsView: View {
     @State private var showingPreferences = false
     @State private var soundSaving = false
     @State private var soundPreviewFailed = false
+    @State private var loadingFeed = true
 
     private static let isoFractionalFormatter: ISO8601DateFormatter = {
         let formatter = ISO8601DateFormatter()
@@ -70,67 +71,24 @@ struct AccountNotificationsView: View {
         
         .task {
             await IumrahJourneyReminderScheduler.syncDelivered()
-            await clientNotifications.refresh(accountToken: account.bearerToken)
+            await refreshFeed()
         }
+        .refreshable { await refreshFeed() }
+    }
+
+    @MainActor
+    private func refreshFeed() async {
+        loadingFeed = true
+        defer { loadingFeed = false }
+        await clientNotifications.refresh(accountToken: account.bearerToken)
     }
 
     private var pageSwitcher: some View {
-        IumrahGlassGroup(spacing: 5) {
-            HStack(spacing: 5) {
-                pageSegment(
-                    title: tr("Signal", "Сигнал", "Signal", "Сигнал"),
-                    symbol: "bell.badge.fill",
-                    page: .signal
-                )
-                pageSegment(
-                    title: tr("Reminders", "Напоминания", "Eslatmalar", "Эслатмалар"),
-                    symbol: "calendar.badge.clock",
-                    page: .reminders
-                )
-                pageSegment(
-                    title: "Telegram",
-                    symbol: "paperplane.fill",
-                    page: .telegram
-                )
-            }
-        }
-        .padding(5)
-        .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-    }
-
-    private func pageSegment(title: String, symbol: String, page: SignalPage) -> some View {
-        let selected = selectedPage == page
-        return Button {
-            guard !selected else { return }
-            IumrahHaptics.selection()
-            withAnimation(.snappy(duration: 0.28)) { selectedPage = page }
-        } label: {
-            VStack(spacing: 3) {
-                Group {
-                    if page == .telegram { IumrahTelegramMark(size: 20) }
-                    else {
-                        Image(systemName: symbol)
-                            .font(.system(size: 12.5, weight: .semibold))
-                    }
-                }
-                Text(title)
-                    .font(.system(size: 11.5, weight: .semibold, design: .default))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.72)
-            }
-            .foregroundStyle(selected ? Color.primary : Color.secondary)
-            .frame(maxWidth: .infinity)
-            .frame(height: 45)
-            .contentShape(RoundedRectangle(cornerRadius: 17, style: .continuous))
-            .iumrahGlass(
-                in: RoundedRectangle(cornerRadius: 17, style: .continuous),
-                interactive: true,
-                tint: selected ? Color.white.opacity(0.26) : nil,
-                allowsStaticGlass: true,
-                chrome: true
-            )
-        }
-        .buttonStyle(.plain)
+        IumrahGlassPillSelector<SignalPage>(options: [
+            .init(.signal, tr("Signal", "Сигнал", "Signal", "Сигнал")),
+            .init(.reminders, tr("Reminders", "Напоминания", "Eslatmalar", "Эслатмалар")),
+            .init(.telegram, "Telegram")
+        ], selection: selectedPage, onSelect: { selectedPage = $0 })
     }
 
     @ViewBuilder
@@ -161,8 +119,20 @@ struct AccountNotificationsView: View {
             if account.isAuthenticated { pushDiagnosticCard }
 
             if unreadNotifications.isEmpty && readNotifications.isEmpty {
-                emptyState
+                if loadingFeed {
+                    IumrahDiscoveryStatus(kind: .loading, title: tr("Loading notifications", "Загружаем уведомления", "Bildirishnomalar yuklanmoqda", "Билдиришномалар юкланмоқда"), symbol: "bell")
+                } else if let error = clientNotifications.lastError {
+                    IumrahDiscoveryStatus(kind: .failed, title: tr("Could not refresh notifications", "Не удалось обновить уведомления", "Bildirishnomalar yangilanmadi", "Билдиришномалар янгиланмади"), detail: error,
+                        symbol: "bell.slash", actionTitle: tr("Retry", "Повторить", "Qayta urinish", "Қайта уриниш"), action: { Task { await refreshFeed() } })
+                } else if categoryFilter != nil {
+                    IumrahDiscoveryStatus(kind: .empty, title: tr("No events in this category", "Нет событий в этой категории", "Bu toifada hodisa yo‘q", "Бу тоифада ҳодиса йўқ"),
+                        symbol: "line.3.horizontal.decrease.circle", actionTitle: tr("Show all", "Показать все", "Hammasini ko‘rsatish", "Ҳаммасини кўрсатиш"), action: { categoryFilter = nil })
+                } else { emptyState }
             } else {
+                if let error = clientNotifications.lastError {
+                    IumrahDiscoveryStatus(kind: .failed, title: tr("Showing saved events", "Показаны сохранённые события", "Saqlangan hodisalar", "Сақланган ҳодисалар"), detail: error, symbol: "arrow.clockwise",
+                        actionTitle: tr("Retry", "Повторить", "Qayta urinish", "Қайта уриниш"), action: { Task { await refreshFeed() } })
+                }
                 if !unreadNotifications.isEmpty {
                     notificationSection(
                         title: tr("New", "Новые", "Yangi", "Янги"),
@@ -200,7 +170,7 @@ struct AccountNotificationsView: View {
                     soundPreviewFailed = !(await IumrahNotificationSound.preview(title: "iumrah", body: tr("Notification sound preview", "Проверка звука уведомлений", "Bildirishnoma ovozi sinovi", "Билдиришнома овози синови")))
                 }
             } label: { Label(tr("Test sound", "Проверить звук", "Ovozni tekshirish", "Овозни текшириш"), systemImage: "play.circle") }
-                .buttonStyle(.bordered)
+                .buttonStyle(IumrahSecondaryButtonStyle())
             if soundPreviewFailed {
                 Text(tr("Enable notification sounds in iOS settings.", "Разрешите звуки уведомлений в настройках iOS.", "iOS sozlamalarida bildirishnoma ovoziga ruxsat bering.", "iOS созламаларида билдиришнома овозига рухсат беринг."))
                     .font(.caption).foregroundStyle(.secondary)
@@ -284,7 +254,7 @@ struct AccountNotificationsView: View {
                     if pushTesting { ProgressView() }
                     Text(tr("Send test push", "Отправить тестовый push", "Sinov pushini yuborish", "Синов pushини юбориш"))
                 }.frame(maxWidth: .infinity)
-            }.buttonStyle(.bordered).disabled(pushTesting)
+            }.buttonStyle(IumrahSecondaryButtonStyle()).disabled(pushTesting)
         }.iumrahCard()
     }
 
@@ -390,7 +360,7 @@ struct AccountNotificationsView: View {
                         "Safaringiz bo‘yicha barcha muhim xabarlar",
                         "Сафарингиз бўйича барча муҳим хабарлар"
                     ))
-                    .font(.system(size: 29, weight: .bold, design: .default))
+                    .font(IumrahType.sectionTitle)
                     .tracking(-0.55)
                     .foregroundStyle(.white)
                     .fixedSize(horizontal: false, vertical: true)
@@ -412,12 +382,8 @@ struct AccountNotificationsView: View {
                     .font(.system(size: 20, weight: .semibold))
                     .foregroundStyle(.white)
                     .frame(width: 52, height: 52)
-                    .iumrahGlass(
-                        in: RoundedRectangle(cornerRadius: 17, style: .continuous),
-                        tint: .white.opacity(0.08),
-                        allowsStaticGlass: true,
-                        chrome: true
-                    )
+                    .background(Color.white.opacity(0.1), in: Circle())
+                    .accessibilityHidden(true)
             }
 
             HStack(spacing: 10) {
@@ -547,7 +513,7 @@ struct AccountNotificationsView: View {
                     Text(tr("Hidden on Home", "Скрыто на главной", "Asosiyda yashirilgan", "Асосийда яширилган"))
                         .font(.caption2.weight(.bold))
                         .padding(.horizontal, 8)
-                        .frame(height: 24)
+                        .padding(.vertical, IumrahFoundation.Space.xxs)
                         .background(Color.secondary.opacity(0.10), in: Capsule())
                         .foregroundStyle(.secondary)
                 }
@@ -561,7 +527,7 @@ struct AccountNotificationsView: View {
                 } label: {
                     Image(systemName: hiddenOnHome ? "eye.fill" : "eye.slash.fill")
                         .font(.system(size: 13, weight: .semibold))
-                        .frame(width: 36, height: 36)
+                        .frame(width: 44, height: 44)
                         .iumrahGlass(in: Circle(), interactive: true, chrome: true)
                 }
                 .buttonStyle(.plain)
@@ -573,21 +539,9 @@ struct AccountNotificationsView: View {
             Button {
                 open(notification)
             } label: {
-                HStack(spacing: 8) {
-                    Text(tr("Open", "Открыть", "Ochish", "Очиш"))
-                    Spacer(minLength: 6)
-                    Image(systemName: "arrow.up.right")
-                }
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(unread ? Color.white : Color.primary)
-                .padding(.horizontal, 15)
-                .frame(height: 46)
-                .background(
-                    unread ? signalBlue : Color.iumrahRaisedBackground,
-                    in: RoundedRectangle(cornerRadius: 16, style: .continuous)
-                )
+                Label(tr("Open", "Открыть", "Ochish", "Очиш"), systemImage: "arrow.up.right")
             }
-            .buttonStyle(.plain)
+            .buttonStyle(IumrahSecondaryButtonStyle())
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(18)
@@ -625,7 +579,7 @@ struct AccountNotificationsView: View {
     }
 
     private var signalBlue: Color {
-        Color(red: 0.35, green: 0.35, blue: 0.35)
+        Color.primary
     }
 
     private var signalGradient: LinearGradient {
@@ -656,8 +610,8 @@ struct AccountNotificationsView: View {
         case "flights", "documents", "route":
             guard let id = notification.destinationBookingID, bookings.canOpenBookingFromPush(id: id), bookings.selectJourneyBooking(id: id) else { return }
             chrome.closeNotifications()
-            if notification.destination == "flights" { chrome.navigate(to: .flights) }
-            else if notification.destination == "documents" { chrome.navigate(to: .documents) }
+            if notification.destination == "flights" { chrome.openJourneyContext(.flights, bookingID: id) }
+            else if notification.destination == "documents" { chrome.openJourneyContext(.documents, bookingID: id) }
             else { chrome.navigate(to: .booking) }
         case "booking":
             if let bookingID = notification.destinationBookingID,

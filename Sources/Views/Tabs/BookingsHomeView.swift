@@ -51,23 +51,12 @@ struct BookingsHomeView: View {
     }
 
     private var bookingTabContent: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: IumrahFoundation.Space.sm) {
             if bookings.journeySnapshot.unavailableReason == .unknownStatus,
                !bookings.journeySnapshot.presentation.isPreview,
                !bookings.journeySessions(accountToken: account.bearerToken).isEmpty {
                 AnyView(journeyStatusUnavailable)
             } else if let activeSession {
-                NavigationLink { SavedJourneysView() } label: {
-                    HStack {
-                        Image(systemName: "bookmark")
-                        Text(localized("Сохранённые путешествия", "Saved journeys", "Saqlangan safarlar", "Сақланган сафарлар"))
-                        Spacer()
-                        Image(systemName: "chevron.right")
-                    }
-                    .font(.subheadline.weight(.semibold))
-                    .padding(14)
-                }
-                .buttonStyle(.plain)
                 AnyView(activeBookingHub(activeSession))
             } else if account.account != nil && bookings.accountTripsRestoreState == .failed {
                 AnyView(accountBookingRestoreNotice(failed: true))
@@ -80,49 +69,25 @@ struct BookingsHomeView: View {
     }
 
     private var journeyStatusUnavailable: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text("Статус поездки уточняется").font(.headline)
-            Text("Сервер вернул неизвестное состояние. Обновите данные или обратитесь в поддержку. Бронирование не потеряно.")
-                .font(.subheadline).foregroundStyle(.secondary)
-            Button("Обновить статус") { Task { await bookings.refreshJourneyStatuses() } }
-                .buttonStyle(IumrahPrimaryButtonStyle())
-            Button("Связаться с поддержкой") { chrome.navigate(to: .care) }
+        VStack(spacing: IumrahFoundation.Space.sm) {
+            IumrahDiscoveryStatus(kind: .failed,
+                title: localized("Статус поездки уточняется", "Trip status is being verified", "Safar holati aniqlanmoqda", "Сафар ҳолати аниқланмоқда"),
+                detail: localized("Сервер вернул неизвестное состояние. Обновите данные или обратитесь в поддержку.", "The server returned an unknown status. Refresh or contact support.", "Holat noma’lum. Yangilang yoki yordamga murojaat qiling.", "Ҳолат номаълум. Янгиланг ёки ёрдамга мурожаат қилинг."),
+                symbol: "arrow.trianglehead.clockwise", actionTitle: localized("Обновить статус", "Refresh status", "Holatni yangilash", "Ҳолатни янгилаш"),
+                action: { Task { await bookings.refreshJourneyStatuses() } })
+            Button(localized("Связаться с поддержкой", "Contact support", "Yordamga murojaat qilish", "Ёрдамга мурожаат қилиш")) { chrome.navigate(to: .care) }
                 .buttonStyle(IumrahSecondaryButtonStyle())
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(20)
-        .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .padding(.horizontal, IumrahDesign.pagePadding)
-        .padding(.vertical, 28)
+        }.padding(IumrahDesign.pagePadding)
     }
 
     private func accountBookingRestoreNotice(failed: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Label(failed
-                ? localized("Не удалось загрузить бронирования", "Could not load bookings", "Bronlarni yuklab bo‘lmadi", "Бронларни юклаб бўлмади")
-                : localized("Проверяем ваши поездки", "Checking your trips", "Safarlaringizni tekshiryapmiz", "Сафарларингизни текширяпмиз"),
-                systemImage: failed ? "wifi.exclamationmark" : "clock")
-                .font(.headline)
-            Text(failed
-                ? localized("Проверьте интернет и попробуйте снова.", "Check your connection and try again.", "Internetni tekshirib qayta urinib ko‘ring.", "Интернетни текшириб қайта уриниб кўринг.")
-                : localized("Данные бронирований появятся здесь после синхронизации.", "Your bookings will appear here when synchronization finishes.", "Bronlar sinxronlashdan so‘ng shu yerda ko‘rinadi.", "Бронлар синхронлашдан сўнг шу ерда кўринади."))
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-            if failed {
-                Button(localized("Повторить", "Try again", "Qayta urinish", "Қайта уриниш")) {
-                    if let token = account.bearerToken {
-                        Task { await bookings.restoreAccountTrips(token: token) }
-                    }
-                }
-                .buttonStyle(IumrahPrimaryButtonStyle())
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(20)
-        .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .padding(.horizontal, IumrahDesign.pagePadding)
-        .padding(.top, 28)
-        .padding(.bottom, 38)
+        IumrahDiscoveryStatus(kind: failed ? .failed : .loading,
+            title: failed ? localized("Не удалось загрузить бронирования", "Could not load bookings", "Bronlarni yuklab bo‘lmadi", "Бронларни юклаб бўлмади") : localized("Проверяем ваши поездки", "Checking your trips", "Safarlaringizni tekshiryapmiz", "Сафарларингизни текширяпмиз"),
+            detail: failed ? localized("Проверьте интернет и попробуйте снова.", "Check your connection and try again.", "Internetni tekshirib qayta urinib ko‘ring.", "Интернетни текшириб қайта уриниб кўринг.") : nil,
+            symbol: "wifi.exclamationmark",
+            actionTitle: failed ? localized("Повторить", "Try again", "Qayta urinish", "Қайта уриниш") : nil, action: {
+                if let token = account.bearerToken { Task { await bookings.restoreAccountTrips(token: token) } }
+            }).padding(IumrahDesign.pagePadding)
     }
 
     private var bookingScrollRoot: AnyView {
@@ -219,7 +184,7 @@ struct BookingsHomeView: View {
 
     private func bookingPanelContent(_ session: StoredBookingSession) -> AnyView {
         switch bookingPanel {
-        case .booking: return AnyView(VStack(spacing: 24) { bookingProgress(session); tripManagement(session) }.padding(.bottom, 38))
+        case .booking: return AnyView(VStack(spacing: IumrahFoundation.Space.section) { bookingProgress(session); tripManagement(session) }.padding(.bottom, IumrahFoundation.Space.md))
         case .status: return AnyView(bookingStatusPanel(session))
         case .package: return AnyView(BookingDetailView(bookingID: session.id, embedded: true).id(session.id))
         case .schedule: return AnyView(BookingItineraryCalendarView(bookingID: session.id,
@@ -236,12 +201,18 @@ struct BookingsHomeView: View {
 
     private func activeBookingHub(_ session: StoredBookingSession) -> some View {
         VStack(spacing: 0) {
-            LazyVStack(spacing: 0) {
+            LazyVStack(spacing: IumrahFoundation.Space.sm) {
                 if bookingPanel != .package {
-                    IumrahCompactBookingIdentity(session: session).padding(.bottom, 12)
-                    IumrahBookingNotificationChannels(session: session).padding(.bottom, 12)
+                    IumrahCompactBookingIdentity(session: session).padding(.bottom, IumrahFoundation.Space.md)
                 }
                 bookingPanelContent(session)
+                if bookingPanel == .booking {
+                    IumrahBookingNotificationChannels(session: session).padding(.vertical, IumrahFoundation.Space.sm)
+                }
+                NavigationLink { SavedJourneysView() } label: {
+                    IumrahTravelRow(title: localized("Сохранённые путешествия", "Saved journeys", "Saqlangan safarlar", "Сақланган сафарлар"), symbol: "bookmark")
+                        .iumrahLiveInformationCard(padding: IumrahFoundation.Space.sm)
+                }.buttonStyle(.plain).padding(.vertical, IumrahFoundation.Space.sm)
 
                 if activeSessions.count > 1 {
                     otherTrips(excluding: session.id)
@@ -262,7 +233,7 @@ struct BookingsHomeView: View {
             }
             .padding(.horizontal, IumrahDesign.pagePadding)
             .padding(.top, 10)
-            .padding(.bottom, 44)
+            .padding(.bottom, IumrahFoundation.Space.section)
         }
         .background(Color.iumrahPageBackground.ignoresSafeArea(edges: .bottom))
         .animation(.snappy(duration: 0.34), value: session.effectiveStatus)
@@ -320,14 +291,14 @@ struct BookingsHomeView: View {
 
     private func bookingHeader(hasActiveBooking: Bool) -> some View {
         IumrahPrimaryTabHeader(
-            title: hasActiveBooking ? "Ваша индивидуальная умра." : "Ваши путешествия.",
-            subtitle: hasActiveBooking ? "Статус, документы и программа вашей поездки." : "Создавайте и сохраняйте индивидуальные поездки.",
+            title: hasActiveBooking ? localized("Ваша индивидуальная умра.", "Your independent Umrah.", "Individual umrangiz.", "Индивидуал умрангиз.") : localized("Ваши путешествия.", "Your journeys.", "Safarlaringiz.", "Сафарларингиз."),
+            subtitle: hasActiveBooking ? localized("Статус, документы и программа поездки.", "Status, documents and itinerary.", "Safar holati, hujjatlar va dastur.", "Сафар ҳолати, ҳужжатлар ва дастур.") : localized("Создавайте и сохраняйте индивидуальные поездки.", "Create and save your own journeys.", "Individual safarlarni yarating va saqlang.", "Индивидуал сафарларни яратинг ва сақланг."),
             symbol: "suitcase",
             footer: hasActiveBooking ? AnyView(
                 IumrahHeaderPills(
                     labels: [
                         localized("Статус брони", "Booking status", "Bron holati", "Брон ҳолати"),
-                        localized("Документы", "Documents", "Hujjatlar", "Ҳужжатлар"),
+                        localized("Документы и оплата", "Documents & payment", "Hujjatlar va to‘lov", "Ҳужжатлар ва тўлов"),
                         localized("Пакет Умры", "Umrah package", "Umra paketi", "Умра пакети"),
                         localized("Расписание", "Schedule", "Jadval", "Жадвал")
                     ],
@@ -337,7 +308,7 @@ struct BookingsHomeView: View {
                         bookingPanel = index == 0 ? .booking : (index == 1 ? .status : (index == 2 ? .package : .schedule))
                     }
                 )
-            ) : AnyView(IumrahHeaderPills(labels: ["Создать", "Найти бронь", "Сохранённое", "История"],
+            ) : AnyView(IumrahHeaderPills(labels: [localized("Создать", "Create", "Yaratish", "Яратиш"), localized("Найти бронь", "Find booking", "Bronni topish", "Бронни топиш"), localized("Сохранённое", "Saved", "Saqlangan", "Сақланган"), localized("История", "History", "Tarix", "Тарих")],
                 symbols: ["sparkles", "magnifyingglass", "bookmark", "clock.arrow.circlepath"], onSelect: { index in
                     switch index {
                     case 0: startNewTrip()
@@ -952,7 +923,7 @@ struct BookingsHomeView: View {
             VStack(alignment: .leading, spacing: 10) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(effectiveStage.title)
-                        .font(.system(size: active ? 18 : 17, weight: active ? .bold : .semibold, design: .rounded))
+                        .font(.system(size: active ? 18 : 17, weight: active ? .bold : .semibold, design: .default))
                         .foregroundStyle(future ? Color(uiColor: .secondaryLabel) : Color.primary)
                         .fixedSize(horizontal: false, vertical: true)
 
@@ -1129,40 +1100,16 @@ struct BookingsHomeView: View {
     private func statusCardActions(_ session: StoredBookingSession) -> some View {
         VStack(spacing: 10) {
             Button { if bookings.selectJourneyBooking(id: session.id) { bookingPanel = .status } } label: {
-                statusCardButtonLabel(title: openStatusTitle, isPrimary: true)
+                Label(openStatusTitle, systemImage: "arrow.right")
             }
-            .buttonStyle(.plain)
+            .buttonStyle(IumrahPrimaryButtonStyle())
 
             Button { if bookings.selectJourneyBooking(id: session.id) { bookingPanel = .package } } label: {
-                statusCardButtonLabel(title: openBookingTitle, isPrimary: false)
+                Label(openBookingTitle, systemImage: "shippingbox")
             }
-            .buttonStyle(.plain)
+            .buttonStyle(IumrahSecondaryButtonStyle())
         }
         .padding(.top, 2)
-    }
-
-    private func statusCardButtonLabel(title: String, isPrimary: Bool) -> some View {
-        HStack(spacing: 10) {
-            Text(title)
-                .font(.headline.weight(.semibold))
-            Spacer(minLength: 8)
-            Image(systemName: "arrow.right")
-                .font(.system(size: 14, weight: .bold))
-        }
-        .foregroundStyle(isPrimary ? Color.white : Color.primary)
-        .padding(.horizontal, 18)
-        .frame(maxWidth: .infinity)
-        .frame(height: 56)
-        .background(
-            isPrimary ? Color.black : Color.iumrahRaisedBackground,
-            in: RoundedRectangle(cornerRadius: 18, style: .continuous)
-        )
-        .overlay {
-            if !isPrimary {
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .strokeBorder(Color.primary.opacity(0.06), lineWidth: 0.7)
-            }
-        }
     }
 
     private func lifecyclePhase(for session: StoredBookingSession) -> BookingLifecyclePhase? {
@@ -1628,55 +1575,7 @@ struct BookingsHomeView: View {
     }
 
     private func compactBookingCard(_ session: StoredBookingSession) -> some View {
-        HStack(alignment: .center, spacing: 13) {
-            Circle()
-                .fill(IumrahBookingStatusVisual.color(for: session.effectiveStatus))
-                .frame(width: 10, height: 10)
-
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 8) {
-                    Text("\(session.booking.route.originCode) → \(session.booking.route.outboundDestination)")
-                        .font(.subheadline.weight(.bold))
-                    Text(session.displayBookingNumber)
-                        .font(.caption.monospaced().weight(.semibold))
-                        .foregroundStyle(.tertiary)
-                }
-
-                Text(L10n.status(session.effectiveStatus, settings.language))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-
-                if let name = session.travelerName, !name.isEmpty {
-                    Text(name)
-                        .font(.caption2)
-                        .foregroundStyle(.tertiary)
-                        .lineLimit(1)
-                }
-            }
-
-            Spacer(minLength: 10)
-
-            VStack(alignment: .trailing, spacing: 4) {
-                Text(formatPrice(session.booking.perPilgrimUsd))
-                    .font(.subheadline.weight(.bold))
-                Text(L10n.date(session.booking.input.startDate, settings.language))
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-            }
-
-            Image(systemName: "chevron.right")
-                .font(.caption.weight(.bold))
-                .foregroundStyle(.tertiary)
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 15)
-        .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .strokeBorder(Color.primary.opacity(0.055), lineWidth: 0.7)
-        }
-        .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        IumrahStoredTripSummaryCard(session: session, language: settings.language)
     }
 
     private var explorePackagesButton: some View {
@@ -1715,12 +1614,12 @@ struct BookingsHomeView: View {
                     .accessibilityHidden(true)
 
                 Text(emptyBookingTitle)
-                    .font(.system(size: 23, weight: .bold, design: .default))
+                    .font(IumrahType.sectionTitle)
                     .multilineTextAlignment(.center)
                     .foregroundStyle(.primary)
 
                 Text(emptyBookingNote)
-                    .font(.system(size: 15, design: .default))
+                    .font(IumrahType.body)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
@@ -1736,8 +1635,8 @@ struct BookingsHomeView: View {
             }
             .frame(maxWidth: .infinity)
             .padding(.horizontal, 18)
-            .padding(.top, 68)
-            .padding(.bottom, 48)
+            .padding(.top, IumrahFoundation.Space.section)
+            .padding(.bottom, IumrahFoundation.Space.md)
 
             VStack(spacing: 0) {
                 NavigationLink {
@@ -1760,8 +1659,8 @@ struct BookingsHomeView: View {
                 }
                 .buttonStyle(.plain)
             }
-            .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-            .padding(.bottom, 44)
+            .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: IumrahFoundation.Radius.card, style: .continuous))
+            .padding(.bottom, IumrahFoundation.Space.section)
         }
         .padding(.horizontal, IumrahDesign.pagePadding)
         .background(Color.iumrahPageBackground.ignoresSafeArea(edges: .bottom))
@@ -1945,8 +1844,8 @@ struct BookingsHomeView: View {
     private func sectionHeader(title: String, trailing: String?) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
             Text(title)
-                .font(.system(size: 24, weight: .bold, design: .default))
-                .tracking(-0.35)
+                .font(IumrahType.sectionTitle).accessibilityAddTraits(.isHeader)
+                .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 8)
             if let trailing {
                 Text(trailing)

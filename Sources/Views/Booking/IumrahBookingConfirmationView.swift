@@ -142,7 +142,7 @@ struct IumrahBookingConfirmationView: View {
     private var introduction: some View {
         VStack(alignment: .leading, spacing: 7) {
             Text(copy("Подтвердите бронирование", "Confirm your booking", "Ziyoratchi ma’lumotlarini tasdiqlang", "Зиёратчи маълумотларини тасдиқланг", "تأكيد بيانات المعتمر"))
-                .font(.system(size: 25, weight: .bold, design: .default))
+                .font(IumrahType.sectionTitle)
             Text(copy("Укажите имя и фамилию как в загранпаспорте и контакт для уведомлений.",
                       "Enter your passport name and a contact for booking updates.",
                       "Pasportdagi ism va familiyangizni hamda aloqa ma’lumotini kiriting.",
@@ -330,7 +330,7 @@ struct IumrahBookingConfirmationView: View {
             Task { if isCodeStep { await confirmCodeAndBook() } else { await requestCode() } }
         } label: {
             HStack(spacing: 10) {
-                if isWorking { ProgressView().tint(.white) }
+                if isWorking { ProgressView().tint(Color.iumrahPrimaryButtonText) }
                 Text(isWorking
                      ? copy("Проверяем…", "Checking…", "Tekshirilmoqda…", "Текширилмоқда…", "جارٍ التحقق…")
                      : isCodeStep
@@ -338,14 +338,8 @@ struct IumrahBookingConfirmationView: View {
                      : copy("Забронировать Умру", "Book Umrah", "Umrani bron qilish", "Умрани брон қилиш", "احجز العمرة"))
 
             }
-            .font(.headline)
-            .foregroundStyle(.white)
-            .padding(.horizontal, 20)
-            .frame(maxWidth: .infinity)
-            .frame(height: 58)
-            .background(Color.black, in: RoundedRectangle(cornerRadius: 19))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(IumrahPrimaryButtonStyle())
         .disabled(isWorking || (isCodeStep ? verificationCode.count != 6 : !canRequestCode))
         .opacity(isWorking || (isCodeStep ? verificationCode.count == 6 : canRequestCode) ? 1 : 0.5)
     }
@@ -623,11 +617,7 @@ struct IumrahBookingConfirmationView: View {
 
 private struct IumrahBookingInputStyle: ViewModifier {
     func body(content: Content) -> some View {
-        content
-            .font(.body)
-            .padding(.horizontal, 15)
-            .frame(height: 54)
-            .background(Color.iumrahRaisedBackground, in: RoundedRectangle(cornerRadius: 16))
+        content.textFieldStyle(.plain).iumrahFieldSurface()
     }
 }
 

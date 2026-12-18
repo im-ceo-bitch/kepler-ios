@@ -113,9 +113,9 @@ struct IumrahLanguageSelectionSheet: View {
             HStack(spacing: 13) {
                 Text(option.flag)
                     .font(.system(size: 11, weight: .bold, design: .default))
-                    .foregroundStyle(Color.white)
+                    .foregroundStyle(Color.iumrahPrimaryButtonText)
                     .frame(width: 42, height: 42)
-                    .background(languageColor(option.language), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                    .background(Color.iumrahPrimaryButtonBackground, in: Circle())
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(option.nativeName)
@@ -147,10 +147,12 @@ struct IumrahLanguageSelectionSheet: View {
                 }
             }
             .padding(.horizontal, 16)
+            .padding(.vertical, IumrahFoundation.Space.xs)
             .frame(minHeight: 64)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     private func languageColor(_ language: AppSettingsStore.Language) -> Color {
@@ -188,17 +190,8 @@ struct IumrahLanguageSelectionSheet: View {
                 dismiss()
             } label: {
                 Text(confirmButtonTitle)
-                    .font(.system(size: 17, weight: .semibold, design: .default))
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 56)
             }
-            .buttonStyle(.plain)
-            .foregroundStyle(buttonForeground)
-            .background(buttonBackground, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 20, style: .continuous)
-                    .strokeBorder(Color.primary.opacity(pendingLanguage == settings.language ? 0.06 : 0.10), lineWidth: 1)
-            }
+            .buttonStyle(IumrahPrimaryButtonStyle())
             .padding(.horizontal, IumrahDesign.pagePadding)
             .padding(.top, 12)
             .padding(.bottom, 10)

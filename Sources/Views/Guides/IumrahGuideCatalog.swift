@@ -14,12 +14,12 @@ struct IumrahManualGuideCatalog: View {
             IumrahGraphiteSearchSurface(isExpanded: $expanded, summary: t("Ваш персональный гид", "Your personal guide", "Shaxsiy gidingiz", "Шахсий гидингиз"), subtitle: manual.plannedTrip.hotelStayStartDate.formatted(date: .abbreviated, time: .omitted) + " — " + manual.plannedTrip.returnDate.formatted(date: .abbreviated, time: .omitted)) {
                 VStack(alignment: .leading, spacing: 14) {
                     IumrahManualScopePicker()
-                    DatePicker(t("Начало поездки", "Trip start", "Safar boshlanishi", "Сафар бошланиши"), selection: $manual.plannedDeparture, in: Calendar.current.startOfDay(for: Date())..., displayedComponents: .date).disabled(manual.outbound != nil)
-                    DatePicker(t("Окончание поездки", "Trip end", "Safar tugashi", "Сафар тугаши"), selection: $manual.plannedReturn, in: min(manual.plannedDeparture, manual.plannedReturn)..., displayedComponents: .date).disabled(manual.inbound != nil)
-                    Stepper(t("Взрослых", "Adults", "Kattalar", "Катталар") + ": \(manual.adults)", value: $manual.adults, in: 1...6)
+                    DatePicker(t("Начало поездки", "Trip start", "Safar boshlanishi", "Сафар бошланиши"), selection: $manual.plannedDeparture, in: Calendar.current.startOfDay(for: Date())..., displayedComponents: .date).iumrahDiscoveryFormRow().disabled(manual.outbound != nil)
+                    DatePicker(t("Окончание поездки", "Trip end", "Safar tugashi", "Сафар тугаши"), selection: $manual.plannedReturn, in: min(manual.plannedDeparture, manual.plannedReturn)..., displayedComponents: .date).iumrahDiscoveryFormRow().disabled(manual.inbound != nil)
+                    Stepper(t("Взрослых", "Adults", "Kattalar", "Катталар") + ": \(manual.adults)", value: $manual.adults, in: 1...6).iumrahDiscoveryFormRow()
                     Button(t("Применить", "Apply", "Qo‘llash", "Қўллаш")) { manual.routeConfigured = true; withAnimation { expanded = false } }.buttonStyle(IumrahPrimaryButtonStyle())
                 }.tint(.primary)
-            }.padding(.top, -40)
+            }.padding(.top, -IumrahDiscoveryLayout.searchOverlap)
             IumrahGuideCatalog(trip: manual.plannedTrip, preference: manual.guidePreference, priceText: nil, includeTeam: true) { preference in
                 manual.guidePreference = preference
                 chrome.openHotels(board: .summary)
@@ -60,18 +60,17 @@ struct IumrahGuideCatalog: View {
                 Text(t("Ваши персональные гиды", "Your personal guides", "Shaxsiy gidlaringiz", "Шахсий гидларингиз")).font(.system(.title2, design: .default, weight: .bold)).accessibilityAddTraits(.isHeader)
                 Text(t("Познакомьтесь с командой до вылета. Один гид для вашей семьи.", "Meet the team before departure. One guide for your family.", "Parvozdan oldin jamoa bilan tanishing. Oilangiz uchun bitta gid.", "Парвоздан олдин жамоа билан танишинг. Оилангиз учун битта гид.")).font(.subheadline).foregroundStyle(.secondary)
             }
-            if loading { HStack { Spacer(); ProgressView(); Spacer() }.padding(24) }
-            if failed {
-                VStack(alignment: .leading, spacing: 10) {
-                    Label(t("Не удалось загрузить гидов", "Could not load guides", "Gidlar yuklanmadi", "Гидлар юкланмади"), systemImage: "wifi.exclamationmark").font(.headline)
-                    Text(t("Проверьте соединение и повторите попытку.", "Check your connection and try again.", "Internetni tekshirib, qayta urinib ko‘ring.", "Интернетни текшириб, қайта уриниб кўринг.")).font(.footnote).foregroundStyle(.secondary)
-                    Button(t("Повторить", "Retry", "Qayta urinish", "Қайта уриниш")) { revision += 1 }.buttonStyle(IumrahSecondaryButtonStyle())
-                }.guideSurface()
-            } else if !loading && guides.isEmpty {
-                ContentUnavailableView(t("Нет опубликованных гидов", "No published guides", "E’lon qilingan gidlar yo‘q", "Эълон қилинган гидлар йўқ"), systemImage: "person.crop.circle.badge.questionmark")
+            autoChoice
+            if loading {
+                IumrahDiscoveryStatus(kind: .loading, title: t("Загружаем гидов", "Loading guides", "Gidlar yuklanmoqda", "Гидлар юкланмоқда"))
+            } else if failed {
+                IumrahDiscoveryStatus(kind: .failed, title: t("Не удалось загрузить гидов", "Could not load guides", "Gidlar yuklanmadi", "Гидлар юкланмади"),
+                    symbol: "wifi.exclamationmark", actionTitle: t("Повторить", "Retry", "Qayta urinish", "Қайта уриниш"), action: { revision += 1 })
+            } else if guides.isEmpty {
+                IumrahDiscoveryStatus(kind: .empty, title: t("Нет опубликованных гидов", "No published guides", "E’lon qilingan gidlar yo‘q", "Эълон қилинган гидлар йўқ"), symbol: "person.crop.circle.badge.questionmark")
             } else if !loading {
-                if guides.count > 3 { TextField(t("Имя или описание", "Name or description", "Ism yoki tavsif", "Исм ёки тавсиф"), text: $search).textFieldStyle(.roundedBorder) }
-                if visibleGuides.isEmpty { Text(t("Ничего не найдено", "No matches", "Hech narsa topilmadi", "Ҳеч нарса топилмади")).foregroundStyle(.secondary) }
+                if guides.count > 3 { TextField(t("Имя или описание", "Name or description", "Ism yoki tavsif", "Исм ёки тавсиф"), text: $search).iumrahField(.search) }
+                if visibleGuides.isEmpty { IumrahDiscoveryStatus(kind: .empty, title: t("Ничего не найдено", "No matches", "Hech narsa topilmadi", "Ҳеч нарса топилмади"), actionTitle: t("Очистить поиск", "Clear search", "Qidiruvni tozalash", "Қидирувни тозалаш"), action: { search = "" }) }
                 ForEach(visibleGuides, id: \.id) { guide in
                     IumrahGuideProfileCard(guide: guide, trip: trip, selected: preference?.memberID == guide.id, priceText: priceText, onDetails: { opened = guide }, onSelect: { choose(guide) })
                 }
@@ -88,7 +87,6 @@ struct IumrahGuideCatalog: View {
                 }
                 Label(t("Личные контакты назначенного гида доступны после подтверждения оплаты.", "Assigned guide contacts are available after payment confirmation.", "Biriktirilgan gid kontaktlari to‘lov tasdiqlangach ochiladi.", "Бириктирилган гид контактлари тўлов тасдиқлангач очилади."), systemImage: "lock.shield").font(.footnote).foregroundStyle(.secondary).guideSurface()
             }
-            autoChoice
             IumrahGuideProgram(trip: trip)
             costCard
             brandClosing
@@ -111,7 +109,6 @@ struct IumrahGuideCatalog: View {
     }
     private var hero: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("iumrah · PERSONAL GUIDE").font(.caption2.weight(.semibold)).tracking(1.6).foregroundStyle(.white.opacity(0.62))
             Text(t("Одна семья. Один персональный гид.", "One family. One personal guide.", "Bir oila. Bir shaxsiy gid.", "Бир оила. Бир шахсий гид.")).font(.system(.title2, design: .default, weight: .bold)).fixedSize(horizontal: false, vertical: true)
             Text(t("От встречи в аэропорту до завершения путешествия.", "From airport welcome to the end of your journey.", "Aeroportdagi uchrashuvdan safar yakunigacha.", "Аэропортдаги учрашувдан сафар якунигача.")).font(.subheadline).foregroundStyle(.white.opacity(0.74))
             Rectangle().fill(.white.opacity(0.18)).frame(height: 1)
@@ -155,8 +152,6 @@ struct IumrahGuideCatalog: View {
     }
     private var brandClosing: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("THE iumrah EXPERIENCE").font(.caption2.weight(.semibold)).tracking(2).foregroundStyle(.white.opacity(0.6))
-            Text(t("Одна семья. Один персональный гид.", "One family. One personal guide.", "Bir oila. Bir shaxsiy gid.", "Бир оила. Бир шахсий гид.")).font(.system(.title, design: .default, weight: .bold))
             Text(t("Путешествуйте самостоятельно, но не в одиночку.", "Travel independently, but not alone.", "Mustaqil sayohat qiling, ammo yolg‘iz emas.", "Мустақил саёҳат қилинг, аммо ёлғиз эмас.")).foregroundStyle(.white.opacity(0.75))
             Rectangle().fill(.white.opacity(0.2)).frame(height: 1)
             Text(t("Ближе к своим близким. Ближе к поклонению.", "Closer to loved ones. Closer to worship.", "Yaqinlaringizga yaqinroq. Ibodatga yaqinroq.", "Яқинларингизга яқинроқ. Ибодатга яқинроқ.")).font(.footnote.weight(.semibold))
@@ -317,15 +312,14 @@ private struct IumrahGuideProfileCard: View {
     }
     private var detailsButton: some View {
         Button(action: onDetails) {
-            Text(t("Подробнее", "View profile", "Batafsil", "Батафсил")).font(.system(.subheadline, design: .default, weight: .semibold)).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 12).frame(maxWidth: .infinity, minHeight: 44)
-                .foregroundStyle(.primary).background(Color.iumrahRaisedBackground, in: Capsule())
-        }.buttonStyle(IumrahDashboardPressStyle())
+            Text(t("Подробнее", "View profile", "Batafsil", "Батафсил"))
+        }.buttonStyle(IumrahSecondaryButtonStyle())
     }
     private var selectionButton: some View {
         Button(action: onSelect) {
             Text(selected ? t("✓ Выбран", "✓ Selected", "✓ Tanlangan", "✓ Танланган") : t("Выбрать гида", "Choose guide", "Gid tanlash", "Гид танлаш"))
-                .font(.system(.subheadline, design: .default, weight: .semibold)).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 12).frame(maxWidth: .infinity, minHeight: 44).foregroundStyle(.white).background(.black, in: Capsule())
-        }.buttonStyle(IumrahDashboardPressStyle()).disabled(guide.guideAvailable != true)
+                
+        }.buttonStyle(IumrahPrimaryButtonStyle()).disabled(guide.guideAvailable != true)
     }
 }
 
@@ -503,5 +497,5 @@ private struct IumrahGuideContactNotice: View {
 }
 
 private extension View {
-    func guideSurface() -> some View { padding(16).frame(maxWidth: .infinity, alignment: .leading).background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 24)) }
+    func guideSurface() -> some View { iumrahLiveInformationCard() }
 }

@@ -2,6 +2,7 @@ import SwiftUI
 
 struct IumrahPostTravelPanel: View {
     let session: StoredBookingSession
+    @EnvironmentObject private var settings: AppSettingsStore
     @EnvironmentObject private var account: IumrahAccountStore
     @EnvironmentObject private var bookings: BookingStore
     @State private var rating = 5
@@ -14,20 +15,18 @@ struct IumrahPostTravelPanel: View {
     var body: some View {
         if accessible {
             VStack(alignment: .leading, spacing: 12) {
-                Text("Итоги путешествия").font(.system(.title2, design: .rounded, weight: .bold))
-                Text(session.booking.input.startDate + " — " + session.booking.input.endDate).font(.subheadline).foregroundStyle(.secondary)
-                HStack {
-                    Text(session.booking.route.originCode + " → " + session.booking.route.outboundDestination).font(.headline)
-                    Spacer()
-                    Text("\(session.booking.input.travelers.totalPeople) чел.").font(.subheadline)
-                }
+                Text("Итоги путешествия").font(IumrahType.sectionTitle)
+                Text(L10n.date(session.booking.input.startDate, settings.language) + " — " + L10n.date(session.booking.input.endDate, settings.language)).font(.subheadline).foregroundStyle(.secondary)
+                IumrahTravelFact(title: "Маршрут", value: session.booking.route.originCode + " → " + session.booking.route.outboundDestination, symbol: "airplane")
+                IumrahTravelFact(title: "Паломники", value: String(session.booking.input.travelers.totalPeople), symbol: "person.2")
+                IumrahTravelStatusLabel(status: session.effectiveStatus, language: settings.language)
                 if let total = IumrahFamilyPolicy.packageTotal(session.booking.totalUsd) {
                     Text("Стоимость пакета").font(.caption).foregroundStyle(.secondary)
-                    Text(total.formatted(.currency(code: "USD").locale(Locale(identifier: "ru_RU")))).font(.system(.title, design: .rounded, weight: .bold))
+                    Text(total.formatted(.currency(code: "USD").locale(Locale(identifier: settings.language.localeIdentifier)))).font(.system(.title, design: .default, weight: .bold))
                 }
                 if let review = checkout?.paymentReview, review.paidCents >= 0 {
                     Text("Учтено при проверке оплаты").font(.caption).foregroundStyle(.secondary)
-                    Text((Double(review.paidCents) / 100).formatted(.currency(code: "USD").locale(Locale(identifier: "ru_RU")))).font(.headline)
+                    Text((Double(review.paidCents) / 100).formatted(.currency(code: "USD").locale(Locale(identifier: settings.language.localeIdentifier)))).font(.headline)
                     Text("Не является расчётом чистой суммы после возвратов.").font(.caption).foregroundStyle(.secondary)
                 }
                 Text("Стоимость пакета не является выпиской фактических платежей. Чеки, возвраты и разбивка доступны только при наличии соответствующих подтверждений.").font(.caption).foregroundStyle(.secondary)
@@ -42,7 +41,7 @@ struct IumrahPostTravelPanel: View {
                     if !feedback.comment.isEmpty { Text(feedback.comment).font(.caption).foregroundStyle(.secondary) }
                 } else {
                     Picker("Оценка", selection: $rating) { ForEach(1...5, id: \.self) { value in Text("\(value)").tag(value) } }.pickerStyle(.segmented)
-                    TextField("Комментарий", text: $comment, axis: .vertical).lineLimit(2...5).textFieldStyle(.roundedBorder)
+                    TextField("Комментарий", text: $comment, axis: .vertical).lineLimit(2...5).iumrahField(.multiline)
                     Button("Отправить отзыв") { Task { await submit() } }.buttonStyle(IumrahPrimaryButtonStyle()).disabled(submitting || comment.count > 1000)
                 }
                 if let message { Text(message).font(.caption).foregroundStyle(.secondary) }

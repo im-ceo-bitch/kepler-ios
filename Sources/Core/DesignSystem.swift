@@ -2,37 +2,42 @@ import SwiftUI
 import UIKit
 
 enum IumrahDesign {
-    // Keep the same compact geometry discipline as the AutoSale Umar reference:
-    // system surfaces, rounded continuous corners and restrained spacing.
-    static let pagePadding: CGFloat = 18
-    static let cardRadius: CGFloat = 28
-    static let heroRadius: CGFloat = 34
-    static let compactRadius: CGFloat = 19
-    static let controlHeight: CGFloat = 56
-    static let glassIconSize: CGFloat = 46
+    // Compatibility names used by existing screens. Foundation owns geometry.
+    static let pagePadding = IumrahFoundation.Space.page
+    static let cardPadding = IumrahFoundation.Space.cardInset
+    static let cardSpacing = IumrahFoundation.Space.md
+    static let sectionSpacing = IumrahFoundation.Space.section
+    static let cardRadius = IumrahFoundation.Radius.card
+    static let heroRadius = IumrahFoundation.Radius.hero
+    static let compactRadius = IumrahFoundation.Radius.control
+    static let controlHeight = IumrahFoundation.Size.buttonHeight
+    static let fieldHeight = IumrahFoundation.Size.fieldHeight
+    static let glassIconSize = IumrahFoundation.Size.chromeDiameter
 }
 
 private extension UIColor {
     static let iumrahPage = UIColor { traits in
         traits.userInterfaceStyle == .dark
             ? .systemBackground
-            : .systemGroupedBackground
+            : UIColor(red: 242/255, green: 242/255, blue: 247/255, alpha: 1)
     }
 
     static let iumrahCard = UIColor { traits in
         traits.userInterfaceStyle == .dark
             ? .secondarySystemBackground
-            : .secondarySystemGroupedBackground
+            : .white
     }
 
-    static let iumrahRaised = UIColor { _ in
-        .tertiarySystemGroupedBackground
+    static let iumrahRaised = UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(white: 0.16, alpha: 1)
+            : UIColor(red: 242/255, green: 242/255, blue: 247/255, alpha: 1)
     }
 
     static let iumrahPrimaryButton = UIColor { traits in
         traits.userInterfaceStyle == .dark
             ? UIColor(white: 0.96, alpha: 1)
-            : UIColor.black
+            : UIColor(white: 17/255, alpha: 1)
     }
 
     static let iumrahPrimaryButtonText = UIColor { traits in
@@ -41,6 +46,7 @@ private extension UIColor {
             : UIColor.white
     }
 
+    // Legacy names remain for compatibility. Care artwork is migrated separately.
     static let iumrahCareDark = UIColor(red: 14/255, green: 36/255, blue: 34/255, alpha: 1)
     static let iumrahCareLight = UIColor(red: 116/255, green: 161/255, blue: 135/255, alpha: 1)
 
@@ -79,13 +85,13 @@ extension Color {
     static let iumrahPhotoRaisedBackground = Color(uiColor: .iumrahPhotoRaised)
 }
 
-/// Shared rounded system typography. Existing localisation resources are not modified.
+/// One SF Pro type scale. Existing localisation resources are not modified.
 enum IumrahType {
     static func regular(_ size: CGFloat, relativeTo textStyle: Font.TextStyle = .body) -> Font {
-        .system(size: UIFontMetrics(forTextStyle: uiStyle(textStyle)).scaledValue(for: size), weight: .regular, design: .rounded)
+        .system(size: UIFontMetrics(forTextStyle: uiStyle(textStyle)).scaledValue(for: size), weight: .regular, design: .default)
     }
     static func bold(_ size: CGFloat, relativeTo textStyle: Font.TextStyle = .headline) -> Font {
-        .system(size: UIFontMetrics(forTextStyle: uiStyle(textStyle)).scaledValue(for: size), weight: .bold, design: .rounded)
+        .system(size: UIFontMetrics(forTextStyle: uiStyle(textStyle)).scaledValue(for: size), weight: .bold, design: .default)
     }
     private static func uiStyle(_ style: Font.TextStyle) -> UIFont.TextStyle {
         switch style {
@@ -102,13 +108,15 @@ enum IumrahType {
         default: return .body
         }
     }
-    static var display: Font { bold(34, relativeTo: .largeTitle) }
-    static var screenTitle: Font { bold(28, relativeTo: .largeTitle) }
-    static var sectionTitle: Font { bold(22, relativeTo: .title2) }
-    static var cardTitle: Font { bold(18, relativeTo: .headline) }
-    static var body: Font { regular(16, relativeTo: .body) }
-    static var secondary: Font { regular(14, relativeTo: .subheadline) }
-    static var caption: Font { regular(12, relativeTo: .caption) }
+    // Semantic roles use SwiftUI's native Dynamic Type rather than fixed sizes.
+    static var display: Font { .system(.largeTitle, design: .default, weight: .bold) }
+    static var screenTitle: Font { .system(.title, design: .default, weight: .semibold) }
+    static var sectionTitle: Font { .system(.title2, design: .default, weight: .semibold) }
+    static var cardTitle: Font { .system(.headline, design: .default, weight: .semibold) }
+    static var body: Font { .system(.body, design: .default) }
+    static var secondary: Font { .system(.subheadline, design: .default) }
+    static var caption: Font { .system(.caption, design: .default) }
+    static var button: Font { .system(.body, design: .default, weight: .semibold) }
 }
 
 // MARK: - Semantic icon language
@@ -155,45 +163,21 @@ enum IumrahIconRole: Hashable {
     case destructive
     case neutral
 
+    /// Only operational states carry a semantic color. Category icons stay monochrome.
+    var isStatus: Bool {
+        switch self {
+        case .waiting, .paymentPending, .confirmed, .ready, .completed,
+             .success, .warning, .destructive: return true
+        default: return false
+        }
+    }
+
     var color: Color {
         switch self {
-        case .accent: return Color(uiColor: .systemBlue)
-        case .travel: return Color(uiColor: .systemBlue)
-        case .hotel: return Color(uiColor: .systemIndigo)
-        case .booking: return Color(uiColor: .systemOrange)
-        case .umrah: return Color(uiColor: .systemTeal)
-        case .care: return Color(uiColor: .systemPink)
-        case .profile: return Color(uiColor: .systemCyan)
-        case .phone: return Color(uiColor: .systemGreen)
-        case .mail: return Color(uiColor: .systemBlue)
-        case .message: return Color(uiColor: .systemTeal)
-        case .connectivity: return Color(uiColor: .systemBlue)
-        case .device: return Color(uiColor: .systemBlue)
-        case .gift: return Color(uiColor: .systemPurple)
-        case .search: return Color(uiColor: .systemBlue)
-        case .rating: return Color(uiColor: .systemYellow)
-        case .calendar: return Color(uiColor: .systemOrange)
-        case .location: return Color(uiColor: .systemRed)
-        case .security: return Color(uiColor: .systemGreen)
-        case .notification: return Color(uiColor: .systemRed)
-        case .appearance: return Color(uiColor: .systemPurple)
-        case .language: return Color(uiColor: .systemBlue)
-        case .settings: return Color(uiColor: .systemGray)
-        case .document: return Color(uiColor: .systemCyan)
-        case .payment: return Color(uiColor: .systemGreen)
-        case .waiting: return Color(uiColor: .systemYellow)
-        case .paymentPending: return Color(uiColor: .systemOrange)
-        case .confirmed: return Color(uiColor: .systemGreen)
-        case .ready: return Color(uiColor: .systemTeal)
-        case .inTrip: return Color(uiColor: .systemBlue)
-        case .completed: return Color(uiColor: .systemIndigo)
-        case .telegram: return Color(uiColor: .systemBlue)
-        case .whatsapp: return Color(uiColor: .systemGreen)
-        case .transfer: return Color(uiColor: .systemCyan)
-        case .success: return Color(uiColor: .systemGreen)
-        case .warning: return Color(uiColor: .systemYellow)
+        case .waiting, .paymentPending, .warning: return Color(uiColor: .systemOrange)
+        case .confirmed, .ready, .completed, .success: return Color(uiColor: .systemGreen)
         case .destructive: return Color(uiColor: .systemRed)
-        case .neutral: return Color(uiColor: .systemGray)
+        default: return Color.primary
         }
     }
 
@@ -217,7 +201,7 @@ enum IumrahIconRole: Hashable {
         if name.contains("gear") || name.contains("slider") || name.contains("switch") { return .settings }
         if name.contains("mappin") || name.contains("location") || name.contains("map") { return .location }
         if name.contains("calendar") { return .calendar }
-        if name.contains("clock") || name.contains("timer") { return .waiting }
+        if name.contains("clock") || name.contains("timer") { return .calendar }
         if name.contains("phone") { return .phone }
         if name.contains("envelope") || name.contains("mail") { return .mail }
         if name.contains("paperplane") || name.contains("message") || name.contains("bubble") || name.contains("chat") { return .message }
@@ -284,20 +268,21 @@ struct IumrahIconBadge: View {
         role ?? IumrahIconRole.inferred(from: systemName)
     }
 
-    private var resolvedColor: Color { tint ?? resolvedRole.color }
+    private var resolvedColor: Color { tint ?? (resolvedRole.isStatus ? resolvedRole.color : Color.iumrahRaisedBackground) }
 
     private var symbolColor: Color {
+        if tint != nil { return .white }
         switch resolvedRole {
-        case .waiting, .warning, .rating:
-            return Color.black.opacity(0.78)
-        default:
-            return .white
+        case .waiting, .paymentPending, .warning, .confirmed, .ready, .completed, .success:
+            return .black
+        case .destructive: return .white
+        default: return .primary
         }
     }
 
     @ViewBuilder
     var body: some View {
-        let safeName = UIImage(systemName: systemName) == nil ? (resolvedRole == .document ? "doc.text.fill" : "checkmark.circle.fill") : systemName
+        let safeName = UIImage(systemName: systemName) == nil ? (resolvedRole == .document ? "doc.text.fill" : "square.grid.2x2") : systemName
         let symbol = Image(systemName: safeName)
             .font(.system(size: symbolSize, weight: .semibold))
             .symbolRenderingMode(.monochrome)
@@ -331,17 +316,23 @@ struct IumrahInlineIcon: View {
 }
 
 struct IumrahCardModifier: ViewModifier {
+    var padding: CGFloat = IumrahDesign.cardPadding
+    var surface: Color = .iumrahCardBackground
+    var border: Color = Color.primary.opacity(0.095)
+    var elevated = true
+
     func body(content: Content) -> some View {
         content
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(18)
-            .background(Color.iumrahCardBackground)
+            .padding(padding)
+            .background(surface)
             .clipShape(RoundedRectangle(cornerRadius: IumrahDesign.cardRadius, style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: IumrahDesign.cardRadius, style: .continuous)
-                    .strokeBorder(Color.primary.opacity(0.095), lineWidth: 0.75)
+                    .strokeBorder(border, lineWidth: 0.75)
+                    .allowsHitTesting(false)
             }
-            .shadow(color: .black.opacity(0.045), radius: 18, y: 8)
+            .shadow(color: .black.opacity(elevated ? 0.045 : 0), radius: elevated ? 18 : 0, y: elevated ? 8 : 0)
     }
 }
 
@@ -350,12 +341,12 @@ struct IumrahMarketingCardModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .padding(22)
+            .padding(IumrahDesign.cardPadding)
             .background {
                 RoundedRectangle(cornerRadius: IumrahDesign.heroRadius, style: .continuous)
                     .fill(
                         dark
-                        ? LinearGradient(colors: [Color.iumrahCareDark, Color.iumrahGraphite], startPoint: .topLeading, endPoint: .bottomTrailing)
+                        ? LinearGradient(colors: [Color.iumrahSignatureBlack, Color(white: 0.16)], startPoint: .topLeading, endPoint: .bottomTrailing)
                         : LinearGradient(colors: [Color.iumrahCardBackground, Color.iumrahCardBackground], startPoint: .topLeading, endPoint: .bottomTrailing)
                     )
             }
@@ -372,53 +363,108 @@ extension View {
     func iumrahMarketingCard(dark: Bool = false) -> some View { modifier(IumrahMarketingCardModifier(dark: dark)) }
 }
 
-/// Primary call-to-action follows the AutoSale Umar reference: a crisp system
-/// primary surface. Liquid Glass is reserved for floating / secondary controls.
-struct IumrahPrimaryButtonStyle: ButtonStyle {
-    @Environment(\.isEnabled) private var isEnabled
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+/// Shared opaque CTA and secondary action geometry. Glass is reserved for explicit chrome.
+enum IumrahActionAppearance: Equatable {
+    case primary, secondary, outline, tertiary, destructive
+}
+
+struct IumrahActionButtonStyle: ButtonStyle {
+    var appearance: IumrahActionAppearance
+    var fillsWidth = true
+    var compact = false
+    var foreground: Color? = nil
+    var destructiveTint: Color = .red
+
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .labelStyle(.titleOnly)
-            .multilineTextAlignment(.center)
-            .font(.system(.body, design: .rounded, weight: .semibold))
-            .padding(.horizontal, 18)
-            .padding(.vertical, 12)
-            .frame(maxWidth: .infinity)
-            .frame(minHeight: IumrahDesign.controlHeight)
-            .foregroundStyle(Color.iumrahPrimaryButtonText)
-            .background(
-                Color.iumrahPrimaryButtonBackground.opacity(configuration.isPressed ? 0.84 : 1),
-                in: Capsule()
-            )
-            .opacity(isEnabled ? 1 : 0.5)
-            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.985 : 1)
-            .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: configuration.isPressed)
+        IumrahActionButtonBody(label: configuration.label, pressed: configuration.isPressed,
+            appearance: appearance, fillsWidth: fillsWidth, compact: compact,
+            foreground: foreground, destructiveTint: destructiveTint)
     }
 }
 
-/// Secondary CTA is native interactive Liquid Glass on iOS 26, with a solid
-/// semantic fallback on iOS 17–18. Do not use glass on editorial content.
-struct IumrahSecondaryButtonStyle: ButtonStyle {
+private struct IumrahActionButtonBody<Label: View>: View {
     @Environment(\.isEnabled) private var isEnabled
-    @ViewBuilder func makeBody(configuration: Configuration) -> some View {
-        let label = configuration.label
-            .labelStyle(.titleOnly)
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let label: Label
+    let pressed: Bool
+    let appearance: IumrahActionAppearance
+    let fillsWidth: Bool
+    let compact: Bool
+    let foreground: Color?
+    let destructiveTint: Color
+
+    var body: some View {
+        let ink: Color = foreground ?? defaultInk
+        label
             .multilineTextAlignment(.center)
-            .font(.system(.body, design: .rounded, weight: .semibold))
-            .padding(.horizontal, 18)
-            .padding(.vertical, 12)
-            .frame(maxWidth: .infinity)
-            .frame(minHeight: IumrahDesign.controlHeight)
+            .font(compact ? .system(.subheadline, weight: .semibold) : IumrahType.button)
+            .padding(.horizontal, IumrahFoundation.Space.fieldInset)
+            .padding(.vertical, compact ? IumrahFoundation.Space.xs : IumrahFoundation.Space.sm)
+            .frame(maxWidth: fillsWidth ? .infinity : nil)
+            .frame(minHeight: compact ? IumrahFoundation.Size.minimumTapTarget : IumrahDesign.controlHeight)
+            .foregroundStyle(ink)
+            .background(surface, in: Capsule())
+            .overlay {
+                if appearance == .outline || appearance == .secondary {
+                    Capsule().strokeBorder(ink.opacity(appearance == .outline ? 0.22 : 0.08),
+                                          lineWidth: 1).allowsHitTesting(false)
+                }
+            }
+            .contentShape(Capsule())
+            .opacity(isEnabled ? 1 : 0.45)
+            .brightness(pressed && reduceMotion ? -0.04 : 0)
+            .scaleEffect(pressed && !reduceMotion ? 0.985 : 1)
+            .animation(reduceMotion ? nil : IumrahFoundation.Motion.press, value: pressed)
+    }
+
+    private var defaultInk: Color {
+        switch appearance {
+        case .primary: return .iumrahPrimaryButtonText
+        case .destructive: return .white
+        default: return .primary
+        }
+    }
+    private var surface: Color {
+        switch appearance {
+        case .primary: return .iumrahPrimaryButtonBackground
+        case .secondary: return .iumrahRaisedBackground
+        case .destructive: return destructiveTint
+        case .outline, .tertiary: return .clear
+        }
+    }
+}
+
+/// Existing call sites inherit the unified style without changing their actions.
+struct IumrahPrimaryButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        IumrahActionButtonStyle(appearance: .primary).makeBody(configuration: configuration)
+    }
+}
+
+struct IumrahSecondaryButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        IumrahActionButtonStyle(appearance: .secondary).makeBody(configuration: configuration)
+    }
+}
+
+/// Explicit native Liquid Glass for floating or contextual action controls.
+struct IumrahGlassActionButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+    var fillsWidth = true
+    var tint: Color? = nil
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(IumrahType.button)
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, IumrahFoundation.Space.fieldInset)
+            .padding(.vertical, IumrahFoundation.Space.sm)
+            .frame(maxWidth: fillsWidth ? .infinity : nil)
+            .frame(minHeight: IumrahFoundation.Size.navigationCapsuleHeight)
             .foregroundStyle(Color.primary)
             .contentShape(Capsule())
-        if #available(iOS 26.0, *) {
-            label.glassEffect(.regular.interactive(isEnabled), in: Capsule())
-                .opacity(isEnabled ? 1 : 0.5)
-        } else {
-            label.background(Color.iumrahRaisedBackground, in: Capsule())
-                .opacity(!isEnabled ? 0.5 : configuration.isPressed ? 0.9 : 1)
-        }
+            .iumrahGlass(in: Capsule(), interactive: isEnabled, tint: tint, chrome: true)
+            .opacity(isEnabled ? 1 : 0.45)
     }
 }
 
@@ -449,6 +495,7 @@ enum IumrahHaptics {
 }
 
 private struct IumrahGlassModifier<S: Shape>: ViewModifier {
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     let shape: S
     let interactive: Bool
     let tint: Color?
@@ -457,7 +504,7 @@ private struct IumrahGlassModifier<S: Shape>: ViewModifier {
 
     @ViewBuilder
     func body(content: Content) -> some View {
-        if #available(iOS 26.0, *), chrome || allowsStaticGlass {
+        if #available(iOS 26.0, *), (chrome || allowsStaticGlass), !reduceTransparency {
             // Liquid Glass is opt-in chrome only. `interactive` changes the glass
             // response after a control has been classified as chrome; it no longer
             // turns ordinary content controls into glass by itself.
@@ -469,8 +516,9 @@ private struct IumrahGlassModifier<S: Shape>: ViewModifier {
         } else if chrome || allowsStaticGlass {
             // iOS 17–18: solid semantic surface, not a simulated glass material.
             content.background {
-                shape.fill(Color(uiColor: .secondarySystemBackground))
+                shape.fill(Color.iumrahRaisedBackground)
                     .overlay { if let tint { shape.fill(tint) } }
+                    .overlay { shape.stroke(Color.primary.opacity(0.08), lineWidth: 0.75) }
             }
         } else {
             // Ordinary content keeps its existing visual language, not Liquid Glass.
@@ -502,6 +550,7 @@ extension View {
 /// Canonical floating icon control used throughout the app.
 /// Its iOS 26 appearance is entirely provided by Apple's Liquid Glass API.
 struct IumrahGlassIconButton: View {
+    @Environment(\.isEnabled) private var isEnabled
     let systemName: String
     var size: CGFloat = IumrahDesign.glassIconSize
     var fontSize: CGFloat = 17
@@ -517,12 +566,15 @@ struct IumrahGlassIconButton: View {
         } label: {
             Image(systemName: systemName)
                 .font(.system(size: fontSize, weight: .semibold))
-                .symbolRenderingMode(.hierarchical)
+                .symbolRenderingMode(.monochrome)
                 .foregroundStyle(foreground ?? Color.primary)
-                .frame(width: max(20, size - 20), height: max(20, size - 20))
+                .frame(width: max(IumrahFoundation.Size.minimumTapTarget, size),
+                       height: max(IumrahFoundation.Size.minimumTapTarget, size))
+                .contentShape(Circle())
+                .iumrahGlass(in: Circle(), interactive: isEnabled, tint: tint, chrome: true)
+                .opacity(isEnabled ? 1 : 0.45)
         }
-        .modifier(IumrahNativeChromeButton(tint: tint))
-        .frame(minWidth: size, minHeight: size)
+        .buttonStyle(.plain)
         .accessibilityLabel(accessibilityLabel ?? systemName)
     }
 }
@@ -602,15 +654,15 @@ struct IumrahJourneyFlowSteps: View {
                 VStack(spacing: 5) {
                     ZStack {
                         Circle()
-                            .fill(step <= activeStep ? Color.iumrahRoyalViolet : Color.iumrahRaisedBackground)
+                            .fill(step <= activeStep ? Color.iumrahPrimaryButtonBackground : Color.iumrahRaisedBackground)
                             .frame(width: 30, height: 30)
                         if step < activeStep {
                             Image(systemName: "checkmark")
-                                .foregroundStyle(.white)
+                                .foregroundStyle(Color.iumrahPrimaryButtonText)
                                 .font(.system(size: 12, weight: .bold))
                         } else {
                             Text(String(step))
-                                .foregroundStyle(step == activeStep ? Color.white : Color.iumrahMuted)
+                                .foregroundStyle(step == activeStep ? Color.iumrahPrimaryButtonText : Color.iumrahMuted)
                                 .font(IumrahType.bold(12, relativeTo: .caption))
                         }
                     }

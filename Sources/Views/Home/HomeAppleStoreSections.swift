@@ -6,21 +6,7 @@ struct IumrahHomeSectionHeader: View {
     var symbol: String = "square.grid.2x2"
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 7) {
-            Text(title)
-                .font(.system(size: 23, weight: .bold, design: .default))
-                .tracking(-0.35)
-                .foregroundStyle(.primary)
-                .fixedSize(horizontal: false, vertical: true)
-
-            if let subtitle, !subtitle.isEmpty {
-                Text(subtitle)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        IumrahFoundationSectionTitle(title: title, subtitle: subtitle)
     }
 }
 

@@ -212,6 +212,8 @@ struct HomeRewardsOffersSection: View {
 /// Offers are real server snapshots; missing durations open the actual Smart flow.
 struct HomeAvailablePackagesSection: View {
     @EnvironmentObject private var journey: JourneyStore
+    @EnvironmentObject private var settings: AppSettingsStore
+    private var c: HomeSectionCopy { .init(language: settings.language) }
     @EnvironmentObject private var chrome: AppChromeStore
     @Environment(\.iumrahTabIsActive) private var activeTab
     @State private var rankedPackages: [Int: [StorefrontServerPackageSnapshot]] = [:]
@@ -260,12 +262,11 @@ struct HomeAvailablePackagesSection: View {
     }
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            IumrahHomeSectionHeader(title: "Ваша индивидуальная умра", subtitle: "Прямые рейсы и готовые пакеты на ближайшие 60 дней.")
+            IumrahHomeSectionHeader(title: c.t("Ваша индивидуальная умра", "Your independent Umrah", "Individual umrangiz", "Индивидуал умрангиз"), subtitle: c.t("Прямые рейсы и готовые пакеты на ближайшие 60 дней.", "Direct flights and packages for the next 60 days.", "Keyingi 60 kun uchun to‘g‘ri reyslar va paketlar.", "Кейинги 60 кун учун тўғри рейслар ва пакетлар."))
             originControl
             durationFilter
             if isLoading || loadedOrigin != origin {
-                HStack(spacing: 12) { ProgressView(); Text("Загружаем предложения из \(originTitle)…").font(.subheadline).foregroundStyle(.secondary) }
-                    .iumrahLiveInformationCard()
+                IumrahDiscoveryStatus(kind: .loading, title: c.t("Загружаем предложения", "Loading offers", "Takliflar yuklanmoqda", "Таклифлар юкланмоқда"), detail: originTitle)
             } else {
                 let items = visiblePackages
                 if !items.isEmpty {
@@ -281,14 +282,12 @@ struct HomeAvailablePackagesSection: View {
                     }
                 }
                 if failed || incomplete {
-                    Text(failed ? "Не удалось загрузить предложения. Проверьте соединение." : "Часть предложений пока недоступна. Можно обновить список или собрать свою поездку.")
-                        .font(.subheadline).foregroundStyle(.secondary)
-                    Button("Обновить предложения") { retryRevision &+= 1 }.buttonStyle(IumrahSecondaryButtonStyle())
+                    IumrahDiscoveryStatus(kind: .failed, title: failed ? c.t("Не удалось загрузить предложения", "Could not load offers", "Takliflar yuklanmadi", "Таклифлар юкланмади") : c.t("Часть предложений пока недоступна", "Some offers are unavailable", "Ayrim takliflar mavjud emas", "Айрим таклифлар мавжуд эмас"),
+                        symbol: "wifi.exclamationmark", actionTitle: c.t("Обновить предложения", "Refresh offers", "Takliflarni yangilash", "Таклифларни янгилаш"), action: { retryRevision &+= 1 })
                 } else if items.isEmpty {
-                    Text("Пока нет опубликованных пакетов по выбранным параметрам. Подберём поездку по вашим датам и составу семьи.")
-                        .font(.subheadline).foregroundStyle(.secondary)
+                    IumrahDiscoveryStatus(kind: .empty, title: c.t("Нет опубликованных пакетов", "No published packages", "E’lon qilingan paketlar yo‘q", "Эълон қилинган пакетлар йўқ"), detail: c.t("Соберите поездку по своим датам и составу семьи.", "Build a trip for your dates and family.", "Oilangiz va sanalaringiz uchun safar tuzing.", "Оилангиз ва саналарингиз учун сафар тузинг."))
                 }
-                Button(requestedDuration.map { "Собрать умру на \(IumrahDiscoveryPolicy.durationTitle($0))" } ?? "Собрать индивидуальную умру") {
+                Button(requestedDuration.map { c.t("Собрать умру на \(durationTitle($0))", "Build Umrah · \(durationTitle($0))", "Umrani tuzish · \(durationTitle($0))", "Умрани тузиш · \(durationTitle($0))") } ?? c.t("Собрать индивидуальную умру", "Build your Umrah", "Umrangizni tuzing", "Умрангизни тузинг")) {
                     startSmart(requestedDuration ?? 7)
                 }.buttonStyle(IumrahPrimaryButtonStyle())
             }
@@ -300,45 +299,46 @@ struct HomeAvailablePackagesSection: View {
         }
     }
     private var originControl: some View {
-        HStack(alignment: .center, spacing: 12) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Город вылета").font(.caption).foregroundStyle(.secondary)
-                Text("\(originTitle) · \(origin)").font(.system(.headline, design: .rounded))
-            }
-            Spacer(minLength: 0)
-            Button("Изменить", action: changeOrigin).buttonStyle(.plain)
-                .font(.system(.subheadline, design: .rounded, weight: .semibold))
-                .padding(.horizontal, 14).padding(.vertical, 10)
-                .iumrahGlass(in: Capsule(), interactive: true)
-        }.iumrahLiveInformationCard()
+        Button(action: changeOrigin) {
+            HStack(alignment: .center, spacing: IumrahFoundation.Space.sm) {
+                Image(systemName: "airplane.departure").font(.title3).accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: IumrahFoundation.Space.xxs) {
+                    Text(c.t("Город вылета", "Departure city", "Jo‘nash shahri", "Жўнаш шаҳри")).font(.caption).foregroundStyle(.secondary)
+                    Text("\(originTitle) · \(origin)").font(IumrahType.cardTitle)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.secondary).accessibilityHidden(true)
+            }.foregroundStyle(Color.primary).frame(minHeight: 44).iumrahLiveInformationCard()
+        }.buttonStyle(.plain)
+    }
+    private func durationTitle(_ days: Int) -> String {
+        c.t(IumrahDiscoveryPolicy.durationTitle(days), "\(days) days", "\(days) kun", "\(days) кун")
     }
     private var durationFilter: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                filter(nil, title: "Все")
+                filter(nil, title: c.t("Все", "All", "Barchasi", "Барчаси"))
                 ForEach(IumrahDiscoveryPolicy.durations, id: \.self) { days in
-                    filter(days, title: IumrahDiscoveryPolicy.durationTitle(days))
+                    filter(days, title: durationTitle(days))
                 }
             }.padding(.vertical, 3)
         }
     }
     private func filter(_ days: Int?, title: String) -> some View {
         Button { requestedDuration = days } label: {
-            Text(title).font(.system(.subheadline, design: .rounded, weight: .semibold))
-                .padding(.horizontal, 16).frame(minHeight: 44)
-                .foregroundStyle(requestedDuration == days ? Color.iumrahPrimaryButtonText : Color.primary)
-                .background(requestedDuration == days ? Color.iumrahPrimaryButtonBackground : Color.iumrahCardBackground, in: Capsule())
+            IumrahDiscoveryFilterLabel(title: title, selected: requestedDuration == days)
         }.buttonStyle(.plain).accessibilityAddTraits(requestedDuration == days ? .isSelected : [])
     }
     private func packageCard(_ item: StorefrontServerPackageSnapshot) -> some View {
-        let format = DateFormatter(); format.locale = Locale(identifier: "ru_RU"); format.timeZone = originZone; format.dateFormat = "d MMM"
+        let format = DateFormatter(); format.locale = Locale(identifier: settings.language.localeIdentifier); format.timeZone = originZone; format.dateFormat = "d MMM"
         let start = IumrahDiscoveryPolicy.date(String(item.startDate.prefix(10)), timeZone: originZone).map { format.string(from: $0) } ?? String(item.startDate.prefix(10))
         let end = IumrahDiscoveryPolicy.date(String(item.endDate.prefix(10)), timeZone: originZone).map { format.string(from: $0) } ?? String(item.endDate.prefix(10))
         let dates = start + " — " + end
-        let price = item.pricePerPerson?.formatted(.currency(code: "USD").locale(Locale(identifier: "ru_RU"))) ?? ""
-        let party = item.configuration.map { " · \($0.adults + $0.children + $0.infants) чел. в расчёте" } ?? " · базовый расчёт"
-        return IumrahHomeEditorialCard(eyebrow: dates, title: "Умра на \(IumrahDiscoveryPolicy.durationTitle(item.totalDays))",
-            subtitle: "\(item.isEstimated ? "Ориентир: " : "")\(price) / чел.\(party) · требует проверки") {
+        let price = item.pricePerPerson?.formatted(.currency(code: "USD").locale(Locale(identifier: settings.language.localeIdentifier))) ?? ""
+        let party = item.configuration.map { config in c.t(" · \(config.adults + config.children + config.infants) чел. в расчёте", " · \(config.adults + config.children + config.infants) guests quoted", " · \(config.adults + config.children + config.infants) kishi hisobda", " · \(config.adults + config.children + config.infants) киши ҳисобда") } ?? c.t(" · базовый расчёт", " · base quote", " · asosiy hisob", " · асосий ҳисоб")
+        let estimate = item.isEstimated ? c.t("Ориентир: ", "Estimate: ", "Taxmin: ", "Тахмин: ") : ""
+        return IumrahHomeEditorialCard(eyebrow: dates, title: c.t("Умра на \(durationTitle(item.totalDays))", "Umrah · \(durationTitle(item.totalDays))", "Umra · \(durationTitle(item.totalDays))", "Умра · \(durationTitle(item.totalDays))"),
+            subtitle: estimate + price + c.t(" / чел.", " / person", " / kishi", " / киши") + party + c.t(" · требует проверки", " · subject to confirmation", " · tasdiqlash kerak", " · тасдиқлаш керак")) {
             if !item.imageUrl.isEmpty { HotelCachedImage(rawURL: item.imageUrl, thumbnailPixelDimension: 600) }
             else { Image("MakkahBackground").resizable().scaledToFill() }
         }

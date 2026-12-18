@@ -58,7 +58,7 @@ struct IumrahFlightIntelligenceCard: View {
                 HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: 3) {
                         Text(flight.direction + " · " + flight.leg.title).font(.caption).foregroundStyle(.secondary)
-                        Text(flight.leg.verifiedNumber ?? flight.leg.number).font(.system(.title2, design: .rounded, weight: .bold))
+                        Text(flight.leg.verifiedNumber ?? flight.leg.number).font(.system(.title2, design: .default, weight: .bold))
                     }
                     Spacer(minLength: 8)
                     if let detail {
@@ -122,7 +122,7 @@ struct IumrahFlightIntelligenceCard: View {
     }
     private func endpoint(_ code: String, original: String?, scheduled: String?, revised: String?, actual: String?) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(code).font(.system(.largeTitle, design: .rounded, weight: .bold)).minimumScaleFactor(0.65).lineLimit(1)
+            Text(code).font(.system(.largeTitle, design: .default, weight: .bold)).minimumScaleFactor(0.65).lineLimit(1)
             if let value = local(original, code: code) { Text(value).font(.caption).monospacedDigit() }
             if let value = local(scheduled, code: code), value != local(original, code: code) { Text("План: " + value).font(.caption) }
             if let value = local(revised, code: code) { Text("Ожид.: " + value).font(.caption.weight(.semibold)) }
@@ -135,7 +135,7 @@ struct IumrahFlightChangeHistory: View {
     let history: [IumrahFlightChange]
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("История изменений рейса").font(.system(.title2, design: .rounded, weight: .bold))
+            Text("История изменений рейса").font(.system(.title2, design: .default, weight: .bold))
             if history.isEmpty { Text("Изменения пока не зафиксированы источником. Это не подтверждение отсутствия задержек.").font(.footnote).foregroundStyle(.secondary) }
             ForEach(Array(history.reversed().enumerated()), id: \.offset) { _, change in
                 VStack(alignment: .leading, spacing: 4) {
@@ -178,7 +178,7 @@ struct IumrahAdaptiveFlightDetails: View {
                     Button("Обновить рейсы") { Task { await refresh() } }.buttonStyle(IumrahSecondaryButtonStyle()).disabled(loading)
                 }.padding(IumrahDesign.pagePadding)
             } else { Text("Поездка недоступна").padding() }
-        }.navigationTitle("Рейсы").navigationBarTitleDisplayMode(.inline).toolbar(.visible, for: .navigationBar)
+        }.navigationTitle("Рейсы").navigationBarTitleDisplayMode(.inline).toolbar(.visible, for: .navigationBar).toolbar(.hidden, for: .tabBar)
             .task(id: allowed && scenePhase == .active) { if allowed && scenePhase == .active { await refresh() } }
             .onChange(of: account.bearerToken) { _, _ in results = [:] }
     }

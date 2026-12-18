@@ -290,6 +290,7 @@ jobs:
                <key>com.iumrah.app</key><string>${IUMRAH_PROFILE_NAME}</string>
                <key>com.iumrah.app.widgetkit</key><string>${IUMRAH_WIDGET_PROFILE_NAME}</string>
              </dict>
+             <key>manageAppVersionAndBuildNumber</key><false/>
              <key>stripSwiftSymbols</key><true/>
           </dict></plist>
           PLIST
@@ -333,6 +334,75 @@ jobs:
         with:
           path: ${{ runner.temp }}/iumrah-compiler-cas
           key: ${{ steps.compiler_cache.outputs.cache-primary-key }}
+      - name: Verify exported IPA and ASC destination
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/check_asc.py" <<'PY'
+          import os,sys,base64,json,subprocess,time,urllib.request,urllib.parse,urllib.error,zipfile,plistlib,re
+          E=os.environ
+          app='6759577859'
+          bundle='com.iumrah.app'
+          version=E['MARKETING_VERSION']
+          number=E['BUILD_NUMBER']
+          def log(msg):
+              print(msg,flush=True)
+              with open(E['GITHUB_STEP_SUMMARY'],'a') as f: print(msg+'  ',file=f)
+          def enc(data):
+              return base64.urlsafe_b64encode(data).rstrip(b'=')
+          def jwt():
+              now=int(time.time())
+              data=b'.'.join(enc(json.dumps(x).encode()) for x in [
+                  dict(alg='ES256',kid=E['ASC_KEY_ID'],typ='JWT'),
+                  dict(iss=E['ASC_ISSUER_ID'],iat=now,exp=now+300,aud='appstoreconnect-v1')])
+              der=subprocess.check_output(['openssl','dgst','-sha256','-sign',E['ASC_P8_PATH']],input=data)
+              pos=2
+              raw=b''
+              for _ in range(2):
+                  if der[pos]!=2: raise ValueError('Invalid ECDSA signature')
+                  size=der[pos+1]
+                  raw+=int.from_bytes(der[pos+2:pos+2+size],'big').to_bytes(32,'big')
+                  pos+=2+size
+              return (data+b'.'+enc(raw)).decode()
+          def get(path,params=None):
+              url='https://api.appstoreconnect.apple.com/v1/'+path
+              if params: url+='?'+urllib.parse.urlencode(params)
+              req=urllib.request.Request(url,headers={'Authorization':'Bearer '+jwt()})
+              try:
+                  with urllib.request.urlopen(req,timeout=25) as r: return json.load(r)['data']
+              except urllib.error.HTTPError as e:
+                  log(f'ASC {path} HTTP {e.code}')
+                  raise
+          def match():
+              rows=get('builds',{'filter[app]':app,'filter[version]':number,'filter[preReleaseVersion.version]':version,'filter[preReleaseVersion.platform]':'IOS'})
+              for row in rows:
+                  if row['attributes']['version']==number: return row
+          def main(mode):
+              log(f'### ASC {app} · {bundle} · iOS {version} ({number})')
+              if mode=='before':
+                  with zipfile.ZipFile(E['IPA_PATH']) as z:
+                      for pattern,expected in [(r'Payload/[^/]+\.app/Info.plist',bundle),(r'Payload/[^/]+\.app/PlugIns/[^/]+\.appex/Info.plist',bundle+'.widgetkit')]:
+                          infos=[plistlib.loads(z.read(p)) for p in z.namelist() if re.fullmatch(pattern,p)]
+                          if not any((i['CFBundleIdentifier'],i['CFBundleShortVersionString'],i['CFBundleVersion'])==(expected,version,number) for i in infos):
+                              sys.exit('Exported IPA mismatch: '+expected)
+                  if get('apps/'+app)['attributes']['bundleId']!=bundle: sys.exit('Wrong ASC application')
+                  if match(): sys.exit('Build already exists in ASC. Check ci_next_testflight_build.rb')
+                  log('IPA verified. No previous matching ASC build.')
+                  return
+              for n in range(16):
+                  row=match()
+                  if row:
+                      a=row['attributes']
+                      state=a['processingState']
+                      log(f"ASC build {row['id']} · {a['uploadedDate']} · {state}")
+                      if state=='VALID': return
+                      if state in ('FAILED','INVALID'): sys.exit('Apple processing failed')
+                  if n<15: time.sleep(20)
+              log('Delivery unconfirmed. Check TestFlight → Build Uploads.')
+              sys.exit(1)
+          if __name__=='__main__': main(sys.argv[1])
+          PY
+          python3 "$RUNNER_TEMP/check_asc.py" before
       - name: Upload to TestFlight (App Store Connect API, no app password)
         id: testflight
         uses: apple-actions/upload-testflight-build@v5
@@ -342,6 +412,10 @@ jobs:
           api-key-id: ${{ secrets.ASC_KEY_ID }}
           api-private-key: ${{ secrets.ASC_API_KEY_P8 }}
           wait-for-processing: 'true'
+      - name: Confirm exact iOS build in App Store Connect
+        id: confirmed
+        shell: bash
+        run: python3 "$RUNNER_TEMP/check_asc.py" after
       - name: Summary
         if: success()
         shell: bash
@@ -360,7 +434,7 @@ jobs:
             awk '/Build Timing Summary/{show=1} show{print}' "$RUNNER_TEMP/iumrah-archive.log" | tail -n 40 >> "$GITHUB_STEP_SUMMARY"
             echo '```' >> "$GITHUB_STEP_SUMMARY"
           fi
-          echo "Apple processing completed successfully." >> "$GITHUB_STEP_SUMMARY"
+          echo "App Store Connect confirmed processingState=VALID." >> "$GITHUB_STEP_SUMMARY"
           echo "Check App Store Connect → TestFlight for processing and distribution status." >> "$GITHUB_STEP_SUMMARY"
       # This step runs only after another step has already failed.
       # It must not depend on GitHub artifact availability.
@@ -385,7 +459,8 @@ jobs:
             echo '| Xcode archive | ${{ steps.archive.outcome }} |'
             echo '| Code signing validation | ${{ steps.validate.outcome }} |'
             echo '| IPA export | ${{ steps.export.outcome }} |'
-            echo '| TestFlight upload | ${{ steps.testflight.outcome }} |'
+            echo '| Upload action | ${{ steps.testflight.outcome }} |'
+            echo '| ASC confirmation | ${{ steps.confirmed.outcome }} |'
             echo ""
             echo "Open the earliest step with result **failure** above for its actual error."
           } | tee -a "$GITHUB_STEP_SUMMARY"

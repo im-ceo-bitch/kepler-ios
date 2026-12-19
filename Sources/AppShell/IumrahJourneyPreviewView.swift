@@ -10,16 +10,15 @@ struct IumrahJourneyPreviewView: View {
 
     var body: some View {
         TabView(selection: $tab) {
-            ForEach(IumrahAdaptivePages.tabs(phase), id: \.self) { item in
+            ForEach(IumrahAdaptivePages.previewTabs(phase), id: \.self) { item in
                 if let page = IumrahAdaptivePages.definition(phase, item) {
                     IumrahPreviewPage(page: page, openMenu: openMenu, returnToActual: returnToActual, selectTab: { next in tab = next })
-                        .tabItem { Label(IumrahAdaptivePages.title(item, phase: phase), systemImage: IumrahAdaptivePages.symbol(item, phase: phase)) }
+                        .tabItem { Label(IumrahAdaptivePages.previewTitle(item, phase: phase), systemImage: IumrahAdaptivePages.previewSymbol(item, phase: phase)) }
                         .tag(item)
                 }
             }
         }
         .tint(.primary)
-        .onChange(of: phase) { _, _ in tab = .home }
         .accessibilityIdentifier("iumrah.preview.\(phase.rawValue)")
     }
 }
@@ -44,13 +43,14 @@ private struct IumrahPreviewPage: View {
                     header.frame(minHeight: max(260, min(420, viewport.size.height * 0.48)), alignment: .topLeading)
                         .background(IumrahWorldDotsHeaderBackground(mapOpacity: 0.30, isAnimating: !reduceMotion, baseColor: .iumrahSignatureBlack))
                         .environment(\.colorScheme, .dark)
+                        .iumrahScrollingHeaderTop(viewport)
                     VStack(alignment: .leading, spacing: 18) {
                         if page.phase == .travel && page.tab == .home {
                             Picker("Этап маршрута", selection: $moment) {
                                 ForEach(IumrahTripMoment.allCases, id: \.self) { value in Text(momentTitle(value)).tag(value) }
                             }.pickerStyle(.menu)
                         }
-                        Text(page.tab == .home ? "Актуально для вас" : IumrahAdaptivePages.title(page.tab, phase: page.phase))
+                        Text(page.tab == .home ? "Актуально для вас" : IumrahAdaptivePages.previewTitle(page.tab, phase: page.phase))
                             .font(.system(.title2, design: .default, weight: .bold))
                         IumrahAdaptiveCardShelf(cards: cards, detail: { $0.subtitle }, isEnabled: { _ in true }, open: { open($0) })
                         Text("Ознакомительный режим. Реальные данные, документы и оплата не изменяются.")
@@ -59,13 +59,9 @@ private struct IumrahPreviewPage: View {
                     }.padding(IumrahDesign.pagePadding).padding(.bottom, 24)
                 }
             }
+            .ignoresSafeArea(.container, edges: .top)
         }
-        .background {
-            ZStack {
-                Color.iumrahSignatureBlack.ignoresSafeArea(edges: .top)
-                Color.iumrahPageBackground
-            }
-        }
+        .background(Color.iumrahPageBackground.ignoresSafeArea())
         .sheet(item: $selectedCard) { card in
             if card.action == .airport {
                 NavigationStack { IumrahAirportBoardScreen(demo: true).toolbar { ToolbarItem(placement: .confirmationAction) { Button("Закрыть") { selectedCard = nil } } } }
@@ -100,15 +96,21 @@ private struct IumrahPreviewPage: View {
             Text(page.title).font(.system(.largeTitle, design: .default, weight: .bold)).accessibilityAddTraits(.isHeader)
             Text(page.subtitle).font(.system(.body, design: .default)).foregroundStyle(Color(white: 0.76))
             Divider().overlay(Color.white.opacity(0.14))
-            IumrahHeaderPills(labels: page.quick.map(\.title), symbols: page.quick.map(\.symbol), onSelect: { index in
-                guard page.quick.indices.contains(index), let card = cards.first(where: { $0.action == page.quick[index] }) else { return }
-                open(card)
-            })
+            if page.tab == .home {
+                IumrahHomeHeaderActions(quick: page.quick, onSelect: openShortcut)
+            } else {
+                IumrahHeaderPills(labels: page.quick.map(\.title), symbols: page.quick.map(\.symbol), onSelect: openShortcut)
+            }
         }
         .foregroundStyle(.white).padding(20).frame(maxWidth: .infinity, alignment: .leading)
     }
+    private func openShortcut(_ index: Int) {
+        guard page.quick.indices.contains(index),
+              let card = cards.first(where: { $0.action == page.quick[index] }) else { return }
+        open(card)
+    }
     private func open(_ card: IumrahPageCard) {
-        if let next = IumrahAdaptivePages.targetTab(for: card.action, phase: page.phase, from: page.tab) { selectTab(next) }
+        if let next = IumrahAdaptivePages.targetTab(for: card.action, phase: page.phase, from: page.tab, preview: true) { selectTab(next) }
         else { selectedCard = card }
     }
     private func momentTitle(_ value: IumrahTripMoment) -> String {

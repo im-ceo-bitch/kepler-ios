@@ -10,6 +10,24 @@ extension EnvironmentValues {
     }
 }
 
+extension View {
+    /// This inset and the pull-to-refresh underlay are part of the first
+    /// scroll item. At rest the controls clear the camera. On scroll the
+    /// entire black area leaves the screen with the header.
+    func iumrahScrollingHeaderTop(_ viewport: GeometryProxy) -> some View {
+        let top = viewport.safeAreaInsets.top
+        let reveal = viewport.size.height
+        return padding(.top, top)
+            .background(alignment: .top) {
+                Color.iumrahSignatureBlack
+                    .frame(height: reveal + top)
+                    .offset(y: -reveal)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+    }
+}
+
 struct IumrahRootScrollingPage<Header: View, Page: View>: View {
     private let masthead: Header
     private let page: Page
@@ -38,15 +56,7 @@ struct IumrahRootScrollingPage<Header: View, Page: View>: View {
         GeometryReader { viewport in
             ScrollView(showsIndicators: false) {
                 VStack(spacing: 0) {
-                    masthead
-                        // Fill the reveal during a pull without moving the logo under the status bar.
-                        .background(alignment: .top) {
-                            Color.iumrahSignatureBlack
-                                .frame(height: viewport.size.height)
-                                .offset(y: -viewport.size.height)
-                                .allowsHitTesting(false)
-                                .accessibilityHidden(true)
-                        }
+                    masthead.iumrahScrollingHeaderTop(viewport)
                     page.environment(\.iumrahSearchPullActive, false)
                 }
                 .frame(maxWidth: .infinity, alignment: .top)
@@ -55,15 +65,11 @@ struct IumrahRootScrollingPage<Header: View, Page: View>: View {
                     else { IumrahNoVerticalBounce() }
                 }
             }
+            .ignoresSafeArea(.container, edges: .top)
             .scrollDismissesKeyboard(.interactively)
             .environment(\.iumrahHeaderViewportHeight, viewport.size.height + viewport.safeAreaInsets.top)
         }
-        .background {
-            ZStack {
-                Color.iumrahSignatureBlack.ignoresSafeArea(edges: .top)
-                Color.iumrahPageBackground
-            }
-        }
+        .background(Color.iumrahPageBackground.ignoresSafeArea())
         .coordinateSpace(name: "iumrah.root.nonstickyScroll")
         .modifier(IumrahHelpOverlayHost(enabled: headerHelp, explicitContext: helpContext.map { IumrahHelpContext(key: $0) }, autoOnContextChange: true))
     }

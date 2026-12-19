@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Block 02 source integration contracts. No simulated device or Swift compilation."""
+"""Navigation source checks and optional Swift state-machine regression."""
 from pathlib import Path
 import re
 root = Path(__file__).resolve().parents[1]
@@ -12,7 +12,7 @@ assert "[.home, .hotels, .booking, .care, .account]" in tabs and "switch" not in
 assert ".flights" not in tabs and ".documents" not in tabs
 assert 'case .home: return "Главная"' in model and 'case .booking: return "Поездки"' in model
 assert 'case .booking: return "suitcase"' in model
-assert 'tabs(phase).contains(target)' in model
+assert 'preview ? previewTabs(phase) : tabs(phase)' in model and 'available.contains(target)' in model
 assert 'if tab == .hotels {' in model and 'if tab == .account {' in model
 assert 'TabView(selection: adaptiveTabSelection)' in app
 assert 'ForEach(visibleTabs, id: \\.self)' in app
@@ -53,25 +53,48 @@ assert layout.index('.id("journey-search")') < layout.index('IumrahFamilyEntryCa
 assert 'HomeRewardsOffersSection()' in layout and 'homeIncludedServicesSection' in layout
 assert '.background(Color.iumrahPageBackground.ignoresSafeArea())' not in layout
 scroll = read('Sources/Core/Components/IumrahRootScrollingPage.swift')
-assert 'Color.iumrahSignatureBlack.ignoresSafeArea(edges: .top)' in scroll
-assert 'Color.iumrahSignatureBlack.frame(height: 1)' not in scroll
-assert 'Color.iumrahSignatureBlack.ignoresSafeArea(edges: .top)' in read('Sources/AppShell/AppNavigationContainer.swift')
+actions = header.split('struct IumrahHomeHeaderActions:',1)[1].split('struct IumrahDiscoveryMasthead:',1)[0]
+assert 'LazyVGrid' in actions and 'typeSize.isAccessibilitySize ? 2 : 4' in actions
+assert actions.index('"sparkles"') < actions.index('"airplane"') < actions.index('"suitcase"') < actions.index('"bed.double"')
+assert 'IumrahHomeHeaderActions(quick: page.quick' in read('Sources/AppShell/IumrahJourneyPreviewView.swift')
+assert 'homeLayout: page.tab == .home' in read('Sources/AppShell/IumrahAdaptivePageView.swift')
+assert 'homeLayout: true' in header and 'max(260, min(420, viewportHeight * 0.48))' in header
+assert all(f'case {i}: {action}' in header for i,action in enumerate(('onHomeSelect()', 'onFlightsSelect()', 'onPackagesSelect()', 'chrome.openHotels(board: .hotels)')))
 sidebar = read('Sources/AppShell/SidebarDrawerView.swift')
 sections = read('Sources/AppShell/IumrahJourneySidebarSections.swift')
-drawer = sidebar.split('struct SidebarDrawerView: View',1)[1].split('struct IumrahSidebarRow:',1)[0]
-assert 'NavigationOverlay(isPresented:' in sidebar and 'EmptyView() // CTA belongs' in sidebar
-assert 'Rectangle().fill(.regularMaterial)' in drawer and '.environment(\\.colorScheme, .light)' in drawer
-assert 'accessibilityReduceTransparency' in drawer and 'Color.white' in drawer
-assert drawer.index('header.padding') < drawer.index('ScrollView(showsIndicators: false)') < drawer.index('SidebarBottomControls()')
-assert drawer.count('SidebarBottomControls()') == 1 and 'ForEach(IumrahAdaptivePages.tabs(nil)' in drawer
-assert 'TripSummaryOwnerCredential.all()' not in drawer and 'open(.saved(nil))' in drawer
+preview = read('Sources/AppShell/IumrahJourneyPreviewView.swift')
+for src in (scroll,header,preview,sidebar,read('Sources/AppShell/AppNavigationContainer.swift')):
+    assert 'Color.iumrahSignatureBlack.ignoresSafeArea(edges: .top)' not in src
+    assert 'Color.iumrahSignatureBlack.frame(height: 1)' not in src
+assert scroll.index('ScrollView(showsIndicators: false)') < scroll.index('masthead.iumrahScrollingHeaderTop(viewport)') < scroll.index('page.environment')
+assert 'let top = viewport.safeAreaInsets.top' in scroll and '.offset(y: -reveal)' in scroll
+assert 'padding(.top, top)' in scroll and '.frame(height: reveal + top)' in scroll
+for src in (preview,scroll):
+    assert '.iumrahScrollingHeaderTop(viewport)' in src and '.ignoresSafeArea(.container, edges: .top)' in src
+drawer = sidebar.split('struct SidebarDrawerView: View',1)[1].split('struct IumrahLargeScreenSidebar:',1)[0]
+order=['Мои поездки','Табло аэропорта','Близкие и локатор','Гид по умре','Поддержка','Профиль','IumrahJourneySidebarSections()', 'Сохранённые предложения','Недавнее']
+assert [drawer.index(x) for x in order] == sorted(drawer.index(x) for x in order)
 assert 'history.snapshot(owner: HomePersonalizationStore.owner(account))' in drawer
-assert 'showJourneyPreview' not in sections and 'bookingPhases' not in sections
+assert 'ForEach(IumrahJourneyPhase.bookingPhases' in sections
+assert 'bookings.showJourneyPreview(phase)' in sections and 'bookings.returnToActualJourney()' in sections
 assert 'bookings.journeySessions(accountToken: account.bearerToken)' in sections
 assert 'pins.toggle(trip.id, owner: owner, allowedIDs: Set(sessions.map(\\.id)))' in sections
-assert 'expandedGroups: Set<IumrahSidebarGroup> = []' in sections and 'unpinnedGroups' in sections
-assert 'geometry.safeAreaInsets.top' in sidebar
+assert 'collapsedGroups: Set<IumrahSidebarGroup> = []' in sections
 assert 'chrome.startNewTrip()' in sidebar
+assert app.count('IumrahJourneyPreviewView(phase: phase') == 2 and app.count('.id(phase)') >= 2
+assert 'IumrahAdaptivePages.previewTabs(phase)' in preview and 'from: page.tab, preview: true' in preview
+assert 'definitions.filter { $0.phase == phase }.map(\\.tab)' in model
+state=read('Sources/Core/IumrahJourneyState.swift')
+assert 'previewPhase == nil && actualPhase != nil ? actualBookingID : nil' in state
+assert 'showPreview(_ phase: IumrahJourneyPhase) { previewPhase = phase }' in state
+assert 'returnToActual() { previewPhase = nil }' in state
+phases=['verification','payment','preparation','ready','travel','completed']
+assert 'case discovery, '+', '.join(phases) in state
+for phase in phases:
+    expected=['home','hotels','booking','care','account']
+    if phase == 'payment': expected[1] = 'documents'
+    if phase in ('preparation','ready','travel'): expected=['home','flights','booking','documents','care']
+    assert re.findall(r'p\(\.'+phase+r', \.(\w+),',model) == expected,phase
 airport = read('Sources/AppShell/IumrahAirportBoardView.swift')
 hero = airport.split('private var hero: some View',1)[1].split('private var controls:',1)[0]
 assert 'HeaderWordmark' not in hero and 'Табло аэропорта' not in hero
@@ -82,7 +105,7 @@ for path in ['Sources/Views/Components/IumrahInternalHeader.swift','Sources/AppS
 copy = read('Sources/AppShell/IumrahAdaptiveAppShell.swift')
 for language in ['russian','english','uzbek','uzbekCyrillic','arabic','turkish','indonesian','malay']:
     assert 'case .'+language+':' in copy
-print('PASS: five fixed native tabs; scoped contextual routes; native horizontal glass carousel; root safe-area backing; light drawer and real bookings; compact airport and detail chrome')
+print('PASS: five fixed native tabs; scoped contextual routes; native horizontal glass carousel; moving header; original menu and six phase previews; compact airport and detail chrome')
 
 # Cross-feature regressions caught during final integration.
 profile = read('Sources/AppShell/IumrahAccountView.swift')
@@ -101,3 +124,41 @@ care = read('Sources/Views/Home/IumrahCareRequestView.swift')
 assert care.index('try await service.submit(') < care.index('guard result.ok, !result.requestID') < care.index('response = result') < care.index('IumrahHaptics.success()')
 assert 'if response == nil' in care and '.safeAreaInset(edge: .bottom)' in care
 print('PASS: account anchors, scoped services, refresh, unavailable board, motion, confirmed Care request')
+
+# Exercise the real state machine and page model on machines with Swift.
+import shutil, subprocess, tempfile
+if shutil.which('swiftc'):
+    with tempfile.TemporaryDirectory() as tmp:
+        main = Path(tmp) / 'main.swift'
+        main.write_text(r'''
+import Foundation
+var machine = IumrahJourneyStateMachine()
+let trip = IumrahJourneyCandidate(id: "local", status: .phase(.payment), startDate: "2027-02-11", updatedAt: "2026-12-19")
+let normal: [AppTab] = [.home, .hotels, .booking, .care, .account]
+for candidates in [[IumrahJourneyCandidate](), [trip]] {
+    if !candidates.isEmpty { precondition(machine.selectBooking(trip.id, candidates: candidates)) }
+    let before = machine.snapshot(candidates: candidates, sync: .current, emptyIsKnown: true)
+    for phase in IumrahJourneyPhase.bookingPhases {
+        machine.showPreview(phase)
+        let snapshot = machine.snapshot(candidates: candidates, sync: .current, emptyIsKnown: true)
+        precondition(snapshot.presentation == .preview(phase))
+        precondition(snapshot.actualBookingID == before.actualBookingID && snapshot.operationalBookingID == nil)
+        precondition(IumrahAdaptivePages.tabs(phase) == normal)
+        let tabs = IumrahAdaptivePages.previewTabs(phase)
+        precondition(tabs.first == .home && tabs.count == 5 && Set(tabs).count == 5)
+        for tab in tabs { precondition(IumrahAdaptivePages.definition(phase, tab) != nil) }
+        precondition(IumrahAdaptivePages.targetTab(for: .flights, phase: phase, from: .home, preview: true) == (tabs.contains(.flights) ? AppTab.flights : nil))
+        precondition(IumrahAdaptivePages.targetTab(for: .documents, phase: phase, from: .home, preview: true) == (tabs.contains(.documents) ? AppTab.documents : nil))
+        precondition(IumrahAdaptivePages.targetTab(for: .documents, phase: phase, from: .home) == nil)
+    }
+    machine.returnToActual()
+    precondition(machine.snapshot(candidates: candidates, sync: .current, emptyIsKnown: true) == before)
+}
+''')
+        binary = Path(tmp) / 'journey-preview'
+        subprocess.run(['swiftc', str(root/'Sources/Core/IumrahJourneyState.swift'),
+                        str(root/'Sources/Core/IumrahAdaptivePageModel.swift'), str(main), '-o', str(binary)], check=True)
+        subprocess.run([str(binary)], check=True)
+        print('PASS: Swift guest and selected booking preview round trips')
+else:
+    print('SKIP: Swift state machine execution needs swiftc')

@@ -8,6 +8,7 @@ enum IumrahSignatureHeaderGeometry {
     static let topInset: CGFloat = 14
     static let lowerInset: CGFloat = 100
     static let bottomRadius = IumrahFoundation.Radius.hero
+    static let homeInset: CGFloat = 18
     static let summaryOverlap: CGFloat = 46
     static let contentHeight: CGFloat = logoHeight + topInset + lowerInset
 }
@@ -163,7 +164,59 @@ struct IumrahHeaderCapsuleActions: View {
     }
 }
 
-/// Home, Hotels, Flights, Transfer and Package use exactly the same masthead.
+/// Home keeps all four shortcuts visible. On accessibility sizes use two rows.
+struct IumrahHomeHeaderActions: View {
+    let actions: [(String, String)]
+    let onSelect: (Int) -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    init(quick: [IumrahPageAction], onSelect: @escaping (Int) -> Void) {
+        self.actions = quick.map { ($0.symbol, $0.title) }
+        self.onSelect = onSelect
+    }
+
+    init(language: AppSettingsStore.Language, onSelect: @escaping (Int) -> Void) {
+        self.onSelect = onSelect
+        self.actions = [
+            ("sparkles", IumrahNavigationCopy.text(language, "Собрать умру", "Build Umrah", "Umra tuzish", "Умра тузиш", "خطط للعمرة", "Umre planla", "Atur umrah", "Rancang umrah")),
+            ("airplane", IumrahNavigationCopy.flights(language)),
+            ("suitcase", IumrahNavigationCopy.text(language, "Пакеты", "Packages", "Paketlar", "Пакетлар", "الباقات", "Paketler", "Paket", "Pakej")),
+            ("bed.double", AppTab.hotels.title(for: language))
+        ]
+    }
+
+    var body: some View {
+        let count = max(1, min(actions.count, typeSize.isAccessibilitySize ? 2 : 4))
+        let columns = Array(repeating: GridItem(.flexible(minimum: 0), spacing: 8), count: count)
+        LazyVGrid(columns: columns, spacing: 10) {
+            ForEach(actions.indices, id: \.self) { index in
+                Button {
+                    IumrahHaptics.selection()
+                    onSelect(index)
+                } label: {
+                    VStack(spacing: 7) {
+                        Image(systemName: actions[index].0)
+                            .font(.system(size: 23, weight: .medium))
+                            .foregroundStyle(.white)
+                            .frame(height: 27)
+                            .accessibilityHidden(true)
+                        Text(actions[index].1)
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(Color(white: 0.76))
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 62, alignment: .top)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.horizontal, IumrahSignatureHeaderGeometry.homeInset)
+        .accessibilityIdentifier("iumrah.home.shortcuts")
+    }
+}
+
 struct IumrahDiscoveryMasthead: View {
     @EnvironmentObject private var chrome: AppChromeStore
     @EnvironmentObject private var settings: AppSettingsStore
@@ -186,26 +239,38 @@ struct IumrahDiscoveryMasthead: View {
             (tr("Ваш индивидуальный пакет.", "Your individual package.", "Individual paketingiz.", "Индивидуал пакетингиз."), tr("Все выбранные услуги в одном месте.", "All selected services in one place.", "Tanlangan xizmatlar bir joyda.", "Танланган хизматлар бир жойда."), "suitcase")
         ]
         let heading = headings.indices.contains(selection) ? headings[selection] : headings[0]
-        let labels = [
-            IumrahNavigationCopy.create(l), AppTab.hotels.title(for: l),
-            IumrahNavigationCopy.flights(l), IumrahNavigationCopy.transfer(l),
-            IumrahNavigationCopy.team(l), IumrahNavigationCopy.myPackage(l) + (manual.componentCount > 0 ? " · \(manual.componentCount)" : "")
-        ] + (onPackagesSelect == nil ? [] : [IumrahNavigationCopy.packages(l)])
-        let symbols = ["sparkles", "bed.double", "airplane", "car.side", "person.2", "suitcase"] + (onPackagesSelect == nil ? [] : ["square.grid.2x2"])
-        IumrahPrimaryTabHeader(title: heading.0, subtitle: heading.1, symbol: heading.2, footer: AnyView(IumrahHeaderPills(
-            labels: labels, symbols: symbols, selection: selection,
-            onSelect: { index in
-                switch index {
-                case 0: if let onHomeSelect { onHomeSelect() } else { chrome.openUmrahPlan() }
-                case 1: chrome.openHotels(board: .hotels)
-                case 2: if let onFlightsSelect { onFlightsSelect() } else { chrome.openHotels(board: .flights) }
-                case 3: chrome.openHotels(board: .transfer)
-                case 4: chrome.openHotels(board: .guide)
-                case 5: chrome.openHotels(board: .summary)
-                case 6: onPackagesSelect?()
-                default: break
-                }
-            })), discovery: true)
+        if selection == 0, let onHomeSelect, let onFlightsSelect, let onPackagesSelect {
+            IumrahPrimaryTabHeader(title: heading.0, subtitle: heading.1, symbol: heading.2,
+                footer: AnyView(IumrahHomeHeaderActions(language: l) { index in
+                    switch index {
+                    case 0: onHomeSelect()
+                    case 1: onFlightsSelect()
+                    case 2: onPackagesSelect()
+                    case 3: chrome.openHotels(board: .hotels)
+                    default: break
+                    }
+                }), discovery: true, homeLayout: true)
+        } else {
+            let labels = [
+                IumrahNavigationCopy.create(l), AppTab.hotels.title(for: l),
+                IumrahNavigationCopy.flights(l), IumrahNavigationCopy.transfer(l),
+                IumrahNavigationCopy.team(l), IumrahNavigationCopy.myPackage(l) + (manual.componentCount > 0 ? " · \(manual.componentCount)" : "")
+            ]
+            let symbols = ["sparkles", "bed.double", "airplane", "car.side", "person.2", "suitcase"]
+            IumrahPrimaryTabHeader(title: heading.0, subtitle: heading.1, symbol: heading.2, footer: AnyView(IumrahHeaderPills(
+                labels: labels, symbols: symbols, selection: selection,
+                onSelect: { index in
+                    switch index {
+                    case 0: chrome.openUmrahPlan()
+                    case 1: chrome.openHotels(board: .hotels)
+                    case 2: chrome.openHotels(board: .flights)
+                    case 3: chrome.openHotels(board: .transfer)
+                    case 4: chrome.openHotels(board: .guide)
+                    case 5: chrome.openHotels(board: .summary)
+                    default: break
+                    }
+                })), discovery: true)
+        }
     }
 }
 
@@ -227,14 +292,17 @@ struct IumrahPrimaryTabHeader: View {
     var symbol: String? = nil
     var footer: AnyView? = nil
     var discovery = false
+    var homeLayout = false
     var animateMap = true
     @Environment(\.iumrahHeaderViewportHeight) private var viewportHeight
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    private var inset: CGFloat { homeLayout ? IumrahSignatureHeaderGeometry.homeInset : IumrahDesign.pagePadding }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             IumrahPrimaryHeaderBrandRow()
-                .padding(.horizontal, IumrahDesign.pagePadding)
+                .padding(.horizontal, inset)
             VStack(alignment: .leading, spacing: 10) {
                 if let symbol {
                     Image(systemName: symbol)
@@ -257,19 +325,22 @@ struct IumrahPrimaryTabHeader: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, IumrahDesign.pagePadding)
+            .padding(.horizontal, inset)
             .padding(.top, 8)
             if let footer {
                 Rectangle().fill(.white.opacity(0.16)).frame(height: 1)
-                    .padding(.horizontal, IumrahDesign.pagePadding)
+                    .padding(.horizontal, inset)
                     .accessibilityHidden(true)
                 footer
             }
+            if homeLayout { Spacer(minLength: 0) }
         }
         .padding(.top, IumrahSignatureHeaderGeometry.topInset)
         // Discovery search overlaps the lower edge by 40 points; reserve space.
         .padding(.bottom, discovery ? 52 : 24)
-        .frame(maxWidth: .infinity, minHeight: min(260, viewportHeight * 0.36), alignment: .topLeading)
+        .frame(maxWidth: .infinity, minHeight: homeLayout
+            ? max(260, min(420, viewportHeight * 0.48))
+            : min(260, viewportHeight * 0.36), alignment: .topLeading)
         .background {
             IumrahWorldDotsHeaderBackground(mapOpacity: 0.30, isAnimating: animateMap && !reduceMotion, baseColor: .iumrahSignatureBlack)
                 .clipShape(UnevenRoundedRectangle(bottomLeadingRadius: discovery ? IumrahSignatureHeaderGeometry.bottomRadius : 0, bottomTrailingRadius: discovery ? IumrahSignatureHeaderGeometry.bottomRadius : 0))
@@ -280,9 +351,9 @@ struct IumrahPrimaryTabHeader: View {
     }
 }
 
-/// Root status-area backing continues the signature header above its safe area.
+/// The header paints its own moving top inset.
 struct IumrahPrimaryTabScrollChrome: ViewModifier {
     func body(content: Content) -> some View {
-        content.background(Color.iumrahSignatureBlack.ignoresSafeArea(edges: .top))
+        content.background(Color.iumrahPageBackground.ignoresSafeArea())
     }
 }

@@ -746,12 +746,14 @@ struct RootView: View {
                 IumrahAdaptiveAppShell {
                     if let phase = bookings.journeySnapshot(accountToken: account.bearerToken)?.previewPhase {
                         IumrahJourneyPreviewView(phase: phase, openMenu: { chrome.openSidebar() }, returnToActual: { bookings.returnToActualJourney() })
+                            .id(phase)
                     } else {
                         tabs
                     }
                 } detail: { tab in
                     if let phase = bookings.journeySnapshot(accountToken: account.bearerToken)?.previewPhase {
                         IumrahJourneyPreviewView(phase: phase, openMenu: nil, returnToActual: { bookings.returnToActualJourney() })
+                            .id(phase)
                     } else {
                         tabs
                     }

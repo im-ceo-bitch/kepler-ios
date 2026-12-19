@@ -49,9 +49,7 @@ struct AppNavigationContainer<Content: View>: View {
 
     var body: some View {
         ZStack {
-            // The root status area belongs to the signature header, not the page.
-            Color.iumrahSignatureBlack.ignoresSafeArea(edges: .top)
-            Color.iumrahPageBackground
+            Color.iumrahPageBackground.ignoresSafeArea()
 
             // CRITICAL: Always retain ONE NavigationStack identity. Previously
             // setImmersive(true) swapped two branches, dismissing Umrah Flow right

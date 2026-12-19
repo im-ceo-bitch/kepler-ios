@@ -19,18 +19,18 @@ assert 'IumrahAdaptivePages.tabs(actualPhase)' in app
 assert 'ForEach(visibleTabs, id: \\.self)' in app and '.tag(tab)' in app
 assert 'EmptyView() // Existing native TabView' in menu
 assert 'chrome.isInternalNavigationActive' in menu and 'chrome.isImmersiveMode' in menu
-assert 'ForEach(IumrahAdaptivePages.tabs(nil)' in menu and 'selected: chrome.currentTab == tab' in menu
+assert all('navigate(.'+tab+')' in menu for tab in ['home','hotels','booking','care','account'])
 assert 'open(.saved(nil))' in menu and 'SavedJourneysView(initialPackageID: id)' in menu
-assert 'TripSummaryOwnerCredential.all()' not in menu
+assert 'TripSummaryOwnerCredential.all()' in menu and 'saved.prefix(3)' in menu and '!= "converted"' in menu
 assert all(s in menu for s in ['snapshot(owner: HomePersonalizationStore.owner(account))','chrome.resumeSidebarActivity(.flight(trip))','chrome.resumeSidebarActivity(.smart(draft))','HomeRecentHotelDestination(visit: visit)','chrome.startNewTrip()', 'chrome.navigate(to: tab)', 'open(.advisor)'])
 assert 'sidebarActivityRoute = route' in chrome
 assert 'openUmrahPlan()' in chrome.split('func startNewTrip()',1)[1].split('func startFlightFirstTrip()',1)[0]
-drawer=menu.split('struct SidebarDrawerView: View',1)[1].split('struct IumrahSidebarRow:',1)[0]
-assert drawer.index('header.padding') < drawer.index('ScrollView(showsIndicators: false)') < drawer.index('SidebarBottomControls()')
-header=drawer.split('private var header: some View',1)[1].split('private func section',1)[0]
-assert 'HeaderWordmarkLight' in header and '.scaledToFit()' in header and 'chrome.closeSidebar()' in header
-assert 'IumrahGlassIconButton(systemName: "xmark"' in header and 'IumrahNavigationCopy.close(language)' in header
-assert 'Rectangle().fill(.regularMaterial)' in drawer and 'if reduceTransparency { Color.white }' in drawer
+drawer=menu.split('struct SidebarDrawerView: View',1)[1].split('struct IumrahLargeScreenSidebar:',1)[0]
+assert drawer.index('ScrollView(showsIndicators: false)') < drawer.index('header.padding') < drawer.index('IumrahJourneySidebarSections()')
+header=drawer.split('private var header: some View',1)[1].split('private func navigate',1)[0]
+assert 'HeaderWordmarkLight' in header and '.scaledToFit()' in header and 'Платформа индивидуальной умры' in header
+assert 'openControls: {' in menu and 'SidebarBottomControls()' in menu.split('openControls: {',1)[1].split('}',1)[0]
+assert 'OverlayConfiguration.reference' in menu and 'largeScreen ? 24 : 104' in drawer
 kit=read('Packages/NavigationOverlayKit/Sources/NavigationOverlayKit/NavigationOverlay.swift')
 assert 'tapOutsideToDismiss' in kit and '.accessibilityAction(.escape)' in kit
 controls=menu.split('private struct SidebarBottomControls:',1)[1]

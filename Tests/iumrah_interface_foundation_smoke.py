@@ -16,7 +16,10 @@ for name, reference in [('pagePadding','Space.page'),('cardPadding','Space.cardI
                         ('controlHeight','Size.buttonHeight'),('fieldHeight','Size.fieldHeight'),
                         ('glassIconSize','Size.chromeDiameter')]:
     assert f'static let {name} = IumrahFoundation.{reference}' in design
-assert not re.search(r'design:\s*\.rounded\b',sources)
+# Only the restored drawer keeps its original typography.
+rounded = {str(p.relative_to(root)): len(re.findall(r'design:\s*\.rounded\b',p.read_text()))
+           for p in (root/'Sources').rglob('*.swift') if 'design: .rounded' in p.read_text()}
+assert rounded == {'Sources/AppShell/SidebarDrawerView.swift': 1, 'Sources/AppShell/IumrahJourneySidebarSections.swift': 5}
 assert '.textFieldStyle(.roundedBorder)' not in sources
 assert all(x in forms for x in ['case standard','case search','case multiline','case oneTimeCode',
     '@FocusState private var focused', 'invalid: Bool','@Environment(\\.isEnabled)',

@@ -179,12 +179,28 @@ enum IumrahAdaptivePages {
         case .documents: return "doc.on.doc"
         }
     }
+    // The preview catalogue retains the original five destinations for each
+    // stage. Real trips always use the app's persistent tab bar.
+    static func previewTabs(_ phase: IumrahJourneyPhase) -> [AppTab] {
+        definitions.filter { $0.phase == phase }.map(\.tab)
+    }
+    static func previewTitle(_ tab: AppTab, phase: IumrahJourneyPhase) -> String {
+        switch (tab, phase) {
+        case (.home, .travel): return "Сегодня"
+        case (.booking, .travel): return "Маршрут"
+        case (.booking, .payment), (.booking, .preparation), (.booking, .ready): return "Поездка"
+        default: return title(tab, phase: phase)
+        }
+    }
+    static func previewSymbol(_ tab: AppTab, phase: IumrahJourneyPhase) -> String {
+        tab == .booking && phase == .travel ? "map" : symbol(tab, phase: phase)
+    }
     static func normalized(_ tab: AppTab, phase: IumrahJourneyPhase?) -> AppTab { tabs(phase).contains(tab) ? tab : .booking }
     /// Explicit pre-existing workflows are presented separately without changing the five-tab matrix.
     static func usesLegacyDestination(_ tab: AppTab, phase: IumrahJourneyPhase?, explicit: Bool) -> Bool {
         !tabs(phase).contains(tab) || (phase != .discovery && explicit)
     }
-    static func targetTab(for action: IumrahPageAction, phase: IumrahJourneyPhase, from: AppTab) -> AppTab? {
+    static func targetTab(for action: IumrahPageAction, phase: IumrahJourneyPhase, from: AppTab, preview: Bool = false) -> AppTab? {
         let target: AppTab?
         switch action {
         case .flights: target = .flights
@@ -195,7 +211,8 @@ enum IumrahAdaptivePages {
         case .profile: target = .account
         default: target = nil
         }
-        guard let target, target != from, tabs(phase).contains(target) else { return nil }
+        let available = preview ? previewTabs(phase) : tabs(phase)
+        guard let target, target != from, available.contains(target) else { return nil }
         return target
     }
     static func cards(for page: IumrahPageDefinition, context: IumrahCardContext) -> [IumrahPageCard] {

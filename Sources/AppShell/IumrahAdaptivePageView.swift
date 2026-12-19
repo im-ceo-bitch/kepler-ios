@@ -179,7 +179,7 @@ struct IumrahAdaptivePageView: View {
                         IumrahPrimaryTabHeader(title: page.phase == .travel && page.tab == .home ? (travelPresentation.stage?.travelTitle ?? "Ваше путешествие.") : page.title,
                                               subtitle: page.phase == .travel && page.tab == .home ? travelPresentation.evidence : page.subtitle,
                                               symbol: page.phase == .travel && page.tab == .home ? (travelPresentation.stage?.travelSymbol ?? page.symbol) : page.symbol,
-                                              footer: AnyView(headerFooter(session)))
+                                              footer: AnyView(headerFooter(session)), homeLayout: page.tab == .home)
                     }
                 } content: {
                     VStack(alignment: .leading, spacing: 18) {
@@ -462,7 +462,13 @@ struct IumrahAdaptivePageView: View {
             }.foregroundStyle(.white).padding(.horizontal, IumrahDesign.pagePadding)
             let travelQuick = travelPresentation.stage?.travelQuickActions ?? [.schedule, .prayer, .documents, .guide]
             let quick = (page.phase == .travel && page.tab == .home ? travelQuick : page.quick).filter { available($0) }
-            IumrahHeaderPills(labels: quick.map(\.title), symbols: quick.map(\.symbol), onSelect: { index in if quick.indices.contains(index) { open(quick[index]) } })
+            if page.tab == .home {
+                IumrahHomeHeaderActions(quick: quick) { index in
+                    if quick.indices.contains(index) { open(quick[index]) }
+                }
+            } else {
+                IumrahHeaderPills(labels: quick.map(\.title), symbols: quick.map(\.symbol), onSelect: { index in if quick.indices.contains(index) { open(quick[index]) } })
+            }
         }
     }
     private func available(_ action: IumrahPageAction) -> Bool {

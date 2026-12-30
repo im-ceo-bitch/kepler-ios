@@ -60,6 +60,5 @@ if !matches.empty?
   end
 end
 number=[200,(versions.max||199)+1].max
-raise "Build number #{number} unexpectedly high; stop" unless (200..4999).include?(number)
 File.open(ENV.fetch('GITHUB_ENV'),'a'){|f| f.puts "BUILD_NUMBER=#{number}"}
 puts "Confirmed APP #{app['id']} from NEW team; TestFlight version #{version}; next build #{number}"

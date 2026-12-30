@@ -139,7 +139,7 @@ struct TawafView: View {
                         .foregroundStyle(.secondary)
                 }
             }
-            .padding(.horizontal, 20)
+            .padding(.horizontal, IumrahDesign.pagePadding)
             .padding(.top, 4)
             .padding(.bottom, 24)
         }
@@ -162,7 +162,7 @@ struct TawafView: View {
                     .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(.secondary)
             }
-            .padding(.horizontal, 20)
+            .padding(.horizontal, IumrahDesign.pagePadding)
             .padding(.top, 10)
 
             TawafReadingPage(flow: flow, store: store)

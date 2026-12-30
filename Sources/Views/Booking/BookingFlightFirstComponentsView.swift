@@ -203,11 +203,7 @@ struct BookingFlightFirstComponentsView: View {
                 )
             }
         }
-        .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: IumrahFoundation.Radius.card, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: IumrahFoundation.Radius.card, style: .continuous)
-                .strokeBorder(Color.primary.opacity(0.055), lineWidth: 0.7)
-        }
+        .iumrahSurface()
     }
 
     private var guideTransferFeatureCard: some View {
@@ -244,11 +240,7 @@ struct BookingFlightFirstComponentsView: View {
                 .foregroundStyle(.tertiary)
         }
         .padding(16)
-        .background(Color.iumrahRaisedBackground, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .strokeBorder(Color.primary.opacity(0.07), lineWidth: 0.7)
-        }
+        .iumrahSurface(radius: IumrahDesign.compactRadius, fill: .iumrahRaisedBackground, stroke: .clear)
         .padding(10)
     }
 
@@ -361,8 +353,8 @@ private struct BookingIncludedServiceDetailSheet: View {
 
             VStack(alignment: .leading, spacing: 6) {
                 Text(title)
-                    .font(.system(size: 27, weight: .bold, design: .default))
-                    .tracking(-0.5)
+                    .font(IumrahType.sectionTitle)
+
                 Text(subtitle)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
@@ -371,12 +363,8 @@ private struct BookingIncludedServiceDetailSheet: View {
 
             Spacer(minLength: 0)
         }
-        .padding(18)
-        .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 26, style: .continuous)
-                .strokeBorder(Color.primary.opacity(0.055), lineWidth: 0.7)
-        }
+        .padding(IumrahDesign.cardPadding)
+        .iumrahSurface()
     }
 
     private func detailRow(icon: String, title: String, body: String) -> some View {
@@ -385,7 +373,7 @@ private struct BookingIncludedServiceDetailSheet: View {
                 .font(.system(size: 16, weight: .semibold))
                 .foregroundStyle(role.color)
                 .frame(width: 38, height: 38)
-                .background(role.color.opacity(0.10), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                .background(role.color.opacity(0.10), in: Circle())
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(title)
@@ -398,8 +386,8 @@ private struct BookingIncludedServiceDetailSheet: View {
 
             Spacer(minLength: 0)
         }
-        .padding(16)
-        .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .padding(IumrahDesign.cardPadding)
+        .iumrahSurface(radius: IumrahDesign.compactRadius)
     }
 
     private var title: String {

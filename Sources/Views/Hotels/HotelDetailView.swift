@@ -263,7 +263,7 @@ struct HotelDetailView: View {
                     .foregroundStyle(.white)
                     .padding(.horizontal, 12)
                     .frame(height: 36)
-                    .iumrahGlass(in: Capsule(), interactive: true, tint: .black.opacity(0.22), chrome: true)
+                    .iumrahControlSurface(in: Capsule(), tint: .black.opacity(0.74))
                 }
                 .buttonStyle(.plain)
                 .padding(.top, 14)
@@ -283,7 +283,7 @@ struct HotelDetailView: View {
 
             Text(hotel.name)
                 .font(.system(size: 31, weight: .bold, design: .default))
-                .tracking(-0.9)
+
                 .fixedSize(horizontal: false, vertical: true)
 
             HStack(spacing: 7) {
@@ -332,12 +332,12 @@ struct HotelDetailView: View {
                 }
                 .padding(18)
                 .background(Color.iumrahCardBackground)
-                .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: IumrahDesign.cardRadius, style: .continuous))
             } else {
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
                     VStack(alignment: .leading, spacing: 3) {
                         Text(L10n.text("hotel_detail_package_options_title", settings.language))
-                            .font(.system(size: 19, weight: .bold, design: .default))
+                            .font(IumrahType.cardTitle)
                         Text(L10n.format(
                             "hotel_detail_package_options_subtitle_fmt",
                             settings.language,
@@ -378,7 +378,7 @@ struct HotelDetailView: View {
                         selectedPackageVariantIndex = newValue
                     }
                 }
-                .frame(height: 332)
+                .frame(height: packageCarouselHeight)
 
                 if hotelPackagePreviews.count > 1 {
                     HStack(spacing: 7) {
@@ -423,17 +423,16 @@ struct HotelDetailView: View {
         }
     }
 
+    @ScaledMetric(relativeTo: .body) private var packageCarouselHeight: CGFloat = 336
+
     private func hotelPackageVariantCard(_ preview: StorefrontFlightPackagePreview, index: Int) -> some View {
-        let accent = packageVariantAccent(preview, index: index)
         let travelers = packageTravelerCount(preview)
 
         return VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .center, spacing: 10) {
                 Text(packageVariantEyebrow(preview, index: index))
                     .font(.caption.weight(.bold))
-                    .textCase(.uppercase)
-                    .tracking(0.45)
-                    .foregroundStyle(accent.text.opacity(0.86))
+                    .foregroundStyle(Color.iumrahMuted)
                     .lineLimit(1)
 
                 Spacer(minLength: 8)
@@ -444,41 +443,39 @@ struct HotelDetailView: View {
                     Text("\(preview.durationDays) \(packageDaysShort)")
                         .font(.caption.weight(.bold))
                 }
-                .foregroundStyle(accent.text)
+                .foregroundStyle(Color.iumrahInk)
                 .padding(.horizontal, 10)
-                .frame(height: 30)
-                .background(Color.white.opacity(0.60), in: Capsule())
+                .frame(minHeight: 30)
+                .background(Color.iumrahRaisedBackground, in: Capsule())
             }
 
             Text(packageVariantDateRange(preview))
-                .font(.system(size: 22, weight: .bold, design: .default))
-                .tracking(-0.45)
-                .foregroundStyle(accent.text)
+                .font(IumrahType.sectionTitle)
+                .foregroundStyle(Color.iumrahInk)
                 .lineLimit(2)
                 .minimumScaleFactor(0.78)
 
             HStack(alignment: .lastTextBaseline, spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(money(preview.pricePerPerson))
-                        .font(.system(size: 32, weight: .bold, design: .default))
-                        .tracking(-0.9)
-                        .foregroundStyle(.black)
+                        .font(.title.bold()).monospacedDigit()
+                        .foregroundStyle(Color.iumrahInk)
                         .lineLimit(1)
                         .minimumScaleFactor(0.78)
                     Text(L10n.text("hotel_storefront_per_pilgrim", settings.language))
                         .font(.caption)
-                        .foregroundStyle(Color.black.opacity(0.55))
+                        .foregroundStyle(Color.iumrahMuted)
                 }
 
                 Spacer(minLength: 8)
 
                 VStack(alignment: .trailing, spacing: 3) {
                     Text("\(travelers)")
-                        .font(.system(size: 23, weight: .bold, design: .default))
-                        .foregroundStyle(.black)
+                        .font(IumrahType.sectionTitle)
+                        .foregroundStyle(Color.iumrahInk)
                     Text(packageTravelersLabel)
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(Color.black.opacity(0.55))
+                        .foregroundStyle(Color.iumrahMuted)
                 }
             }
 
@@ -489,7 +486,7 @@ struct HotelDetailView: View {
                 travelers
             ))
             .font(.caption.weight(.semibold))
-            .foregroundStyle(Color.black.opacity(0.58))
+            .foregroundStyle(Color.iumrahMuted)
             .lineLimit(2)
 
             Spacer(minLength: 0)
@@ -506,21 +503,10 @@ struct HotelDetailView: View {
                     Image(systemName: "chevron.right")
                         .font(.caption.weight(.bold))
                 }
-                .foregroundStyle(.white)
-                .padding(.horizontal, 15)
-                .frame(maxWidth: .infinity)
-                .frame(height: 46)
-                .background(Color.black, in: RoundedRectangle(cornerRadius: 15, style: .continuous))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(IumrahPrimaryButtonStyle())
         }
-        .padding(17)
-        .background(accent.fill.opacity(0.22))
-        .clipShape(RoundedRectangle(cornerRadius: 27, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 27, style: .continuous)
-                .strokeBorder(accent.fill.opacity(0.42), lineWidth: 0.9)
-        }
+        .iumrahCard()
     }
 
     private var packageTravelersLabel: String {
@@ -529,23 +515,6 @@ struct HotelDetailView: View {
         case .english, .turkish, .indonesian, .malay, .arabic: return "travelers"
         case .uzbek: return "ziyoratchi"
         case .uzbekCyrillic: return "зиёратчи"
-        }
-    }
-
-    private struct PackageVariantAccent {
-        let fill: Color
-        let text: Color
-    }
-
-    private func packageVariantAccent(_ preview: StorefrontFlightPackagePreview, index: Int) -> PackageVariantAccent {
-        let key = preview.hotelFirstVariant ?? (index == 0 ? "short" : index == 1 ? "balanced" : "extended")
-        switch key {
-        case "short":
-            return PackageVariantAccent(fill: Color(red: 0.16, green: 0.70, blue: 1.0), text: Color(red: 0.00, green: 0.30, blue: 0.62))
-        case "balanced":
-            return PackageVariantAccent(fill: Color(red: 1.0, green: 0.60, blue: 0.10), text: Color(red: 0.50, green: 0.22, blue: 0.00))
-        default:
-            return PackageVariantAccent(fill: Color(red: 0.61, green: 0.36, blue: 1.0), text: Color(red: 0.28, green: 0.10, blue: 0.60))
         }
     }
 
@@ -682,8 +651,8 @@ struct HotelDetailView: View {
                     .frame(width: proxy.size.width, height: proxy.size.height)
                 }
                 .frame(height: 220)
-                .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
-                .contentShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: IumrahDesign.cardRadius, style: .continuous))
+                .contentShape(RoundedRectangle(cornerRadius: IumrahDesign.cardRadius, style: .continuous))
                 .onTapGesture { isGalleryPresented = true }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -701,14 +670,14 @@ struct HotelDetailView: View {
             if let rating = detail.rating {
                 VStack(spacing: 4) {
                     Text(String(format: "%.1f", rating))
-                        .font(.system(size: 26, weight: .bold, design: .default))
+                        .font(IumrahType.sectionTitle)
                     Text(ratingTitle(rating))
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(.secondary)
                 }
                 .frame(width: 96, height: 88)
                 .background(Color.iumrahRaisedBackground)
-                .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: IumrahDesign.cardRadius, style: .continuous))
             }
 
             VStack(alignment: .leading, spacing: 5) {
@@ -728,8 +697,8 @@ struct HotelDetailView: View {
         }
         .padding(18)
         .background(Color.iumrahCardBackground)
-        .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
-        .overlay { RoundedRectangle(cornerRadius: 28, style: .continuous).strokeBorder(Color.primary.opacity(0.05), lineWidth: 0.5) }
+        .clipShape(RoundedRectangle(cornerRadius: IumrahDesign.cardRadius, style: .continuous))
+        .overlay { RoundedRectangle(cornerRadius: IumrahDesign.cardRadius, style: .continuous).strokeBorder(Color.iumrahLine, lineWidth: 0.75) }
     }
 
     @ViewBuilder
@@ -810,7 +779,7 @@ struct HotelDetailView: View {
 
                 VStack(alignment: .leading, spacing: 3) {
                     Text(localizedRoomCategoryName(option.category))
-                        .font(.system(size: 21, weight: .bold, design: .default))
+                        .font(IumrahType.cardTitle)
                         .lineLimit(2)
                     Text(roomCategoryBody(option.category))
                         .font(.footnote)
@@ -849,10 +818,10 @@ struct HotelDetailView: View {
         .padding(18)
         .frame(minHeight: canSelectRooms ? 214 : 168, alignment: .topLeading)
         .background(Color.iumrahCardBackground)
-        .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: IumrahDesign.cardRadius, style: .continuous))
         .overlay {
-            RoundedRectangle(cornerRadius: 28, style: .continuous)
-                .strokeBorder(selected ? Color.iumrahCareLight.opacity(0.55) : Color.primary.opacity(0.055), lineWidth: selected ? 1.2 : 0.6)
+            RoundedRectangle(cornerRadius: IumrahDesign.cardRadius, style: .continuous)
+                .strokeBorder(selected ? Color.iumrahInk : Color.iumrahLine, lineWidth: selected ? 1.5 : 0.75)
         }
     }
 
@@ -868,10 +837,10 @@ struct HotelDetailView: View {
                 Text(L10n.text("hotel_rooms_empty", settings.language))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
-                    .padding(20)
+                    .padding(IumrahDesign.cardPadding)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(Color.iumrahCardBackground)
-                    .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: IumrahDesign.cardRadius, style: .continuous))
             } else {
                 LazyVStack(spacing: 12) {
                     ForEach(detail.rooms) { room in
@@ -958,7 +927,7 @@ struct HotelDetailView: View {
                     HStack(alignment: .top, spacing: 8) {
                         Text(localizedRoomName(room.name))
                             .font(.system(size: 18, weight: .bold, design: .default))
-                            .tracking(-0.2)
+
                             .lineLimit(2)
                             .fixedSize(horizontal: false, vertical: true)
 
@@ -1009,12 +978,11 @@ struct HotelDetailView: View {
         }
         .frame(height: cardHeight)
         .background(Color.iumrahCardBackground)
-        .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: IumrahDesign.cardRadius, style: .continuous))
         .overlay {
-            RoundedRectangle(cornerRadius: 26, style: .continuous)
-                .strokeBorder(selected ? Color.iumrahCareLight.opacity(0.62) : Color.primary.opacity(0.055), lineWidth: selected ? 1.2 : 0.6)
+            RoundedRectangle(cornerRadius: IumrahDesign.cardRadius, style: .continuous)
+                .strokeBorder(selected ? Color.iumrahInk : Color.iumrahLine, lineWidth: selected ? 1.5 : 0.75)
         }
-        .shadow(color: .black.opacity(0.04), radius: 12, y: 5)
     }
 
     @ViewBuilder
@@ -1155,7 +1123,7 @@ struct HotelDetailView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(18)
                 .background(Color.iumrahCardBackground)
-                .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: IumrahDesign.cardRadius, style: .continuous))
         }
     }
 
@@ -1171,7 +1139,7 @@ struct HotelDetailView: View {
                     Marker(hotel.name, coordinate: CLLocationCoordinate2D(latitude: latitude, longitude: longitude))
                 }
                 .frame(height: 245)
-                .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: IumrahDesign.cardRadius, style: .continuous))
 
                 if let url = AppConfig.absoluteURL(detail.googleMapsURL) {
                     Link(destination: url) {
@@ -1180,12 +1148,8 @@ struct HotelDetailView: View {
                             Spacer()
                             Image(systemName: "arrow.up.right")
                         }
-                        .font(.subheadline.weight(.semibold))
-                        .padding(.horizontal, 16)
-                        .frame(height: 50)
-                        .iumrahGlass(in: RoundedRectangle(cornerRadius: 17, style: .continuous), interactive: true)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(IumrahSecondaryButtonStyle())
                 }
             }
         }
@@ -1201,7 +1165,7 @@ struct HotelDetailView: View {
             }
             .padding(.horizontal, 18)
             .background(Color.iumrahCardBackground)
-            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: IumrahDesign.cardRadius, style: .continuous))
         }
     }
 
@@ -1231,7 +1195,7 @@ struct HotelDetailView: View {
                 dismiss()
             } label: {
                 Text(FlowCopy.text(.done, settings.language))
-                    .padding(.horizontal, 20)
+                    .padding(.horizontal, IumrahDesign.pagePadding)
             }
             .buttonStyle(IumrahPrimaryButtonStyle())
         }
@@ -1240,8 +1204,8 @@ struct HotelDetailView: View {
 
     private func sectionTitle(_ text: String) -> some View {
         Text(text)
-            .font(.system(size: 26, weight: .bold, design: .default))
-            .tracking(-0.4)
+            .font(IumrahType.sectionTitle)
+
     }
 
     private func practicalRow(_ title: String, _ value: String) -> some View {
@@ -1506,20 +1470,11 @@ struct HotelDetailView: View {
 
 private struct RoomSelectButtonStyle: ButtonStyle {
     let selected: Bool
+
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.headline)
-            .foregroundStyle(selected ? Color.iumrahCareDark : Color.primary)
-            .padding(.horizontal, 18)
-            .frame(maxWidth: .infinity)
-            .frame(height: 52)
-            .iumrahGlass(
-                in: RoundedRectangle(cornerRadius: 17, style: .continuous),
-                interactive: true,
-                tint: selected ? Color.iumrahCareLight.opacity(0.22) : nil
-            )
-            .scaleEffect(configuration.isPressed ? 0.985 : 1)
-            .opacity(configuration.isPressed ? 0.90 : 1)
+        IumrahActionButtonStyle(appearance: selected ? .secondary : .primary)
+            .makeBody(configuration: configuration)
+            .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 
@@ -1550,7 +1505,7 @@ private struct ReceptionClock: View {
             .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: 20, style: .continuous)
-                    .strokeBorder(Color.primary.opacity(0.05), lineWidth: 0.5)
+                    .strokeBorder(Color.iumrahLine, lineWidth: 0.75)
             }
         }
     }

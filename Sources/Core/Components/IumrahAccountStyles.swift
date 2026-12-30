@@ -12,21 +12,19 @@ struct IumrahAccountGroup<Content: View>: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: IumrahFoundation.Space.xs) {
+        VStack(alignment: .leading, spacing: IumrahFoundation.Space.sm) {
             IumrahFoundationSectionTitle(title: title)
             VStack(alignment: .leading, spacing: 0) { content }
-                .padding(.horizontal, IumrahFoundation.Space.md)
-                .padding(.vertical, IumrahFoundation.Space.xs)
+                .padding(.horizontal, IumrahDesign.cardPadding)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color.iumrahCardBackground,
-                            in: RoundedRectangle(cornerRadius: IumrahFoundation.Radius.card, style: .continuous))
+                .iumrahSurface()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
 struct IumrahAccountDivider: View {
-    var body: some View { Divider().padding(.leading, 56).accessibilityHidden(true) }
+    var body: some View { Color.iumrahLine.frame(height: 1).padding(.leading, 44).accessibilityHidden(true) }
 }
 
 struct IumrahAccountRow: View {
@@ -38,7 +36,6 @@ struct IumrahAccountRow: View {
 
     var body: some View {
         IumrahTravelRow(title: title, subtitle: detail, symbol: symbol, tint: tint, navigates: navigates)
-            .padding(.vertical, IumrahFoundation.Space.xs)
     }
 }
 

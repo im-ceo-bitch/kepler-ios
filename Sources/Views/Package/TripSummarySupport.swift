@@ -205,8 +205,13 @@ struct TripSummaryCalendar: View {
                 ForEach(days, id: \.self) { day in
                     Button { selected = day; IumrahHaptics.selection() } label: {
                         VStack(spacing: 5) { Text(String(day.suffix(2))).font(.title3.bold()); Text(IumrahFlightClock.day(day, locale: Locale(identifier: language.localeIdentifier))).font(.caption2).lineLimit(1) }
-                            .padding(10).frame(minWidth: 58).foregroundStyle(current == day ? Color.white : Color.primary).background(current == day ? Color.black : Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 15))
-                    }.buttonStyle(.plain)
+                            .padding(12)
+                            .frame(minWidth: 58)
+                            .foregroundStyle(current == day ? Color.iumrahPrimaryButtonText : Color.iumrahInk)
+                            .background(current == day ? Color.iumrahPrimaryButtonBackground : Color.iumrahRaisedBackground, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(current == day ? .isSelected : [])
                 }
             } }
             Divider()

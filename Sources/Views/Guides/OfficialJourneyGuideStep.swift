@@ -21,8 +21,7 @@ struct OfficialJourneyGuideStep: View {
                             .font(.system(.title2, design: .default, weight: .bold))
                         Text(t("Персональное сопровождение вашей семьи", "Personal accompaniment for your family", "Oilangiz uchun shaxsiy hamrohlik", "Оилангиз учун шахсий ҳамроҳлик"))
                             .font(.subheadline).foregroundStyle(.secondary)
-                    }.frame(maxWidth: .infinity, alignment: .leading).padding(16)
-                        .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 24))
+                    }.frame(maxWidth: .infinity, alignment: .leading)
                 }
                 IumrahGuideCatalog(trip: journey.trip, preference: journey.trip.guidePreference,
                     priceText: nil, includeTeam: true, onProfilesLoaded: { guides in
@@ -49,14 +48,16 @@ struct OfficialJourneyGuideStep: View {
         .toolbar(.hidden, for: .navigationBar)
         .toolbar(.hidden, for: .tabBar)
         .safeAreaInset(edge: .bottom) {
-            VStack(spacing: 8) {
-                Text(journey.trip.guidePreference?.displayName ?? t("Подбор от iumrah", "Selected by iumrah", "iumrah tanlovi", "iumrah танлови"))
-                    .font(.subheadline.weight(.semibold))
-                Button(t("Перейти к итоговой странице", "Continue to trip summary", "Safar yakuniga o‘tish", "Сафар якунига ўтиш")) {
-                    showReview = true
-                }.buttonStyle(IumrahPrimaryButtonStyle())
-                    .disabled(!profilesLoaded && !explicitlySelected)
-            }.padding(.horizontal, IumrahDesign.pagePadding).padding(.vertical, 10).background(.regularMaterial)
+            IumrahDiscoveryFooter {
+                VStack(spacing: 8) {
+                    Text(journey.trip.guidePreference?.displayName ?? t("Подбор от iumrah", "Selected by iumrah", "iumrah tanlovi", "iumrah танлови"))
+                        .font(.subheadline.weight(.semibold))
+                    Button(t("Перейти к итоговой странице", "Continue to trip summary", "Safar yakuniga o‘tish", "Сафар якунига ўтиш")) {
+                        showReview = true
+                    }.buttonStyle(IumrahPrimaryButtonStyle())
+                        .disabled(!profilesLoaded && !explicitlySelected)
+                }
+            }
         }
         .navigationDestination(isPresented: $showReview) { FinalPackageView(familyFlow: familyFlow) }
     }

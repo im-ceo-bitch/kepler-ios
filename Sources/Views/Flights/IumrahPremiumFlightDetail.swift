@@ -6,7 +6,7 @@ import UIKit
 struct IumrahPremiumFlightDetail: View {
     let leg: IumrahPremiumFlightLeg
     let language: AppSettingsStore.Language
-    /// Outer page gutter to cancel for the first segment only; embedded legs stay cards.
+    /// Presence marks the first leg in the page, which gets a small top inset.
     var pageHeroInset: CGFloat? = nil
     var headerShareText: String? = nil
     @Environment(\.dismiss) private var dismiss
@@ -22,7 +22,7 @@ struct IumrahPremiumFlightDetail: View {
     private func t(_ ru: String, _ en: String, _ uz: String, _ cy: String) -> String {
         switch language { case .russian: return ru; case .uzbek: return uz; case .uzbekCyrillic: return cy; default: return en }
     }
-    private let graphite = IumrahFlightPalette.hero
+    @Environment(\.dynamicTypeSize) private var typeSize
     private var live: Bool {
         guard let result = operationalResult, result.reason == nil, !result.stale else { return false }
         let usable = result.observedAt == nil || IumrahFlightIntelligencePolicy.isFresh(result)
@@ -52,7 +52,7 @@ struct IumrahPremiumFlightDetail: View {
     private var statusColor: Color {
         if live || details?.status == "Arrived" { return .green }
         if ["Canceled", "Diverted", "Delayed", "CanceledUncertain"].contains(details?.status ?? "") { return .orange }
-        return Color.white.opacity(0.8)
+        return Color.iumrahMuted
     }
     private var route: IumrahFlightGlobeRoute? {
         guard leg.stops == 0, let a = from ?? bundled(leg.origin), let b = to ?? bundled(leg.destination) else { return nil }
@@ -87,32 +87,38 @@ struct IumrahPremiumFlightDetail: View {
             VStack(alignment: .leading, spacing: 13) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     if let number = leg.verifiedNumber, leg.stops == 0 {
-                        Text(number).font(IumrahType.bold(29, relativeTo: .title)).lineLimit(1).minimumScaleFactor(0.75)
+                        Text(number).font(IumrahType.sectionTitle).lineLimit(1).minimumScaleFactor(0.75)
                     } else {
                         Text(leg.title).font(IumrahType.bold(20, relativeTo: .title2)).lineLimit(2)
                     }
                     Spacer(minLength: 4)
                     if let status { Text(status).font(IumrahType.bold(12, relativeTo: .caption)).foregroundStyle(statusColor).multilineTextAlignment(.trailing) }
-                }.foregroundStyle(.white)
-                HStack(alignment: .top, spacing: 6) {
+                }.foregroundStyle(Color.iumrahInk)
+                let endpoints = typeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+                    : AnyLayout(HStackLayout(alignment: .top, spacing: 6))
+                endpoints {
                     endpoint(leg.origin, raw: departureDisplay, trailing: false)
                     VStack(spacing: 5) {
                         Image(systemName: leg.stops == 0 ? "airplane" : "arrow.triangle.branch")
-                            .font(.system(size: 24, weight: .medium)).foregroundStyle(livePosition == nil ? Color.white : Color.green)
+                            .font(.system(size: 24, weight: .medium)).foregroundStyle(livePosition == nil ? Color.iumrahInk : Color.green)
                             .accessibilityHidden(true)
-                        if displayDuration > 0 { Text(durationText(displayDuration)).font(IumrahType.regular(12, relativeTo: .caption)).foregroundStyle(.white.opacity(0.82)).lineLimit(1).minimumScaleFactor(0.7) }
-                        if leg.stops >= 0 { Text(leg.stops == 0 ? t("Прямой", "Direct", "To‘g‘ri", "Тўғри") : t("Пересадок: \(leg.stops)", "Stops: \(leg.stops)", "Ulanish: \(leg.stops)", "Уланиш: \(leg.stops)")).font(IumrahType.regular(11, relativeTo: .caption2)).foregroundStyle(.white.opacity(0.76)).lineLimit(2).multilineTextAlignment(.center) }
+                        if displayDuration > 0 { Text(durationText(displayDuration)).font(IumrahType.regular(12, relativeTo: .caption)).foregroundStyle(Color.iumrahMuted).lineLimit(1).minimumScaleFactor(0.7) }
+                        if leg.stops >= 0 { Text(leg.stops == 0 ? t("Прямой", "Direct", "To‘g‘ri", "Тўғри") : t("Пересадок: \(leg.stops)", "Stops: \(leg.stops)", "Ulanish: \(leg.stops)", "Уланиш: \(leg.stops)")).font(IumrahType.regular(11, relativeTo: .caption2)).foregroundStyle(Color.iumrahMuted).lineLimit(2).multilineTextAlignment(.center) }
                     }.frame(maxWidth: .infinity).padding(.top, 6)
                     endpoint(leg.destination, raw: arrivalDisplay, trailing: true, estimated: arrivalEstimated)
                 }
-            }.padding(.horizontal, 20).padding(.top, pageHeroInset == nil ? 18 : 12).padding(.bottom, 10)
-            globe
+            }
+            // Only mount the globe when we can draw a real, current aircraft position.
+            if livePosition != nil, route != nil {
+                globe
+                    .background(Color(white: 0.07), in: RoundedRectangle(cornerRadius: IumrahDesign.compactRadius, style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: IumrahDesign.compactRadius, style: .continuous))
+                    .padding(.top, 16)
+            }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(graphite)
-        .clipShape(RoundedRectangle(cornerRadius: pageHeroInset == nil ? 22 : 0, style: .continuous))
-        .padding(.horizontal, -(pageHeroInset ?? 0))
-        .environment(\.colorScheme, .dark)
+        .iumrahCard()
+        .padding(.top, pageHeroInset == nil ? 0 : 12)
     }
     private var departureDisplay: String? { clean(details?.departureScheduled) ?? clean(leg.departure) }
     private var displayDuration: Int {
@@ -157,10 +163,10 @@ struct IumrahPremiumFlightDetail: View {
     private var arrivalEstimated: Bool { arrivalEstimate != nil }
     private func endpoint(_ code: String, raw: String?, trailing: Bool, estimated: Bool = false) -> some View {
         VStack(alignment: trailing ? .trailing : .leading, spacing: 4) {
-            Text(code).font(IumrahType.bold(38, relativeTo: .largeTitle)).minimumScaleFactor(0.65).lineLimit(1).foregroundStyle(.white)
+            Text(code).font(IumrahType.bold(26, relativeTo: .title)).minimumScaleFactor(0.65).lineLimit(1).foregroundStyle(Color.iumrahInk)
             if let local = IumrahPremiumFlightLeg.localParts(raw, code: code) {
-                Text(local.time).font(IumrahType.bold(30, relativeTo: .title2)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7).foregroundStyle(.white)
-                if estimated { Text(t("Расчётное", "Estimated", "Hisoblangan", "Ҳисобланган")).font(IumrahType.regular(10, relativeTo: .caption2)).foregroundStyle(.white.opacity(0.78)) }
+                Text(local.time).font(IumrahType.bold(22, relativeTo: .title2)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7).foregroundStyle(Color.iumrahInk)
+                if estimated { Text(t("Расчётное", "Estimated", "Hisoblangan", "Ҳисобланган")).font(IumrahType.regular(10, relativeTo: .caption2)).foregroundStyle(Color.iumrahMuted) }
             }
         }.frame(maxWidth: .infinity, alignment: trailing ? .trailing : .leading)
     }
@@ -321,24 +327,17 @@ struct IumrahPremiumFlightConnection: View {
 }
 
 
-/// Flight-only palette: explicit neutral RGB values, not iOS grouped (blue-gray) surfaces.
+/// Flights use the standard page, content and control roles.
 enum IumrahFlightPalette {
-    static let hero = Color(white: 0.065)
-    static let page = adaptive(light: 0.95, dark: 0.045)
-    static let card = adaptive(light: 1, dark: 0.105)
-    static let raised = adaptive(light: 0.90, dark: 0.17)
-    static let bar = adaptive(light: 0.75, dark: 0.36)
-    private static func adaptive(light: CGFloat, dark: CGFloat) -> Color {
-        Color(uiColor: UIColor { traits in UIColor(white: traits.userInterfaceStyle == .dark ? dark : light, alpha: 1) })
-    }
+    static let page = Color.iumrahPageBackground
+    static let card = Color.iumrahCardBackground
+    static let raised = Color.iumrahRaisedBackground
+    static let bar = Color.iumrahMuted.opacity(0.48)
 }
 
 extension View {
     func iumrahFlightCard() -> some View {
-        self.frame(maxWidth: .infinity, alignment: .leading)
-            .padding(17)
-            .background(IumrahFlightPalette.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-            .overlay { RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Color.primary.opacity(0.07), lineWidth: 0.75) }
+        iumrahCard()
     }
 
     /// Native system back and trailing toolbar actions for every flight detail destination.
@@ -357,9 +356,9 @@ private struct IumrahFlightDetailChromeModifier: ViewModifier {
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar(.visible, for: .navigationBar)
-            .toolbarBackground(Color.iumrahSignatureBlack, for: .navigationBar)
+            .toolbarBackground(Color.iumrahPageBackground, for: .navigationBar)
             .toolbarBackground(.visible, for: .navigationBar)
-            .toolbarColorScheme(.dark, for: .navigationBar)
+            .tint(Color.iumrahInk)
             .toolbar(.hidden, for: .tabBar)
             .navigationBarBackButtonHidden(false)
             .toolbar {
@@ -369,7 +368,7 @@ private struct IumrahFlightDetailChromeModifier: ViewModifier {
                 }
             }
             .modifier(IumrahHelpOverlayHost(enabled: true, explicitContext: IumrahHelpContext(key: "flights.details")))
-            .background(IumrahFlightPalette.hero, ignoresSafeAreaEdges: .top)
+            .background(Color.iumrahPageBackground, ignoresSafeAreaEdges: .top)
             .background(GeneratorInteractivePopRestorer().frame(width: 0, height: 0))
             .onAppear {
                 guard !registered else { return }

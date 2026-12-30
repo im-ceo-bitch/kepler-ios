@@ -79,7 +79,7 @@ struct IumrahBookingPassportsView: View {
         .navigationTitle(tr("Passports", "Паспорта", "Pasportlar", "Паспортлар"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .tabBar)
-        
+
         .task(id: account.bearerToken) { await loadCheckout(showLoader: true) }
     }
 
@@ -88,8 +88,7 @@ struct IumrahBookingPassportsView: View {
             LoopingVideoView(resource: "iumrah-security-identity", gravity: .resizeAspect)
                 .frame(maxWidth: .infinity)
                 .frame(height: 190)
-                .background(Color.black, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
-                .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+                .iumrahSurface(fill: .black, stroke: .clear)
 
             HStack(spacing: 9) {
                 Image(systemName: "lock.shield.fill")
@@ -132,7 +131,7 @@ struct IumrahBookingPassportsView: View {
         .foregroundStyle(.orange)
         .padding(15)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.orange.opacity(0.10), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .iumrahSurface(radius: IumrahDesign.compactRadius, fill: Color.orange.opacity(0.10), stroke: .clear)
     }
 
     private func travelerRow(_ traveler: IumrahTravelerForm) -> some View {

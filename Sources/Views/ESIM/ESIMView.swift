@@ -60,7 +60,7 @@ struct ESIMView: View {
                 .padding(.top, 10)
                 .padding(.bottom, IumrahFoundation.Space.section)
             }
-            
+
         }
         .task(id: activeSession?.id) {
             guard activeSession != nil else { return }
@@ -79,8 +79,7 @@ struct ESIMView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("iumrah eSIM")
-                .font(IumrahType.sectionTitle)
-                .tracking(-0.8)
+                .font(IumrahType.screenTitle)
             Text(copy(.headerSubtitle))
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
@@ -101,8 +100,7 @@ struct ESIMView: View {
 
             VStack(alignment: .leading, spacing: 14) {
                 Text(copy(.introTitle))
-                    .font(.system(size: 28, weight: .bold, design: .default))
-                    .tracking(-0.45)
+                    .font(IumrahType.sectionTitle)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -110,7 +108,7 @@ struct ESIMView: View {
                     .font(.caption2.weight(.bold))
                     .tracking(0.45)
                     .padding(.horizontal, 11)
-                    .frame(height: 30)
+                    .frame(minHeight: 30)
                     .background(Color.iumrahRaisedBackground, in: Capsule())
 
                 Text(copy(.introBody))
@@ -119,19 +117,13 @@ struct ESIMView: View {
                     .fixedSize(horizontal: false, vertical: true)
 
                 Label(copy(.tariffsTitle), systemImage: "antenna.radiowaves.left.and.right")
-                    .font(.system(size: 15, weight: .semibold, design: .default))
+                    .font(.subheadline.weight(.semibold))
                     .foregroundStyle(IumrahIconRole.connectivity.color)
             }
-            .padding(22)
+            .padding(IumrahDesign.cardPadding)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.iumrahCardBackground)
-        .clipShape(RoundedRectangle(cornerRadius: IumrahDesign.heroRadius, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: IumrahDesign.heroRadius, style: .continuous)
-                .strokeBorder(Color.primary.opacity(0.07), lineWidth: 0.7)
-        }
-        .shadow(color: .black.opacity(0.05), radius: 18, y: 8)
+        .iumrahSurface()
     }
 
     @ViewBuilder
@@ -150,7 +142,7 @@ struct ESIMView: View {
                 }
                 .font(.caption.weight(.semibold))
                 .padding(.horizontal, 12)
-                .frame(height: 34)
+                .frame(minHeight: 34)
                 .background(Color.iumrahRaisedBackground, in: Capsule())
 
                 if activePackageIncludesESIM {
@@ -194,7 +186,7 @@ struct ESIMView: View {
             HStack {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(copy(.tariffsTitle))
-                        .font(.system(size: 24, weight: .bold, design: .default))
+                        .font(IumrahType.sectionTitle)
                     Text(copy(.tariffsSubtitle))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
@@ -232,7 +224,7 @@ struct ESIMView: View {
                 Text(copy(.recommended))
                     .font(.caption2.weight(.bold))
                     .padding(.horizontal, 9)
-                    .frame(height: 28)
+                    .frame(minHeight: 30)
                     .background(Color.iumrahCareLight.opacity(0.24), in: Capsule())
             } else {
                 Text(copy(.inPackage))
@@ -241,7 +233,7 @@ struct ESIMView: View {
             }
         }
         .padding(14)
-        .background(Color.iumrahRaisedBackground.opacity(0.72), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .iumrahSurface(radius: IumrahDesign.compactRadius, fill: .iumrahRaisedBackground, stroke: .clear)
     }
 
     private var privacyCard: some View {
@@ -262,8 +254,8 @@ struct ESIMView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(16)
-        .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .padding(IumrahDesign.cardPadding)
+        .iumrahSurface()
     }
 
     @MainActor
@@ -356,7 +348,7 @@ private struct ESIMProfileCard: View {
                     Spacer()
                 }
                 .padding(14)
-                .background(Color.iumrahRaisedBackground.opacity(0.72), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .iumrahSurface(radius: IumrahDesign.compactRadius, fill: .iumrahRaisedBackground, stroke: .clear)
             }
 
             if profile.hasActivationData {
@@ -364,12 +356,7 @@ private struct ESIMProfileCard: View {
                     Button {
                         activate()
                     } label: {
-                        HStack {
-                            
-                            Text(ESIMCopy.text("activate", language))
-                            
-                            
-                        }
+                        Text(ESIMCopy.text("activate", language))
                     }
                     .buttonStyle(IumrahPrimaryButtonStyle())
                 }
@@ -380,7 +367,7 @@ private struct ESIMProfileCard: View {
                     ESIMQRCode(payload: qrPayload)
                         .frame(width: 190, height: 190)
                         .padding(12)
-                        .background(Color.white, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                        .iumrahSurface(radius: IumrahDesign.compactRadius, fill: .white)
                     Text(ESIMCopy.text("qr_help", language))
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -418,18 +405,18 @@ private struct ESIMProfileCard: View {
             .font(.caption.weight(.bold))
             .foregroundStyle(IumrahIconRole.success.color)
             .padding(.horizontal, 10)
-            .frame(height: 29)
+            .frame(minHeight: 30)
             .background(IumrahIconRole.success.color.opacity(0.14), in: Capsule())
     }
 
     private func metric(title: String, value: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title).font(.caption).foregroundStyle(.secondary)
-            Text(value).font(.system(size: 20, weight: .bold, design: .default))
+            Text(value).font(IumrahType.cardTitle)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(14)
-        .background(Color.iumrahRaisedBackground.opacity(0.72), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .iumrahSurface(radius: IumrahDesign.compactRadius, fill: .iumrahRaisedBackground, stroke: .clear)
     }
 
     private func copyRow(_ title: String, _ value: String) -> some View {
@@ -451,7 +438,7 @@ private struct ESIMProfileCard: View {
             }
             .padding(12)
             .frame(minHeight: IumrahFoundation.Size.minimumTapTarget)
-            .background(Color.iumrahRaisedBackground, in: RoundedRectangle(cornerRadius: IumrahFoundation.Radius.control, style: .continuous))
+            .iumrahSurface(radius: IumrahDesign.compactRadius, fill: .iumrahRaisedBackground, stroke: .clear)
         }
         .buttonStyle(.plain)
     }
@@ -521,11 +508,14 @@ private struct ESIMUsageRing: View {
             if profile.usageAvailable {
                 Circle()
                     .trim(from: 0, to: profile.remainingFraction)
-                    .stroke(Color.iumrahCareDark, style: StrokeStyle(lineWidth: 10, lineCap: .round))
+                    .stroke(Color.iumrahAccent, style: StrokeStyle(lineWidth: 10, lineCap: .round))
                     .rotationEffect(.degrees(-90))
                 VStack(spacing: 1) {
                     Text(dataText(profile.remainingMB))
-                        .font(.system(size: 15, weight: .bold, design: .default))
+                        .font(.subheadline.bold())
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.65)
+                        .frame(maxWidth: 86)
                     Text(language == .turkish ? "Kalan" : "left")
                         .font(.caption2)
                         .foregroundStyle(.secondary)

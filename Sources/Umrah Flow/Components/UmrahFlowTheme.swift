@@ -1,104 +1,20 @@
 import SwiftUI
 
+/// Uses the current window's appearance, including live changes during reading.
 struct UmrahFlowPalette {
-    let background: Color
-    let backgroundSecondary: Color
-    let textPrimary: Color
-    let textSecondary: Color
-    let glassTint: Color
-    let glassStroke: Color
-    let progressTrack: Color
-    let progressStart: Color
-    let progressEnd: Color
-    let accent: Color
-    let danger: Color
-
-    static let dark = UmrahFlowPalette(
-        background: Color(red: 0.025, green: 0.027, blue: 0.034),
-        backgroundSecondary: Color(red: 0.050, green: 0.052, blue: 0.065),
-        textPrimary: .white,
-        textSecondary: .white.opacity(0.58),
-        glassTint: .white.opacity(0.055),
-        glassStroke: .white.opacity(0.14),
-        progressTrack: .white.opacity(0.10),
-        progressStart: .white,
-        progressEnd: .white,
-        accent: .white,
-        danger: Color(red: 1.00, green: 0.27, blue: 0.23)
-    )
-
-    static let light = UmrahFlowPalette(
-        background: Color(red: 0.975, green: 0.975, blue: 0.975),
-        backgroundSecondary: .white,
-        textPrimary: Color(red: 0.055, green: 0.058, blue: 0.070),
-        textSecondary: Color(red: 0.055, green: 0.058, blue: 0.070).opacity(0.55),
-        glassTint: .white.opacity(0.34),
-        glassStroke: .black.opacity(0.075),
-        progressTrack: .black.opacity(0.075),
-        progressStart: .black,
-        progressEnd: .black,
-        accent: .black,
-        danger: Color(red: 0.88, green: 0.18, blue: 0.17)
-    )
+    let background = Color.iumrahPageBackground
+    let textPrimary = Color.iumrahInk
+    let textSecondary = Color.iumrahMuted
+    let progressStart = Color.iumrahAccent
+    let progressEnd = Color.iumrahAccent
+    let accent = Color.iumrahAccent
+    let danger = Color.red
+    static let standard = UmrahFlowPalette()
 }
 
 struct UmrahFlowBackground: View {
-    @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    private var palette: UmrahFlowPalette {
-        colorScheme == .dark ? .dark : .light
-    }
-
     var body: some View {
-        GeometryReader { proxy in
-            IumrahDecorativeTimeline(maxFPS: 20, staticWhenConstrained: true) { date in
-                let time = reduceMotion ? 0 : date.timeIntervalSinceReferenceDate
-                let radius = max(proxy.size.width, proxy.size.height) * 0.95
-
-                ZStack {
-                    palette.background
-
-                    LinearGradient(
-                        colors: colorScheme == .dark
-                            ? [
-                                Color.black.opacity(0.66),
-                                palette.backgroundSecondary.opacity(0.42),
-                                Color.black.opacity(0.48)
-                            ]
-                            : [
-                                palette.backgroundSecondary.opacity(0.92),
-                                palette.background,
-                                palette.backgroundSecondary.opacity(0.72)
-                            ],
-                        startPoint: UnitPoint(
-                            x: 0.05 + sin(time * 0.045) * 0.04,
-                            y: 0.02
-                        ),
-                        endPoint: UnitPoint(
-                            x: 0.95 + cos(time * 0.040) * 0.04,
-                            y: 0.98
-                        )
-                    )
-
-                    // Brand-aligned monochrome atmosphere, with subdued movement.
-                    RadialGradient(
-                        colors: colorScheme == .dark
-                            ? [Color.white.opacity(0.042), .clear]
-                            : [Color.black.opacity(0.035), .clear],
-                        center: UnitPoint(
-                            x: 0.50 + sin(time * 0.052) * 0.10,
-                            y: 0.50 + cos(time * 0.047) * 0.08
-                        ),
-                        startRadius: 0,
-                        endRadius: radius
-                    )
-                }
-                .frame(width: proxy.size.width, height: proxy.size.height)
-            }
-        }
-        .ignoresSafeArea()
-        .accessibilityHidden(true)
+        Color.iumrahPageBackground.ignoresSafeArea().accessibilityHidden(true)
     }
 }
 

@@ -28,7 +28,7 @@ struct SidebarDrawerHost<Content: View>: View {
             EmptyView() // Existing native TabView retains ownership of its bar.
         } openControls: {
             SidebarBottomControls()
-                .padding(.horizontal, 20).padding(.bottom, 8)
+                .padding(.horizontal, IumrahDesign.pagePadding).padding(.bottom, 8)
         }
         .onChange(of: chrome.currentTab) { _, _ in chrome.closeSidebar() }
         .onChange(of: chrome.isImmersiveMode) { _, value in if value { chrome.closeSidebar() } }
@@ -52,7 +52,7 @@ struct SidebarDrawerHost<Content: View>: View {
 }
 
 enum SidebarDestination: Identifiable {
-    case saved(String?), hotel(HomeHotelVisit), airport, family, advisor, activity, balance, benefits, friends, language, appearance, security, data, about
+    case saved(String?), hotel(HomeHotelVisit), airport, family, advisor, activity, language, appearance, security, data, about
     var id: String {
         switch self {
         case .saved(let id): return "saved:" + (id ?? "all")
@@ -61,9 +61,6 @@ enum SidebarDestination: Identifiable {
         case .family: return "family"
         case .advisor: return "advisor"
         case .activity: return "activity"
-        case .balance: return "balance"
-        case .benefits: return "benefits"
-        case .friends: return "friends"
         case .language: return "language"
         case .appearance: return "appearance"
         case .security: return "security"
@@ -88,9 +85,6 @@ struct SidebarDestinationView: View {
         case .family: IumrahFamilyCircleView()
         case .advisor: ScrollView { UmrahAdvisorHomeCard().padding(16) }.navigationTitle("Гид по умре")
         case .activity: ScrollView { HomeWhyAndPreferencesSection(showsWhy: false).padding(16) }
-        case .balance: if account.isAuthenticated { IumrahBalanceVisualPage(language: settings.language) }
-        case .benefits: IumrahRewardsVisualPage(language: settings.language)
-        case .friends: if account.isAuthenticated { IumrahFriendsVisualPage(language: settings.language) }
         case .language: IumrahLanguageSelectionSheet(currentLanguage: settings.language)
         case .appearance: IumrahAppearanceView()
         case .security: if account.isAuthenticated { IumrahAccountSecurityView() }
@@ -194,7 +188,7 @@ struct SidebarDrawerView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityLabel("iumrah")
             Text("Платформа индивидуальной умры")
-                .font(.system(.subheadline, design: .rounded, weight: .medium))
+                .font(.system(.subheadline, design: .default, weight: .medium))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }

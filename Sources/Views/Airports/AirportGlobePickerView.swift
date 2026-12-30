@@ -50,7 +50,7 @@ struct AirportGlobePickerView: View {
                 Spacer(minLength: 12)
                 bottomPanel
             }
-            .padding(.horizontal, 16)
+            .padding(.horizontal, IumrahDesign.pagePadding)
             .padding(.top, 8)
             .padding(.bottom, 8)
             .frame(maxWidth: 760)
@@ -85,7 +85,7 @@ struct AirportGlobePickerView: View {
             .accessibilityLabel(L10n.text("airport_map_reset", settings.language))
 
             Text(L10n.text("airport_map_title", settings.language))
-                .font(.system(size: 17, weight: .semibold, design: .default))
+                .font(.headline)
                 .lineLimit(1)
                 .frame(maxWidth: .infinity)
 
@@ -93,15 +93,16 @@ struct AirportGlobePickerView: View {
                 dismiss()
             } label: {
                 Text(L10n.text("close", settings.language))
-                    .font(.system(size: 16, weight: .semibold, design: .default))
+                    .font(.headline)
                     .padding(.horizontal, 13)
                     .frame(height: 44)
             }
             .buttonStyle(.plain)
         }
         .padding(6)
-        .foregroundStyle(.primary)
-        .iumrahGlass(in: RoundedRectangle(cornerRadius: 25, style: .continuous), interactive: true, chrome: true)
+        .foregroundStyle(Color.iumrahInk)
+        .background(Color.iumrahCardBackground, in: Capsule())
+        .overlay { Capsule().strokeBorder(Color.iumrahLine, lineWidth: 0.75).allowsHitTesting(false) }
     }
 
     @ViewBuilder
@@ -141,9 +142,7 @@ struct AirportGlobePickerView: View {
                 }
             }
         }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .iumrahGlass(in: RoundedRectangle(cornerRadius: 27, style: .continuous))
+        .iumrahCard()
     }
 
     private func selectedAirportPanel(_ point: AirportMapPoint) -> some View {
@@ -165,11 +164,11 @@ struct AirportGlobePickerView: View {
                     }
                 }
                 .frame(width: 50, height: 50)
-                .iumrahGlass(in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+                .background(Color.iumrahRaisedBackground, in: Circle())
 
                 VStack(alignment: .leading, spacing: 4) {
                     Text(resolvedAirport?.city ?? point.displayTitle)
-                        .font(.system(size: 20, weight: .bold, design: .default))
+                        .font(IumrahType.cardTitle)
                         .lineLimit(2)
 
                     Text(resolvedAirport?.subtitle ?? point.name)
@@ -191,7 +190,7 @@ struct AirportGlobePickerView: View {
                         .font(.system(size: 12, weight: .bold))
                         .frame(width: 32, height: 32)
                         .contentShape(Circle())
-                        .iumrahGlass(in: Circle(), interactive: true, chrome: true)
+                        .iumrahControlSurface(in: Circle())
                 }
                 .buttonStyle(.plain)
             }
@@ -223,9 +222,7 @@ struct AirportGlobePickerView: View {
                 .buttonStyle(IumrahPrimaryButtonStyle())
             }
         }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .iumrahGlass(in: RoundedRectangle(cornerRadius: 29, style: .continuous))
+        .iumrahCard()
     }
 
     private var mapHintText: String {

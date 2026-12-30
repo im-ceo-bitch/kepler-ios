@@ -42,8 +42,8 @@ struct IumrahAdaptiveCardShelf: View {
                 }
             } else {
                 ZStack {
-                    Color.iumrahSignatureBlack
-                    Image(systemName: card.action.symbol).font(.system(size: 44, weight: .medium)).foregroundStyle(.white)
+                    Color.iumrahRaisedBackground
+                    Image(systemName: card.action.symbol).font(.system(size: 36, weight: .medium)).foregroundStyle(Color.iumrahInk)
                 }
             }
         }
@@ -168,21 +168,16 @@ struct IumrahAdaptivePageView: View {
     var body: some View {
         Group {
             if let session {
-                IumrahRootScrollingPage(onRefresh: { await refresh() }, helpContext: "bookings.active", scrollingRefresh: true) {
-                    if contextual {
-                        headerFooter(session)
-                            .padding(.vertical, 12)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(Color.iumrahSignatureBlack)
-                            .environment(\.colorScheme, .dark)
-                    } else {
-                        IumrahPrimaryTabHeader(title: page.phase == .travel && page.tab == .home ? (travelPresentation.stage?.travelTitle ?? "Ваше путешествие.") : page.title,
-                                              subtitle: page.phase == .travel && page.tab == .home ? travelPresentation.evidence : page.subtitle,
-                                              symbol: page.phase == .travel && page.tab == .home ? (travelPresentation.stage?.travelSymbol ?? page.symbol) : page.symbol,
-                                              footer: AnyView(headerFooter(session)), homeLayout: page.tab == .home)
-                    }
+                IumrahRootScrollingPage(
+                    onRefresh: { await refresh() },
+                    helpContext: "bookings.active",
+                    scrollingRefresh: true,
+                    showsNavigationControls: !contextual
+                ) {
+                    journeyActions
                 } content: {
-                    VStack(alignment: .leading, spacing: 18) {
+                    VStack(alignment: .leading, spacing: IumrahDesign.pagePadding) {
+                        journeyFacts(session)
                         if let snap = bookings.journeySnapshot(accountToken: account.bearerToken), !snap.syncState.isCurrent {
                             Text("Показаны последние доступные данные. Статус может обновиться после синхронизации.")
                                 .font(.footnote).foregroundStyle(.secondary).iumrahLiveInformationCard()
@@ -249,7 +244,7 @@ struct IumrahAdaptivePageView: View {
                             Text("В Мекке и Медине").font(.system(.title2, design: .default, weight: .bold)).accessibilityAddTraits(.isHeader)
                             JourneyTravelInfoView(initialPage: .prayer, onOpenPrayer: { open(.prayer) }, onOpenWeather: { open(.weather) }, showsPageSelector: true)
                         }
-                    }.padding(IumrahDesign.pagePadding).padding(.bottom, 28)
+                    }.padding(.horizontal, IumrahDesign.pagePadding).padding(.bottom, 28)
                 }
                 .navigationDestination(item: $destination) { action in
                     if let current = self.session { detail(action, session: current).toolbar(.visible, for: .navigationBar).toolbar(.hidden, for: .tabBar) }
@@ -425,8 +420,9 @@ struct IumrahAdaptivePageView: View {
             }
         }
     }
-    private func headerFooter(_ session: StoredBookingSession) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
+    @ViewBuilder
+    private func journeyFacts(_ session: StoredBookingSession) -> some View {
+        if page.tab != .care && page.tab != .account {
             VStack(alignment: .leading, spacing: 8) {
                 if page.tab == .home && page.phase == .payment {
                     Text(session.booking.totalUsd.formatted(.currency(code: "USD").locale(Locale(identifier: "ru_RU"))))
@@ -459,20 +455,26 @@ struct IumrahAdaptivePageView: View {
                 } else if page.tab == .hotels {
                     Text(session.booking.hotelNames.makkah).font(.headline)
                 }
-            }.foregroundStyle(.white).padding(.horizontal, IumrahDesign.pagePadding)
-            let travelQuick = travelPresentation.stage?.travelQuickActions ?? [.schedule, .prayer, .documents, .guide]
-            let quick = (page.phase == .travel && page.tab == .home ? travelQuick : page.quick).filter { available($0) }
-            if page.tab == .home {
-                IumrahHomeHeaderActions(quick: quick) { index in
-                    if quick.indices.contains(index) { open(quick[index]) }
-                }
-            } else {
-                IumrahHeaderPills(labels: quick.map(\.title), symbols: quick.map(\.symbol), onSelect: { index in if quick.indices.contains(index) { open(quick[index]) } })
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .foregroundStyle(Color.iumrahInk)
+            .iumrahCard()
+        }
+    }
+
+    @ViewBuilder
+    private var journeyActions: some View {
+        let travelQuick = travelPresentation.stage?.travelQuickActions ?? [.schedule, .prayer, .documents, .guide]
+        let quick = (page.phase == .travel && page.tab == .home ? travelQuick : page.quick).filter { available($0) }
+        if !quick.isEmpty {
+            IumrahHeaderPills(labels: quick.map(\.title), symbols: quick.map(\.symbol)) { index in
+                if quick.indices.contains(index) { open(quick[index]) }
             }
         }
     }
+
     private func available(_ action: IumrahPageAction) -> Bool {
-        guard session != nil, !action.requiresFutureIntegration, !action.isMarketing else { return false }
+        guard session != nil, !action.requiresFutureIntegration else { return false }
         if action == .wallet && page.phase == .discovery { return false }
         return true
     }
@@ -600,7 +602,7 @@ struct IumrahAdaptivePageView: View {
                             }.iumrahLiveInformationCard()
                         }.buttonStyle(.plain)
                     }
-                }.padding(20)
+                }.padding(IumrahDesign.cardPadding)
             }.navigationTitle("Завершённые поездки")
         case .wallet:
             IumrahTravelWalletScreen(bookingID: session.id)
@@ -615,7 +617,7 @@ struct IumrahAdaptivePageView: View {
                         }.iumrahLiveInformationCard()
                     }
                     if session.orderedStatusHistory.isEmpty { Text("История изменений пока недоступна") }
-                }.padding(20)
+                }.padding(IumrahDesign.cardPadding)
             }.navigationTitle("История статусов")
         case .care: BookingChatView(bookingID: session.id)
         case .airport:
@@ -624,7 +626,7 @@ struct IumrahAdaptivePageView: View {
                 let direction: IumrahAirportBoardDirection = page.phase == .completed ? .arrival : IumrahAirportBoardPolicy.suggestedDirection(status: result?.detail?.status, fresh: result.map { IumrahFlightIntelligencePolicy.isFresh($0) } ?? false, arrivalStage: context.stage == .arrival, departure: flight.departureDate, arrival: flight.arrivalDate, now: .now)
                 IumrahAirportBoardScreen(bookingID: session.id, initialAirport: direction == .departure ? flight.leg.origin : flight.leg.destination, initialDirection: direction)
             } else { IumrahAirportBoardScreen(bookingID: session.id) }
-        case .profile, .discovery, .benefits, .feedback: EmptyView() // handled before navigation; unavailable actions never create a destination
+        case .profile, .discovery, .feedback: EmptyView() // handled before navigation; unavailable actions never create a destination
         }
     }
 }

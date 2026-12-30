@@ -53,22 +53,28 @@ struct IumrahFlightsView: View {
 
     var body: some View {
         ScrollView(showsIndicators: false) {
-            LazyVStack(spacing: 0) {
-                globeHero
-
-                VStack(spacing: 20) {
-                    flightIntelligenceCard
-                    NavigationLink { IumrahAirportBoardScreen() } label: { Text("Табло аэропорта") }.buttonStyle(IumrahSecondaryButtonStyle())
-                    notificationDemoCard
-                    tripFlightSearchCard
-                    friendsCard
-                    accessPrincipleCard
-                    flightsWordmarkFooter
+            LazyVStack(alignment: .leading, spacing: 16) {
+                HStack {
+                    Text("iumrah Flights")
+                        .font(IumrahType.sectionTitle)
+                        .accessibilityAddTraits(.isHeader)
+                    Spacer(minLength: 8)
+                    accessBadge
                 }
-                .padding(.horizontal, IumrahDesign.pagePadding)
-                .padding(.top, 22)
-                .padding(.bottom, 50)
+                tripFlightSearchCard
+                NavigationLink { IumrahAirportBoardScreen() } label: { Text(IumrahNavigationCopy.airport(settings.language)) }.buttonStyle(IumrahSecondaryButtonStyle())
+                flightIntelligenceCard
+                routeMap
+                notificationDemoCard
+                IumrahFamilyEntryCard()
+                accessPrincipleCard
+                flightsWordmarkFooter
             }
+            .padding(.horizontal, IumrahDesign.pagePadding)
+            .padding(.top, 12)
+            .padding(.bottom, IumrahFoundation.Space.section)
+            .frame(maxWidth: 760)
+            .frame(maxWidth: .infinity)
         }
         .background(Color.iumrahPageBackground.ignoresSafeArea())
         .iumrahInternalNavigation()
@@ -86,74 +92,18 @@ struct IumrahFlightsView: View {
         }
     }
 
-    // MARK: - Hero
-
-    private var globeHero: some View {
-        VStack(spacing: 0) {
-            Text("iumrah Flights")
-                .font(.system(size: 34, weight: .bold, design: .default))
-                .tracking(-0.9)
-                .foregroundStyle(.primary)
-                .frame(maxWidth: .infinity)
-                .padding(.horizontal, 24)
-                .padding(.top, 8)
-                .padding(.bottom, 12)
-
-            ZStack(alignment: .bottom) {
-                IumrahInteractiveGlobe(presentation: .flightRoute)
-                    .frame(height: 520)
-                    .mask(
-                        LinearGradient(
-                            stops: [
-                                .init(color: .clear, location: 0.00),
-                                .init(color: .black, location: 0.08),
-                                .init(color: .black, location: 0.70),
-                                .init(color: .clear, location: 1.00)
-                            ],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        )
-                    )
-
-                LinearGradient(
-                    stops: [
-                        .init(color: Color.iumrahPageBackground.opacity(0.00), location: 0.00),
-                        .init(color: Color.iumrahPageBackground.opacity(0.08), location: 0.46),
-                        .init(color: Color.iumrahPageBackground.opacity(0.78), location: 0.70),
-                        .init(color: Color.iumrahPageBackground, location: 0.88),
-                        .init(color: Color.iumrahPageBackground, location: 1.00)
-                    ],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-                .frame(height: 560)
-                .allowsHitTesting(false)
-
-                VStack(spacing: 18) {
-                    VStack(spacing: 8) {
-                        Text(IumrahFlightsCopy.text(.heroTitle, settings.language))
-                            .font(.system(size: 36, weight: .bold, design: .default))
-                            .tracking(-1.0)
-                            .foregroundStyle(.primary)
-                            .multilineTextAlignment(.center)
-
-                        Text(IumrahFlightsCopy.text(.heroBody, settings.language))
-                            .font(.system(size: 16, weight: .medium, design: .default))
-                            .foregroundStyle(.secondary)
-                            .multilineTextAlignment(.center)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-
-                    accessBadge
-                }
-                .padding(.horizontal, 22)
-                .padding(.bottom, 18)
-                .allowsHitTesting(false)
-            }
-            .frame(height: 590)
-            .clipped()
+    private var routeMap: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(IumrahFlightsCopy.text(.heroTitle, settings.language)).font(.title3.bold())
+            Text(IumrahFlightsCopy.text(.heroBody, settings.language))
+                .font(.subheadline)
+                .foregroundStyle(Color.iumrahMuted)
+                .fixedSize(horizontal: false, vertical: true)
+            IumrahInteractiveGlobe(presentation: .flightRoute)
+                .frame(height: 260)
+                .clipShape(RoundedRectangle(cornerRadius: IumrahDesign.compactRadius, style: .continuous))
         }
-        .background(Color.iumrahPageBackground)
+        .iumrahCard()
     }
 
     private var accessBadge: some View {
@@ -164,13 +114,13 @@ struct IumrahFlightsView: View {
                     ? IumrahFlightsCopy.text(.accessActive, settings.language)
                     : IumrahFlightsCopy.text(.accessLocked, settings.language)
             )
-            .lineLimit(1)
+            .fixedSize(horizontal: false, vertical: true)
         }
         .font(.caption.weight(.semibold))
         .foregroundStyle(.primary)
         .padding(.horizontal, 14)
-        .frame(height: 38)
-        .iumrahGlass(in: Capsule())
+        .padding(.vertical, 9)
+        .background(Color.iumrahRaisedBackground, in: Capsule())
     }
 
     // MARK: - Flight intelligence
@@ -183,8 +133,7 @@ struct IumrahFlightsView: View {
             )
 
             Text(IumrahFlightsCopy.text(.liveTitle, settings.language))
-                .font(.system(size: 30, weight: .bold, design: .default))
-                .tracking(-0.6)
+                .font(IumrahType.sectionTitle)
 
             Text(IumrahFlightsCopy.text(.liveBody, settings.language))
                 .font(.body)
@@ -199,7 +148,7 @@ struct IumrahFlightsView: View {
                 featurePill(icon: "bell.badge.fill", text: IumrahFlightsCopy.text(.featureAlerts, settings.language))
             }
         }
-        .darkCard()
+        .iumrahCard()
     }
 
     private var flightStatusPreview: some View {
@@ -240,15 +189,9 @@ struct IumrahFlightsView: View {
                 VStack(spacing: 7) {
                     Image(systemName: "airplane")
                         .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(.blue)
+                        .foregroundStyle(Color.iumrahInk)
                     Capsule()
-                        .fill(
-                            LinearGradient(
-                                colors: [Color.primary.opacity(0.12), .blue.opacity(0.85), Color.primary.opacity(0.12)],
-                                startPoint: .leading,
-                                endPoint: .trailing
-                            )
-                        )
+                        .fill(Color.iumrahLine)
                         .frame(height: 2)
                 }
                 .frame(maxWidth: .infinity)
@@ -278,16 +221,16 @@ struct IumrahFlightsView: View {
             }
         }
         .padding(18)
-        .background(Color.iumrahRaisedBackground.opacity(0.62), in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .background(Color.iumrahRaisedBackground, in: RoundedRectangle(cornerRadius: IumrahDesign.compactRadius, style: .continuous))
         .overlay {
-            RoundedRectangle(cornerRadius: 26, style: .continuous)
+            RoundedRectangle(cornerRadius: IumrahDesign.compactRadius, style: .continuous)
                 .strokeBorder(Color.primary.opacity(0.07), lineWidth: 1)
         }
     }
 
     private func airportCode(_ code: String) -> some View {
         Text(code.uppercased())
-            .font(.system(size: 28, weight: .bold, design: .default))
+            .font(IumrahType.sectionTitle)
             .tracking(0.5)
             .foregroundStyle(.primary)
     }
@@ -309,8 +252,7 @@ struct IumrahFlightsView: View {
             sectionEyebrow(icon: "bell.fill", text: IumrahFlightsCopy.text(.notificationEyebrow, settings.language))
 
             Text(IumrahFlightsCopy.text(.notificationTitle, settings.language))
-                .font(.system(size: 29, weight: .bold, design: .default))
-                .tracking(-0.5)
+                .font(IumrahType.sectionTitle)
 
             Text(IumrahFlightsCopy.text(.notificationBody, settings.language))
                 .font(.body)
@@ -335,15 +277,10 @@ struct IumrahFlightsView: View {
                         Image(systemName: "arrow.up.right")
                     }
                 }
-                .font(.headline)
-                .foregroundStyle(Color.iumrahPrimaryButtonText)
-                .padding(.horizontal, 18)
-                .frame(height: 56)
-                .background(Color.iumrahPrimaryButtonBackground, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(IumrahPrimaryButtonStyle())
         }
-        .darkCard()
+        .iumrahCard()
     }
 
     private var notificationPreview: some View {
@@ -374,7 +311,7 @@ struct IumrahFlightsView: View {
             }
         }
         .padding(14)
-        .iumrahGlass(in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .background(Color.iumrahRaisedBackground, in: RoundedRectangle(cornerRadius: IumrahDesign.compactRadius, style: .continuous))
     }
 
     // MARK: - Active-trip-only search
@@ -390,7 +327,7 @@ struct IumrahFlightsView: View {
             }
 
             Text(IumrahFlightsCopy.text(.searchTitle, settings.language))
-                .font(.system(size: 29, weight: .bold, design: .default))
+                .font(IumrahType.sectionTitle)
 
             Text(
                 hasAccess
@@ -420,9 +357,7 @@ struct IumrahFlightsView: View {
                     .buttonStyle(.plain)
                 }
             }
-            .padding(.horizontal, 16)
-            .frame(height: 58)
-            .iumrahGlass(in: RoundedRectangle(cornerRadius: 20, style: .continuous), interactive: true)
+            .iumrahFieldSurface(.search)
 
             if hasAccess {
                 activeTripFlightResults
@@ -430,7 +365,7 @@ struct IumrahFlightsView: View {
                 lockedSearchPreview
             }
         }
-        .darkCard()
+        .iumrahCard()
     }
 
     @ViewBuilder
@@ -439,7 +374,7 @@ struct IumrahFlightsView: View {
             HStack(spacing: 12) {
                 Image(systemName: "airplane.departure")
                     .font(.system(size: 20, weight: .semibold))
-                    .foregroundStyle(.blue)
+                    .foregroundStyle(Color.iumrahInk)
                 Text(IumrahFlightsCopy.text(.searchNoMatch, settings.language))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
@@ -472,7 +407,7 @@ struct IumrahFlightsView: View {
                             .foregroundStyle(.green)
                     }
                     .padding(12)
-                    .background(Color.iumrahRaisedBackground.opacity(0.54), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                    .background(Color.iumrahRaisedBackground, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
                 }
             }
         }
@@ -517,92 +452,6 @@ struct IumrahFlightsView: View {
         .padding(.vertical, 11)
     }
 
-    // MARK: - Friends
-
-    private var friendsCard: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            HStack {
-                sectionEyebrow(icon: "person.2.fill", text: "iumrah Friends")
-                Spacer()
-                friendAvatars
-            }
-
-            Text(IumrahFlightsCopy.text(.friendsTitle, settings.language))
-                .font(.system(size: 30, weight: .bold, design: .default))
-                .tracking(-0.6)
-
-            Text(IumrahFlightsCopy.text(.friendsBody, settings.language))
-                .font(.body)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-
-            VStack(spacing: 0) {
-                friendStatus(icon: "clock.badge.exclamationmark", title: IumrahFlightsCopy.text(.friendDelay, settings.language), value: "+15 min")
-                friendDivider
-                friendStatus(icon: "person.crop.circle.badge.checkmark", title: IumrahFlightsCopy.text(.friendBoarding, settings.language), value: "22:35")
-                friendDivider
-                friendStatus(icon: "airplane.arrival", title: IumrahFlightsCopy.text(.friendArrival, settings.language), value: "02:25")
-                friendDivider
-                friendStatus(icon: "figure.walk", title: IumrahFlightsCopy.text(.friendAirportExit, settings.language), value: IumrahFlightsCopy.text(.live, settings.language))
-                friendDivider
-                friendStatus(icon: "moon.stars.fill", title: IumrahFlightsCopy.text(.friendUmrah, settings.language), value: "05:20")
-            }
-            .padding(.horizontal, 15)
-            .background(Color.iumrahRaisedBackground.opacity(0.54), in: RoundedRectangle(cornerRadius: 25, style: .continuous))
-
-            Label(IumrahFlightsCopy.text(.friendsPrivacy, settings.language), systemImage: "hand.raised.fill")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
-        }
-        .darkCard()
-    }
-
-    private var friendAvatars: some View {
-        HStack(spacing: -9) {
-            friendAvatar("A")
-            friendAvatar("M")
-            friendAvatar("S")
-        }
-    }
-
-    private func friendAvatar(_ initial: String) -> some View {
-        Text(initial)
-            .font(.caption.weight(.bold))
-            .frame(width: 34, height: 34)
-            .foregroundStyle(.primary)
-            .background(
-                LinearGradient(colors: [.blue.opacity(0.95), .purple.opacity(0.90)], startPoint: .topLeading, endPoint: .bottomTrailing),
-                in: Circle()
-            )
-            .overlay { Circle().strokeBorder(Color.iumrahCardBackground, lineWidth: 2) }
-    }
-
-    private func friendStatus(icon: String, title: String, value: String) -> some View {
-        HStack(spacing: 12) {
-            IumrahIconBadge(
-                systemName: icon,
-                role: .travel,
-                size: 34,
-                symbolSize: 15,
-                shape: .circle
-            )
-            Text(title)
-                .font(.subheadline.weight(.semibold))
-            Spacer()
-            Text(value)
-                .font(.caption.monospacedDigit().weight(.bold))
-                .foregroundStyle(.secondary)
-        }
-        .padding(.vertical, 12)
-    }
-
-    private var friendDivider: some View {
-        Rectangle()
-            .fill(Color.primary.opacity(0.065))
-            .frame(height: 1)
-            .padding(.leading, 46)
-    }
-
     // MARK: - Product positioning
 
     private var accessPrincipleCard: some View {
@@ -616,8 +465,7 @@ struct IumrahFlightsView: View {
             )
 
             Text(IumrahFlightsCopy.text(.principleTitle, settings.language))
-                .font(.system(size: 30, weight: .bold, design: .default))
-                .tracking(-0.6)
+                .font(IumrahType.sectionTitle)
 
             Text(IumrahFlightsCopy.text(.principleBody, settings.language))
                 .font(.body)
@@ -644,28 +492,11 @@ struct IumrahFlightsView: View {
                         Spacer()
                         Image(systemName: "arrow.forward")
                     }
-                    .font(.headline)
-                    .foregroundStyle(Color.iumrahPrimaryButtonText)
-                    .padding(.horizontal, 18)
-                    .frame(height: 56)
-                    .background(Color.iumrahPrimaryButtonBackground, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(IumrahPrimaryButtonStyle())
             }
         }
-        .padding(22)
-        .background(
-            LinearGradient(
-                colors: [Color.blue.opacity(0.18), Color.indigo.opacity(0.09), Color.iumrahCardBackground],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            ),
-            in: RoundedRectangle(cornerRadius: 32, style: .continuous)
-        )
-        .overlay {
-            RoundedRectangle(cornerRadius: 32, style: .continuous)
-                .strokeBorder(Color.primary.opacity(0.07), lineWidth: 1)
-        }
+        .iumrahCard()
     }
 
     private var flightsWordmarkFooter: some View {
@@ -695,7 +526,7 @@ struct IumrahFlightsView: View {
         VStack(spacing: 6) {
             Image(systemName: icon)
                 .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(.blue)
+                .foregroundStyle(Color.iumrahInk)
             Text(text)
                 .font(.system(size: 10, weight: .semibold, design: .default))
                 .foregroundStyle(.secondary)
@@ -704,7 +535,7 @@ struct IumrahFlightsView: View {
         }
         .frame(maxWidth: .infinity)
         .frame(height: 64)
-        .background(Color.iumrahRaisedBackground.opacity(0.56), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .background(Color.iumrahRaisedBackground, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
     }
 
     private func timeText(_ date: Date) -> String {
@@ -771,26 +602,6 @@ private enum IumrahFlightsAccess {
     }
 }
 
-private struct IumrahFlightsDarkCard: ViewModifier {
-    func body(content: Content) -> some View {
-        content
-            .padding(20)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 32, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 32, style: .continuous)
-                    .strokeBorder(Color.primary.opacity(0.065), lineWidth: 1)
-            }
-            .shadow(color: .black.opacity(0.07), radius: 24, y: 12)
-    }
-}
-
-private extension View {
-    func darkCard() -> some View {
-        modifier(IumrahFlightsDarkCard())
-    }
-}
-
 private enum IumrahFlightsCopyKey {
     case back
     case heroTitle
@@ -828,15 +639,6 @@ private enum IumrahFlightsCopyKey {
     case searchPlaceholder
     case searchNoMatch
     case activeTripsOnly
-    case friendsTitle
-    case friendsBody
-    case friendDelay
-    case friendBoarding
-    case friendArrival
-    case friendAirportExit
-    case friendUmrah
-    case friendsPrivacy
-    case live
     case principleTitle
     case principleBody
     case connectedToTrip
@@ -883,15 +685,6 @@ private enum IumrahFlightsCopy {
         case (.russian, .searchPlaceholder): return "Uzbekistan Airways, HY123 или TAS"
         case (.russian, .searchNoMatch): return "В активной поездке нет рейса, совпадающего с этим запросом."
         case (.russian, .activeTripsOnly): return "Доступно для активных поездок"
-        case (.russian, .friendsTitle): return "Ваши близкие понимают, где вы в поездке"
-        case (.russian, .friendsBody): return "Люди, которых вы добавите в iumrah Friends, смогут видеть выбранные вами этапы поездки: задержку, посадку, прибытие, выход из аэропорта и время Umrah."
-        case (.russian, .friendDelay): return "Рейс задерживается"
-        case (.russian, .friendBoarding): return "Посадка началась"
-        case (.russian, .friendArrival): return "Прибытие в Jeddah"
-        case (.russian, .friendAirportExit): return "Выход из аэропорта"
-        case (.russian, .friendUmrah): return "Планируемое время Umrah"
-        case (.russian, .friendsPrivacy): return "Вы сами решаете, кого добавить и какие этапы поездки показывать."
-        case (.russian, .live): return "LIVE"
         case (.russian, .principleTitle): return "iumrah Flights начинается с поездки, а не с поиска"
         case (.russian, .principleBody): return "Функция предназначена для паломников, которые оформили поездку через iumrah. Рейс становится частью единой поездки вместе с отелями, трансфером, Care и другими сервисами."
         case (.russian, .connectedToTrip): return "Подключено к поездке"
@@ -1007,33 +800,6 @@ private enum IumrahFlightsCopy {
         case (.turkish, .activeTripsOnly): return TurkishLocalization.phrase("Available for active trips")
         case (.arabic, .activeTripsOnly): return ArabicLocalization.phrase("Available for active trips")
         case (.indonesian, .activeTripsOnly), (.malay, .activeTripsOnly), (.english, .activeTripsOnly): return "Available for active trips"
-        case (.turkish, .friendsTitle): return TurkishLocalization.phrase("Your loved ones understand where you are")
-        case (.arabic, .friendsTitle): return ArabicLocalization.phrase("Your loved ones understand where you are")
-        case (.indonesian, .friendsTitle), (.malay, .friendsTitle), (.english, .friendsTitle): return "Your loved ones understand where you are"
-        case (.turkish, .friendsBody): return TurkishLocalization.phrase("People you add to iumrah Friends can see the trip stages you choose to share: delays, boarding, arrival, airport exit and Umrah timing.")
-        case (.arabic, .friendsBody): return ArabicLocalization.phrase("People you add to iumrah Friends can see the trip stages you choose to share: delays, boarding, arrival, airport exit and Umrah timing.")
-        case (.indonesian, .friendsBody), (.malay, .friendsBody), (.english, .friendsBody): return "People you add to iumrah Friends can see the trip stages you choose to share: delays, boarding, arrival, airport exit and Umrah timing."
-        case (.turkish, .friendDelay): return TurkishLocalization.phrase("Flight delayed")
-        case (.arabic, .friendDelay): return ArabicLocalization.phrase("Flight delayed")
-        case (.indonesian, .friendDelay), (.malay, .friendDelay), (.english, .friendDelay): return "Flight delayed"
-        case (.turkish, .friendBoarding): return TurkishLocalization.phrase("Boarding started")
-        case (.arabic, .friendBoarding): return ArabicLocalization.phrase("Boarding started")
-        case (.indonesian, .friendBoarding), (.malay, .friendBoarding), (.english, .friendBoarding): return "Boarding started"
-        case (.turkish, .friendArrival): return TurkishLocalization.phrase("Arrival in Jeddah")
-        case (.arabic, .friendArrival): return ArabicLocalization.phrase("Arrival in Jeddah")
-        case (.indonesian, .friendArrival), (.malay, .friendArrival), (.english, .friendArrival): return "Arrival in Jeddah"
-        case (.turkish, .friendAirportExit): return TurkishLocalization.phrase("Leaving the airport")
-        case (.arabic, .friendAirportExit): return ArabicLocalization.phrase("Leaving the airport")
-        case (.indonesian, .friendAirportExit), (.malay, .friendAirportExit), (.english, .friendAirportExit): return "Leaving the airport"
-        case (.turkish, .friendUmrah): return TurkishLocalization.phrase("Planned Umrah time")
-        case (.arabic, .friendUmrah): return ArabicLocalization.phrase("Planned Umrah time")
-        case (.indonesian, .friendUmrah), (.malay, .friendUmrah), (.english, .friendUmrah): return "Planned Umrah time"
-        case (.turkish, .friendsPrivacy): return TurkishLocalization.phrase("You decide who is added and which stages of the journey they can see.")
-        case (.arabic, .friendsPrivacy): return ArabicLocalization.phrase("You decide who is added and which stages of the journey they can see.")
-        case (.indonesian, .friendsPrivacy), (.malay, .friendsPrivacy), (.english, .friendsPrivacy): return "You decide who is added and which stages of the journey they can see."
-        case (.turkish, .live): return TurkishLocalization.phrase("LIVE")
-        case (.arabic, .live): return ArabicLocalization.phrase("LIVE")
-        case (.indonesian, .live), (.malay, .live), (.english, .live): return "LIVE"
         case (.turkish, .principleTitle): return TurkishLocalization.phrase("iumrah Flights starts with a journey, not a search")
         case (.arabic, .principleTitle): return ArabicLocalization.phrase("iumrah Flights starts with a journey, not a search")
         case (.indonesian, .principleTitle), (.malay, .principleTitle), (.english, .principleTitle): return "iumrah Flights starts with a journey, not a search"
@@ -1086,15 +852,6 @@ private enum IumrahFlightsCopy {
         case (.uzbek, .searchPlaceholder): return "Uzbekistan Airways, HY123 yoki TAS"
         case (.uzbek, .searchNoMatch): return "Faol safarda bu so‘rovga mos parvoz topilmadi."
         case (.uzbek, .activeTripsOnly): return "Faol safarlar uchun mavjud"
-        case (.uzbek, .friendsTitle): return "Yaqinlaringiz safarning qayerida ekaningizni biladi"
-        case (.uzbek, .friendsBody): return "iumrah Friends’ga qo‘shgan yaqinlaringiz siz ulashishni tanlagan bosqichlarni ko‘ra oladi: kechikish, boarding, yetib kelish, aeroportdan chiqish va Umra vaqti."
-        case (.uzbek, .friendDelay): return "Parvoz kechikmoqda"
-        case (.uzbek, .friendBoarding): return "Boarding boshlandi"
-        case (.uzbek, .friendArrival): return "Jeddahga yetib kelish"
-        case (.uzbek, .friendAirportExit): return "Aeroportdan chiqish"
-        case (.uzbek, .friendUmrah): return "Rejalashtirilgan Umra vaqti"
-        case (.uzbek, .friendsPrivacy): return "Kimni qo‘shish va qaysi safar bosqichlarini ko‘rsatishni o‘zingiz tanlaysiz."
-        case (.uzbek, .live): return "LIVE"
         case (.uzbek, .principleTitle): return "iumrah Flights qidiruvdan emas, safardan boshlanadi"
         case (.uzbek, .principleBody): return "Funksiya iumrah orqali safar rasmiylashtirgan ziyoratchilar uchun. Parvoz mehmonxona, transfer, Care va boshqa xizmatlar bilan bitta safarning qismiga aylanadi."
         case (.uzbek, .connectedToTrip): return "Safarga ulangan"
@@ -1137,15 +894,6 @@ private enum IumrahFlightsCopy {
         case (.uzbekCyrillic, .searchPlaceholder): return "Uzbekistan Airways, HY123 ёки TAS"
         case (.uzbekCyrillic, .searchNoMatch): return "Фаол сафарда бу сўровга мос парвоз топилмади."
         case (.uzbekCyrillic, .activeTripsOnly): return "Фаол сафарлар учун мавжуд"
-        case (.uzbekCyrillic, .friendsTitle): return "Яқинларингиз сафарнинг қаерида эканингизни билади"
-        case (.uzbekCyrillic, .friendsBody): return "iumrah Friends’га қўшган яқинларингиз сиз улашишни танлаган босқичларни кўра олади: кечикиш, boarding, етиб келиш, аэропортдан чиқиш ва Умра вақти."
-        case (.uzbekCyrillic, .friendDelay): return "Парвоз кечикмоқда"
-        case (.uzbekCyrillic, .friendBoarding): return "Boarding бошланди"
-        case (.uzbekCyrillic, .friendArrival): return "Jeddahга етиб келиш"
-        case (.uzbekCyrillic, .friendAirportExit): return "Аэропортдан чиқиш"
-        case (.uzbekCyrillic, .friendUmrah): return "Режалаштирилган Умра вақти"
-        case (.uzbekCyrillic, .friendsPrivacy): return "Кимни қўшиш ва қайси сафар босқичларини кўрсатишни ўзингиз танлайсиз."
-        case (.uzbekCyrillic, .live): return "LIVE"
         case (.uzbekCyrillic, .principleTitle): return "iumrah Flights қидирувдан эмас, сафардан бошланади"
         case (.uzbekCyrillic, .principleBody): return "Функция iumrah орқали сафар расмийлаштирган зиёратчилар учун. Парвоз меҳмонхона, трансфер, Care ва бошқа хизматлар билан битта сафарнинг қисмига айланади."
         case (.uzbekCyrillic, .connectedToTrip): return "Сафарга уланган"

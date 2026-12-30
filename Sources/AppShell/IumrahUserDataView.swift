@@ -108,24 +108,23 @@ struct IumrahUserDataView: View {
 
     private var securityHero: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 32, style: .continuous)
+            RoundedRectangle(cornerRadius: IumrahDesign.cardRadius, style: .continuous)
                 .fill(Color.black)
 
             LoopingVideoView(resource: "iumrah-security-identity", gravity: .resizeAspect)
                 .allowsHitTesting(false)
-                .clipShape(RoundedRectangle(cornerRadius: 32, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: IumrahDesign.cardRadius, style: .continuous))
         }
         .frame(height: 292)
         .overlay {
-            RoundedRectangle(cornerRadius: 32, style: .continuous)
+            RoundedRectangle(cornerRadius: IumrahDesign.cardRadius, style: .continuous)
                 .strokeBorder(Color.white.opacity(0.07), lineWidth: 0.8)
         }
-        .shadow(color: .black.opacity(0.18), radius: 24, y: 12)
         .accessibilityHidden(true)
     }
 
     private var sectionPicker: some View {
-        IumrahGlassPillSelector<DataSection>(options: [
+        IumrahPillSelector<DataSection>(options: [
             .init(.booking, tr("Booking details", "Данные бронирования", "Bron ma’lumotlari", "Брон маълумотлари")),
             .init(.account, tr("Account details", "Данные аккаунта", "Akkaunt ma’lumotlari", "Аккаунт маълумотлари"))
         ], selection: selectedSection, onSelect: { selectedSection = $0 })
@@ -150,8 +149,8 @@ struct IumrahUserDataView: View {
                     "iumrah akkauntingiz",
                     "iumrah аккаунтингиз"
                  ))
-                .font(.system(size: 29, weight: .bold, design: .default))
-                .tracking(-0.5)
+                .font(IumrahType.sectionTitle)
+
                 .contentTransition(.opacity)
 
             Text(selectedSection == .booking
@@ -209,9 +208,9 @@ struct IumrahUserDataView: View {
         }
         .padding(17)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.red.opacity(0.075), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .background(Color.red.opacity(0.075), in: RoundedRectangle(cornerRadius: IumrahDesign.cardRadius, style: .continuous))
         .overlay {
-            RoundedRectangle(cornerRadius: 24, style: .continuous)
+            RoundedRectangle(cornerRadius: IumrahDesign.cardRadius, style: .continuous)
                 .strokeBorder(Color.red.opacity(0.20), lineWidth: 1)
         }
     }
@@ -333,9 +332,9 @@ struct IumrahUserDataView: View {
         }
         .padding(17)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .iumrahSurface()
         .overlay {
-            RoundedRectangle(cornerRadius: 24, style: .continuous)
+            RoundedRectangle(cornerRadius: IumrahDesign.cardRadius, style: .continuous)
                 .strokeBorder(Color.primary.opacity(0.06), lineWidth: 0.8)
         }
     }
@@ -540,9 +539,9 @@ struct IumrahUserDataView: View {
                     .foregroundStyle(.tertiary)
             }
             .padding(17)
-            .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .iumrahSurface()
             .overlay {
-                RoundedRectangle(cornerRadius: 24, style: .continuous)
+                RoundedRectangle(cornerRadius: IumrahDesign.cardRadius, style: .continuous)
                     .strokeBorder(Color.primary.opacity(0.06), lineWidth: 0.8)
             }
         }
@@ -555,11 +554,11 @@ struct IumrahUserDataView: View {
         } label: {
             HStack(spacing: 10) {
                 if isSaving { ProgressView().tint(Color.iumrahPrimaryButtonText) }
-                
+
                 Text(selectedSection == .booking
                      ? tr("Save booking details", "Сохранить данные бронирования", "Bron ma’lumotlarini saqlash", "Брон маълумотларини сақлаш")
                      : tr("Save account details", "Сохранить данные аккаунта", "Akkaunt ma’lumotlarini saqlash", "Аккаунт маълумотларини сақлаш"))
-                
+
             }
         }
         .buttonStyle(IumrahPrimaryButtonStyle())

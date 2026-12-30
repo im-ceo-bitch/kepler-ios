@@ -301,19 +301,18 @@ struct RootView: View {
                                     }
                                 }
                                 .navigationBarTitleDisplayMode(.inline)
-                                .toolbarBackground(Color.iumrahSignatureBlack, for: .navigationBar)
+                                .toolbarBackground(Color.iumrahPageBackground, for: .navigationBar)
                                 .toolbarBackground(.visible, for: .navigationBar)
-                                .toolbarColorScheme(.dark, for: .navigationBar)
                         }
                     } else {
                         VStack(spacing: 0) {
                             HStack {
-                                IumrahGlassIconButton(systemName: "xmark", foreground: .white,
+                                IumrahHeaderButton(systemName: "xmark",
                                     accessibilityLabel: IumrahNavigationCopy.close(settings.language)) { legacyDestination = nil }
                                 Spacer()
                             }
                             .padding(.horizontal, IumrahDesign.pagePadding).padding(.vertical, 6)
-                            .background(Color.iumrahSignatureBlack.ignoresSafeArea(edges: .top))
+                            .background(Color.iumrahPageBackground.ignoresSafeArea(edges: .top))
                             legacyTabScreen(for: route.tab)
                         }
                     }
@@ -421,7 +420,6 @@ struct RootView: View {
     @MainActor
     private func handlePendingLaunchLink() {
         guard let launchLink, launchLink != lastHandledLaunchLink else { return }
-        if !account.isAuthenticated { _ = IumrahReferralLink.capture(launchLink) }
         guard hasCompletedOnboarding else { return }
         lastHandledLaunchLink = launchLink
         handleDeepLink(launchLink)
@@ -430,10 +428,6 @@ struct RootView: View {
     @MainActor
     private func handleDeepLink(_ url: URL) {
         bookings.returnToActualJourney()
-        if !account.isAuthenticated, IumrahReferralLink.capture(url) {
-            chrome.navigate(to: .account)
-            return
-        }
         if url.scheme?.lowercased() == "iumrah",
            url.host?.lowercased() == "widget" {
             let components = url.pathComponents.filter { $0 != "/" }
@@ -840,14 +834,15 @@ struct RootView: View {
             case .booking, .care, .account, .hotels: legacyTabScreen(for: tab)
             default:
                 tabScreen(for: tab) {
-                    IumrahRootScrollingPage(onRefresh: { await retryJourneyState() }) {
-                        IumrahPrimaryTabHeader(title: "Уточняем состояние поездки.", subtitle: "Данные ещё не подтверждены.", symbol: "clock")
+                    IumrahRootScrollingPage(onRefresh: { await retryJourneyState() }, scrollingRefresh: true) {
+                        EmptyView()
                     } content: {
                         VStack(spacing: 16) {
-                            Text("Проверьте соединение или выберите доступное бронирование из меню.")
+                            Text("Данные поездки ещё не подтверждены. Проверьте соединение или выберите доступное бронирование из меню.")
+                                .font(.body).foregroundStyle(Color.iumrahMuted)
                             Button("Обновить состояние") { Task { await retryJourneyState() } }.buttonStyle(IumrahPrimaryButtonStyle())
                             Button("Связаться с поддержкой") { chrome.navigate(to: .care) }.buttonStyle(IumrahSecondaryButtonStyle())
-                        }.padding(20)
+                        }.padding(.horizontal, IumrahDesign.pagePadding)
                     }
                 }
             }

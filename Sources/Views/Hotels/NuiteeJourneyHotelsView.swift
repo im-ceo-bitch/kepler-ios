@@ -53,6 +53,40 @@ struct NuiteeJourneyHotelsView: View {
     private var sandbox: Bool { catalog.sandbox }
     private var searchID: String { "\(city):\(roomAdults):\(roomChildren):\(ready):\(window.checkIn):\(window.checkOut)" }
 
+    private var hotelSummary: some View {
+        let guestLabel = NuiteeCopy.text("чел.", "kishi", "guests", settings.language)
+        let roomLabel = NuiteeCopy.text("ном.", "xona", "rooms", settings.language)
+        let adultLabel = NuiteeCopy.text("взр.", "kattalar", "adults", settings.language)
+        let childLabel = NuiteeCopy.text("дет.", "bolalar", "children", settings.language)
+        let dateFormat = Date.FormatStyle.dateTime.day().month(.abbreviated).year().locale(Locale(identifier: settings.language.localeIdentifier))
+        let dates = window.checkIn.formatted(dateFormat) + " – " + window.checkOut.formatted(dateFormat)
+        return IumrahJourneyHeader {
+            IumrahJourneyDisclosureCard(
+                title: NuiteeCopy.text("Отели и номера", "Mehmonxonalar va xonalar", "Hotels and rooms", settings.language),
+                total: "\(journey.trip.travelerCount) \(guestLabel) · \(journey.trip.rooms) \(roomLabel)",
+                subtitle: "\(dates) · \(roomAdults) \(adultLabel) · \(roomChildren.count) \(childLabel)",
+                priceCaption: NuiteeCopy.text("Состав поездки", "Safar tarkibi", "Travel party", settings.language)
+            ) {
+                if smartCity == nil {
+                    if !reviewEditing {
+                        let maximum = max(1, journey.trip.adults)
+                        let minimum = min(maximum, ConfiguratorRepricingPolicy.minimumRooms(journey.trip.adults))
+                        Stepper(NuiteeCopy.text("Номера", "Xonalar", "Rooms", settings.language) + " · \(journey.trip.rooms)",
+                            value: $journey.trip.rooms, in: minimum...maximum)
+                    }
+                    ForEach(ages.indices, id: \.self) { index in
+                        Picker(NuiteeCopy.text("Возраст ребёнка", "Bolaning yoshi", "Child age", settings.language) + " \(index + 1)", selection: $ages[index]) {
+                            Text(NuiteeCopy.text("Укажите возраст", "Yoshni tanlang", "Select age", settings.language)).tag(-1)
+                            ForEach(0...17, id: \.self) { Text("\($0)").tag($0) }
+                        }
+                    }
+                } else {
+                    Text(catalogCity.title(settings.language)).font(.headline)
+                }
+            }
+        }
+    }
+
     var body: some View {
         let results = filtered
         let stay = window
@@ -60,36 +94,26 @@ struct NuiteeJourneyHotelsView: View {
         ScrollViewReader { proxy in
         ScrollView {
             LazyVStack(spacing: 18) {
-                IumrahJourneyHeader {
-                    IumrahJourneyDisclosureCard(title: "Отели и номера", total: "\(journey.trip.travelerCount) чел. · \(journey.trip.rooms) ном.",
-                        subtitle: "\(window.checkIn.formatted(date: .abbreviated, time: .omitted)) — \(window.checkOut.formatted(date: .abbreviated, time: .omitted)) · \(roomAdults) взр. · \(roomChildren.count) дет.",
-                        priceCaption: "Состав поездки") {
-                        if smartCity == nil {
-                        if !reviewEditing { Stepper("Номера: \(journey.trip.rooms)", value: $journey.trip.rooms, in: min(max(1, journey.trip.adults), ConfiguratorRepricingPolicy.minimumRooms(journey.trip.adults))...max(1, journey.trip.adults)) }
-                        ForEach(ages.indices, id: \.self) { index in
-                            Picker("Возраст ребёнка \(index + 1)", selection: $ages[index]) {
-                                Text("Укажите возраст").tag(-1)
-                                ForEach(0...17, id: \.self) { Text("\($0)").tag($0) }
-                            }
-                        }
-                        } else {
-                            Text(city == "makkah" ? "Мекка" : "Медина").font(.headline)
-                        }
-                    }
-                }
+                hotelSummary
                 .id("hotels-top")
                 Group {
                     IumrahPageHelpCard(!ready ? "hotels.child_ages" : journey.localRoomsComplete ? "hotels.complete" : journey.trip.rooms > 1 ? "hotels.multiple_rooms" : city == "madinah" ? "hotels.madinah" : "hotels.makkah")
                     if smartCity == nil && journey.trip.scope == .makkahAndMadinah {
-                        Picker("Город", selection: $city) {
-                            Text("Мекка").tag("makkah")
-                            Text("Медина").tag("madinah")
-                        }.pickerStyle(.segmented)
+                        IumrahPillSelector<String>(
+                            options: NuiteeCity.allCases.map { .init($0.rawValue, $0.title(settings.language)) },
+                            selection: city, onSelect: { city = $0 }
+                        )
+                        .accessibilityElement(children: .contain)
+                        .accessibilityLabel(NuiteeCopy.text("Город", "Shahar", "City", settings.language))
                     }
                     if journey.trip.rooms > 1 {
-                        Picker("Номер", selection: $roomIndex) {
-                            ForEach(0..<journey.trip.rooms, id: \.self) { Text("Номер \($0 + 1)").tag($0) }
-                        }.pickerStyle(.segmented)
+                        let room = NuiteeCopy.text("Номер", "Xona", "Room", settings.language)
+                        IumrahPillSelector<Int>(
+                            options: (0..<journey.trip.rooms).map { .init($0, "\(room) \($0 + 1)") },
+                            selection: roomIndex, onSelect: { roomIndex = $0 }
+                        )
+                        .accessibilityElement(children: .contain)
+                        .accessibilityLabel(room)
                     }
                     HStack(spacing: 8) {
                         Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
@@ -97,15 +121,12 @@ struct NuiteeJourneyHotelsView: View {
                             .autocorrectionDisabled()
                         if !hotelQuery.isEmpty { Button { hotelQuery = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }.buttonStyle(.plain) }
                     }.iumrahFieldSurface(.search)
-                    Picker("Звёзды", selection: $stars) {
-                        Text("Все").tag(0)
-                        ForEach(1...5, id: \.self) { Text("\($0) ★").tag($0) }
-                    }.pickerStyle(.segmented)
+                    IumrahHotelStarsSelector(stars: $stars)
                     if window.checkOut <= window.checkIn {
                         Text(NuiteeCopy.text("Измените даты поездки: для каждого города нужна минимум одна ночь.", "Safar sanalarini o‘zgartiring: har bir shahar uchun kamida bir tun kerak.", "Change trip dates: each city requires at least one night.", settings.language)).font(.footnote)
                     } else if journey.trip.adults < ConfiguratorRepricingPolicy.minimumRooms(journey.trip.adults) {
                         Text(IumrahFlightCopy.text(settings.language, "Для размещения этой семьи обратитесь в поддержку: в каждом номере должен быть взрослый.", "Contact support for this family arrangement: each room needs an adult.", "Bu oila uchun yordam xizmatiga murojaat qiling: har bir xonada katta kishi bo‘lishi kerak.", "Бу оила учун ёрдам хизматига мурожаат қилинг: ҳар бир хонада катта киши бўлиши керак.")).font(.footnote)
-                    } else if !ready { Text("Раскройте карточку сверху и укажите возраст детей для точного тарифа.").font(.footnote) }
+                    } else if !ready { Text(NuiteeCopy.text("Раскройте карточку сверху и укажите возраст детей для точного тарифа.", "Aniq narxni olish uchun yuqoridagi kartani ochib, bolalar yoshini kiriting.", "Open the card above and enter the children’s ages for an exact rate.", settings.language)).font(.footnote) }
                     if let selection = journey.localJourneyRooms[key] {
                         Label(selection.hotel.name + " · " + IumrahHotelRoomTitle.display(rate: selection.rate.roomName, fallback: NuiteeCopy.text("Номер", "Xona", "Room", settings.language)), systemImage: "checkmark.circle.fill")
                             .font(.subheadline).foregroundStyle(Color.iumrahJourneyGreen)
@@ -137,7 +158,7 @@ struct NuiteeJourneyHotelsView: View {
                             }
                         }.buttonStyle(IumrahSecondaryButtonStyle())
                     }
-                }.padding(.horizontal, 18)
+                }.padding(.horizontal, IumrahDesign.pagePadding)
             }.padding(.bottom, 24)
         }
         .onChange(of: key) { _, _ in hotelQuery = ""; proxy.scrollTo("hotels-top", anchor: .top) }

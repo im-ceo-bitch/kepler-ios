@@ -6,9 +6,7 @@ struct InUmrahView: View {
 
     @Environment(\.colorScheme) private var colorScheme
 
-    private var palette: UmrahFlowPalette {
-        colorScheme == .dark ? .dark : .light
-    }
+    private let palette = UmrahFlowPalette.standard
 
     var body: some View {
         GeometryReader { proxy in
@@ -24,7 +22,7 @@ struct InUmrahView: View {
                         .font(.system(size: 20, weight: .semibold))
                         .foregroundStyle(palette.accent)
                         .frame(width: 48, height: 48)
-                        .iumrahGlass(in: Circle())
+                        .iumrahControlSurface(in: Circle())
 
                     UmrahAnimatedText(
                         text: store.text("home1_title", fallback: "Your Umrah"),
@@ -50,8 +48,8 @@ struct InUmrahView: View {
                             .font(.system(size: 15, weight: .bold, design: .default))
                             .foregroundStyle(colorScheme == .dark ? .black : .white)
                             .padding(.horizontal, 22)
-                            .frame(height: 54)
-                            .iumrahGlass(in: Capsule(), interactive: true, tint: palette.accent.opacity(0.58))
+                            .frame(minHeight: IumrahDesign.controlHeight)
+                            .iumrahControlSurface(in: Capsule(), tint: Color.iumrahAccent)
                     }
                     .buttonStyle(.plain)
 

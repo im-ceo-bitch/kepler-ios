@@ -2,6 +2,7 @@ import SwiftUI
 import UIKit
 
 struct CareChatMessageRow: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
 
     let message: ChatMessage
@@ -11,51 +12,43 @@ struct CareChatMessageRow: View {
     let groupStart: Bool
     let groupEnd: Bool
     let showDelivery: Bool
-    let wallpaperActive: Bool
+    let profile: IumrahPublicProfile?
     let timestampText: String
 
     var body: some View {
-        VStack(alignment: isMine ? .trailing : .leading, spacing: 3) {
-            HStack(alignment: .bottom, spacing: 0) {
-                if isMine { Spacer(minLength: 64) }
+        HStack(alignment: .bottom, spacing: 7) {
+            if isMine {
+                Spacer(minLength: 58)
+            } else if groupEnd {
+                CareProfileAvatar(profile: profile, size: 28)
+                    .accessibilityHidden(true)
+            } else {
+                Color.clear.frame(width: 28, height: 1)
+            }
 
-                bubbleSurface
-                    .contextMenu {
-                        if !message.body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                            Button {
-                                UIPasteboard.general.string = message.body
-                            } label: {
-                                Label(tr("Copy", "Копировать", "Nusxalash", "Нусхалаш"), systemImage: "doc.on.doc")
-                            }
-
-                            ShareLink(item: message.body) {
-                                Label(tr("Share", "Поделиться", "Ulashish", "Улашиш"), systemImage: "square.and.arrow.up")
-                            }
+            bubbleSurface
+                .contextMenu {
+                    if !message.body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        Button {
+                            UIPasteboard.general.string = message.body
+                        } label: {
+                            Label(tr("Copy", "Копировать", "Nusxalash", "Нусхалаш"), systemImage: "doc.on.doc")
                         }
-                    } preview: {
-                        bubbleSurface
-                            .fixedSize(horizontal: false, vertical: true)
-                            .padding(10)
+
+                        ShareLink(item: message.body) {
+                            Label(tr("Share", "Поделиться", "Ulashish", "Улашиш"), systemImage: "square.and.arrow.up")
+                        }
                     }
-
-                if !isMine { Spacer(minLength: 64) }
-            }
-
-            HStack(spacing: 4) {
-                if isMine && showDelivery && groupEnd {
-                    Text(deliveryStatus)
-                        .fontWeight(.semibold)
+                } preview: {
+                    bubbleSurface
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(10)
                 }
-                Text(timestampText)
-            }
-            .font(.system(size: 10.5, weight: .medium, design: .default))
-            .foregroundStyle(wallpaperActive ? Color.white.opacity(0.82) : Color.secondary)
-            .padding(.horizontal, 7)
-            .frame(maxWidth: .infinity, alignment: isMine ? .trailing : .leading)
-            .transition(.opacity)
+
+            if !isMine { Spacer(minLength: 58) }
         }
-        .padding(.top, groupStart ? 4 : 0)
-        .animation(.spring(response: 0.28, dampingFraction: 0.9), value: message.readByStaff)
+        .padding(.top, groupStart ? 5 : 0)
+        .animation(reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.9), value: message.readByStaff)
     }
 
     private var bubbleSurface: some View {
@@ -67,40 +60,48 @@ struct CareChatMessageRow: View {
             .padding(.top, verticalPadding)
             .padding(.bottom, metadataBottomPadding)
             .background {
-                if isMine {
-                    shape.fill(outgoingBubbleColor.opacity(wallpaperActive ? 0.96 : 1))
-                } else {
-                    // Messages-style incoming bubble: always an opaque system surface.
-                    // Wallpaper never bleeds through the text, so contrast stays stable.
-                    shape.fill(Color(uiColor: .secondarySystemBackground).opacity(wallpaperActive ? 0.98 : 1))
-                }
+                shape.fill(isMine ? Color.iumrahPrimaryButtonBackground : Color(uiColor: .systemGray5))
             }
             .overlay {
-                shape.stroke(incomingStrokeColor, lineWidth: isMine ? 0 : 0.55)
+                if !isMine {
+                    shape.stroke(Color.primary.opacity(colorScheme == .dark ? 0.055 : 0.035), lineWidth: 0.55)
+                }
             }
-            .shadow(color: bubbleShadow, radius: 1.2, y: 0.6)
+            .shadow(color: .black.opacity(colorScheme == .dark ? 0.08 : 0.02), radius: 1.25, y: 1)
             .contentShape(shape)
             .accessibilityElement(children: .combine)
     }
 
     @ViewBuilder
     private var bubbleContent: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            if message.messageType == "image", let path = message.attachmentURL {
-                AuthenticatedCareChatImage(path: path, bookingID: bookingID)
-                    .frame(maxWidth: 258)
-                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-            }
+        VStack(alignment: .trailing, spacing: 5) {
+            VStack(alignment: .leading, spacing: 6) {
+                if message.messageType == "image", let path = message.attachmentURL {
+                    AuthenticatedCareChatImage(path: path, bookingID: bookingID)
+                        .frame(maxWidth: 258)
+                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                }
 
-            let trimmed = message.body.trimmingCharacters(in: .whitespacesAndNewlines)
-            if !trimmed.isEmpty {
-                Text(message.body)
-                    .font(.system(size: 17, weight: .regular))
-                    .foregroundStyle(isMine ? Color.white : Color.primary)
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .textSelection(.enabled)
+                let trimmed = message.body.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !trimmed.isEmpty {
+                    Text(message.body)
+                        .font(IumrahType.body)
+                        .foregroundStyle(isMine ? Color.white : Color.primary)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .textSelection(.enabled)
+                }
             }
+            HStack(spacing: 4) {
+                Text(timestampText)
+                    .font(.system(size: 10.5, weight: .medium, design: .default))
+                    .monospacedDigit()
+                if isMine && showDelivery && groupEnd {
+                    CareDeliveryTicks(isRead: message.readByStaff == true)
+                        .accessibilityLabel(deliveryStatus)
+                }
+            }
+            .foregroundStyle(metadataColor)
         }
     }
 
@@ -121,19 +122,7 @@ struct CareChatMessageRow: View {
     }
 
     private var metadataBottomPadding: CGFloat {
-        message.messageType == "image" && message.body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? 4 : 8
-    }
-
-    private var outgoingBubbleColor: Color {
-        colorScheme == .dark ? Color(white: 0.24) : .black
-    }
-
-    private var incomingStrokeColor: Color {
-        wallpaperActive ? Color.white.opacity(0.16) : Color.primary.opacity(0.045)
-    }
-
-    private var bubbleShadow: Color {
-        wallpaperActive ? Color.black.opacity(0.10) : Color.black.opacity(0.020)
+        message.messageType == "image" && message.body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? 5 : 6
     }
 
     private var metadataColor: Color {
@@ -169,7 +158,7 @@ private struct CareDeliveryTicks: View {
             }
         }
         .font(.system(size: 9.5, weight: .bold))
-        .accessibilityLabel(isRead ? "Read" : "Delivered")
+        .accessibilityElement(children: .ignore)
     }
 }
 
@@ -294,6 +283,7 @@ private struct AuthenticatedCareChatImage: View {
 }
 
 private struct CareChatImageViewer: View {
+    @EnvironmentObject private var settings: AppSettingsStore
     @Environment(\.dismiss) private var dismiss
     @State private var committedScale: CGFloat = 1
     @GestureState private var liveScale: CGFloat = 1
@@ -352,11 +342,13 @@ private struct CareChatImageViewer: View {
             } label: {
                 Image(systemName: "xmark")
                     .font(.system(size: 17, weight: .bold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Color.iumrahInk)
                     .frame(width: 44, height: 44)
+                    .background(Color.iumrahRaisedBackground, in: Circle())
                     .contentShape(Circle())
             }
-            .careNativeGlassButton()
+            .buttonStyle(.plain)
+            .accessibilityLabel(L10n.text("close", settings.language))
             .padding(.top, 12)
             .padding(.trailing, 16)
         }

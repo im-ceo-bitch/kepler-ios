@@ -27,7 +27,7 @@ for (channel, contact, device) in [("sms", "+998901234567", "aabb" as String?), 
 print("PASS: legacy envelope and two verified contact variants encoded using production model declarations")
 ''')
 shared=(r/'Views/Booking/IumrahBookingConfirmationView.swift').read_text()
-for p in ['Views/Package/FinalPackageView.swift','Views/Tabs/HotelStorefrontCompatibility.swift','Views/Booking/BookingCheckoutView.swift']:
+for p in ['Views/Package/FinalPackageView.swift','Views/Tabs/HotelStorefrontCompatibility.swift']:
  s=(r/p).read_text(); assert 'createBooking: { profile, notificationIntent in' in s and 'notificationIntent: notificationIntent' in s,p
 assert shared.index('guard let verificationProof else') < shared.index('prepareBookingCreationToken()') < shared.index('createBooking(profile, intent)')
 assert shared.index('createBooking(profile, intent)') < shared.index('attachVerifiedPhone(')

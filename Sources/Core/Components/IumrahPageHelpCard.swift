@@ -112,7 +112,7 @@ struct IumrahPageHelpButton: View {
             Button(action: show) { Image(systemName: "questionmark") }
                 .accessibilityLabel(IumrahHelpLabel.title(settings.language))
         } else {
-            IumrahGlassIconButton(systemName: "questionmark", size: 48, fontSize: 19,
+            IumrahIconButton(systemName: "questionmark", size: 48, fontSize: 19,
                 accessibilityLabel: IumrahHelpLabel.title(settings.language), action: show)
         }
     }
@@ -178,7 +178,7 @@ struct IumrahPageHelpCard: View {
                         .transition(.opacity.combined(with: .move(edge: .top)))
                 }
             }.foregroundStyle(Color.iumrahInk).padding(18)
-                .modifier(IumrahAnimatedSearchBorder(guidance: true))
+                .modifier(IumrahSearchCardSurface())
                 .onAppear { expanded = automaticPageHelp }
                 .onChange(of: automaticPageHelp) { _, enabled in if !enabled { expanded = false } }
         }
@@ -188,6 +188,7 @@ struct IumrahHelpOverlayHost: ViewModifier {
     let enabled: Bool
     var explicitContext: IumrahHelpContext? = nil
     var autoOnContextChange = false
+    var automaticallyPresent = true
     @EnvironmentObject private var settings: AppSettingsStore
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
@@ -223,7 +224,7 @@ struct IumrahHelpOverlayHost: ViewModifier {
                                     }.id(context.key + (context.extraKey ?? ""))
                                 }.foregroundStyle(Color.iumrahInk).padding(22)
                                     .frame(maxWidth: .infinity, alignment: .leading)
-                                    .modifier(IumrahAnimatedSearchBorder(guidance: true))
+                                    .modifier(IumrahSearchCardSurface())
                             }.fixedSize(horizontal: false, vertical: true)
                                 .frame(maxHeight: viewport.size.height * 0.75)
                                 .padding(.horizontal, 18)
@@ -236,7 +237,7 @@ struct IumrahHelpOverlayHost: ViewModifier {
             .onChange(of: enabled) { _, active in
                 automaticShown = false
                 dismiss()
-                if active && context != nil && automaticPageHelp { automaticShown = true; present() }
+                if automaticallyPresent && active && context != nil && automaticPageHelp { automaticShown = true; present() }
             }
             .onChange(of: automaticPageHelp) { _, enabled in
                 if !enabled { automaticShown = true; dismiss() }
@@ -247,7 +248,7 @@ struct IumrahHelpOverlayHost: ViewModifier {
         let changed = context?.key != value?.key || context?.extraKey != value?.extraKey
         context = value
         guard enabled, value != nil else { dismiss(); return }
-        if automaticPageHelp && (!automaticShown || (changed && autoOnContextChange)) {
+        if automaticallyPresent && automaticPageHelp && (!automaticShown || (changed && autoOnContextChange)) {
             automaticShown = true
             present()
         } else if changed && showing {

@@ -5,7 +5,6 @@ struct TransferSelectionView: View {
     @EnvironmentObject private var journey: JourneyStore
     @EnvironmentObject private var settings: AppSettingsStore
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.colorScheme) private var inheritedColorScheme
     @Environment(\.iumrahAdaptiveLayout) private var adaptiveLayout
 
     @State private var selectedIndex = 1
@@ -20,7 +19,6 @@ struct TransferSelectionView: View {
     }
 
     private var includesMadinah: Bool { journey.trip.scope == .makkahAndMadinah }
-    private var isVIP: Bool { selectedVehicle == .yukon }
 
     private var selectedVehicleAddOnUsd: Decimal {
         selectedVehicle.publicUpgradeUsd(for: journey.trip.scope)
@@ -58,17 +56,15 @@ struct TransferSelectionView: View {
                         IumrahHaptics.success()
                     }.buttonStyle(IumrahPrimaryButtonStyle())
                         .disabled(selectedVehicle.passengerCapacity < journey.trip.travelerCount)
-                        .opacity(selectedVehicle.passengerCapacity < journey.trip.travelerCount ? 0.45 : 1)
-                }.padding(IumrahFoundation.Space.sm)
-                    .background(pageBackground, in: RoundedRectangle(cornerRadius: IumrahFoundation.Radius.card, style: .continuous))
-                    .environment(\.colorScheme, isVIP ? .dark : .light)
-            } else if familyFlow && reviewing { familyReview } else {
-            matchedExperience
-                .environment(\.colorScheme, isVIP ? .dark : .light)
-        }
+                }
+            } else if familyFlow && reviewing {
+                familyReview
+            } else {
+                matchedExperience
+            }
         }
         .modifier(IumrahTransferNavigationChrome(embedded: manualConfirm != nil))
-        .background { if manualConfirm == nil { transferPageBackground } }
+        .background(Color.iumrahPageBackground)
         .navigationDestination(isPresented: $showHotelsAfterTransfer) {
             AnyView(NuiteeJourneyHotelsView(transferAlreadySelected: true))
         }
@@ -92,31 +88,9 @@ struct TransferSelectionView: View {
         }
     }
 
-    private var transferPageBackground: some View {
-        ZStack(alignment: .top) {
-            Color.white
-                .ignoresSafeArea(edges: .bottom)
-
-            Color.black
-                .opacity(isVIP ? 1 : 0)
-                .ignoresSafeArea(edges: .bottom)
-
-
-        }
-        .animation(.easeInOut(duration: 0.58), value: isVIP)
-    }
-
-    private var pageBackground: Color {
-        isVIP ? .black : .white
-    }
-
-    // MARK: - Matched Uber-style transfer service
-
     private var matchedExperience: some View {
         ZStack {
-            pageBackground
-                .ignoresSafeArea(edges: .bottom)
-
+            Color.iumrahPageBackground.ignoresSafeArea(edges: .bottom)
             ScrollView(showsIndicators: false) {
                 VStack(spacing: 0) {
                     IumrahJourneyHeader(showsNotifications: true) {
@@ -131,8 +105,7 @@ struct TransferSelectionView: View {
                             IumrahTransferRouteDetails()
                         }
                     }
-                    .environment(\.colorScheme, inheritedColorScheme)
-                    VStack(spacing: 20) {
+                    VStack(spacing: 16) {
                     IumrahPageHelpCard("transfer.default", extraKey: includesMadinah ? "transfer.train" : nil)
                     if adaptiveLayout.isWide {
                         HStack(alignment: .top, spacing: 20) {
@@ -157,7 +130,7 @@ struct TransferSelectionView: View {
 
                 }
                 .padding(.horizontal, IumrahDesign.pagePadding)
-                .padding(.top, 20)
+                .padding(.top, 16)
                 .padding(.bottom, IumrahFoundation.Space.section)
                 }
                 .background(IumrahNoVerticalBounce())
@@ -178,43 +151,24 @@ struct TransferSelectionView: View {
         }
     }
 
-    private var matchedHeader: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 8) {
-                Image(systemName: "checkmark.circle.fill")
-                    .symbolRenderingMode(.hierarchical)
-                    .foregroundStyle(isVIP ? .white : .green)
-                Text(isVIP
-                     ? localized("VIP TRANSFER", "VIP TRANSFER", "VIP TRANSFER", "VIP TRANSFER")
-                     : localized("ВЫБОР ТРАНСФЕРА", "CHOOSE TRANSFER", "TRANSFERNI TANLANG", "ТРАНСФЕРНИ ТАНЛАНГ"))
-                    .font(.caption.weight(.bold))
-                    .tracking(1.0)
-                    .foregroundStyle(.secondary)
-
-                Spacer()
-
-                Text("\(selectedIndex + 1) / \(vehicles.count)")
-                    .font(.caption.monospacedDigit().weight(.semibold))
-                    .foregroundStyle(.secondary)
-                    .contentTransition(.numericText())
-            }
-
-            Text(isVIP
-                 ? localized("VIP трансфер", "VIP transfer", "VIP transfer", "VIP трансфер")
-                 : localized("Выберите подходящий трансфер", "Choose your transfer class", "Transfer turini tanlang", "Трансфер турини танланг"))
-                .font(.system(size: isVIP ? 38 : 32, weight: .bold, design: .default))
-                .tracking(-0.9)
-
-            Text("\(routeTitle) · \(dateRangeTitle)")
-                .font(.subheadline.weight(.medium))
-                .foregroundStyle(.secondary)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
     private var vehicleStage: some View {
-        TransferVehicleStage(selectedIndex: selectedIndex, label: vehicleClassTitle(selectedVehicle),
-            isConfirming: isConfirming, onSelect: selectVehicleIndex)
+        VStack(alignment: .leading, spacing: 12) {
+            IumrahPillSelector<Int>(
+                options: vehicles.indices.map { .init($0, vehicleClassTitle(vehicles[$0])) },
+                selection: selectedIndex,
+                onSelect: { index in
+                    guard !isConfirming else { return }
+                    withAnimation(reduceMotion ? nil : IumrahFoundation.Motion.change) {
+                        selectVehicleIndex(index, haptic: false)
+                    }
+                }
+            )
+            .disabled(isConfirming)
+
+            TransferVehicleStage(selectedIndex: selectedIndex, isConfirming: isConfirming) { index in
+                selectVehicleIndex(index)
+            }
+        }
     }
 
     private var vehicleInformation: some View {
@@ -226,8 +180,7 @@ struct TransferSelectionView: View {
                         .tracking(0.85)
                         .foregroundStyle(.secondary)
                     Text(selectedVehicle.modelName)
-                        .font(.system(size: 28, weight: .bold, design: .default))
-                        .tracking(-0.45)
+                        .font(IumrahType.sectionTitle)
                         .contentTransition(.opacity)
                 }
 
@@ -236,13 +189,13 @@ struct TransferSelectionView: View {
                 VStack(alignment: .trailing, spacing: 6) {
                     Label(availabilityTitle, systemImage: "checkmark.circle.fill")
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(isVIP ? .white : .green)
+                        .foregroundStyle(Color.iumrahJourneyGreen)
                     if selectedVehicle == .carnival {
                         Text(localized("Рекомендуем", "Recommended", "Tavsiya", "Тавсия"))
                             .font(.caption2.weight(.bold))
                             .padding(.horizontal, 9)
                             .frame(height: 25)
-                            .background((isVIP ? Color.white : Color.iumrahCareLight).opacity(0.14), in: Capsule())
+                            .background(Color.iumrahRaisedBackground, in: Capsule())
                     }
                 }
             }
@@ -285,12 +238,7 @@ struct TransferSelectionView: View {
             }
             }
         }
-        .padding(19)
-        .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 28, style: .continuous)
-                .strokeBorder(Color.primary.opacity(0.06), lineWidth: 0.7)
-        }
+        .iumrahCard()
     }
 
     private var haramainExpandedCard: some View {
@@ -380,11 +328,11 @@ struct TransferSelectionView: View {
                 }
             }
             .padding(15)
-            .background(Color.iumrahRaisedBackground, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .background(Color.iumrahRaisedBackground, in: RoundedRectangle(cornerRadius: IumrahDesign.compactRadius, style: .continuous))
 
             Button {
                 journey.ensureHaramainTicketDefaults()
-                        journey.setHaramainTrainSelected(!journey.haramainTrainSelected)
+                journey.setHaramainTrainSelected(!journey.haramainTrainSelected)
                 journey.haramainTrainSelected ? IumrahHaptics.success() : IumrahHaptics.selection()
             } label: {
                 HStack(spacing: 12) {
@@ -405,21 +353,18 @@ struct TransferSelectionView: View {
                     Image(systemName: journey.haramainTrainSelected ? "checkmark" : "arrow.right")
                         .font(.system(size: 14, weight: .bold))
                 }
-                .foregroundStyle(journey.haramainTrainSelected ? Color.white : Color.white)
-                .padding(.horizontal, 17)
-                .frame(maxWidth: .infinity)
-                .frame(height: 62)
-                .background(journey.haramainTrainSelected ? Color.green : Color.black, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-                .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .foregroundStyle(journey.haramainTrainSelected ? Color.iumrahInk : Color.iumrahPrimaryButtonText)
+                .padding(.horizontal, 18)
+                .padding(.vertical, 12)
+                .frame(maxWidth: .infinity, minHeight: IumrahDesign.controlHeight)
+                .background(journey.haramainTrainSelected ? Color.iumrahRaisedBackground : Color.iumrahPrimaryButtonBackground,
+                            in: RoundedRectangle(cornerRadius: IumrahDesign.compactRadius, style: .continuous))
+                .contentShape(RoundedRectangle(cornerRadius: IumrahDesign.compactRadius, style: .continuous))
             }
             .buttonStyle(.plain)
+            .accessibilityAddTraits(journey.haramainTrainSelected ? .isSelected : [])
         }
-        .padding(18)
-        .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 30, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 30, style: .continuous)
-                .strokeBorder(journey.haramainTrainSelected ? Color.green.opacity(0.35) : Color.primary.opacity(0.06), lineWidth: 0.8)
-        }
+        .iumrahLiveInformationCard(selected: journey.haramainTrainSelected)
     }
 
     private func trainFact(icon: String, title: String) -> some View {
@@ -448,7 +393,7 @@ struct TransferSelectionView: View {
                 Button(localized("Изменить услуги","Edit services","Xizmatlarni o‘zgartirish","Хизматларни ўзгартириш")) { reviewing = false }
                 confirmationButton
                 if isConfirming { FamilyQuoteOrbit(still: reduceMotion).frame(maxWidth: .infinity) }
-            }.padding(20).disabled(isConfirming)
+            }.padding(IumrahDesign.pagePadding).disabled(isConfirming)
         }
     }
 
@@ -457,7 +402,7 @@ struct TransferSelectionView: View {
             Task { await confirmTransfer() }
         } label: {
             HStack(spacing: 10) {
-                if isConfirming { ProgressView().tint(.white) }
+                if isConfirming { ProgressView().tint(Color.iumrahPrimaryButtonText) }
                 VStack(alignment: .center, spacing: 2) {
                     Text(selectBeforeHotels ? localized("Далее: выбрать отели", "Next: choose hotels", "Keyingi: mehmonxonalar", "Кейинги: меҳмонхоналар") : isConfirming ? confirmingTitle : (familyFlow ? localized("Собрать пакет","Build package","Paketni yig‘ish","Пакетни йиғиш") : confirmTitle))
                     if !isConfirming && !selectBeforeHotels {
@@ -503,12 +448,12 @@ struct TransferSelectionView: View {
         await journey.buildConfiguratorQuote(language: settings.language.hotelContentCode)
     }
 
-    private func selectVehicleIndex(_ target: Int) {
+    private func selectVehicleIndex(_ target: Int, haptic: Bool = true) {
         selectedIndex = target
         let selected = vehicles[target]
         if journey.selectedTransferVehicle != selected {
             journey.chooseTransferVehicle(selected)
-            IumrahHaptics.selection()
+            if haptic { IumrahHaptics.selection() }
         }
     }
 
@@ -598,8 +543,8 @@ struct TransferSelectionView: View {
 
     private func vehicleClassTitle(_ vehicle: TransferVehicleKind) -> String {
         switch vehicle {
-        case .malibu: return localized("Sedan", "Sedan", "Sedan", "Sedan")
-        case .carnival: return localized("Family", "Family", "Family", "Family")
+        case .malibu: return localized("Седан", "Sedan", "Sedan", "Седан")
+        case .carnival: return localized("Семейный", "Family", "Oilaviy", "Оилавий")
         case .yukon: return "VIP"
         }
     }
@@ -649,12 +594,14 @@ struct TransferSelectionView: View {
     }
 
     private var routeTitle: String {
-        let cities = !includesMadinah ? "Makkah" : (journey.trip.arrivalAirport == .madinah ? "Madinah → Makkah" : "Makkah → Madinah")
+        let cities = includesMadinah ? trainSegmentTitle : L10n.city("Makkah", settings.language)
         return journey.trip.outboundDestinationCode + " → " + cities + " → " + journey.trip.returnOriginCode
     }
 
     private var trainSegmentTitle: String {
-        journey.trip.arrivalAirport == .madinah ? "Madinah → Makkah" : "Makkah → Madinah"
+        let madinah = L10n.city("Madinah", settings.language)
+        let makkah = L10n.city("Makkah", settings.language)
+        return journey.trip.arrivalAirport == .madinah ? madinah + " → " + makkah : makkah + " → " + madinah
     }
 
     private var dateRangeTitle: String {
@@ -718,16 +665,15 @@ struct TransferSelectionView: View {
     }
 }
 
-// MARK: - Cinematic vehicle stage
+// MARK: - Vehicle selection
 
 private struct TransferVehicleStage: View {
     let selectedIndex: Int
-    let label: String
     let isConfirming: Bool
     let onSelect: (Int) -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var dragOffset: CGFloat = 0
     private let vehicles = TransferVehicleKind.allCases
-    private var isVIP: Bool { vehicles[selectedIndex] == .yukon }
 
     var body: some View {
         GeometryReader { proxy in
@@ -735,31 +681,7 @@ private struct TransferVehicleStage: View {
             let pageWidth = max(width * 0.88, 1)
 
             ZStack {
-                RoundedRectangle(cornerRadius: 36, style: .continuous)
-                    .fill(isVIP ? Color.black : Color.white)
-
-                if isVIP {
-                    RadialGradient(
-                        colors: [
-                            .white.opacity(0.78),
-                            .white.opacity(0.34),
-                            .white.opacity(0.08),
-                            .clear
-                        ],
-                        center: .center,
-                        startRadius: 8,
-                        endRadius: 240
-                    )
-                    .scaleEffect(1.12)
-                }
-
-                TransferStageBackground(
-                    label: label.uppercased(),
-                    number: String(format: "%02d", selectedIndex + 1),
-                    parallax: dragOffset * 0.16,
-                    vip: isVIP
-                )
-
+                Color.iumrahCardBackground
                 ForEach(Array(vehicles.enumerated()), id: \.element.id) { index, vehicle in
                     let relative = CGFloat(index - selectedIndex) + (dragOffset / pageWidth)
                     let distance = min(abs(relative), 1.35)
@@ -767,15 +689,12 @@ private struct TransferVehicleStage: View {
                     let opacity = 1 - min(distance, 1) * 0.42
 
                     if abs(relative) < 1.65 {
-                    TransferVehicleHero(vehicle: vehicle, active: distance < 0.16)
-                        .scaleEffect(scale)
-                        .opacity(opacity)
-                        .offset(
-                            x: relative * width * 0.92,
-                            y: min(distance, 1) * 8
-                        )
-                        .zIndex(Double(10 - distance))
-                        .accessibilityHidden(index != selectedIndex)
+                        TransferVehicleHero(vehicle: vehicle)
+                            .scaleEffect(reduceMotion ? 1 : scale)
+                            .opacity(opacity)
+                            .offset(x: relative * width * 0.95, y: reduceMotion ? 0 : min(distance, 1) * 8)
+                            .zIndex(Double(10 - distance))
+                            .accessibilityHidden(index != selectedIndex)
                     }
                 }
             }
@@ -793,11 +712,11 @@ private struct TransferVehicleStage: View {
                     }
             )
         }
-        .frame(height: 340)
-        .clipShape(RoundedRectangle(cornerRadius: 36, style: .continuous))
+        .frame(height: 224)
+        .clipShape(RoundedRectangle(cornerRadius: IumrahDesign.cardRadius, style: .continuous))
         .overlay {
-            RoundedRectangle(cornerRadius: 36, style: .continuous)
-                .strokeBorder(isVIP ? Color.white.opacity(0.12) : Color.primary.opacity(0.055), lineWidth: 0.8)
+            RoundedRectangle(cornerRadius: IumrahDesign.cardRadius, style: .continuous)
+                .strokeBorder(Color.iumrahLine, lineWidth: 0.75)
         }
     }
 
@@ -812,7 +731,7 @@ private struct TransferVehicleStage: View {
         var target = selectedIndex
         if projected < -threshold { target = min(vehicles.count - 1, selectedIndex + 1) }
         else if projected > threshold { target = max(0, selectedIndex - 1) }
-        withAnimation(.spring(response: 0.48, dampingFraction: 0.88)) {
+        withAnimation(reduceMotion ? nil : .spring(response: 0.48, dampingFraction: 0.88)) {
             dragOffset = 0
             onSelect(target)
         }
@@ -821,7 +740,6 @@ private struct TransferVehicleStage: View {
 
 private struct TransferVehicleHero: View {
     let vehicle: TransferVehicleKind
-    let active: Bool
 
     var body: some View {
         ZStack {
@@ -833,30 +751,6 @@ private struct TransferVehicleHero: View {
                 .accessibilityLabel(vehicle.modelName)
         }
         .padding(.horizontal, 4)
-    }
-}
-
-private struct TransferStageBackground: View {
-    let label: String
-    let number: String
-    let parallax: CGFloat
-    let vip: Bool
-
-    var body: some View {
-        ZStack {
-            Text(number)
-                .font(.system(size: 156, weight: .black, design: .default))
-                .foregroundStyle((vip ? Color.white : Color.primary).opacity(vip ? 0.055 : 0.035))
-                .offset(x: parallax * 0.42, y: -58)
-
-            Text(label)
-                .font(.system(size: label == "VIP" ? 104 : 72, weight: .black, design: .default))
-                .minimumScaleFactor(0.55)
-                .lineLimit(1)
-                .foregroundStyle((vip ? Color.white : Color.primary).opacity(vip ? 0.12 : 0.06))
-                .offset(x: parallax, y: 84)
-                .padding(.horizontal, 18)
-        }
     }
 }
 
@@ -875,9 +769,9 @@ private struct HaramainPhotoGallery: View {
                         .scaledToFill()
                         .frame(width: compact ? 238 : 292, height: compact ? 145 : 184)
                         .clipped()
-                        .clipShape(RoundedRectangle(cornerRadius: compact ? 20 : 24, style: .continuous))
+                        .clipShape(RoundedRectangle(cornerRadius: IumrahDesign.compactRadius, style: .continuous))
                         .overlay {
-                            RoundedRectangle(cornerRadius: compact ? 20 : 24, style: .continuous)
+                            RoundedRectangle(cornerRadius: IumrahDesign.compactRadius, style: .continuous)
                                 .strokeBorder(Color.white.opacity(0.10), lineWidth: 0.7)
                         }
                 }

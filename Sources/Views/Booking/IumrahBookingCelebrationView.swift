@@ -19,7 +19,7 @@ struct IumrahBookingCelebrationView: View {
             }
             .padding(IumrahDesign.pagePadding)
         }
-        .background(Color(uiColor: .systemBackground))
+        .background(Color.iumrahPageBackground)
         .statusBarHidden(false)
         .accessibilityIdentifier("iumrah.booking.celebration")
     }

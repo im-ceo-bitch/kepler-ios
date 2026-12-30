@@ -8,6 +8,7 @@ flow=(r/'Views/SmartConfigurator/SmartConfiguratorFlow.swift').read_text()
 store=(r/'Views/SmartConfigurator/SmartConfiguratorStore.swift').read_text()
 flight=(r/'Views/Flights/IumrahGuidedFlightSelectionView.swift').read_text()
 hotel=(r/'Views/Hotels/NuiteeJourneyHotelsView.swift').read_text()
+stars=(r/'Views/Hotels/NuiteeHotelsCatalogView.swift').read_text().split('struct IumrahHotelStarsSelector: View',1)[1].split('final class NuiteeCatalogModel',1)[0]
 passport=(r/'AppShell/IumrahTravelerProfileView.swift').read_text()
 hub=(r/'Views/Booking/IumrahBookingPassportsView.swift').read_text()
 checkout=(r/'Views/Booking/PilgrimCheckoutView.swift').read_text()
@@ -15,7 +16,7 @@ service=(r/'Services/IumrahAccountService.swift').read_text()
 checks={
  'flight editor returns to Smart': 'if let smartConfirm { smartConfirm() } else { showHotelPicker = true }' in flight,
  'Smart keeps guest composition in flight search': 'lockParty: smartConfirm != nil' in flight and 'next.trip.adults == previous.trip.adults' in store,
- 'hotel editor targets only chosen city and uses real star picker': 'smartCity.map { [$0] }' in hotel and 'ForEach(1...5' in hotel,
+ 'hotel editor targets only chosen city and filters by star selection': all(x in hotel for x in ['smartCity.map { [$0] }', 'IumrahHotelStarsSelector(stars: $stars)', 'catalog.visibleHotels(stars: stars']) and all(x in stars for x in ['@Binding var stars: Int', 'IumrahPillSelector<Int>(', '(0...5).map', 'selection: stars, onSelect: { stars = $0 }']),
  'hotel editor preserves child ages': '_ages = State(initialValue: smartChildAges)' in hotel and 'guard smartCity == nil, !showTransfer, !showFinalAfterHotels else { return }' in hotel and 'journey.tripSummaryChildAges != value' in hotel,
  'hotel confirmation returns to Smart': 'if let smartConfirm { smartConfirm(); return }' in hotel,
  'isolated edit journey': 'let next = previous.tripSummaryEditingCopy()' in store,

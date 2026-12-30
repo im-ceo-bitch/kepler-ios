@@ -160,21 +160,12 @@ struct IumrahSecurityConfirmationView: View {
     }
 
     private var securityHero: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: 32, style: .continuous)
-                .fill(Color.black)
-
-            LoopingVideoView(resource: "iumrah-security-identity", gravity: .resizeAspect)
-                .allowsHitTesting(false)
-                .clipShape(RoundedRectangle(cornerRadius: 32, style: .continuous))
-        }
-        .frame(height: 292)
-        .overlay {
-            RoundedRectangle(cornerRadius: 32, style: .continuous)
-                .strokeBorder(Color.white.opacity(0.07), lineWidth: 0.8)
-        }
-        .shadow(color: .black.opacity(0.18), radius: 24, y: 12)
-        .accessibilityHidden(true)
+        LoopingVideoView(resource: "iumrah-security-identity", gravity: .resizeAspect)
+            .frame(maxWidth: .infinity)
+            .frame(height: 292)
+            .iumrahSurface(fill: .black, stroke: .white.opacity(0.07))
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 
     private var introCopy: some View {
@@ -189,8 +180,8 @@ struct IumrahSecurityConfirmationView: View {
                 "Bron egasini tasdiqlash",
                 "Брон эгасини тасдиқлаш"
             ))
-            .font(.system(size: 29, weight: .bold, design: .default))
-            .tracking(-0.5)
+            .font(IumrahType.sectionTitle)
+
 
             Text(tr(
                 "iumrah Security links the passport profile to this trip and confirms the booking holder. Your information is used only to process and protect this booking.",
@@ -212,7 +203,7 @@ struct IumrahSecurityConfirmationView: View {
                 .font(.system(size: 20, weight: .semibold))
                 .foregroundStyle(.red)
                 .frame(width: 42, height: 42)
-                .background(Color.red.opacity(0.10), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .background(Color.red.opacity(0.10), in: Circle())
 
             VStack(alignment: .leading, spacing: 5) {
                 Text(tr("Important", "Важно", "Muhim", "Муҳим"))
@@ -229,13 +220,9 @@ struct IumrahSecurityConfirmationView: View {
                 .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(17)
+        .padding(IumrahDesign.cardPadding)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.red.opacity(0.075), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 24, style: .continuous)
-                .strokeBorder(Color.red.opacity(0.20), lineWidth: 1)
-        }
+        .iumrahSurface(fill: .red.opacity(0.075), stroke: .red.opacity(0.20))
     }
 
     private var passportForm: some View {
@@ -244,7 +231,7 @@ struct IumrahSecurityConfirmationView: View {
                 Image(systemName: "person.text.rectangle.fill")
                     .font(.system(size: 17, weight: .semibold))
                     .frame(width: 42, height: 42)
-                    .background(Color.iumrahRaisedBackground, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .background(Color.iumrahRaisedBackground, in: Circle())
                 VStack(alignment: .leading, spacing: 2) {
                     Text(tr("Passport profile", "Паспортный профиль", "Pasport profili", "Паспорт профили"))
                         .font(.headline)
@@ -283,13 +270,7 @@ struct IumrahSecurityConfirmationView: View {
                     .textInputAutocapitalization(.characters)
                     .autocorrectionDisabled()
                     .focused($focusedField, equals: .passport)
-                    .padding(.horizontal, 15)
-                    .frame(height: 56)
-                    .background(Color.iumrahRaisedBackground, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 18, style: .continuous)
-                            .strokeBorder(focusedField == .passport ? Color.primary.opacity(0.18) : Color.primary.opacity(0.05), lineWidth: 1)
-                    }
+                    .iumrahFieldSurface(focused: focusedField == .passport)
                     .onChange(of: passportNumber) { _, value in
                         let normalized = value.uppercased().filter { $0.isLetter || $0.isNumber }
                         if normalized != value { passportNumber = normalized }
@@ -305,7 +286,7 @@ struct IumrahSecurityConfirmationView: View {
                 Image(systemName: "person.crop.circle.badge.checkmark")
                     .font(.system(size: 18, weight: .semibold))
                     .frame(width: 42, height: 42)
-                    .background(Color.iumrahRaisedBackground, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .background(Color.iumrahRaisedBackground, in: Circle())
                 VStack(alignment: .leading, spacing: 2) {
                     Text(tr("Personal details", "Личные данные", "Shaxsiy ma’lumotlar", "Шахсий маълумотлар"))
                         .font(.headline)
@@ -344,9 +325,7 @@ struct IumrahSecurityConfirmationView: View {
                         .font(.caption.weight(.bold))
                         .foregroundStyle(.tertiary)
                 }
-                .padding(.horizontal, 15)
-                .frame(height: 56)
-                .background(Color.iumrahRaisedBackground, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .iumrahFieldSurface()
             }
 
             securityPlainField(
@@ -372,7 +351,7 @@ struct IumrahSecurityConfirmationView: View {
                 Image(systemName: "phone.badge.checkmark.fill")
                     .font(.system(size: 18, weight: .semibold))
                     .frame(width: 42, height: 42)
-                    .background(Color.iumrahRaisedBackground, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .background(Color.iumrahRaisedBackground, in: Circle())
                 VStack(alignment: .leading, spacing: 2) {
                     Text(tr("Contacts & emergency", "Контакты и экстренная связь", "Aloqa va favqulodda kontakt", "Алоқа ва фавқулодда контакт"))
                         .font(.headline)
@@ -415,11 +394,7 @@ struct IumrahSecurityConfirmationView: View {
                 }
                 .padding(13)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color.orange.opacity(0.09), in: RoundedRectangle(cornerRadius: 17, style: .continuous))
-                .overlay {
-                    RoundedRectangle(cornerRadius: 17, style: .continuous)
-                        .strokeBorder(Color.orange.opacity(0.20), lineWidth: 0.8)
-                }
+                .iumrahSurface(radius: IumrahDesign.compactRadius, fill: Color.orange.opacity(0.09), stroke: Color.orange.opacity(0.20))
             } else if smsPhoneVerified {
                 HStack(alignment: .top, spacing: 10) {
                     Image(systemName: "checkmark.seal.fill")
@@ -439,7 +414,7 @@ struct IumrahSecurityConfirmationView: View {
                 }
                 .padding(13)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color.green.opacity(0.08), in: RoundedRectangle(cornerRadius: 17, style: .continuous))
+                .iumrahSurface(radius: IumrahDesign.compactRadius, fill: Color.green.opacity(0.08), stroke: .clear)
             } else if smsChallengeID.isEmpty {
                 VStack(alignment: .leading, spacing: 10) {
                     HStack(alignment: .top, spacing: 10) {
@@ -459,8 +434,8 @@ struct IumrahSecurityConfirmationView: View {
                         HStack {
                             if isSMSBusy { ProgressView().tint(.white) }
                             Text(tr("Send SMS code", "Отправить SMS-код", "SMS kodini yuborish", "SMS кодини юбориш"))
-                            
-                            
+
+
                         }
                     }
                     .buttonStyle(IumrahPrimaryButtonStyle())
@@ -468,7 +443,7 @@ struct IumrahSecurityConfirmationView: View {
                 }
                 .padding(13)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color.blue.opacity(0.06), in: RoundedRectangle(cornerRadius: 17, style: .continuous))
+                .iumrahSurface(radius: IumrahDesign.compactRadius, fill: Color.blue.opacity(0.06), stroke: .clear)
             } else {
                 VStack(alignment: .leading, spacing: 10) {
                     securityPlainField(
@@ -497,8 +472,8 @@ struct IumrahSecurityConfirmationView: View {
                         HStack {
                             if isSMSBusy { ProgressView().tint(.white) }
                             Text(tr("Confirm number", "Подтвердить номер", "Raqamni tasdiqlash", "Рақамни тасдиқлаш"))
-                            
-                            
+
+
                         }
                     }
                     .buttonStyle(IumrahPrimaryButtonStyle())
@@ -528,7 +503,7 @@ struct IumrahSecurityConfirmationView: View {
                 }
                 .padding(13)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color.blue.opacity(0.06), in: RoundedRectangle(cornerRadius: 17, style: .continuous))
+                .iumrahSurface(radius: IumrahDesign.compactRadius, fill: Color.blue.opacity(0.06), stroke: .clear)
             }
 
             securityPlainField(
@@ -597,13 +572,7 @@ struct IumrahSecurityConfirmationView: View {
                 .textContentType(contentType)
                 .textInputAutocapitalization(capitalization)
                 .autocorrectionDisabled()
-                .padding(.horizontal, 15)
-                .frame(height: 56)
-                .background(Color.iumrahRaisedBackground, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                .overlay {
-                    RoundedRectangle(cornerRadius: 18, style: .continuous)
-                        .strokeBorder(Color.primary.opacity(0.05), lineWidth: 1)
-                }
+                .iumrahField()
         }
     }
 
@@ -615,13 +584,7 @@ struct IumrahSecurityConfirmationView: View {
             TextField("+998 90 123 45 67", text: text)
                 .keyboardType(.phonePad)
                 .textContentType(.telephoneNumber)
-                .padding(.horizontal, 15)
-                .frame(height: 56)
-                .background(Color.iumrahRaisedBackground, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                .overlay {
-                    RoundedRectangle(cornerRadius: 18, style: .continuous)
-                        .strokeBorder(Color.primary.opacity(0.05), lineWidth: 1)
-                }
+                .iumrahField()
                 .onChange(of: text.wrappedValue) { _, raw in
                     let value = Self.formatPhoneInput(raw)
                     if value != raw { text.wrappedValue = value }
@@ -650,9 +613,7 @@ struct IumrahSecurityConfirmationView: View {
                         .foregroundStyle(Self.isoDate(text.wrappedValue) == nil ? Color.red : Color.green)
                 }
             }
-            .padding(.horizontal, 15)
-            .frame(height: 56)
-            .background(Color.iumrahRaisedBackground, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .iumrahFieldSurface(invalid: text.wrappedValue.count == 10 && Self.isoDate(text.wrappedValue) == nil)
         }
     }
 
@@ -672,13 +633,7 @@ struct IumrahSecurityConfirmationView: View {
                 .textInputAutocapitalization(.words)
                 .autocorrectionDisabled()
                 .focused($focusedField, equals: field)
-                .padding(.horizontal, 15)
-                .frame(height: 56)
-                .background(Color.iumrahRaisedBackground, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                .overlay {
-                    RoundedRectangle(cornerRadius: 18, style: .continuous)
-                        .strokeBorder(focusedField == field ? Color.primary.opacity(0.18) : Color.primary.opacity(0.05), lineWidth: 1)
-                }
+                .iumrahFieldSurface(focused: focusedField == field)
         }
     }
 
@@ -709,11 +664,7 @@ struct IumrahSecurityConfirmationView: View {
                     .scaledToFit()
                     .frame(maxWidth: .infinity)
                     .frame(maxHeight: 220)
-                    .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 20, style: .continuous)
-                            .strokeBorder(Color.primary.opacity(0.07), lineWidth: 1)
-                    }
+                    .iumrahSurface(radius: IumrahDesign.compactRadius, fill: .iumrahRaisedBackground)
             } else if existing?.hasPassportPhoto == true {
                 Label(
                     tr("Passport photo attached", "Фото паспорта прикреплено", "Pasport rasmi biriktirilgan", "Паспорт расми бириктирилган"),
@@ -723,7 +674,7 @@ struct IumrahSecurityConfirmationView: View {
                 .foregroundStyle(.green)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(14)
-                .background(Color.green.opacity(0.07), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .iumrahSurface(radius: IumrahDesign.compactRadius, fill: Color.green.opacity(0.07), stroke: .clear)
             }
 
             PhotosPicker(selection: $passportPhotoItem, matching: .images) {
@@ -737,12 +688,8 @@ struct IumrahSecurityConfirmationView: View {
                     Image(systemName: "chevron.forward")
                         .font(.caption.weight(.bold))
                 }
-                .font(.subheadline.weight(.semibold))
-                .padding(.horizontal, 16)
-                .frame(height: 52)
-                .iumrahGlass(in: RoundedRectangle(cornerRadius: 19, style: .continuous), interactive: true)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(IumrahSecondaryButtonStyle())
             .disabled(isPreparingPhoto || isSubmitting)
         }
         .iumrahCard()
@@ -764,8 +711,8 @@ struct IumrahSecurityConfirmationView: View {
             }
         }
         .toggleStyle(.switch)
-        .padding(16)
-        .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .padding(IumrahDesign.cardPadding)
+        .iumrahSurface(radius: IumrahDesign.compactRadius)
     }
 
     private var privacyCard: some View {
@@ -791,7 +738,7 @@ struct IumrahSecurityConfirmationView: View {
             Task { await submit() }
         } label: {
             HStack {
-                if isSubmitting { ProgressView().controlSize(.small) }
+                if isSubmitting { ProgressView().controlSize(.small).tint(.white) }
                 else { Image(systemName: "paperplane.fill") }
                 Text(tr(
                     "Start security check",
@@ -802,14 +749,9 @@ struct IumrahSecurityConfirmationView: View {
                 Spacer()
                 Image(systemName: "arrow.forward")
             }
-            .font(.headline)
-            .padding(.horizontal, 18)
-            .frame(height: 56)
-            .iumrahGlass(in: RoundedRectangle(cornerRadius: 20, style: .continuous), interactive: true)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(IumrahPrimaryButtonStyle())
         .disabled(!canSubmit)
-        .opacity(canSubmit ? 1 : 0.45)
     }
 
     private var loadingCard: some View {
@@ -833,7 +775,7 @@ struct IumrahSecurityConfirmationView: View {
                         .font(.system(size: 23, weight: .semibold))
                         .foregroundStyle(timedOut ? Color.orange : Color.blue)
                         .frame(width: 50, height: 50)
-                        .background((timedOut ? Color.orange : Color.blue).opacity(0.10), in: RoundedRectangle(cornerRadius: 17, style: .continuous))
+                        .background((timedOut ? Color.orange : Color.blue).opacity(0.10), in: Circle())
 
                     VStack(alignment: .leading, spacing: 5) {
                         Text(timedOut
@@ -870,13 +812,13 @@ struct IumrahSecurityConfirmationView: View {
                                 .font(.caption.weight(.semibold))
                                 .foregroundStyle(.secondary)
                             Text(securityCountdown(remaining))
-                                .font(.system(size: 25, weight: .bold, design: .default))
+                                .font(IumrahType.sectionTitle)
                                 .monospacedDigit()
                         }
                         Spacer()
                     }
                     .padding(14)
-                    .background(Color.blue.opacity(0.07), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .iumrahSurface(radius: IumrahDesign.compactRadius, fill: Color.blue.opacity(0.07), stroke: .clear)
                 }
 
                 Divider()
@@ -900,7 +842,7 @@ struct IumrahSecurityConfirmationView: View {
                     .font(.system(size: 23, weight: .semibold))
                     .foregroundStyle(.green)
                     .frame(width: 50, height: 50)
-                    .background(Color.green.opacity(0.10), in: RoundedRectangle(cornerRadius: 17, style: .continuous))
+                    .background(Color.green.opacity(0.10), in: Circle())
                 VStack(alignment: .leading, spacing: 4) {
                     Text(tr("Identity confirmed", "Личность подтверждена", "Shaxs tasdiqlandi", "Шахс тасдиқланди"))
                         .font(.title3.weight(.bold))
@@ -944,7 +886,7 @@ struct IumrahSecurityConfirmationView: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.orange.opacity(0.07), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .iumrahSurface(radius: IumrahDesign.compactRadius, fill: Color.orange.opacity(0.07), stroke: .clear)
     }
 
     private func securitySubmittedDate(_ value: IumrahSecurityConfirmation) -> Date? {

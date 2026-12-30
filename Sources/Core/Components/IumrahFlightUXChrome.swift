@@ -35,17 +35,8 @@ struct IumrahNoVerticalBounce: UIViewRepresentable {
     }
 }
 
-/// Reports where the bottom of the scrolling hero is relative to its ScrollView.
-struct IumrahScrollingHeroBottomKey: PreferenceKey {
-    static var defaultValue: CGFloat = 1000
-    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
-        value = nextValue()
-    }
-}
-
-/// Apple Liquid Glass segmented picker on iOS 26 and an accessible native
-/// material fallback on iOS 17–18. Keeps selection and accessibility explicit.
-struct IumrahGlassPillSelector<Value: Hashable>: View {
+/// Shared opaque selection row. The accessibility layout keeps each option multiline.
+struct IumrahPillSelector<Value: Hashable>: View {
     struct Option {
         let value: Value
         let title: String
@@ -81,58 +72,24 @@ struct IumrahGlassPillSelector<Value: Hashable>: View {
                 }
             }
         } else {
-        Picker("", selection: Binding(get: { selection }, set: { value in
-            guard options.contains(where: { $0.value == value && $0.enabled }) else { return }
-            IumrahHaptics.selection()
-            onSelect(value)
-        })) {
-            ForEach(options.indices, id: \.self) { index in
-                Text(options[index].title)
-                    .tag(options[index].value)
-                    .disabled(!options[index].enabled)
+            IumrahHeaderPills(
+                labels: options.map(\.title),
+                symbols: [],
+                selection: options.firstIndex { $0.value == selection },
+                enabled: options.map(\.enabled),
+                textOnly: true,
+                horizontalInset: 0
+            ) { index in
+                guard options.indices.contains(index), options[index].enabled else { return }
+                onSelect(options[index].value)
             }
-        }
-        .pickerStyle(.segmented)
-        .labelsHidden()
-        .frame(minHeight: max(height, IumrahFoundation.Size.minimumTapTarget))
+            .frame(minHeight: max(height, IumrahFoundation.Size.minimumTapTarget))
         }
     }
 }
 
-/// Native navigation buttons. No custom stroke, blur or press animation on iOS 26.
-struct IumrahNativeChromeButton: ViewModifier {
-    var tint: Color? = nil
-
-    @ViewBuilder func body(content: Content) -> some View {
-        if #available(iOS 26.0, *) {
-            if let tint {
-                content.buttonStyle(.glass(.regular.tint(tint)))
-                    .buttonBorderShape(.circle).controlSize(.regular)
-            } else {
-                content.buttonStyle(.glass).buttonBorderShape(.circle).controlSize(.regular)
-            }
-        } else {
-            content.buttonStyle(IumrahOpaqueChromeButtonStyle(tint: tint))
-        }
-    }
-}
-
-private struct IumrahOpaqueChromeButtonStyle: ButtonStyle {
-    let tint: Color?
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .frame(minWidth: IumrahFoundation.Size.minimumTapTarget, minHeight: IumrahFoundation.Size.minimumTapTarget)
-            .background {
-                Circle().fill(Color(uiColor: .secondarySystemBackground))
-                    .overlay { if let tint { Circle().fill(tint) } }
-            }
-            .opacity(configuration.isPressed ? 0.75 : 1)
-    }
-}
-
-/// All custom signature-header controls have the same actual glass bounds.
-/// The native interactive material owns the optical and touch response.
-struct IumrahHeaderGlassButton: View {
+/// Single layout contract shared by the root and purchase flows.
+struct IumrahHeaderButton: View {
     static let diameter = IumrahFoundation.Size.chromeDiameter
     static let spacing: CGFloat = 6
     static let pairWidth: CGFloat = diameter * 2 + spacing
@@ -141,10 +98,9 @@ struct IumrahHeaderGlassButton: View {
     let action: () -> Void
 
     var body: some View {
-        IumrahGlassIconButton(systemName: systemName,
-            size: Self.diameter, fontSize: 19, foreground: .white,
+        IumrahIconButton(systemName: systemName,
+            size: Self.diameter, fontSize: 18, foreground: .iumrahInk,
             accessibilityLabel: accessibilityLabel, action: action)
-            .environment(\.colorScheme, .dark)
     }
 }
 
@@ -153,10 +109,7 @@ struct IumrahNativeHeaderActionGroup<Content: View>: View {
     private let content: Content
     init(@ViewBuilder content: () -> Content) { self.content = content() }
     var body: some View {
-        IumrahGlassGroup(spacing: 0) {
-            HStack(spacing: IumrahHeaderGlassButton.spacing) { content }
-        }
-        .environment(\.colorScheme, .dark)
+        HStack(spacing: IumrahHeaderButton.spacing) { content }
     }
 }
 
@@ -170,24 +123,33 @@ struct IumrahJourneySheetStyle: ViewModifier {
     }
 }
 
-/// Shared header: flight selection optionally adds its route and step title.
-/// The search summary expands independently of the black surface.
+/// Brand, back and contextual actions remain in normal reading order on a compact row.
+struct IumrahJourneyNavigationRow<Actions: View>: View {
+    let backLabel: String
+    let back: () -> Void
+    @ViewBuilder var actions: () -> Actions
+
+    var body: some View {
+        IumrahTabNavigationRow {
+            IumrahHeaderButton(systemName: "chevron.backward", accessibilityLabel: backLabel, action: back)
+        } trailing: {
+            actions()
+        }
+        .padding(.top, 10)
+    }
+}
+
 struct IumrahJourneyHeader<Summary: View>: View {
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var chrome: AppChromeStore
     @EnvironmentObject private var settings: AppSettingsStore
     @ObservedObject private var notifications = ClientNotificationCenter.shared
-    @Environment(\.journeyRefreshing) private var refreshing
-    @Environment(\.journeyHeaderPull) private var pull
-    @Environment(\.iumrahPullHandler) private var pullHandler
     @Environment(\.journeyTopInset) private var topInset
     var showsNotifications: Bool = false
     let onBack: (() -> Void)?
     let pageBackground: Color
     let summary: Summary
     struct FlightHeading {
-        let origin: String
-        let destination: String
         let title: String
     }
     let flightHeading: FlightHeading?
@@ -202,83 +164,49 @@ struct IumrahJourneyHeader<Summary: View>: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            VStack(alignment: .leading, spacing: 16) {
-            HStack(spacing: 4) {
-                IumrahHeaderGlassButton(systemName: "chevron.backward",
-                    accessibilityLabel: IumrahAccessibilityCopy.text(settings.language, ru: "Назад", en: "Back", uz: "Orqaga", cy: "Орқага", tr: "Geri", id: "Kembali")) { if let onBack { onBack() } else { dismiss() } }
-                    .frame(width: showsNotifications ? IumrahHeaderGlassButton.pairWidth : IumrahHeaderGlassButton.diameter, alignment: .leading)
-                Spacer(minLength: 0)
-                Image("HeaderWordmarkLight")
-                    .resizable().renderingMode(.template).scaledToFit()
-                    .frame(maxWidth: IumrahSignatureHeaderGeometry.logoWidth, maxHeight: IumrahSignatureHeaderGeometry.logoHeight)
-                    .accessibilityLabel("iumrah")
-                Spacer(minLength: 0)
-                IumrahNativeHeaderActionGroup {
-                    if showsNotifications {
-                        IumrahHeaderGlassButton(systemName: notifications.unreadCount > 0 ? "bell.badge" : "bell",
-                            accessibilityLabel: IumrahAccessibilityCopy.text(settings.language,
-                                ru: "Уведомления", en: "Notifications", uz: "Bildirishnomalar", cy: "Билдиришномалар", tr: "Bildirimler", id: "Notifikasi")) { chrome.openNotifications() }
-                            .overlay(alignment: .topTrailing) {
-                                if notifications.unreadCount > 0 {
-                                    Text(notifications.unreadCount > 99 ? "99+" : String(notifications.unreadCount))
-                                        .font(.system(size: 10, weight: .semibold, design: .default))
-                                        .foregroundStyle(.black).padding(.horizontal, 4).padding(.vertical, 2)
-                                        .background(.white, in: Capsule()).allowsHitTesting(false).accessibilityHidden(true)
-                                }
-                            }
-                            .accessibilityValue(String(notifications.unreadCount))
-                    }
-                    IumrahSignatureHelpButton()
+        VStack(alignment: .leading, spacing: 16) {
+            IumrahJourneyNavigationRow(
+                backLabel: IumrahAccessibilityCopy.text(settings.language, ru: "Назад", en: "Back", uz: "Orqaga", cy: "Орқага", tr: "Geri", id: "Kembali"),
+                back: { if let onBack { onBack() } else { dismiss() } }
+            ) {
+                if showsNotifications {
+                    notificationButton
                 }
+                IumrahSignatureHelpButton()
             }
-            .foregroundStyle(.white)
-            .environment(\.colorScheme, .dark)
-            .frame(height: IumrahSignatureHeaderGeometry.logoHeight)
-            .padding(.horizontal, 20)
             if let heading = flightHeading {
-                VStack(alignment: .leading, spacing: 12) {
-                    HStack(alignment: .center, spacing: 12) {
-                        Text(heading.origin).font(IumrahType.bold(36, relativeTo: .largeTitle)).lineLimit(1).minimumScaleFactor(0.7)
-                        Image(systemName: "airplane").font(.system(size: 22, weight: .medium))
-                            .frame(maxWidth: .infinity).accessibilityHidden(true)
-                        Text(heading.destination).font(IumrahType.bold(36, relativeTo: .largeTitle)).lineLimit(1).minimumScaleFactor(0.7)
-                    }.accessibilityElement(children: .combine)
-                    Text(heading.title).font(IumrahType.bold(23, relativeTo: .title2))
-                        .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityAddTraits(.isHeader)
-                }.foregroundStyle(.white).padding(.horizontal, 20)
+                // The editable search card directly below already presents both airport codes.
+                Text(heading.title)
+                    .font(IumrahType.sectionTitle)
+                    .foregroundStyle(Color.iumrahInk)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                    .padding(.horizontal, IumrahDesign.pagePadding)
             }
-            }
-            .padding(.top, IumrahSignatureHeaderGeometry.topInset + topInset)
-            .padding(.bottom, flightHeading == nil ? IumrahSignatureHeaderGeometry.lowerInset : 62)
-            .frame(maxWidth: .infinity)
-            .background {
-                if flightHeading != nil {
-                    ZStack(alignment: .bottom) {
-                        IumrahFlightPalette.hero
-                        IumrahHemisphereMap(presentation: .horizon, palette: .dark, isAnimating: false, lightIntensity: 0.85, mapOpacity: 0.42)
-                            .frame(height: 148)
-                    }
-                } else {
-                    IumrahWorldDotsHeaderBackground(mapOpacity: 0.30, isAnimating: false)
-                }
-            }
-            .offset(y: 0)
-            .transaction { $0.animation = nil }
-
-            // The fixed overlap is relative to the *collapsed* summary. When
-            // expanded, only the card below the boundary grows downward.
             summary
                 .foregroundStyle(Color.iumrahInk)
-                .padding(.horizontal, 18)
-                .offset(y: -IumrahSignatureHeaderGeometry.summaryOverlap)
-                .padding(.bottom, -IumrahSignatureHeaderGeometry.summaryOverlap)
-
-
+                .padding(.horizontal, IumrahDesign.pagePadding)
         }
+        .padding(.top, topInset)
         .background(pageBackground)
         .background(IumrahNoVerticalBounce())
+    }
+
+    private var notificationButton: some View {
+        IumrahHeaderButton(systemName: notifications.unreadCount > 0 ? "bell.badge" : "bell",
+            accessibilityLabel: IumrahAccessibilityCopy.text(settings.language,
+                ru: "Уведомления", en: "Notifications", uz: "Bildirishnomalar", cy: "Билдиришномалар", tr: "Bildirimler", id: "Notifikasi")) { chrome.openNotifications() }
+            .overlay(alignment: .topTrailing) {
+                if notifications.unreadCount > 0 {
+                    Text(notifications.unreadCount > 99 ? "99+" : String(notifications.unreadCount))
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(Color.iumrahPrimaryButtonText)
+                        .padding(.horizontal, 4).padding(.vertical, 2)
+                        .background(Color.iumrahPrimaryButtonBackground, in: Capsule())
+                        .allowsHitTesting(false).accessibilityHidden(true)
+                }
+            }
+            .accessibilityValue(String(notifications.unreadCount))
     }
 }
 
@@ -302,18 +230,9 @@ enum IumrahHotelPhotoIdentity {
     }
 }
 
-private struct JourneyHeaderFrameKey: PreferenceKey {
-    static var defaultValue: CGRect = .null
-    static func reduce(value: inout CGRect, nextValue: () -> CGRect) { value = nextValue() }
-}
-private struct JourneyHeaderPullKey: EnvironmentKey { static let defaultValue: CGFloat = 0 }
 private struct JourneyTopInsetKey: EnvironmentKey { static let defaultValue: CGFloat = 0 }
 private struct JourneyRefreshingKey: EnvironmentKey { static let defaultValue = false }
 extension EnvironmentValues {
-    var journeyHeaderPull: CGFloat {
-        get { self[JourneyHeaderPullKey.self] }
-        set { self[JourneyHeaderPullKey.self] = newValue }
-    }
     var journeyTopInset: CGFloat {
         get { self[JourneyTopInsetKey.self] }
         set { self[JourneyTopInsetKey.self] = newValue }
@@ -324,9 +243,7 @@ extension EnvironmentValues {
     }
 }
 
-/// Tracks the scrolling header. Refresh progress belongs below the summary,
-/// not in the logo/status-bar area. No timer or simulated network delay.
-// Compatibility name: layout only. Pull-to-refresh intentionally removed.
+/// Apply the safe-area inset to the header while allowing the page to scroll under it.
 struct IumrahJourneyRefresh: ViewModifier {
     let action: () async -> Void
     func body(content: Content) -> some View {
@@ -334,7 +251,6 @@ struct IumrahJourneyRefresh: ViewModifier {
             content
                 .environment(\.journeyTopInset, viewport.safeAreaInsets.top)
                 .environment(\.journeyRefreshing, false)
-                .environment(\.journeyHeaderPull, 0)
                 .environment(\.iumrahSearchPullActive, false)
                 .ignoresSafeArea(.container, edges: .top)
                 .background(Color.iumrahPageBackground.ignoresSafeArea())

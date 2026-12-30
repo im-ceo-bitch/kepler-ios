@@ -38,38 +38,30 @@ private enum BrandContent {
         .init(id:7,label:.init("Почувствуйте разницу","Experience the difference","Farqni his qiling"),title:.init("Два формата. Совершенно разный опыт.","Two formats. A completely different experience.","Ikki format. Butunlay boshqa tajriba."),detail:.init("Узнайте, чем индивидуальная умра с iumrah отличается от традиционного группового путешествия.","Discover how individual Umrah with iumrah differs from traditional group travel.","iumrah bilan individual umra an’anaviy guruhli safardan qanday farq qilishini biling."),icon:"arrow.left.arrow.right")
     ]
 }
-private struct BrandSurface: ViewModifier {
-    func body(content: Content) -> some View { content.foregroundStyle(.white).background(LinearGradient(colors:[Color(white:0.12),Color(white:0.025)],startPoint:.topLeading,endPoint:.bottomTrailing),in:RoundedRectangle(cornerRadius:24)).environment(\.colorScheme,.dark) }
-}
-private struct BrandCTA: View {
-    let title: String; let action: () -> Void
-    var body: some View { Button(action: action) { HStack { Spacer(minLength:0); Text(title).font(.system(.subheadline,design:.default,weight:.semibold)).multilineTextAlignment(.center); Spacer(minLength:0) }.foregroundStyle(.black).padding(12).frame(minHeight:44).background(.white,in:Capsule()) }.buttonStyle(.plain) }
-}
 struct IumrahSloganCard: View {
     @EnvironmentObject private var settings: AppSettingsStore
     var body: some View {
         VStack(alignment:.leading,spacing:14) {
-            Text("iumrah").font(.system(size:34,weight:.heavy,design:.default))
+            Image("HeaderWordmarkLight").resizable().renderingMode(.template).scaledToFit()
+                .frame(width: 122, height: 40).foregroundStyle(Color.iumrahInk).accessibilityLabel("iumrah")
             Text(BrandContent.slogan.value(settings.language)).font(.system(.title2,design:.default,weight:.bold)).fixedSize(horizontal:false,vertical:true)
-            Text(BrandContent.subtitle.value(settings.language)).font(.subheadline).foregroundStyle(Color.white.opacity(0.72))
-            Divider().overlay(Color.white.opacity(0.14))
-            Text("iumrah.app").font(.caption).foregroundStyle(Color.white.opacity(0.6))
-        }.frame(maxWidth:.infinity,alignment:.leading).padding(24)
-            .background { IumrahWorldDotsHeaderBackground(mapOpacity:0.25).overlay { LinearGradient(colors:[.black.opacity(0.05),.black.opacity(0.85)],startPoint:.top,endPoint:.bottom) } }
-            .clipShape(RoundedRectangle(cornerRadius:24)).foregroundStyle(.white).environment(\.colorScheme,.dark)
+            Text(BrandContent.subtitle.value(settings.language)).font(.subheadline).foregroundStyle(Color.iumrahMuted)
+            Color.iumrahLine.frame(height: 1)
+            Text("iumrah.app").font(.caption).foregroundStyle(Color.iumrahMuted)
+        }.iumrahCard()
     }
 }
 struct IumrahMissionCard: View {
     @EnvironmentObject private var settings: AppSettingsStore
     var body: some View {
         VStack(alignment:.leading,spacing:16) {
-            Text(BrandContent.reasons[0].label.value(settings.language).uppercased()).font(.caption.weight(.medium)).foregroundStyle(Color.white.opacity(0.55))
+            Text(BrandContent.reasons[0].label.value(settings.language).uppercased()).font(.caption.weight(.medium)).foregroundStyle(Color.iumrahMuted)
             Text(BrandContent.missionTitle.value(settings.language)).font(.system(.title2,design:.default,weight:.bold))
-            Text(BrandContent.mission.value(settings.language)).font(.subheadline).foregroundStyle(Color.white.opacity(0.75))
-            Divider().overlay(Color.white.opacity(0.15))
+            Text(BrandContent.mission.value(settings.language)).font(.subheadline).foregroundStyle(Color.iumrahMuted)
+            Color.iumrahLine.frame(height: 1)
             Text(BrandContent.missionEnd.value(settings.language)).font(.subheadline.weight(.medium))
-            HStack { Text("iumrah").font(.title3.bold()); Spacer(); Image(systemName:"heart").foregroundStyle(Color.white.opacity(0.5)) }
-        }.padding(22).frame(maxWidth:.infinity,alignment:.leading).modifier(BrandSurface())
+            HStack { Text("iumrah").font(.title3.bold()); Spacer(); Image(systemName:"heart").foregroundStyle(Color.iumrahMuted) }
+        }.iumrahCard()
     }
 }
 struct WhyIumrahCarousel: View {
@@ -85,7 +77,7 @@ struct WhyIumrahCarousel: View {
             IumrahHomeStorefrontShelf {
                 ForEach(BrandContent.reasons) { reason in
                     Button { showing = true } label: {
-                        IumrahHomeStorefrontCard(image: ["MakkahBackground", "AboutIumrahPilgrims", "IumrahCareTeamHero", "TransferCarnival", "IumrahConfiguratorHero", "IumrahFlightsHomeCard", "AboutIumrahKaabaTouch", "GiftCardTogether"][reason.id], eyebrow: reason.label.value(settings.language), title: reason.title.value(settings.language), subtitle: reason.detail.value(settings.language), symbol: reason.icon)
+                        IumrahHomeStorefrontCard(image: ["MakkahBackground", "AboutIumrahPilgrims", "IumrahCareTeamHero", "TransferCarnival", "IumrahConfiguratorHero", "IumrahFlightsHomeCard", "AboutIumrahKaabaTouch", "TravelCompanionsCover"][reason.id], eyebrow: reason.label.value(settings.language), title: reason.title.value(settings.language), subtitle: reason.detail.value(settings.language), symbol: reason.icon)
                     }.buttonStyle(.plain)
                 }
             }
@@ -100,10 +92,10 @@ struct WhyIumrahView: View {
     var primaryTitle: String? = nil
     var onPrimary: (() -> Void)? = nil
     private func t(_ r:String,_ e:String,_ u:String)->String { BrandText(r,e,u).value(settings.language) }
-    private func photo(_ asset:String)->some View { Image(asset).resizable().scaledToFill().frame(height:210).frame(maxWidth:.infinity).clipped().clipShape(RoundedRectangle(cornerRadius:18)) }
-    private func story(_ title:String,_ body:String,_ asset:String)->some View { VStack(alignment:.leading,spacing:12) { photo(asset); Text(title).font(.system(.title2,design:.default,weight:.bold)); Text(body).font(.body).foregroundStyle(.secondary) }.padding(16).frame(maxWidth:.infinity,alignment:.leading).background(Color.iumrahCardBackground,in:RoundedRectangle(cornerRadius:24)) }
+    private func photo(_ asset:String)->some View { Image(asset).resizable().scaledToFill().frame(height:210).frame(maxWidth:.infinity).clipped().clipShape(RoundedRectangle(cornerRadius: IumrahDesign.compactRadius, style: .continuous)) }
+    private func story(_ title:String,_ body:String,_ asset:String)->some View { VStack(alignment:.leading,spacing:12) { photo(asset); Text(title).font(.system(.title2,design:.default,weight:.bold)); Text(body).font(.body).foregroundStyle(.secondary) }.padding(IumrahDesign.cardPadding).frame(maxWidth:.infinity,alignment:.leading).iumrahSurface() }
     var body: some View {
-        ScrollView { LazyVStack(alignment:.leading,spacing:20) {
+        ScrollView { LazyVStack(alignment:.leading,spacing:18) {
             heroSection
             story(t("Это ваше путешествие.","This is your journey.","Bu sizning safaringiz."),t("Не нужно ждать, пока соберутся десятки других паломников. Ваше путешествие строится вокруг вас и вашей семьи.","No waiting for dozens of other pilgrims. Your journey is built around you and your family.","O‘nlab boshqa ziyoratchilarni kutish shart emas. Safar siz va oilangizga mos tashkil qilinadi."),"AboutIumrahPilgrims")
             story(t("Каждый ваш вопрос важен.","Every question matters.","Har bir savolingiz muhim."),t("В большой группе индивидуального внимания может не хватать всем. Ваш персональный гид помогает именно вашей семье.","In a large group, personal attention may be limited. Your private guide helps your family.","Katta guruhda har bir kishiga e’tibor yetmasligi mumkin. Shaxsiy gidingiz oilangizga yordam beradi."),"IumrahCareTeamHero")
@@ -115,16 +107,16 @@ struct WhyIumrahView: View {
             IumrahMissionCard()
             IumrahSloganCard()
             Button(primaryTitle ?? t("Создать своё путешествие","Create your journey","O‘z safaringizni tuzing")) { if let onPrimary { onPrimary() } else { dismiss() } }.buttonStyle(IumrahPrimaryButtonStyle())
-        }.padding(16) }.background(Color.iumrahPageBackground).navigationTitle(BrandContent.why.value(settings.language)).navigationBarTitleDisplayMode(.inline).toolbar { ToolbarItem(placement:.topBarTrailing) { Button { dismiss() } label:{ Image(systemName:"xmark") } } }
+        }.padding(IumrahDesign.cardPadding) }.background(Color.iumrahPageBackground).navigationTitle(BrandContent.why.value(settings.language)).navigationBarTitleDisplayMode(.inline).toolbar { ToolbarItem(placement:.topBarTrailing) { Button { dismiss() } label:{ Image(systemName:"xmark") } } }
     }
     private var heroSection: some View {
-        VStack(alignment:.leading,spacing:14) { photo("AboutIumrahKaabaCorner"); Text(t("Возможно, именно так вы всегда хотели совершить умру.","Perhaps this is how you always wanted to perform Umrah.","Balki umrani aynan shunday ado etishni istagandirsiz.")).font(.system(.largeTitle,design:.default,weight:.bold)); Text(t("Вместе со своими близкими. Без спешки. Без необходимости подстраиваться под других.","With your loved ones. Without rushing or adapting to others.","Yaqinlaringiz bilan. Shoshilmasdan. Boshqalarga moslashmasdan.")).foregroundStyle(Color.white.opacity(0.75)) }.padding(18).modifier(BrandSurface())
+        VStack(alignment:.leading,spacing:14) { photo("AboutIumrahKaabaCorner"); Text(t("Возможно, именно так вы всегда хотели совершить умру.","Perhaps this is how you always wanted to perform Umrah.","Balki umrani aynan shunday ado etishni istagandirsiz.")).font(.system(.largeTitle,design:.default,weight:.bold)); Text(t("Вместе со своими близкими. Без спешки. Без необходимости подстраиваться под других.","With your loved ones. Without rushing or adapting to others.","Yaqinlaringiz bilan. Shoshilmasdan. Boshqalarga moslashmasdan.")).foregroundStyle(Color.iumrahMuted) }.iumrahCard()
     }
     private var transportSection: some View {
-        VStack(alignment:.leading,spacing:12) { Text(t("Ваш автомобиль. Ваш маршрут.","Your car. Your route.","Avtomobilingiz. Yo‘nalishingiz.")).font(.system(.title2,design:.default,weight:.bold)); Image("TransferCarnival").resizable().scaledToFit().frame(height:145).frame(maxWidth:.infinity); ForEach([t("Встреча в аэропорту","Airport pickup","Aeroportda kutib olish"),t("Индивидуальные трансферы","Private transfers","Shaxsiy transferlar"),t("Переезды между городами","Intercity travel","Shaharlar orasida safar"),t("Поездки по программе зияратов","Ziyarat trips","Ziyorat dasturi bo‘yicha safarlar")],id:\.self){ Label($0,systemImage:"checkmark.circle") } }.padding(18).frame(maxWidth:.infinity,alignment:.leading).background(Color.iumrahCardBackground,in:RoundedRectangle(cornerRadius:24))
+        VStack(alignment:.leading,spacing:12) { Text(t("Ваш автомобиль. Ваш маршрут.","Your car. Your route.","Avtomobilingiz. Yo‘nalishingiz.")).font(.system(.title2,design:.default,weight:.bold)); Image("TransferCarnival").resizable().scaledToFit().frame(height:145).frame(maxWidth:.infinity); ForEach([t("Встреча в аэропорту","Airport pickup","Aeroportda kutib olish"),t("Индивидуальные трансферы","Private transfers","Shaxsiy transferlar"),t("Переезды между городами","Intercity travel","Shaharlar orasida safar"),t("Поездки по программе зияратов","Ziyarat trips","Ziyorat dasturi bo‘yicha safarlar")],id:\.self){ Label($0,systemImage:"checkmark.circle") } }.padding(18).frame(maxWidth:.infinity,alignment:.leading).iumrahSurface()
     }
     private var supportSection: some View {
-        VStack(alignment:.leading,spacing:12) { Text(t("Вы не останетесь одни.","You are not alone.","Siz yolg‘iz qolmaysiz.")).font(.title2.bold()); Text("iumrah " + t("Поддержка","Support","Yordam")).foregroundStyle(.secondary); ForEach(Array([t("Создаёте путешествие","Create your journey","Safaringizni tuzasiz"),t("Проверяем наличие и стоимость","We check availability and price","Mavjudlik va narxni tekshiramiz"),t("Оформляем документы","Prepare documents","Hujjatlarni tayyorlaymiz"),t("Встречаем в Саудовской Аравии","Meet you in Saudi Arabia","Saudiya Arabistonida kutib olamiz"),t("Сопровождаем до возвращения домой","Support you until you return home","Uyga qaytguningizcha hamrohlik qilamiz")].enumerated()),id:\.offset) { item in HStack { Text("\(item.offset+1)").font(.headline.monospacedDigit()).frame(width:28,height:28).background(Color.secondary.opacity(0.12),in:Circle()); Text(item.element).font(.subheadline) } } }.padding(18).frame(maxWidth:.infinity,alignment:.leading).background(Color.iumrahCardBackground,in:RoundedRectangle(cornerRadius:24))
+        VStack(alignment:.leading,spacing:12) { Text(t("Вы не останетесь одни.","You are not alone.","Siz yolg‘iz qolmaysiz.")).font(.title2.bold()); Text("iumrah " + t("Поддержка","Support","Yordam")).foregroundStyle(.secondary); ForEach(Array([t("Создаёте путешествие","Create your journey","Safaringizni tuzasiz"),t("Проверяем наличие и стоимость","We check availability and price","Mavjudlik va narxni tekshiramiz"),t("Оформляем документы","Prepare documents","Hujjatlarni tayyorlaymiz"),t("Встречаем в Саудовской Аравии","Meet you in Saudi Arabia","Saudiya Arabistonida kutib olamiz"),t("Сопровождаем до возвращения домой","Support you until you return home","Uyga qaytguningizcha hamrohlik qilamiz")].enumerated()),id:\.offset) { item in HStack { Text("\(item.offset+1)").font(.headline.monospacedDigit()).frame(width:28,height:28).background(Color.secondary.opacity(0.12),in:Circle()); Text(item.element).font(.subheadline) } } }.padding(18).frame(maxWidth:.infinity,alignment:.leading).iumrahSurface()
     }
     private var priceExample: some View {
         VStack(alignment:.leading,spacing:11) {
@@ -132,7 +124,7 @@ struct WhyIumrahView: View {
             ForEach(Array(zip([t("Авиабилеты","Flights","Aviachiptalar"),t("Проживание","Hotels","Mehmonxonalar"),t("Визы","Visas","Vizalar"),t("Трансфер","Transfer","Transfer"),t("Персональный гид","Private guide","Shaxsiy gid"),t("Зияраты","Ziyarats","Ziyoratlar"),t("Поддержка и комиссия · 9%","Support and fee · 9%","Yordam va komissiya · 9%"),t("Комиссия оплаты · 2%","Payment fee · 2%","To‘lov komissiyasi · 2%"),t("Округление","Rounding","Yaxlitlash")],["1 098 $","1 289.22 $","240 $","473.72 $","400 $","200 $","333.08 $","82.40 $","3.58 $"]).enumerated()),id:\.offset) { item in HStack { Text(item.element.0).font(.subheadline); Spacer(); Text(item.element.1).font(.subheadline.weight(.semibold)).monospacedDigit() } }
             Divider(); HStack { Text(t("Стоимость путешествия","Total journey price","Safar narxi")).font(.headline); Spacer(); Text("4 120 $").font(.title2.bold()) }
             Text(t("Пример пакета на двоих. Стоимость зависит от выбранных услуг.","Example for two travelers. Price depends on selected services.","Ikki kishilik paket misoli. Narx tanlangan xizmatlarga bog‘liq.")).font(.caption).foregroundStyle(.secondary)
-        }.padding(18).background(Color.iumrahCardBackground,in:RoundedRectangle(cornerRadius:24))
+        }.padding(18).iumrahSurface()
     }
     private var comparison: some View {
         VStack(alignment:.leading,spacing:12) {
@@ -140,27 +132,6 @@ struct WhyIumrahView: View {
             HStack(alignment:.top,spacing:12) { VStack(alignment:.leading){ Image("AboutIumrahPilgrims").resizable().scaledToFill().frame(height:120).clipped().clipShape(RoundedRectangle(cornerRadius:12)); Text(t("Групповая умра","Group Umrah","Guruhli umra")).font(.headline) }; VStack(alignment:.leading){ Image("IumrahCareTeamHero").resizable().scaledToFill().frame(height:120).clipped().clipShape(RoundedRectangle(cornerRadius:12)); Text("iumrah").font(.headline) } }
             ForEach(Array(zip([t("Общее расписание","Shared schedule","Umumiy jadval"),t("Гид на группу","Group guide","Guruh gidi"),t("Общий транспорт","Shared transport","Umumiy transport"),t("Готовый маршрут","Fixed route","Tayyor yo‘nalish"),t("Цена всего тура","Tour price","Tur narxi"),t("Общий темп","Group pace","Umumiy sur’at")],[t("Ваше расписание","Your schedule","Jadvalingiz"),t("Персональный гид","Private guide","Shaxsiy gid"),t("Личный автомобиль","Private car","Shaxsiy avtomobil"),t("Ваш выбор","Your choice","Tanlovingiz"),t("Стоимость каждой услуги","Itemized pricing","Har bir xizmat narxi"),t("Ваш темп","Your pace","O‘z sur’atingiz")]).enumerated()),id:\.offset){ item in Divider(); HStack(alignment:.top){ Text(item.element.0).foregroundStyle(.secondary).frame(maxWidth:.infinity,alignment:.leading); Label(item.element.1,systemImage:"checkmark").fontWeight(.medium).frame(maxWidth:.infinity,alignment:.leading) }.font(.subheadline) }
             Text(t("Сравнение типичных форматов путешествия. Условия отдельных туроператоров могут отличаться. Фотографии иллюстративные.","Comparison of typical travel formats. Individual operators may differ. Images are illustrative.","Odatdagi safar formatlari taqqoslandi. Ayrim turoperatorlar shartlari farq qilishi mumkin. Rasmlar namuna sifatida berilgan.")).font(.caption).foregroundStyle(.secondary)
-        }.padding(18).background(Color.iumrahCardBackground,in:RoundedRectangle(cornerRadius:24))
-    }
-}
-struct IumrahWelcomeOnboarding: View {
-    @EnvironmentObject private var settings: AppSettingsStore
-    @State private var page = 0
-    let onFinish: () -> Void
-    private func t(_ r:String,_ e:String,_ u:String)->String { BrandText(r,e,u).value(settings.language) }
-    private var titles:[String] { [BrandContent.slogan.value(settings.language),BrandContent.reasons[0].title.value(settings.language),t("Только вы и ваша семья.","Only you and your family.","Faqat siz va oilangiz."),BrandContent.reasons[4].title.value(settings.language),t("Мы рядом на каждом этапе.","We are here at every stage.","Har bir bosqichda yoningizdamiz."),BrandContent.reasons[5].title.value(settings.language)] }
-    private var details:[String] { [t("Индивидуальная умра нового поколения.","A new generation of individual Umrah.","Yangi avlod individual umrasi."),t("Создайте собственное путешествие для себя и своих близких.","Create your own journey for your loved ones.","O‘zingiz va yaqinlaringiz uchun safar tuzing."),t("Ваш персональный гид. Ваш автомобиль. Ваше расписание.","Your private guide. Your car. Your schedule.","Shaxsiy gidingiz. Avtomobilingiz. Jadvalingiz."),BrandContent.reasons[4].detail.value(settings.language),BrandContent.reasons[6].detail.value(settings.language),BrandContent.reasons[5].detail.value(settings.language)] }
-    var body: some View {
-        VStack(spacing:12) {
-            HStack { Text("iumrah").font(.title.bold()); Spacer(); Menu { ForEach(AppSettingsStore.Language.allCases) { language in Button(language.title) { settings.language = language } } } label:{ Image(systemName:"globe").padding(8) }; Button(t("Пропустить","Skip","O‘tkazib yuborish"),action:onFinish).font(.subheadline) }.padding(.horizontal,20)
-            HStack(spacing:4) { ForEach(0..<6){i in Capsule().fill(Color.white.opacity(i<=page ? 1 : 0.22)).frame(height:3) } }.padding(.horizontal,20)
-            TabView(selection:$page) { ForEach(0..<6){ i in ScrollView(showsIndicators:false) { VStack(alignment:.leading,spacing:16) {
-                if i == 3 { VStack(alignment:.leading,spacing:20){ ForEach(["airplane","bed.double","car.side","person.2"],id:\.self){ icon in Label(t(icon=="airplane" ? "Авиабилеты" : icon=="bed.double" ? "Отели" : icon=="car.side" ? "Трансфер" : "Персональный гид",icon=="airplane" ? "Flights" : icon=="bed.double" ? "Hotels" : icon=="car.side" ? "Transfer" : "Private guide",icon=="airplane" ? "Aviachiptalar" : icon=="bed.double" ? "Mehmonxonalar" : icon=="car.side" ? "Transfer" : "Shaxsiy gid"),systemImage:icon).font(.title3) } }.frame(maxWidth:.infinity,minHeight:200,alignment:.center) }
-                else { Image(["AboutIumrahKaabaCorner","AboutIumrahPilgrims","IumrahCareTeamHero","AboutIumrahKaabaTouch","MakkahBackground","AboutIumrahKaabaTouch"][i]).resizable().scaledToFill().frame(height:240).frame(maxWidth:.infinity).clipped().clipShape(RoundedRectangle(cornerRadius:22)) }
-                Text(titles[i]).font(.system(.largeTitle,design:.default,weight:.bold)); Text(details[i]).font(.body).foregroundStyle(Color.white.opacity(0.75))
-            }.padding(20) }.tag(i) } }.tabViewStyle(.page(indexDisplayMode:.never))
-            BrandCTA(title:page == 5 ? t("Начать пользоваться iumrah","Start using iumrah","iumrah’dan foydalanishni boshlash") : t("Продолжить","Continue","Davom etish")) { if page == 5 { onFinish() } else { withAnimation(.easeInOut(duration:0.25)){page+=1}; IumrahHaptics.selection() } }.padding(.horizontal,20)
-            HStack { Button { if page>0 { page-=1 } } label:{ Image(systemName:"chevron.left").frame(width:44,height:44) }.disabled(page==0); Spacer(); Text("\(page+1) / 6").font(.caption.monospacedDigit()); Spacer(); Button { if page<5 { page+=1 } } label:{ Image(systemName:"chevron.right").frame(width:44,height:44) }.disabled(page==5) }.padding(.horizontal,20)
-        }.padding(.vertical,8).foregroundStyle(.white).background { IumrahWorldDotsHeaderBackground(mapOpacity:0.15).ignoresSafeArea() }.environment(\.colorScheme,.dark)
+        }.padding(18).iumrahSurface()
     }
 }

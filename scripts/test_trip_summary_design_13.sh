@@ -26,15 +26,19 @@ python3 - <<'PY'
 from pathlib import Path
 s=Path('Sources/Views/Package/FinalPackageView.swift').read_text()
 price=s.split('var priceBreakdownCard: some View {',1)[1].split('var chartCard:',1)[0]
+summary=s.split('var summaryHero: some View {',1)[1].split('func heroMetric(',1)[0]
+capsule=s.split('private struct TripReviewCapsuleStyle: ButtonStyle {',1)[1]
+tokens=Path('Sources/Core/IumrahFoundation.swift').read_text()
+button=Path('Sources/Core/DesignSystem.swift').read_text().split('private struct IumrahActionButtonBody',1)[1].split('struct IumrahPrimaryButtonStyle',1)[0]
 checks={
  'flat price rows without disclosure': 'disclosure(' not in price and 'ForEach(displayPriceRows(price))' in price,
  'both fees and rounding stay visible': all(x in price for x in ['supportAmountUsd','paymentAmountUsd','roundingUsd','summaryPricePair()']),
- 'hero image and gradient': 'Image("AboutIumrahKaabaCorner")' in s and 'LinearGradient(colors:' in s,
+ 'summary card presents dates, accessible stay metrics and prices': all(x in summary for x in ['.iumrahCard()', 'dateRange(journey.trip.departureDate, journey.trip.returnDate)', 'summaryTypeSize.isAccessibilitySize', 'AnyLayout(VStackLayout(', 'heroMetric(summaryStay.totalDays', 'heroMetric(summaryStay.makkahNights', 'heroMetric(summaryStay.madinahNights', 'summaryPricePair()']) and 'LinearGradient(' not in summary,
  'chart separated from price list': 'case .chart: return AnyView(chartCard)' in s,
  'one compact booking bar and actual action': 'Button(copy("Забронировать", "Book"' in s and 'if canBook { isProfileSheetPresented = true; return }' in s,
  'save and share connected to actual server function': 'requestSave(share: true)' in s and 'await saveCurrentPackage()' in s and 'TripSummarySavedClient.save' in s,
  'flight, hotel and vehicle edit sessions retained': all(x in s for x in ['capsuleAction(changeTitle)', 'TripSummaryEditSession(kind: .flights','TripSummaryEditSession(kind: .hotel(city)','TripSummaryEditSession(kind: .transfer']),
- 'capsules minimum tap size and disabled appearance': 'minHeight: 44' in s and '.opacity(!isEnabled ? 0.45' in s,
+ 'capsules minimum tap size and disabled appearance': 'IumrahActionButtonStyle(' in capsule and 'compact: !fillsWidth' in capsule and 'minimumTapTarget: CGFloat = 44' in tokens and all(x in button for x in ['minHeight: compact ? IumrahFoundation.Size.minimumTapTarget : IumrahDesign.controlHeight', '.background(surface, in: Capsule())', '.opacity(isEnabled ? (pressed ? 0.76 : 1) : 0.45)']),
  'real price and quote validation retained': 'price.reconciles(with: quote.totalPackagePrice)' in s,
 }
 for k,v in checks.items(): print(('PASS: ' if v else 'FAIL: ')+k)

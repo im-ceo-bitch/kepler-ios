@@ -7,9 +7,7 @@ struct AfterUmrahView: View {
 
     @Environment(\.colorScheme) private var colorScheme
 
-    private var palette: UmrahFlowPalette {
-        colorScheme == .dark ? .dark : .light
-    }
+    private let palette = UmrahFlowPalette.standard
 
     var body: some View {
         GeometryReader { proxy in
@@ -50,8 +48,8 @@ struct AfterUmrahView: View {
                                 .font(.system(size: 15, weight: .bold, design: .default))
                                 .foregroundStyle(colorScheme == .dark ? .black : .white)
                                 .padding(.horizontal, 22)
-                                .frame(height: 54)
-                                .iumrahGlass(in: Capsule(), interactive: true, tint: palette.accent.opacity(0.58))
+                                .frame(minHeight: IumrahDesign.controlHeight)
+                                .iumrahControlSurface(in: Capsule(), tint: Color.iumrahAccent)
                         }
                         .buttonStyle(.plain)
 
@@ -66,7 +64,7 @@ struct AfterUmrahView: View {
                                 .foregroundStyle(palette.textPrimary)
                                 .padding(.horizontal, 18)
                                 .frame(height: 46)
-                                .iumrahGlass(in: Capsule(), interactive: true)
+                                .iumrahControlSurface(in: Capsule())
                         }
                         .buttonStyle(.plain)
 

@@ -20,11 +20,11 @@ checks={
  'guest account lookup preserved':'compactGuestActions' in a and 'IumrahFindBookingView()' in a,
  'existing OTP access preserved':'startEmailLogin(' in r and 'confirmPhoneLogin(' in r,
  'static splash':'TimelineView' not in s and 'IumrahSignatureLaunchLayer()' in l,
- 'no artificial splash delays':all(x not in l for x in ['Task.sleep','ContinuousClock','firstPulse','secondPulse','CHHapticEngine']),
- 'one soft haptic':'IumrahHaptics.soft()' in l and l.count('IumrahHaptics.soft()')==1,
+ 'one cancellable splash interval':l.count('Task.sleep') == 1 and 'SplashTiming.minimumDuration' in l and 'if !reduceMotion' in l,
+ 'no duplicate launch effects': 'IumrahLaunchGate.claim()' in l and 'CHHapticEngine' not in l and 'NativeLaunchMark(' in s,
  'cold links preserved':'onOpenURL' in l and 'onContinueUserActivity' in l,
  'network failure is not empty': 'accountTripsRestoreState == .failed' in b and 'accountTripsRestoreState = .failed' in store,
- 'server response distinguished from empty list': 'failedTripDetails && sessions.isEmpty ? .failed : .loaded' in store,
+ 'server response distinguished from empty list': 'accountTripsRestoreState = failedTripDetails ? .failed : .loaded' in store,
 }
 for label,passed in checks.items(): print(('PASS' if passed else 'FAIL')+': '+label)
 assert all(checks.values())

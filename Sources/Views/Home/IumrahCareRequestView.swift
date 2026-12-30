@@ -111,7 +111,7 @@ struct IumrahCareRequestView: View {
 
             Text(introTitle)
                 .font(.system(size: 31, weight: .bold, design: .default))
-                .tracking(-0.7)
+
                 .fixedSize(horizontal: false, vertical: true)
 
             Text(introBody)
@@ -141,7 +141,7 @@ struct IumrahCareRequestView: View {
             .opacity(resolvedCarePhone.isEmpty ? 0.55 : 1)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .iumrahMarketingCard()
+        .iumrahCard()
     }
 
     private var timingCard: some View {
@@ -353,7 +353,7 @@ struct IumrahCareRequestView: View {
 
             Text(successTitle)
                 .font(IumrahType.sectionTitle)
-                .tracking(-0.5)
+
             Text(successBody)
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
@@ -375,7 +375,7 @@ struct IumrahCareRequestView: View {
                 .buttonStyle(IumrahPrimaryButtonStyle())
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .iumrahMarketingCard()
+        .iumrahCard()
     }
 
     @ViewBuilder

@@ -18,7 +18,7 @@ struct IumrahTripWalletEntry: View {
                 HStack(alignment: .firstTextBaseline) {
                     VStack(alignment: .leading, spacing: 3) {
                         Text("iumrah Wallet")
-                            .font(.system(size: 22, weight: .bold, design: .default))
+                            .font(IumrahType.sectionTitle)
                             .foregroundStyle(.primary)
                         Text(tr(
                             "Your ID, flight information and hotels",
@@ -81,7 +81,6 @@ private enum IumrahWalletPage: String, Hashable {
 private struct IumrahTripWalletScreen: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var typeSize
-    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.scenePhase) private var scenePhase
     @EnvironmentObject private var account: IumrahAccountStore
     @EnvironmentObject private var bookings: BookingStore
@@ -100,26 +99,25 @@ private struct IumrahTripWalletScreen: View {
 
     var body: some View {
         ZStack {
-            Rectangle()
-                .fill(colorScheme == .dark ? Color.black.opacity(0.50) : Color.white.opacity(0.50))
-                .background(.ultraThinMaterial)
+            Color.iumrahPageBackground
                 .ignoresSafeArea()
 
             VStack(spacing: 0) {
                 header
-                    .padding(.horizontal, 18)
+                    .padding(.horizontal, IumrahDesign.pagePadding)
                     .padding(.top, 8)
 
                 Spacer(minLength: 18)
 
                 TabView(selection: $page) {
                     ForEach(availablePages, id: \.self) { item in
-                        Group {
-                            if typeSize.isAccessibilitySize {
-                                ScrollView { pageView(item).padding(.vertical, IumrahFoundation.Space.sm) }
-                            } else {
+                        GeometryReader { viewport in
+                            ScrollView(showsIndicators: false) {
+                                // GeometryReader inside a scroll view needs an explicit height.
                                 pageView(item)
+                                    .frame(minHeight: max(viewport.size.height, minimumPageHeight(item)))
                             }
+                            .scrollBounceBehavior(.basedOnSize)
                         }
                         .tag(item)
                     }
@@ -132,7 +130,7 @@ private struct IumrahTripWalletScreen: View {
                 if let kind = documentKind, let onOpenDocuments {
                     Button("К оригиналам документов") {
                         onOpenDocuments(kind); dismiss()
-                    }.buttonStyle(IumrahSecondaryButtonStyle()).padding(.horizontal, 20)
+                    }.buttonStyle(IumrahSecondaryButtonStyle()).padding(.horizontal, IumrahDesign.pagePadding)
                 }
 
                 Spacer(minLength: 24)
@@ -144,6 +142,15 @@ private struct IumrahTripWalletScreen: View {
         .onChange(of: bookings.journeyMachine.previewPhase) { _, value in if value != nil { dismiss() } }
         .privacySensitive()
         .task { await loadHotelDetails() }
+    }
+
+    private func minimumPageHeight(_ item: IumrahWalletPage) -> CGFloat {
+        switch item {
+        case .identity: return 290
+        case .outbound, .inbound: return 560
+        case .makkahHotel, .madinahHotel: return 264
+        case .transfer: return 0
+        }
     }
 
     private var availablePages: [IumrahWalletPage] {
@@ -181,10 +188,10 @@ private struct IumrahTripWalletScreen: View {
             if let vehicle = session.transferVehicle {
                 VStack(alignment: .leading, spacing: 16) {
                     Image(vehicle.assetName).resizable().scaledToFit().accessibilityHidden(true)
-                    Text("Ваш трансфер").font(.system(.title2, design: .default, weight: .bold))
+                    Text("Ваш трансфер").font(IumrahType.sectionTitle)
                     Text(vehicle.modelName).font(.title3.weight(.semibold))
                     Text("Информация о выбранном транспорте. Оригинал ваучера доступен при публикации.").font(.subheadline).foregroundStyle(.secondary)
-                }.padding(24).iumrahLiveInformationCard().padding(22)
+                }.iumrahLiveInformationCard().padding(IumrahDesign.pagePadding)
             }
         }
     }
@@ -202,7 +209,7 @@ private struct IumrahTripWalletScreen: View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("iumrah Wallet")
-                    .font(.system(size: 20, weight: .bold, design: .default))
+                    .font(IumrahType.cardTitle)
                     .foregroundStyle(.primary)
                 Text(pageSubtitle)
                     .font(.caption)
@@ -211,27 +218,25 @@ private struct IumrahTripWalletScreen: View {
 
             Spacer()
 
-            IumrahGlassGroup(spacing: 10) {
-                HStack(spacing: 10) {
-                    if canShareCurrentPage {
-                        IumrahGlassIconButton(
-                            systemName: "square.and.arrow.up",
-                            size: 48,
-                            fontSize: 17,
-                            accessibilityLabel: tr("Share", "Поделиться", "Ulashish", "Улашиш")
-                        ) {
-                            shareCurrentPage()
-                        }
-                    }
-
-                    IumrahGlassIconButton(
-                        systemName: "xmark",
+            HStack(spacing: 10) {
+                if canShareCurrentPage {
+                    IumrahIconButton(
+                        systemName: "square.and.arrow.up",
                         size: 48,
                         fontSize: 17,
-                        accessibilityLabel: tr("Close", "Закрыть", "Yopish", "Ёпиш")
+                        accessibilityLabel: tr("Share", "Поделиться", "Ulashish", "Улашиш")
                     ) {
-                        dismiss()
+                        shareCurrentPage()
                     }
+                }
+
+                IumrahIconButton(
+                    systemName: "xmark",
+                    size: 48,
+                    fontSize: 17,
+                    accessibilityLabel: tr("Close", "Закрыть", "Yopish", "Ёпиш")
+                ) {
+                    dismiss()
                 }
             }
         }
@@ -265,7 +270,7 @@ private struct IumrahTripWalletScreen: View {
         }
         .padding(.horizontal, 12)
         .frame(height: 30)
-        .iumrahGlass(in: Capsule(style: .continuous), allowsStaticGlass: true, chrome: true)
+        .iumrahControlSurface(in: Capsule(style: .continuous))
         .allowsHitTesting(false)
     }
 
@@ -311,20 +316,18 @@ private struct IumrahTripWalletScreen: View {
             let height = min(max(width * 1.48, 500), 540)
 
             boardingPassSurface(flight: flight, title: title, width: width, height: height)
-                .frame(width: width, height: height)
+                .dynamicTypeSize(...DynamicTypeSize.xLarge)
                 .position(x: proxy.size.width / 2, y: proxy.size.height / 2)
         }
     }
 
     private func boardingPassSurface(flight: FlightOffer, title: String, width: CGFloat, height: CGFloat) -> some View {
-        let tearY = height * 0.72
         let departureTerminal = nonBlank(flight.segments?.first?.origin.terminal) ?? "—"
         let arrivalTerminal = nonBlank(flight.segments?.last?.destination.terminal) ?? "—"
 
         return ZStack {
-            RoundedRectangle(cornerRadius: 28, style: .continuous)
+            RoundedRectangle(cornerRadius: IumrahDesign.cardRadius, style: .continuous)
                 .fill(Color.white)
-                .shadow(color: .black.opacity(colorScheme == .dark ? 0.25 : 0.10), radius: 22, y: 12)
 
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .center, spacing: 12) {
@@ -353,7 +356,7 @@ private struct IumrahTripWalletScreen: View {
                     Text(title.uppercased())
                         .font(.system(size: 10, weight: .bold))
                         .tracking(1.1)
-                        .foregroundStyle(.black.opacity(0.40))
+                        .foregroundStyle(.black.opacity(0.62))
                     Spacer()
                     Text(shortDate(flight.departureAt))
                         .font(.caption.weight(.semibold))
@@ -375,7 +378,7 @@ private struct IumrahTripWalletScreen: View {
                             .frame(height: 1)
                         Text(durationText(flight.durationMinutes))
                             .font(.caption2.weight(.semibold))
-                            .foregroundStyle(.black.opacity(0.45))
+                            .foregroundStyle(.black.opacity(0.62))
                     }
                     .frame(maxWidth: .infinity)
 
@@ -413,7 +416,7 @@ private struct IumrahTripWalletScreen: View {
                         Text(tr("BOOKING", "БРОНЬ", "BRON", "БРОН"))
                             .font(.system(size: 9, weight: .bold))
                             .tracking(1.2)
-                            .foregroundStyle(.black.opacity(0.40))
+                            .foregroundStyle(.black.opacity(0.62))
                         Text(session.displayBookingNumber)
                             .font(.system(size: 16, weight: .bold, design: .monospaced))
                             .foregroundStyle(.black)
@@ -426,22 +429,13 @@ private struct IumrahTripWalletScreen: View {
                         .multilineTextAlignment(.trailing).frame(maxWidth: 130)
                 }
             }
-            .padding(.horizontal, 22)
-            .padding(.vertical, 18)
-
-            Circle()
-                .fill(walletBackdropColor)
-                .frame(width: 20, height: 20)
-                .position(x: 0, y: tearY)
-            Circle()
-                .fill(walletBackdropColor)
-                .frame(width: 20, height: 20)
-                .position(x: width, y: tearY)
+            .padding(IumrahDesign.cardPadding)
         }
-        .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+        .frame(width: width, height: height)
+        .clipShape(RoundedRectangle(cornerRadius: IumrahDesign.cardRadius, style: .continuous))
         .overlay {
-            RoundedRectangle(cornerRadius: 28, style: .continuous)
-                .strokeBorder(Color.black.opacity(0.07), lineWidth: 0.8)
+            RoundedRectangle(cornerRadius: IumrahDesign.cardRadius, style: .continuous)
+                .strokeBorder(Color.black.opacity(0.07), lineWidth: 0.75)
         }
     }
 
@@ -452,6 +446,16 @@ private struct IumrahTripWalletScreen: View {
                 path.addLine(to: CGPoint(x: proxy.size.width, y: proxy.size.height / 2))
             }
             .stroke(Color.black.opacity(0.18), style: StrokeStyle(lineWidth: 1, dash: [6, 5]))
+
+            // Keep both paper cutouts centered on the dash line at any content size.
+            Circle()
+                .fill(Color.iumrahPageBackground)
+                .frame(width: 20, height: 20)
+                .position(x: -IumrahDesign.cardPadding, y: proxy.size.height / 2)
+            Circle()
+                .fill(Color.iumrahPageBackground)
+                .frame(width: 20, height: 20)
+                .position(x: proxy.size.width + IumrahDesign.cardPadding, y: proxy.size.height / 2)
         }
     }
 
@@ -470,7 +474,7 @@ private struct IumrahTripWalletScreen: View {
                 .multilineTextAlignment(trailing ? .trailing : .leading)
             Text("T \(terminal)")
                 .font(.system(size: 9.5, weight: .bold, design: .default))
-                .foregroundStyle(.black.opacity(0.42))
+                .foregroundStyle(.black.opacity(0.62))
         }
         .frame(maxWidth: 116, alignment: trailing ? .trailing : .leading)
     }
@@ -480,7 +484,7 @@ private struct IumrahTripWalletScreen: View {
             Text(title.uppercased())
                 .font(.system(size: 9, weight: .bold))
                 .tracking(0.9)
-                .foregroundStyle(.black.opacity(0.40))
+                .foregroundStyle(.black.opacity(0.62))
             Text(value)
                 .font(.caption.weight(.bold))
                 .foregroundStyle(.black)
@@ -496,6 +500,7 @@ private struct IumrahTripWalletScreen: View {
             let height = width / 1.586
 
             hotelCardSurface(hotel, detail: detail, cityTitle: cityTitle, width: width, height: height)
+                .dynamicTypeSize(...DynamicTypeSize.xLarge)
                 .frame(width: width, height: height)
                 .position(x: proxy.size.width / 2, y: proxy.size.height / 2)
         }
@@ -509,7 +514,7 @@ private struct IumrahTripWalletScreen: View {
         height: CGFloat
     ) -> some View {
         ZStack(alignment: .bottomLeading) {
-            RoundedRectangle(cornerRadius: 26, style: .continuous)
+            RoundedRectangle(cornerRadius: IumrahDesign.cardRadius, style: .continuous)
                 .fill(Color.black)
 
             if let imageURL = hotelImageURL(hotel, detail: detail) {
@@ -544,7 +549,7 @@ private struct IumrahTripWalletScreen: View {
                     .foregroundStyle(.white.opacity(0.70))
 
                 Text(hotel.hotelName)
-                    .font(.system(size: 22, weight: .bold, design: .default))
+                    .font(IumrahType.sectionTitle)
                     .foregroundStyle(.white)
                     .lineLimit(2)
                     .minimumScaleFactor(0.86)
@@ -565,14 +570,13 @@ private struct IumrahTripWalletScreen: View {
                         .lineLimit(1)
                 }
             }
-            .padding(20)
+            .padding(IumrahDesign.cardPadding)
         }
-        .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: IumrahDesign.cardRadius, style: .continuous))
         .overlay {
-            RoundedRectangle(cornerRadius: 26, style: .continuous)
-                .strokeBorder(Color.white.opacity(0.12), lineWidth: 0.8)
+            RoundedRectangle(cornerRadius: IumrahDesign.cardRadius, style: .continuous)
+                .strokeBorder(Color.white.opacity(0.12), lineWidth: 0.75)
         }
-        .shadow(color: .black.opacity(colorScheme == .dark ? 0.28 : 0.14), radius: 22, y: 12)
     }
 
     private var pageShareTitle: String {
@@ -708,10 +712,6 @@ private struct IumrahTripWalletScreen: View {
         let renderer = ImageRenderer(content: view)
         renderer.scale = 2
         return renderer.uiImage
-    }
-
-    private var walletBackdropColor: Color {
-        colorScheme == .dark ? Color.black.opacity(0.50) : Color.white.opacity(0.50)
     }
 
     private var passengerName: String {

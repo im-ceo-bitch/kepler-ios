@@ -28,7 +28,6 @@ private struct IumrahPreviewPage: View {
     let openMenu: (() -> Void)?
     let returnToActual: () -> Void
     let selectTab: (AppTab) -> Void
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var selectedCard: IumrahPageCard?
     @State private var moment: IumrahTripMoment = .makkah
     private var cards: [IumrahPageCard] {
@@ -37,29 +36,23 @@ private struct IumrahPreviewPage: View {
         return IumrahAdaptivePages.cards(for: page, context: context)
     }
     var body: some View {
-        GeometryReader { viewport in
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    header.frame(minHeight: max(260, min(420, viewport.size.height * 0.48)), alignment: .topLeading)
-                        .background(IumrahWorldDotsHeaderBackground(mapOpacity: 0.30, isAnimating: !reduceMotion, baseColor: .iumrahSignatureBlack))
-                        .environment(\.colorScheme, .dark)
-                        .iumrahScrollingHeaderTop(viewport)
-                    VStack(alignment: .leading, spacing: 18) {
-                        if page.phase == .travel && page.tab == .home {
-                            Picker("Этап маршрута", selection: $moment) {
-                                ForEach(IumrahTripMoment.allCases, id: \.self) { value in Text(momentTitle(value)).tag(value) }
-                            }.pickerStyle(.menu)
-                        }
-                        Text(page.tab == .home ? "Актуально для вас" : IumrahAdaptivePages.previewTitle(page.tab, phase: page.phase))
-                            .font(.system(.title2, design: .default, weight: .bold))
-                        IumrahAdaptiveCardShelf(cards: cards, detail: { $0.subtitle }, isEnabled: { _ in true }, open: { open($0) })
-                        Text("Ознакомительный режим. Реальные данные, документы и оплата не изменяются.")
-                            .font(.footnote).foregroundStyle(.secondary)
-                        Button("Вернуться к текущему состоянию", action: returnToActual).buttonStyle(IumrahPrimaryButtonStyle())
-                    }.padding(IumrahDesign.pagePadding).padding(.bottom, 24)
-                }
+        ScrollView {
+            VStack(alignment: .leading, spacing: IumrahDesign.pagePadding) {
+                header
+                VStack(alignment: .leading, spacing: 18) {
+                    if page.phase == .travel && page.tab == .home {
+                        Picker("Этап маршрута", selection: $moment) {
+                            ForEach(IumrahTripMoment.allCases, id: \.self) { value in Text(momentTitle(value)).tag(value) }
+                        }.pickerStyle(.menu)
+                    }
+                    Text(page.tab == .home ? "Актуально для вас" : IumrahAdaptivePages.previewTitle(page.tab, phase: page.phase))
+                        .font(.system(.title2, design: .default, weight: .bold))
+                    IumrahAdaptiveCardShelf(cards: cards, detail: { $0.subtitle }, isEnabled: { _ in true }, open: { open($0) })
+                    Text("Ознакомительный режим. Реальные данные, документы и оплата не изменяются.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                    Button("Вернуться к текущему состоянию", action: returnToActual).buttonStyle(IumrahPrimaryButtonStyle())
+                }.padding(.horizontal, IumrahDesign.pagePadding).padding(.bottom, 24)
             }
-            .ignoresSafeArea(.container, edges: .top)
         }
         .background(Color.iumrahPageBackground.ignoresSafeArea())
         .sheet(item: $selectedCard) { card in
@@ -81,29 +74,25 @@ private struct IumrahPreviewPage: View {
         .accessibilityIdentifier("iumrah.preview.page.\(page.phase.rawValue).\(page.tab.rawValue)")
     }
     private var header: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack {
-                if let openMenu { IumrahHeaderGlassButton(systemName: "line.3.horizontal", accessibilityLabel: "Меню", action: openMenu) }
-                Spacer(minLength: 0)
-                Image("HeaderWordmarkLight").resizable().renderingMode(.template).scaledToFit().foregroundStyle(.white).frame(width: 145, height: 50).accessibilityLabel("iumrah")
-                Spacer(minLength: 0)
-                IumrahHeaderGlassButton(systemName: "info.circle", accessibilityLabel: "О демонстрационном режиме") {
+        VStack(alignment: .leading, spacing: 12) {
+            IumrahTabNavigationRow {
+                if let openMenu {
+                    IumrahHeaderButton(systemName: "line.3.horizontal", accessibilityLabel: "Меню", action: openMenu)
+                }
+            } trailing: {
+                IumrahHeaderButton(systemName: "info.circle", accessibilityLabel: "О демонстрационном режиме") {
                     selectedCard = IumrahPageCard(.status, "Демонстрационный режим", "Вы знакомитесь с интерфейсом. Реальное состояние не изменяется.", .live)
                 }
             }
-            Text("Демонстрационный режим · \(page.phase.title)").font(.system(.caption, design: .default, weight: .semibold)).foregroundStyle(Color(white: 0.8))
-            Image(systemName: page.symbol).font(.system(size: 40, weight: .medium)).accessibilityHidden(true)
-            Text(page.title).font(.system(.largeTitle, design: .default, weight: .bold)).accessibilityAddTraits(.isHeader)
-            Text(page.subtitle).font(.system(.body, design: .default)).foregroundStyle(Color(white: 0.76))
-            Divider().overlay(Color.white.opacity(0.14))
-            if page.tab == .home {
-                IumrahHomeHeaderActions(quick: page.quick, onSelect: openShortcut)
-            } else {
-                IumrahHeaderPills(labels: page.quick.map(\.title), symbols: page.quick.map(\.symbol), onSelect: openShortcut)
-            }
+            Text("Демонстрационный режим · \(page.phase.title)")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(Color.iumrahMuted)
+                .padding(.horizontal, IumrahDesign.pagePadding)
+            IumrahHeaderPills(labels: page.quick.map(\.title), symbols: page.quick.map(\.symbol), onSelect: openShortcut)
         }
-        .foregroundStyle(.white).padding(20).frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.top, 10)
     }
+
     private func openShortcut(_ index: Int) {
         guard page.quick.indices.contains(index),
               let card = cards.first(where: { $0.action == page.quick[index] }) else { return }

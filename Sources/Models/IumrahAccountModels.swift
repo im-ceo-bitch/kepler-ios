@@ -313,11 +313,9 @@ struct IumrahTravelDocument: Codable, Identifiable, Hashable {
     var publicationStatus: String? = nil
 }
 
-struct IumrahBookingRewardsAmounts: Decodable, Hashable {
-    let totalUsd: Double
-    let giftDiscountUsd: Double
-    let creditAppliedUsd: Double
-    let totalDiscountUsd: Double
+struct IumrahCheckoutPricing: Decodable, Hashable {
+    let totalUsd: Double?
+    let totalDiscountUsd: Double?
     let payableUsd: Double
 }
 
@@ -327,9 +325,16 @@ struct IumrahTravelFeedbackRequest: Encodable { let rating: Int; let comment: St
 struct IumrahTravelFeedbackResponse: Decodable { let ok: Bool; let feedback: IumrahTravelFeedback }
 
 struct IumrahCheckoutResponse: Decodable {
+    // Older checkout responses carry the payable amount inside a legacy envelope.
+    private enum CodingKeys: String, CodingKey {
+        case certificates, feedback, quotedPricing = "rewards"
+        case ok, iumrahID, accountActive, status, travelers, payment, receipts, documents
+        case paymentReview, cancellationRequestedAt, documentRequirements
+    }
+
     var certificates: [IumrahUmrahCertificate]? = nil
     var feedback: IumrahTravelFeedback? = nil
-    var rewards: IumrahBookingRewardsAmounts? = nil
+    private var quotedPricing: IumrahCheckoutPricing? = nil
     let ok: Bool
     let iumrahID: String
     let accountActive: Bool
@@ -341,6 +346,28 @@ struct IumrahCheckoutResponse: Decodable {
     var paymentReview: IumrahPaymentReview? = nil
     var cancellationRequestedAt: String? = nil
     var documentRequirements: [IumrahDocumentRequirement]? = nil
+
+    // Use the server's agreed total, never the original package estimate.
+    // When both representations exist, stop payment on a discrepancy.
+    var pricing: IumrahCheckoutPricing? {
+        guard ok else { return nil }
+        if let quote = quotedPricing {
+            guard quote.payableUsd.isFinite, quote.payableUsd >= 0 else { return nil }
+            if let cents = paymentReview?.dueCents {
+                guard cents >= 0, Int(exactly: (quote.payableUsd * 100).rounded()) == cents else { return nil }
+            }
+            return quote
+        }
+        guard let cents = paymentReview?.dueCents, cents >= 0, let value = Double(exactly: cents) else { return nil }
+        return IumrahCheckoutPricing(totalUsd: nil, totalDiscountUsd: nil, payableUsd: value / 100)
+    }
+
+    var paidAmountUsd: Double? {
+        if let cents = paymentReview?.paidCents, cents > 0, let value = Double(exactly: cents) {
+            return value / 100
+        }
+        return pricing?.payableUsd
+    }
 }
 
 struct IumrahSimpleResponse: Decodable { let ok: Bool }

@@ -15,7 +15,7 @@ assert '.scrollDismissesKeyboard(.interactively)' in s
 assert 'config.clearOnSend = false' in s and 'config.dismissKeyboardOnSend = false' in s
 for option in ('showModel','showPlugins','showFiles','showCamera','showMicrophone'):
     assert f'config.{option} = false' in s
-assert 'config.showPhotos = true' in s and 'config.useLiquidGlass = true' in s
+assert 'config.showPhotos = true' in s and 'config.useLiquidGlass = false' in s
 assert 'ComposerImportLimits(maxCount: 1' in s
 assert 'guard composerScopeIsCurrent(scope, epoch), !isSending, !isSendingPhoto' in s
 assert 'bookings.send(message: message, for: scope, clientMessageID: requestID)' in s

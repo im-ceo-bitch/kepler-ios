@@ -23,7 +23,7 @@ struct CounterRow: View {
                     Image(systemName: "minus")
                         .frame(width: 32, height: 32)
                         .contentShape(Circle())
-                        .iumrahGlass(in: Circle(), interactive: true)
+                        .iumrahControlSurface(in: Circle())
                 }
                 .buttonStyle(.plain)
                 .disabled(value <= minimum)
@@ -38,7 +38,7 @@ struct CounterRow: View {
                     Image(systemName: "plus")
                         .frame(width: 32, height: 32)
                         .contentShape(Circle())
-                        .iumrahGlass(in: Circle(), interactive: true)
+                        .iumrahControlSurface(in: Circle())
                 }
                 .buttonStyle(.plain)
                 .disabled(value >= maximum)

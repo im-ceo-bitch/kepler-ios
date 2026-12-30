@@ -5,7 +5,7 @@ struct IumrahInvoiceShareCard: View {
     @EnvironmentObject private var settings: AppSettingsStore
     let session: StoredBookingSession
     var compact: Bool = false
-    var rewards: IumrahBookingRewardsAmounts? = nil
+    let pricing: IumrahCheckoutPricing
 
     @State private var shareURL: URL?
     @State private var errorText: String?
@@ -27,7 +27,7 @@ struct IumrahInvoiceShareCard: View {
 
             Button {
                 do {
-                    shareURL = try IumrahInvoiceRenderer.makeInvoice(session: session, language: settings.language, rewards: rewards)
+                    shareURL = try IumrahInvoiceRenderer.makeInvoice(session: session, language: settings.language, pricing: pricing)
                     IumrahHaptics.soft()
                 } catch {
                     errorText = localizedError
@@ -45,7 +45,7 @@ struct IumrahInvoiceShareCard: View {
             }
         }
         .padding(16)
-        .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .iumrahSurface(radius: IumrahDesign.compactRadius)
         .overlay {
             RoundedRectangle(cornerRadius: 22, style: .continuous)
                 .strokeBorder(Color.primary.opacity(0.075), lineWidth: 0.7)
@@ -117,7 +117,7 @@ struct IumrahFileShareSheet: UIViewControllerRepresentable {
 }
 
 enum IumrahInvoiceRenderer {
-    static func makeInvoice(session: StoredBookingSession, language: AppSettingsStore.Language, rewards: IumrahBookingRewardsAmounts? = nil) throws -> URL {
+    static func makeInvoice(session: StoredBookingSession, language: AppSettingsStore.Language, pricing: IumrahCheckoutPricing) throws -> URL {
         let page = CGRect(x: 0, y: 0, width: 595, height: 842)
         let format = UIGraphicsPDFRendererFormat()
         let metadata: [String: Any] = [
@@ -155,16 +155,16 @@ enum IumrahInvoiceRenderer {
             drawKeyValue(key: travelersLabel(language), value: "\(session.booking.input.travelers.totalPeople)", x: left, y: &y, width: width)
             drawKeyValue(key: packageLabel(language), value: session.booking.planId.capitalized, x: left, y: &y, width: width)
 
-            if let rewards, rewards.totalDiscountUsd > 0 {
-                drawKeyValue(key: label(language, "Стоимость пакета", "Package price", "Paket narxi", "Пакет нархи"), value: String(format: "$%.2f", rewards.totalUsd), x: left, y: &y, width: width)
-                drawKeyValue(key: "iumrah Balance / Gift Cards", value: String(format: "−$%.2f", rewards.totalDiscountUsd), x: left, y: &y, width: width)
+            if let gross = pricing.totalUsd, let discount = pricing.totalDiscountUsd, discount > 0 {
+                drawKeyValue(key: label(language, "Стоимость пакета", "Package price", "Paket narxi", "Пакет нархи"), value: String(format: "$%.2f", gross), x: left, y: &y, width: width)
+                drawKeyValue(key: label(language, "Скидка", "Discount", "Chegirma", "Чегирма"), value: String(format: "−$%.2f", discount), x: left, y: &y, width: width)
             }
             y += 12
             drawDivider(x: left, y: y, width: width)
             y += 22
 
-            draw(rewards == nil ? totalLabel(language) : label(language, "К оплате", "Amount due", "To‘lov summasi", "Тўлов суммаси"), at: CGRect(x: left, y: y, width: width * 0.55, height: 30), font: .systemFont(ofSize: 16, weight: .semibold), color: .secondaryLabel)
-            let total = String(format: "$%.2f", rewards?.payableUsd ?? session.booking.totalUsd)
+            draw(label(language, "К оплате", "Amount due", "To‘lov summasi", "Тўлов суммаси"), at: CGRect(x: left, y: y, width: width * 0.55, height: 30), font: .systemFont(ofSize: 16, weight: .semibold), color: .secondaryLabel)
+            let total = String(format: "$%.2f", pricing.payableUsd)
             draw(total, at: CGRect(x: left + width * 0.55, y: y - 3, width: width * 0.45, height: 36), font: .monospacedDigitSystemFont(ofSize: 24, weight: .bold), color: .label, alignment: .right)
             y += 54
 
@@ -222,7 +222,6 @@ enum IumrahInvoiceRenderer {
     private static func travelDatesLabel(_ language: AppSettingsStore.Language) -> String { label(language, "Даты поездки", "Travel dates", "Safar sanalari", "Сафар саналари") }
     private static func travelersLabel(_ language: AppSettingsStore.Language) -> String { label(language, "Паломники", "Pilgrims", "Ziyoratchilar", "Зиёратчилар") }
     private static func packageLabel(_ language: AppSettingsStore.Language) -> String { label(language, "Пакет", "Package", "Paket", "Пакет") }
-    private static func totalLabel(_ language: AppSettingsStore.Language) -> String { label(language, "Сумма бронирования", "Booking total", "Bron summasi", "Брон суммаси") }
     private static func sectionTitle(_ language: AppSettingsStore.Language) -> String { label(language, "Оплата и возврат", "Payment & refunds", "To‘lov va qaytarish", "Тўлов ва қайтариш") }
 
     private static func invoiceDate(_ language: AppSettingsStore.Language) -> String {
@@ -360,9 +359,9 @@ struct IumrahPaidReceiptCard: View {
             }
         }
         .padding(17)
-        .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .iumrahSurface()
         .overlay {
-            RoundedRectangle(cornerRadius: 24, style: .continuous)
+            RoundedRectangle(cornerRadius: IumrahDesign.cardRadius, style: .continuous)
                 .strokeBorder(Color.green.opacity(0.24), lineWidth: 0.9)
         }
         .sheet(isPresented: Binding(
@@ -436,8 +435,9 @@ struct IumrahPaidReceiptCard: View {
         let formatter = NumberFormatter()
         formatter.numberStyle = .currency
         formatter.currencyCode = "USD"
-        formatter.maximumFractionDigits = 0
-        return formatter.string(from: NSNumber(value: checkout.rewards?.payableUsd ?? session.booking.totalUsd)) ?? String(format: "$%.0f", checkout.rewards?.payableUsd ?? session.booking.totalUsd)
+        formatter.maximumFractionDigits = 2
+        guard let amount = checkout.paidAmountUsd else { return "—" }
+        return formatter.string(from: NSNumber(value: amount)) ?? String(format: "$%.2f", amount)
     }
 
     private func receiptFact(_ title: String, _ value: String) -> some View {
@@ -605,7 +605,7 @@ enum IumrahPaidReceiptRenderer {
         drawDivider(x: left, y: y, width: width)
         y += 20
         draw(label(language, "ИТОГО ОПЛАЧЕНО", "TOTAL PAID", "JAMI TO‘LANDI", "ЖАМИ ТЎЛАНДИ"), rect: CGRect(x: left, y: y, width: width * 0.55, height: 30), font: .systemFont(ofSize: 13, weight: .bold), color: .secondaryLabel)
-        draw(currency(checkout.rewards?.payableUsd ?? session.booking.totalUsd), rect: CGRect(x: left + width * 0.55, y: y - 4, width: width * 0.45, height: 38), font: .monospacedDigitSystemFont(ofSize: 26, weight: .bold), color: .label, alignment: .right)
+        draw(checkout.paidAmountUsd.map(currency) ?? "—", rect: CGRect(x: left + width * 0.55, y: y - 4, width: width * 0.45, height: 38), font: .monospacedDigitSystemFont(ofSize: 26, weight: .bold), color: .label, alignment: .right)
         y += 64
 
         let note = label(
@@ -713,8 +713,8 @@ enum IumrahPaidReceiptRenderer {
         let formatter = NumberFormatter()
         formatter.numberStyle = .currency
         formatter.currencyCode = "USD"
-        formatter.maximumFractionDigits = 0
-        return formatter.string(from: NSNumber(value: value)) ?? String(format: "$%.0f", value)
+        formatter.maximumFractionDigits = 2
+        return formatter.string(from: NSNumber(value: value)) ?? String(format: "$%.2f", value)
     }
 
     private static func label(_ language: AppSettingsStore.Language, _ ru: String, _ en: String, _ uz: String, _ uzCy: String) -> String {

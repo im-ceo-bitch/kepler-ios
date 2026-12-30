@@ -104,8 +104,8 @@ struct IumrahBookingConfirmationView: View {
             }
         }
         .scrollDismissesKeyboard(.interactively)
-        .background(isFinished ? Color(uiColor: .systemBackground) : Color.iumrahPageBackground)
-        .toolbarBackground(isFinished ? Color(uiColor: .systemBackground) : Color.iumrahPageBackground, for: .navigationBar)
+        .background(Color.iumrahPageBackground)
+        .toolbarBackground(Color.iumrahPageBackground, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
         .toolbarColorScheme(colorScheme, for: .navigationBar)
         .statusBarHidden(false)
@@ -128,7 +128,7 @@ struct IumrahBookingConfirmationView: View {
 
     private var identityAnimation: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 30, style: .continuous)
+            RoundedRectangle(cornerRadius: IumrahDesign.cardRadius, style: .continuous)
                 .fill(.black)
             IumrahOrbitAdaptive(maxDiameter: 104, logo: Image("HeaderWordmarkDark"),
                                lightOnDark: true, accessibilityTitle: "iumrah",
@@ -173,8 +173,7 @@ struct IumrahBookingConfirmationView: View {
         .foregroundStyle(Color.red)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
-        .background(Color.red.opacity(0.075), in: RoundedRectangle(cornerRadius: 20))
-        .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(Color.red.opacity(0.24)))
+        .iumrahSurface(radius: IumrahDesign.compactRadius, fill: .red.opacity(0.075), stroke: .red.opacity(0.24))
     }
 
     private func priceSummary(_ quote: PackageQuote) -> some View {
@@ -183,7 +182,8 @@ struct IumrahBookingConfirmationView: View {
                 .font(.subheadline.weight(.medium))
             Spacer()
             PackagePriceView(amount: quote.totalPackagePrice, currency: quote.currency, showsPerPerson: false)
-        }.padding(16).background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 20))
+        }
+        .iumrahCard()
     }
 
     private var noPaymentNotice: some View {
@@ -203,9 +203,9 @@ struct IumrahBookingConfirmationView: View {
                 .font(.title3)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(16)
+        .padding(IumrahDesign.cardPadding)
         .foregroundStyle(Color.primary)
-        .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 20))
+        .iumrahSurface(radius: IumrahDesign.compactRadius)
     }
 
     private var identityFields: some View {
@@ -217,7 +217,8 @@ struct IumrahBookingConfirmationView: View {
                 .submitLabel(.next)
                 .focused($activeField, equals: .firstName)
                 .onSubmit { activeField = .lastName }
-                .bookingInputStyle()
+                .textFieldStyle(.plain)
+                .iumrahFieldSurface(focused: activeField == .firstName)
                 .disabled(isCodeStep)
 
             fieldLabel("02", copy("Фамилия", "Last name", "Familiya", "Фамилия", "اسم العائلة"))
@@ -227,7 +228,8 @@ struct IumrahBookingConfirmationView: View {
                 .submitLabel(.next)
                 .focused($activeField, equals: .lastName)
                 .onSubmit { activeField = channel == .sms ? .phone : .email }
-                .bookingInputStyle()
+                .textFieldStyle(.plain)
+                .iumrahFieldSurface(focused: activeField == .lastName)
                 .disabled(isCodeStep || firstName.trimmingCharacters(in: .whitespacesAndNewlines).count < 2)
 
             fieldLabel("03", copy("Куда отправлять уведомления?", "Booking updates", "Tasdiqlash usuli", "Тасдиқлаш усули", "طريقة التحقق"))
@@ -244,7 +246,8 @@ struct IumrahBookingConfirmationView: View {
                 .keyboardType(.phonePad)
                 .focused($activeField, equals: .phone)
                 .environment(\.layoutDirection, .leftToRight)
-                .bookingInputStyle()
+                .textFieldStyle(.plain)
+                .iumrahFieldSurface(focused: activeField == .phone)
                 .disabled(isCodeStep || lastName.trimmingCharacters(in: .whitespacesAndNewlines).count < 2)
             Text(copy("SMS-подтверждение доступно для номеров Узбекистана (+998).", "SMS confirmation currently supports Uzbekistan numbers (+998).", "SMS tasdiqlash hozircha O‘zbekiston raqamlari (+998) uchun.", "SMS тасдиқлаш ҳозирча Ўзбекистон рақамлари (+998) учун.", "التحقق عبر الرسائل متاح حاليًا للأرقام الأوزبكية (+998)."))
                 .font(.caption)
@@ -257,7 +260,8 @@ struct IumrahBookingConfirmationView: View {
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .focused($activeField, equals: .email)
-                    .bookingInputStyle()
+                    .textFieldStyle(.plain)
+                    .iumrahFieldSurface(focused: activeField == .email)
                     .disabled(isCodeStep || lastName.trimmingCharacters(in: .whitespacesAndNewlines).count < 2)
             }
             if isCodeStep {
@@ -267,8 +271,8 @@ struct IumrahBookingConfirmationView: View {
                 .font(.footnote.weight(.semibold))
             }
         }
-        .padding(18)
-        .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .padding(IumrahDesign.cardPadding)
+        .iumrahSurface()
     }
 
     private var notificationPlan: some View {
@@ -287,8 +291,8 @@ struct IumrahBookingConfirmationView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(16)
-        .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 20))
+        .padding(IumrahDesign.cardPadding)
+        .iumrahSurface(radius: IumrahDesign.compactRadius)
     }
 
     private var verificationFields: some View {
@@ -307,15 +311,16 @@ struct IumrahBookingConfirmationView: View {
                     let digits = String(newValue.filter(\.isNumber).prefix(6))
                     if newValue != digits { verificationCode = digits }
                 }
-                .bookingInputStyle()
+                .textFieldStyle(.plain)
+                .iumrahFieldSurface(.oneTimeCode, focused: activeField == .code)
             Button(copy("Отправить код повторно", "Resend code", "Kodni qayta yuborish", "Кодни қайта юбориш", "إعادة إرسال الرمز")) {
                 Task { await requestCode() }
             }
             .font(.footnote.weight(.semibold))
             .disabled(isWorking)
         }
-        .padding(18)
-        .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 24))
+        .padding(IumrahDesign.cardPadding)
+        .iumrahSurface()
     }
 
     private func fieldLabel(_ number: String, _ title: String) -> some View {
@@ -613,14 +618,4 @@ struct IumrahBookingConfirmationView: View {
         case .malay: return Self.malay[en] ?? MalayLocalization.phrase(en)
         }
     }
-}
-
-private struct IumrahBookingInputStyle: ViewModifier {
-    func body(content: Content) -> some View {
-        content.textFieldStyle(.plain).iumrahFieldSurface()
-    }
-}
-
-private extension View {
-    func bookingInputStyle() -> some View { modifier(IumrahBookingInputStyle()) }
 }

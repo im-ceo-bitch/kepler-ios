@@ -9,8 +9,8 @@ personal = (root / 'Sources/Views/Home/HomePersonalizationSections.swift').read_
 services = (root / 'Sources/Views/Home/IumrahServicesView.swift').read_text()
 layout = home.split('private var marketingHome:', 1)[1].split('private var dashboardCopy:', 1)[0]
 planning = home.split('private var dashboardPlanningSection:', 1)[1].split('private var dashboardServicesSection:', 1)[0]
-service = home.split('private var dashboardServicesSection:', 1)[1].split('private var dashboardGuideShowcase:', 1)[0]
-destinations = personal.split('struct HomeDestinationsSection:', 1)[1].split('struct HomeRewardsOffersSection:', 1)[0]
+service = home.split('private var dashboardServicesSection:', 1)[1].split('private var homeIncludedServicesSection:', 1)[0]
+destinations = personal.split('struct HomeDestinationsSection:', 1)[1].split('struct HomeAvailablePackagesSection:', 1)[0]
 checks = {
     'Three editorial shelves': all('IumrahHomeStorefrontShelf {' in s for s in (planning, service, destinations)),
     'No small planning/services grids': 'LazyVGrid' not in planning + service,
@@ -19,7 +19,7 @@ checks = {
     'Existing planners preserved': all(x in planning for x in ['journeySearchExpanded = true', 'focusJourneySearchRevision += 1', 'chrome.openHotels(board: .flights)']),
     'Direct service destinations preserved': all(x in service for x in ['board: .flights', 'board: .hotels', 'board: .transfer', 'board: .guide', 'showZiyarats = true', 'ESIMView()', 'IumrahServicesView(initialService: .visa)', 'IumrahServicesView(initialService: .haramain)']),
     'Both hotel search routes preserved': all(x in destinations for x in ['city("makkah"', 'city("madinah"', 'chrome.findHotels(']),
-    'Live Home content retained': all(x in layout for x in ['publishedFlightSection', 'activeBookingCard(session)', 'IumrahDashboardBalanceCard', 'SmartConfiguratorHomeCard', 'HomeRecentActivitySection', 'SystemNotificationsCarouselView', 'HomeRewardsOffersSection()', 'HomeAvailablePackagesSection(refreshRevision: packageRefreshRevision', 'homeIncludedServicesSection', 'IumrahFamilyEntryCard()', 'WhyIumrahCarousel', 'IumrahHomeBrandFooter', 'HomeWhyAndPreferencesSection']),
+    'Live Home content retained': all(x in layout for x in ['publishedFlightSection', 'activeBookingCard(session)', 'SmartConfiguratorHomeCard', 'HomeRecentActivitySection', 'SystemNotificationsCarouselView', 'HomeAvailablePackagesSection(refreshRevision: packageRefreshRevision', 'homeIncludedServicesSection', 'IumrahFamilyEntryCard()', 'WhyIumrahCarousel', 'IumrahHomeBrandFooter', 'HomeWhyAndPreferencesSection']),
     'Home starts expanded and removes redundant shortcuts': '@State private var journeySearchExpanded = true' in home and 'dashboardSavedJourneyLink' not in layout and 'IumrahTelegramIntegrationView' not in layout,
     'Saved trips and Telegram retained in account': all(x in (root/'Sources/AppShell/IumrahAccountView.swift').read_text() for x in ['SavedJourneysView()', 'IumrahTelegramIntegrationView(']),
     'Service reference deep links retained': 'IumrahServicesView(initialService: kind)' in home and 'IumrahServiceKind.visa, .flights, .hotels, .transfer, .guide, .ziyarat' in home,

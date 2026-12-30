@@ -35,14 +35,12 @@ struct AirportPickerView: View {
                             IumrahHaptics.soft()
                         } label: {
                             Label(L10n.text("airport_map_title", settings.language), systemImage: "globe.europe.africa.fill")
-                                .font(.subheadline.weight(.semibold))
-                                .padding(.horizontal, 16)
-                                .frame(height: 44)
-                                .iumrahGlass(in: Capsule(), interactive: true)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(IumrahPrimaryButtonStyle())
                         .padding(.top, 4)
                     }
+                    .iumrahCard()
+                    .padding(.horizontal, IumrahDesign.pagePadding)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else if isLoading && results.isEmpty {
                     ProgressView()
@@ -58,8 +56,9 @@ struct AirportPickerView: View {
                             HStack(spacing: 14) {
                                 Text(airport.iata)
                                     .font(.headline.monospaced())
-                                    .frame(width: 54, height: 42)
-                                    .iumrahGlass(in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                    .padding(.horizontal, 12)
+                                    .frame(minWidth: 54, minHeight: 44)
+                                    .background(Color.iumrahRaisedBackground, in: Capsule())
 
                                 VStack(alignment: .leading, spacing: 3) {
                                     Text(airport.city)
@@ -70,13 +69,23 @@ struct AirportPickerView: View {
                                         .foregroundStyle(.secondary)
                                         .lineLimit(2)
                                 }
-                                Spacer()
+                                Spacer(minLength: 0)
+                                if selection?.iata == airport.iata {
+                                    Image(systemName: "checkmark.circle.fill")
+                                        .font(.title3)
+                                        .accessibilityHidden(true)
+                                }
                             }
-                            .contentShape(Rectangle())
+                            .iumrahLiveInformationCard(selected: selection?.iata == airport.iata, selectionColor: .iumrahInk)
                         }
                         .buttonStyle(.plain)
+                        .accessibilityAddTraits(selection?.iata == airport.iata ? .isSelected : [])
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
+                        .listRowInsets(EdgeInsets(top: 5, leading: IumrahDesign.pagePadding, bottom: 5, trailing: IumrahDesign.pagePadding))
                     }
                     .listStyle(.plain)
+                    .scrollContentBackground(.hidden)
                     .overlay {
                         if !isLoading && results.isEmpty {
                             if let errorMessage {

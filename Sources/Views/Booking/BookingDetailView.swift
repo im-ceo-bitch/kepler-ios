@@ -136,7 +136,7 @@ struct BookingDetailView: View {
 
     private var topBar: some View {
         HStack(spacing: 12) {
-            IumrahGlassIconButton(systemName: "chevron.backward", size: 44,
+            IumrahIconButton(systemName: "chevron.backward", size: 44,
                 accessibilityLabel: localizedDetail("Назад", "Back", "Orqaga", "Орқага")) { dismiss() }
 
             VStack(alignment: .leading, spacing: 2) {
@@ -178,13 +178,9 @@ struct BookingDetailView: View {
                 value: session.displayPilgrimID ?? "—"
             )
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, IumrahDesign.cardPadding)
         .frame(minHeight: 78)
-        .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 24, style: .continuous)
-                .strokeBorder(Color.primary.opacity(0.055), lineWidth: 0.7)
-        }
+        .iumrahSurface()
     }
 
     private func identityCopyBlock(title: String, value: String) -> some View {
@@ -207,9 +203,12 @@ struct BookingDetailView: View {
                 Image(systemName: "doc.on.doc")
                     .font(.system(size: 13, weight: .bold))
                     .frame(width: 34, height: 34)
-                    .iumrahGlass(in: Circle(), interactive: true, chrome: true)
+                    .iumrahControlSurface(in: Circle())
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .accessibilityLabel(localizedDetail("Копировать", "Copy", "Nusxalash", "Нусхалаш") + " " + title)
             .disabled(value == "—")
         }
         .frame(maxWidth: .infinity)
@@ -245,7 +244,7 @@ struct BookingDetailView: View {
             HStack(alignment: .center) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(session.travelerName ?? L10n.text("booking_your_trip", settings.language))
-                        .font(.system(size: 27, weight: .bold, design: .default))
+                        .font(IumrahType.sectionTitle)
                     Text(L10n.status(session.effectiveStatus, settings.language))
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.secondary)
@@ -283,7 +282,7 @@ struct BookingDetailView: View {
 
                         VStack(alignment: .leading, spacing: 3) {
                             Text(securityConfirmationDisplayTitle)
-                                .font(.system(size: 16, weight: .semibold, design: .default))
+                                .font(.headline)
                                 .foregroundStyle(.primary)
                             Text(securityConfirmationSubtitle)
                                 .font(.caption)
@@ -297,13 +296,8 @@ struct BookingDetailView: View {
                             .font(.system(size: 14, weight: .bold))
                             .foregroundStyle(.tertiary)
                     }
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 12)
-                    .frame(maxWidth: .infinity, minHeight: 68, alignment: .leading)
-                    .iumrahGlass(in: RoundedRectangle(cornerRadius: 22, style: .continuous), interactive: true)
-                    .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(IumrahSecondaryButtonStyle())
 
                 NavigationLink {
                     PilgrimCheckoutView(bookingID: bookingID)
@@ -320,7 +314,7 @@ struct BookingDetailView: View {
 
                         VStack(alignment: .leading, spacing: 3) {
                             Text(checkoutCTA)
-                                .font(.system(size: 16, weight: .semibold, design: .default))
+                                .font(.headline)
                                 .lineLimit(2)
                                 .multilineTextAlignment(.leading)
 
@@ -336,17 +330,8 @@ struct BookingDetailView: View {
                             .font(.system(size: 14, weight: .bold))
                             .foregroundStyle(Color.white.opacity(0.88))
                     }
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 12)
-                    .frame(maxWidth: .infinity, minHeight: 68, alignment: .leading)
-                    .background(
-                        RoundedRectangle(cornerRadius: 22, style: .continuous)
-                            .fill(Color.black)
-                    )
-                    .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(IumrahPrimaryButtonStyle())
                 .accessibilityLabel(checkoutCTA)
             } else if ["BOOKING_CONFIRMED", "READY_TO_TRAVEL", "IN_TRIP"].contains(session.effectiveStatus) {
                 NavigationLink {
@@ -358,12 +343,8 @@ struct BookingDetailView: View {
                         Spacer()
                         Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(.tertiary)
                     }
-                    .foregroundStyle(.primary)
-                    .padding(.horizontal, 14)
-                    .frame(height: 50)
-                    .background(Color.iumrahRaisedBackground, in: RoundedRectangle(cornerRadius: 17, style: .continuous))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(IumrahSecondaryButtonStyle())
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -384,7 +365,7 @@ struct BookingDetailView: View {
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(.primary)
                         Text(expired ? (phase.isAvailability ? localized("Проверяем", "Checking", "Tekshirilmoqda", "Текширилмоқда") : lifecycleOvertimeLabel) : lifecycleCountdown(remaining))
-                            .font(.system(size: 24, weight: .bold, design: .default).monospacedDigit())
+                            .font(IumrahType.sectionTitle.monospacedDigit())
                             .foregroundStyle(tint)
                     }
 
@@ -394,7 +375,7 @@ struct BookingDetailView: View {
                         .font(.system(size: 17, weight: .semibold))
                         .foregroundStyle(tint)
                         .frame(width: 40, height: 40)
-                        .background(tint.opacity(0.10), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .background(tint.opacity(0.10), in: Circle())
                 }
 
                 Text(lifecycleTimerFootnote(phase, expired: expired))
@@ -404,7 +385,7 @@ struct BookingDetailView: View {
             }
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .iumrahSurface(radius: IumrahDesign.compactRadius, fill: .iumrahRaisedBackground, stroke: .clear)
         }
     }
 
@@ -671,14 +652,14 @@ struct BookingDetailView: View {
                 )
                 .frame(width: 82, height: 82)
                 .clipped()
-                .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: IumrahDesign.compactRadius, style: .continuous))
 
                 VStack(alignment: .leading, spacing: 5) {
                     Text(title)
                         .font(.caption.weight(.bold))
                         .foregroundStyle(.secondary)
                     Text(hotelName.isEmpty ? L10n.text("booking_hotel_pending", settings.language) : hotelName)
-                        .font(.system(size: 20, weight: .bold, design: .default))
+                        .font(IumrahType.cardTitle)
                         .fixedSize(horizontal: false, vertical: true)
                     if let roomDisplayName, !roomDisplayName.isEmpty {
                         Label(roomDisplayName, systemImage: "bed.double.fill")
@@ -795,8 +776,7 @@ struct BookingDetailView: View {
                     }
                 }
                 .padding(15)
-                .background(Color.iumrahRaisedBackground)
-                .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .iumrahSurface(radius: IumrahDesign.compactRadius, fill: .iumrahRaisedBackground, stroke: .clear)
             } else {
                 Text(L10n.text("booking_guide_care_note", settings.language))
                     .font(.subheadline)
@@ -1010,8 +990,8 @@ struct BookingDetailView: View {
                     HStack {
                         if isRequestingConfirmation { ProgressView().tint(.white) }
                         Text(L10n.text("booking_request_confirmation", settings.language))
-                        
-                        
+
+
                     }
                     .frame(maxWidth: .infinity)
                 }
@@ -1019,13 +999,8 @@ struct BookingDetailView: View {
                 .disabled(isRequestingConfirmation)
             }
         }
-        .padding(18)
-        .background(Color.iumrahCareLight.opacity(0.12))
-        .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 28, style: .continuous)
-                .strokeBorder(Color.iumrahCareLight.opacity(0.28), lineWidth: 1)
-        }
+        .padding(IumrahDesign.cardPadding)
+        .iumrahSurface(fill: .iumrahCareLight.opacity(0.08), stroke: .iumrahCareLight.opacity(0.22))
     }
 
     private var bookingCareBalanceCard: some View {
@@ -1081,23 +1056,12 @@ struct BookingDetailView: View {
                         Spacer()
                         Image(systemName: "arrow.right")
                     }
-                    .font(.subheadline.weight(.bold))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 16)
-                    .frame(height: 52)
-                    .background(Color.black, in: RoundedRectangle(cornerRadius: 17, style: .continuous))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(IumrahPrimaryButtonStyle())
             }
-            .padding(17)
+            .padding(IumrahDesign.cardPadding)
         }
-        .background(Color.iumrahCardBackground)
-        .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 28, style: .continuous)
-                .strokeBorder(Color.primary.opacity(0.08), lineWidth: 0.8)
-        }
-        .shadow(color: .black.opacity(0.035), radius: 14, y: 6)
+        .iumrahSurface()
     }
 
     private func careContactButton(title: String, icon: String, enabled: Bool, action: @escaping () -> Void) -> some View {
@@ -1107,14 +1071,8 @@ struct BookingDetailView: View {
                 Text(title).lineLimit(1)
                 Spacer(minLength: 0)
             }
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(enabled ? Color.primary : Color.secondary)
-            .padding(.horizontal, 14)
-            .frame(maxWidth: .infinity)
-            .frame(height: 48)
-            .background(Color.iumrahRaisedBackground, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(IumrahActionButtonStyle(appearance: .secondary, compact: true))
         .disabled(!enabled)
     }
 
@@ -1166,35 +1124,23 @@ struct BookingDetailView: View {
 
                 VStack(alignment: .leading, spacing: 5) {
                     Text("iumrah Care")
-                        .font(.system(size: 20, weight: .bold, design: .default))
+                        .font(IumrahType.cardTitle)
                     Text(L10n.text("booking_care_body", settings.language))
                         .font(.subheadline)
-                        .foregroundStyle(.white.opacity(0.76))
+                        .foregroundStyle(Color.iumrahMuted)
                         .fixedSize(horizontal: false, vertical: true)
                     Text(L10n.text("booking_open_care", settings.language))
                         .font(.caption.weight(.bold))
-                        .foregroundStyle(.white.opacity(0.92))
+                        .foregroundStyle(Color.iumrahSecurityBlue)
                         .padding(.top, 2)
                 }
                 Spacer(minLength: 8)
                 Image(systemName: "arrow.up.right")
                     .font(.headline.weight(.bold))
-                    .foregroundStyle(.white.opacity(0.88))
+                    .foregroundStyle(.secondary)
             }
-            .padding(20)
-            .background(
-                LinearGradient(
-                    colors: [Color.iumrahCareDark.opacity(0.96), Color.iumrahCareLight.opacity(0.92)],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-            )
-            .foregroundStyle(.white)
-            .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 30, style: .continuous)
-                    .strokeBorder(Color.white.opacity(0.14), lineWidth: 1)
-            }
+            .foregroundStyle(Color.iumrahInk)
+            .iumrahCard()
         }
         .buttonStyle(.plain)
     }
@@ -1217,13 +1163,8 @@ struct BookingDetailView: View {
                     Spacer()
                     Image(systemName: "trash")
                 }
-                .font(.headline)
-                .foregroundStyle(.red)
-                .padding(.horizontal, 18)
-                .frame(height: 56)
-                .background(Color.red.opacity(0.07))
-                .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
             }
+            .buttonStyle(IumrahActionButtonStyle(appearance: .secondary, foreground: .red))
             .disabled(isDeleting)
         }
     }
@@ -1233,8 +1174,7 @@ struct BookingDetailView: View {
             Image(systemName: icon)
                 .font(.system(size: 20, weight: .semibold))
                 .frame(width: 44, height: 44)
-                .background(Color.iumrahRaisedBackground)
-                .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
+                .background(Color.iumrahRaisedBackground, in: Circle())
 
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 8) {
@@ -1434,7 +1374,7 @@ private struct BookingContactEditSheet: View {
             VStack(alignment: .leading, spacing: 18) {
                 VStack(alignment: .leading, spacing: 7) {
                     Text(L10n.text("booking_contact_edit_title", settings.language))
-                        .font(.system(size: 28, weight: .bold, design: .default))
+                        .font(IumrahType.sectionTitle)
                     Text(L10n.text("booking_contact_edit_body", settings.language))
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
@@ -1471,7 +1411,7 @@ private struct BookingContactEditSheet: View {
 
                 Spacer()
             }
-            .padding(20)
+            .padding(IumrahDesign.cardPadding)
             .background(Color.iumrahPageBackground.ignoresSafeArea())
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
@@ -1496,194 +1436,6 @@ private struct BookingContactEditSheet: View {
             errorMessage = L10n.error(error, settings.language)
             IumrahHaptics.error()
         }
-    }
-}
-
-private struct BookingFlightDisclosureCard: View {
-    @EnvironmentObject private var settings: AppSettingsStore
-
-    let title: String
-    let route: String
-    let date: String
-    let fallbackFlight: String
-    let offer: FlightOffer?
-    @Binding var isExpanded: Bool
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Button {
-                withAnimation(.spring(response: 0.28, dampingFraction: 0.9)) {
-                    isExpanded.toggle()
-                }
-            } label: {
-                HStack(spacing: 13) {
-                    AirlineLogoView(airlineCode: offer?.primaryAirlineCode ?? fallbackAirlineCode, size: 42)
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(title)
-                            .font(.caption.weight(.bold))
-                            .foregroundStyle(.secondary)
-                        Text(route)
-                            .font(.title3.weight(.bold))
-                        Text(offer.map { "\($0.airlinesSummary) · \($0.flightNumbersSummary)" } ?? fallbackFlight)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(2)
-                    }
-                    Spacer(minLength: 8)
-                    Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(.secondary)
-                }
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-
-            HStack {
-                Text(L10n.date(date, settings.language))
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                Spacer()
-                Text(isExpanded ? L10n.text("collapse", settings.language) : L10n.text("expand", settings.language))
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
-            }
-
-            if let offer {
-                NavigationLink {
-                    FlightDetailsView(offer: offer)
-                } label: {
-                    HStack {
-                        Text(L10n.text("flight_details_cta", settings.language)).font(IumrahType.bold(14))
-                        Spacer()
-                        Image(systemName: "chevron.right").font(.caption.weight(.semibold))
-                    }.foregroundStyle(.primary)
-                }.buttonStyle(.plain)
-            }
-
-            if isExpanded {
-                Divider()
-                if let offer {
-                    offerDetails(offer)
-                } else {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text(fallbackFlight)
-                            .font(.subheadline.weight(.semibold))
-                        Text(L10n.text("booking_legacy_flight_note", settings.language))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-            }
-        }
-        .iumrahCard()
-    }
-
-    private var fallbackAirlineCode: String? {
-        let pattern = #"\b([A-Z0-9]{2})[\s-]?\d{1,4}\b"#
-        guard let range = fallbackFlight.uppercased().range(of: pattern, options: .regularExpression) else { return nil }
-        let match = String(fallbackFlight.uppercased()[range])
-        return FlightReferenceCatalog.airlineCode(from: match)
-    }
-
-    private func offerDetails(_ offer: FlightOffer) -> some View {
-        VStack(alignment: .leading, spacing: 16) {
-            ForEach(Array(offer.displaySegments.enumerated()), id: \.element.id) { index, segment in
-                VStack(alignment: .leading, spacing: 10) {
-                    HStack {
-                        Text("\(FlightReferenceCatalog.airlineName(code: segment.airlineCode, fallback: segment.airline)) · \(segment.flightNumber)")
-                            .font(.subheadline.weight(.bold))
-                        Spacer()
-                        Text(durationText(segment.durationMinutes))
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(.secondary)
-                    }
-
-                    HStack(alignment: .top) {
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(segment.origin.code)
-                                .font(.title3.weight(.bold))
-                            Text(segment.origin.displayCity)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                        Spacer()
-                        Image(systemName: "airplane")
-                            .foregroundStyle(.secondary)
-                        Spacer()
-                        VStack(alignment: .trailing, spacing: 3) {
-                            Text(segment.destination.code)
-                                .font(.title3.weight(.bold))
-                            Text(segment.destination.displayCity)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-
-                    HStack {
-                        Text(time(segment.departureAt, zone: segment.origin.timeZoneIdentifier))
-                        Spacer()
-                        Text(time(segment.arrivalAt, zone: segment.destination.timeZoneIdentifier))
-                    }
-                    .font(.subheadline.monospacedDigit().weight(.semibold))
-
-                    if let terminal = segment.origin.terminal {
-                        detailLine(L10n.text("flight_departure_terminal", settings.language), terminal)
-                    }
-                    if let terminal = segment.destination.terminal {
-                        detailLine(L10n.text("flight_arrival_terminal", settings.language), terminal)
-                    }
-                    if let aircraft = segment.aircraft {
-                        detailLine(L10n.text("flight_detail_aircraft", settings.language), aircraft)
-                    }
-                    if let cabin = segment.cabin {
-                        detailLine(L10n.text("flight_detail_cabin", settings.language), cabin)
-                    }
-                }
-
-                if index < offer.layovers.count {
-                    let layover = offer.layovers[index]
-                    HStack(spacing: 10) {
-                        Image(systemName: "clock.arrow.circlepath")
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(L10n.format("flight_layover_title", settings.language, layover.airport.displayCity))
-                                .font(.subheadline.weight(.semibold))
-                            Text(durationText(layover.durationMinutes))
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                    .padding(12)
-                    .background(Color.iumrahRaisedBackground)
-                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                }
-            }
-        }
-    }
-
-    private func detailLine(_ title: String, _ value: String) -> some View {
-        HStack {
-            Text(title)
-                .foregroundStyle(.secondary)
-            Spacer()
-            Text(value)
-                .fontWeight(.semibold)
-        }
-        .font(.caption)
-    }
-
-    private func durationText(_ minutes: Int) -> String {
-        let h = minutes / 60
-        let m = minutes % 60
-        if h == 0 { return L10n.format("flight_minutes_short", settings.language, m) }
-        if m == 0 { return L10n.format("flight_hours_short", settings.language, h) }
-        return L10n.format("flight_duration_short", settings.language, h, m)
-    }
-
-    private func time(_ date: Date, zone: String?) -> String {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "HH:mm"
-        if let zone, let timeZone = TimeZone(identifier: zone) { formatter.timeZone = timeZone }
-        return formatter.string(from: date)
     }
 }
 

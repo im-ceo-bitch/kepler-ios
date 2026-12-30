@@ -65,9 +65,7 @@ struct UmrahLanguagesSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
 
-    private var palette: UmrahFlowPalette {
-        colorScheme == .dark ? .dark : .light
-    }
+    private let palette = UmrahFlowPalette.standard
 
     var body: some View {
         VStack(spacing: 18) {
@@ -84,7 +82,7 @@ struct UmrahLanguagesSheet: View {
                             .foregroundStyle(palette.accent)
 
                         Text(copy.title)
-                            .font(.system(size: 24, weight: .bold, design: .default))
+                            .font(IumrahType.sectionTitle)
                             .foregroundStyle(palette.textPrimary)
                     }
 
@@ -96,7 +94,7 @@ struct UmrahLanguagesSheet: View {
 
                 Spacer(minLength: 8)
 
-                UmrahGlassIconButton(
+                UmrahIconButton(
                     systemName: "xmark",
                     foreground: palette.textPrimary,
                     accessibilityLabel: copy.close
@@ -104,7 +102,7 @@ struct UmrahLanguagesSheet: View {
                     dismiss()
                 }
             }
-            .padding(.horizontal, 20)
+            .padding(.horizontal, IumrahDesign.pagePadding)
 
             ScrollView {
                 LazyVGrid(
@@ -118,7 +116,7 @@ struct UmrahLanguagesSheet: View {
                         languageButton(language)
                     }
                 }
-                .padding(.horizontal, 20)
+                .padding(.horizontal, IumrahDesign.pagePadding)
                 .padding(.vertical, 2)
             }
             .scrollIndicators(.hidden)
@@ -135,11 +133,11 @@ struct UmrahLanguagesSheet: View {
                 }
                 .foregroundStyle(colorScheme == .dark ? .black : .white)
                 .frame(maxWidth: .infinity)
-                .frame(height: 56)
-                .iumrahGlass(in: Capsule(), interactive: true, tint: palette.accent.opacity(colorScheme == .dark ? 0.52 : 0.62))
+                .frame(minHeight: IumrahDesign.controlHeight)
+                .iumrahControlSurface(in: Capsule(), tint: Color.iumrahAccent)
             }
             .buttonStyle(.plain)
-            .padding(.horizontal, 20)
+            .padding(.horizontal, IumrahDesign.pagePadding)
             .padding(.bottom, 16)
         }
         .presentationDetents([.fraction(0.68), .large])
@@ -171,11 +169,10 @@ struct UmrahLanguagesSheet: View {
             }
             .padding(.horizontal, 14)
             .frame(maxWidth: .infinity)
-            .frame(height: 54)
-            .iumrahGlass(
+            .frame(minHeight: IumrahDesign.controlHeight)
+            .iumrahControlSurface(
                 in: RoundedRectangle(cornerRadius: 19, style: .continuous),
-                interactive: true,
-                tint: isSelected ? palette.accent.opacity(colorScheme == .dark ? 0.52 : 0.62) : nil
+                tint: isSelected ? Color.iumrahAccent : nil
             )
         }
         .buttonStyle(.plain)

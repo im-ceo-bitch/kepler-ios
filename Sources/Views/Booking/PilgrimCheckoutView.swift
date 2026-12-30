@@ -86,22 +86,9 @@ struct PilgrimCheckoutView: View {
     @State private var isUploadingReceipt = false
     @State private var paymeQRImage: UIImage?
     @State private var loadingPaymeQR = false
-    @State private var friendsSummaryLocal: IumrahFriendsBookingSummary?
-    @State private var friendsSummaryOwner: String?
-    private var friendsSummary: IumrahFriendsBookingSummary? {
-        guard accountMatchesTrip else { return nil }
-        return friendsSummaryOwner == account.bearerToken ? (bookings.cachedCheckoutFriends(id: bookingID, token: account.bearerToken) ?? friendsSummaryLocal) : bookings.cachedCheckoutFriends(id: bookingID, token: account.bearerToken)
-    }
-    @State private var giftCode = ""
-    @State private var isApplyingFriendBenefit = false
-    @State private var confirmCreditAmount: Int? = nil
-    @AppStorage(IumrahReferralLink.codeKey) private var referralCode = ""
-    @AppStorage(IumrahReferralLink.consentKey) private var referralConsent = false
-    @State private var friendsMessage: String?
     @State private var showBookingPage = false
 
     private let service = IumrahAccountService()
-    private let bookingService = BookingService()
     private var session: StoredBookingSession? { bookings.booking(id: bookingID) }
     private var checkoutState: IumrahBookingExperiencePolicy.CheckoutState {
         IumrahBookingExperiencePolicy.checkoutState(phase: session?.journeyCandidate.status.phase, checkoutStatus: checkout?.status)
@@ -115,7 +102,7 @@ struct PilgrimCheckoutView: View {
             state: IumrahBookingExperiencePolicy.checkoutState(phase: session?.journeyCandidate.status.phase, checkoutStatus: value.status),
             accountMatches: IumrahSeamlessBookingPolicy.sameIdentity(account.iumrahID, value.iumrahID),
             hasToken: account.bearerToken != nil, methodAvailable: paymentOptions(value).contains(method),
-            hasAuthoritativeAmount: IumrahBookingExperiencePolicy.validMoney(value.rewards?.payableUsd) != nil,
+            hasAuthoritativeAmount: IumrahBookingExperiencePolicy.validMoney(value.pricing?.payableUsd) != nil,
             receiptCount: value.receipts.count, received: hasRecordedPayment(value))
     }
     private var isAvailabilityChecking: Bool { checkoutState == .verification }
@@ -231,7 +218,7 @@ struct PilgrimCheckoutView: View {
     private func checkoutContent(includeProgress: Bool) -> some View {
         if session?.isCheckingAvailability == true && checkout == nil {
             VStack(alignment: .leading, spacing: 12) {
-                Image(systemName: "clock").font(.title2).padding(12).background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 14))
+                Image(systemName: "clock").font(.title2).padding(12).background(Color.iumrahRaisedBackground, in: Circle())
                 Text(tr("Availability check", "Проверка наличия", "Mavjudlik tekshiruvi", "Мавжудлик текшируви")).font(IumrahType.sectionTitle)
                 Text(tr("We are checking your trip. Passport and payment actions will appear after confirmation.", "Проверяем наличие. Паспорта можно подготовить заранее; оплата откроется после подтверждения.", "Safar tekshirilmoqda. Tasdiqdan keyin pasport va to‘lov ochiladi.", "Сафар текширилмоқда. Тасдиқдан кейин паспорт ва тўлов очилади.")).font(.subheadline).foregroundStyle(.secondary)
                 NavigationLink { IumrahBookingPassportsView(bookingID: bookingID) } label: {
@@ -314,12 +301,8 @@ struct PilgrimCheckoutView: View {
                 }
             }
         }
-        .padding(16)
-        .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .strokeBorder(Color.primary.opacity(0.06), lineWidth: 0.7)
-        }
+        .padding(IumrahDesign.cardPadding)
+        .iumrahSurface(radius: IumrahDesign.compactRadius)
     }
 
     private var documentsLockedCard: some View {
@@ -341,8 +324,8 @@ struct PilgrimCheckoutView: View {
                 }
             }
         }
-        .padding(16)
-        .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .padding(IumrahDesign.cardPadding)
+        .iumrahSurface(radius: IumrahDesign.compactRadius)
 
     }
 
@@ -365,8 +348,8 @@ struct PilgrimCheckoutView: View {
                     Spacer()
                     Image(systemName: "chevron.forward").font(.caption.weight(.bold)).foregroundStyle(.tertiary)
                 }
-                .padding(16)
-                .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                .padding(IumrahDesign.cardPadding)
+                .iumrahSurface(radius: IumrahDesign.compactRadius)
             }
             .buttonStyle(.plain)
         } else {
@@ -381,9 +364,9 @@ struct PilgrimCheckoutView: View {
                 }
                 Spacer()
             }
-            .padding(16)
-            .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-    
+            .padding(IumrahDesign.cardPadding)
+            .iumrahSurface(radius: IumrahDesign.compactRadius)
+
         }
     }
 
@@ -399,8 +382,8 @@ struct PilgrimCheckoutView: View {
                     Text(isAvailabilityChecking
                          ? tr("We are checking availability", "Проверяем наличие", "Mavjudlik tekshirilmoqda", "Мавжудлик текширилмоқда")
                          : tr("Continue your booking", "Продолжите оформление", "Bronni davom ettiring", "Бронни давом эттиринг"))
-                        .font(.system(size: 29, weight: .bold, design: .default))
-                        .tracking(-0.5)
+                        .font(IumrahType.sectionTitle)
+
                     Text(isAvailabilityChecking
                          ? tr(
                             "You can safely close the app — we will update the status automatically. Attach each pilgrim passport now so payment can start immediately after confirmation.",
@@ -464,16 +447,6 @@ struct PilgrimCheckoutView: View {
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
 
-            VStack(alignment: .leading, spacing: 8) {
-                TextField(tr("Invitation code (optional)", "Код приглашения (необязательно)", "Taklif kodi (ixtiyoriy)", "Таклиф коди (ихтиёрий)"), text: $referralCode)
-                    .textInputAutocapitalization(.characters)
-                    .autocorrectionDisabled()
-                    .padding(12)
-                    .background(Color.iumrahRaisedBackground, in: RoundedRectangle(cornerRadius: 14))
-                if !referralCode.isEmpty {
-                    Toggle(tr("Share my name, ID and invitation status with my inviter", "Разрешаю показать пригласившему моё имя, ID и статус приглашения", "Ismim, ID va taklif holatini ulashishga roziman", "Исмим, ID ва таклиф ҳолатини улашишга розиман"), isOn: $referralConsent).font(.caption)
-                }
-            }
             Picker("", selection: $activationMethod) {
                 Text("Email").tag(IumrahActivationMethod.email)
                 Text("SMS").tag(IumrahActivationMethod.sms)
@@ -500,9 +473,7 @@ struct PilgrimCheckoutView: View {
                             .autocorrectionDisabled()
                             .disabled(!activationEmailChallengeID.isEmpty)
                     }
-                    .padding(.horizontal, 14)
-                    .frame(height: 54)
-                    .iumrahGlass(in: RoundedRectangle(cornerRadius: 18, style: .continuous), interactive: true)
+                    .iumrahFieldSurface()
 
                     if !activationEmailChallengeID.isEmpty {
                         HStack(spacing: 11) {
@@ -518,9 +489,7 @@ struct PilgrimCheckoutView: View {
                                     if digits != raw { activationEmailCode = digits }
                                 }
                         }
-                        .padding(.horizontal, 14)
-                        .frame(height: 54)
-                        .iumrahGlass(in: RoundedRectangle(cornerRadius: 18, style: .continuous), interactive: true)
+                        .iumrahFieldSurface(.oneTimeCode)
 
                         Text(tr(
                             "We sent a verification code to your email. It expires in 10 minutes.",
@@ -547,9 +516,7 @@ struct PilgrimCheckoutView: View {
                                 if formatted != raw { activationPhone = formatted }
                             }
                     }
-                    .padding(.horizontal, 14)
-                    .frame(height: 54)
-                    .iumrahGlass(in: RoundedRectangle(cornerRadius: 18, style: .continuous), interactive: true)
+                    .iumrahFieldSurface()
 
                     if activationSMSCovered {
                         if activationSMSChallengeID.isEmpty {
@@ -568,8 +535,7 @@ struct PilgrimCheckoutView: View {
                             }
                             .padding(13)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(Color.blue.opacity(0.08), in: RoundedRectangle(cornerRadius: 17, style: .continuous))
-                            .overlay { RoundedRectangle(cornerRadius: 17, style: .continuous).strokeBorder(Color.blue.opacity(0.18), lineWidth: 0.8) }
+                            .iumrahSurface(radius: IumrahDesign.compactRadius, fill: Color.blue.opacity(0.08), stroke: Color.blue.opacity(0.18))
                         } else {
                             HStack(spacing: 11) {
                                 Image(systemName: "number.square.fill")
@@ -584,9 +550,7 @@ struct PilgrimCheckoutView: View {
                                         if digits != raw { activationSMSCode = digits }
                                     }
                             }
-                            .padding(.horizontal, 14)
-                            .frame(height: 54)
-                            .iumrahGlass(in: RoundedRectangle(cornerRadius: 18, style: .continuous), interactive: true)
+                            .iumrahFieldSurface(.oneTimeCode)
 
                             Text(tr(
                                 "The code was sent by DevSMS and is valid for 10 minutes.",
@@ -613,8 +577,7 @@ struct PilgrimCheckoutView: View {
                         }
                         .padding(13)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(Color.orange.opacity(0.08), in: RoundedRectangle(cornerRadius: 17, style: .continuous))
-                        .overlay { RoundedRectangle(cornerRadius: 17, style: .continuous).strokeBorder(Color.orange.opacity(0.18), lineWidth: 0.8) }
+                        .iumrahSurface(radius: IumrahDesign.compactRadius, fill: Color.orange.opacity(0.08), stroke: Color.orange.opacity(0.18))
                     }
                 }
             }
@@ -634,8 +597,8 @@ struct PilgrimCheckoutView: View {
                 HStack {
                     if isSubmittingAccount { ProgressView().tint(.white) }
                     Text(activationPrimaryTitle)
-                    
-                    
+
+
                 }
             }
             .buttonStyle(IumrahPrimaryButtonStyle())
@@ -765,9 +728,7 @@ struct PilgrimCheckoutView: View {
                         .autocorrectionDisabled()
                         .disabled(!existingLoginEmailChallengeID.isEmpty)
                 }
-                .padding(.horizontal, 14)
-                .frame(height: 54)
-                .iumrahGlass(in: RoundedRectangle(cornerRadius: 18, style: .continuous), interactive: true)
+                .iumrahFieldSurface()
 
             case .sms:
                 VStack(alignment: .leading, spacing: 10) {
@@ -782,9 +743,7 @@ struct PilgrimCheckoutView: View {
                                 if formatted != raw { existingLoginPhone = formatted }
                             }
                     }
-                    .padding(.horizontal, 14)
-                    .frame(height: 54)
-                    .iumrahGlass(in: RoundedRectangle(cornerRadius: 18, style: .continuous), interactive: true)
+                    .iumrahFieldSurface()
 
                     if !activationPhoneInput(existingLoginPhone).hasPrefix("+998") {
                         HStack(alignment: .top, spacing: 9) {
@@ -799,7 +758,7 @@ struct PilgrimCheckoutView: View {
                             .foregroundStyle(.orange)
                         }
                         .padding(12)
-                        .background(Color.orange.opacity(0.08), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .iumrahSurface(radius: IumrahDesign.compactRadius, fill: Color.orange.opacity(0.08), stroke: .clear)
                     }
                 }
             }
@@ -815,9 +774,7 @@ struct PilgrimCheckoutView: View {
                             if digits != raw { existingLoginEmailCode = digits }
                         }
                 }
-                .padding(.horizontal, 14)
-                .frame(height: 54)
-                .iumrahGlass(in: RoundedRectangle(cornerRadius: 18, style: .continuous), interactive: true)
+                .iumrahFieldSurface(.oneTimeCode)
             }
 
             if existingLoginMethod == .sms && !existingLoginSMSChallengeID.isEmpty {
@@ -831,9 +788,7 @@ struct PilgrimCheckoutView: View {
                             if digits != raw { existingLoginSMSCode = digits }
                         }
                 }
-                .padding(.horizontal, 14)
-                .frame(height: 54)
-                .iumrahGlass(in: RoundedRectangle(cornerRadius: 18, style: .continuous), interactive: true)
+                .iumrahFieldSurface(.oneTimeCode)
             }
 
             Button {
@@ -853,7 +808,7 @@ struct PilgrimCheckoutView: View {
                     Text(existingLoginChallengePending
                         ? tr("Confirm code and sign in", "Подтвердить код и войти", "Kodni tasdiqlab kirish", "Кодни тасдиқлаб кириш")
                         : tr("Send sign-in code", "Отправить код для входа", "Kirish kodini yuborish", "Кириш кодини юбориш"))
-                    
+
                 }
             }
             .buttonStyle(IumrahPrimaryButtonStyle())
@@ -1055,7 +1010,7 @@ struct PilgrimCheckoutView: View {
                     .fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(16)
-                .background(Color.iumrahRaisedBackground, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .iumrahSurface(radius: IumrahDesign.compactRadius, fill: .iumrahRaisedBackground, stroke: .clear)
             } else if isPaymentPending && accountMatchesTrip {
                 VStack(alignment: .leading, spacing: 10) {
                     Text("Оплата по реквизитам").font(.system(.headline, design: .default))
@@ -1064,29 +1019,27 @@ struct PilgrimCheckoutView: View {
                         .buttonStyle(IumrahSecondaryButtonStyle())
                 }.iumrahLiveInformationCard()
                 IumrahRefundPolicyCard(component: .package, compact: true)
-                if let session {
-                    IumrahInvoiceShareCard(session: session, compact: true, rewards: value.rewards)
-                        .disabled(errorMessage != nil || isApplyingFriendBenefit || IumrahBookingExperiencePolicy.validMoney(value.rewards?.payableUsd) == nil || (friendsSummary.map { $0.totalDiscountUsd != value.rewards?.totalDiscountUsd } ?? false))
+                if let session, let pricing = value.pricing {
+                    IumrahInvoiceShareCard(session: session, compact: true, pricing: pricing)
+                        .disabled(errorMessage != nil)
                 }
-
-                if value.receipts.isEmpty && !hasRecordedPayment(value) && errorMessage == nil { friendsBenefitCard }
 
                 if !value.receipts.isEmpty {
                     ForEach(value.receipts) { receipt in paymentReceiptSummary(receipt, checkout: value) }
                     Text("Не отправляйте повторный платёж без согласования с командой.").font(.footnote).foregroundStyle(.secondary)
                 } else if hasRecordedPayment(value) {
                     Text("В оформлении зафиксирован платёж. Проверьте его статус и возможный остаток с командой.").font(.subheadline).foregroundStyle(.secondary)
-                } else if errorMessage != nil || isApplyingFriendBenefit || IumrahBookingExperiencePolicy.validMoney(value.rewards?.payableUsd) == nil || (friendsSummary.map { $0.totalDiscountUsd != value.rewards?.totalDiscountUsd } ?? false) {
+                } else if errorMessage != nil || IumrahBookingExperiencePolicy.validMoney(value.pricing?.payableUsd) == nil {
                     Text("Сначала обновите актуальные сведения об оплате и сумме.").font(.subheadline).foregroundStyle(.secondary)
                 } else if paymentOptions(value).isEmpty {
                     Label(tr("Payment details will appear after iumrah Business adds them.", "Реквизиты появятся после того, как iumrah Business их добавит.", "To‘lov rekvizitlari iumrah Business qo‘shgandan keyin paydo bo‘ladi.", "Тўлов реквизитлари iumrah Business қўшгандан кейин пайдо бўлади."), systemImage: "clock")
                         .font(.subheadline).foregroundStyle(.secondary)
                 } else {
-                    if let amount = IumrahBookingExperiencePolicy.validMoney(value.rewards?.payableUsd) {
+                    if let amount = IumrahBookingExperiencePolicy.validMoney(value.pricing?.payableUsd) {
                         IumrahTravelFact(title: tr("Amount due", "К оплате", "To‘lanadi", "Тўланади"),
                             value: amount.formatted(.currency(code: "USD").locale(Locale(identifier: settings.language.localeIdentifier))))
                     }
-                    IumrahGlassPillSelector<String>(options: paymentOptions(value).map { .init($0, paymentTitle($0)) },
+                    IumrahPillSelector<String>(options: paymentOptions(value).map { .init($0, paymentTitle($0)) },
                         selection: paymentMethod, onSelect: { method in
                             paymentMethod = method
                         }, height: IumrahFoundation.Size.minimumTapTarget)
@@ -1101,7 +1054,7 @@ struct PilgrimCheckoutView: View {
                             .fixedSize(horizontal: false, vertical: true)
                             .padding(14)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(Color.iumrahRaisedBackground, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                            .iumrahSurface(radius: IumrahDesign.compactRadius, fill: .iumrahRaisedBackground, stroke: .clear)
                     }
 
                     Divider()
@@ -1110,14 +1063,14 @@ struct PilgrimCheckoutView: View {
                         PhotosPicker(selection: $receiptPhoto, matching: .images) {
                             HStack {
                                 if isUploadingReceipt { ProgressView().tint(.white) }
-                                
+
                                 Text(tr("Attach payment receipt", "Прикрепить чек оплаты", "To‘lov chekini biriktirish", "Тўлов чекини бириктириш"))
-                                
-                                
+
+
                             }
                         }
                         .buttonStyle(IumrahPrimaryButtonStyle())
-                        .disabled(isUploadingReceipt || isApplyingFriendBenefit || !canAttachReceipt(value, method: paymentMethod) || (friendsSummary.map { $0.totalDiscountUsd != value.rewards?.totalDiscountUsd } ?? false))
+                        .disabled(isUploadingReceipt || !canAttachReceipt(value, method: paymentMethod))
                     }
                 }
             }
@@ -1176,7 +1129,7 @@ struct PilgrimCheckoutView: View {
             .buttonStyle(IumrahSecondaryButtonStyle())
         }
         .padding(16)
-        .background(Color.iumrahRaisedBackground.opacity(0.72), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .iumrahSurface(radius: IumrahDesign.compactRadius, fill: .iumrahRaisedBackground, stroke: .clear)
     }
 
     private func receiptFact(_ title: String, _ value: String) -> some View {
@@ -1184,201 +1137,6 @@ struct PilgrimCheckoutView: View {
             Text(title).font(.caption).foregroundStyle(.secondary)
             Spacer(minLength: 10)
             Text(value).font(.caption.weight(.semibold)).multilineTextAlignment(.trailing).textSelection(.enabled)
-        }
-    }
-
-    @ViewBuilder
-    private var friendsBenefitCard: some View {
-        if accountMatchesTrip {
-            VStack(alignment: .leading, spacing: 14) {
-                HStack {
-                    IumrahIconBadge(systemName: "gift.fill", role: .gift, size: 42, symbolSize: 17, cornerRadius: 15)
-                    Text("iumrah Balance").font(.headline)
-                    Spacer()
-                }
-                if let summary = friendsSummary {
-                    friendsPricingSummary(summary)
-                    if summary.identityConfirmed, summary.creditAppliedUsd == 0, isPaymentPending, checkout?.receipts.isEmpty == true, checkout?.rewards != nil {
-                        ForEach([100, 200], id: \.self) { amount in
-                            if summary.availableCreditUsd >= Double(amount) && summary.remainingAllowanceUsd >= Double(amount) {
-                                Button { confirmCreditAmount = amount } label: {
-                                    Text(tr("Apply", "Применить", "Qo‘llash", "Қўллаш") + " $\(amount)")
-                                }
-                                .buttonStyle(IumrahPrimaryButtonStyle())
-                                .disabled(isApplyingFriendBenefit || isUploadingReceipt)
-                            }
-                        }
-                    } else if !summary.identityConfirmed {
-                        Text(tr("Verify your identity before using rewards.", "Подтвердите личность для использования бонусов.", "Bonuslar uchun shaxsingizni tasdiqlang.", "Бонуслар учун шахсингизни тасдиқланг.")).font(.caption).foregroundStyle(.secondary)
-                    }
-                } else {
-                    Text(tr("Balance unavailable. Refresh to try again.", "Баланс недоступен. Обновите страницу.", "Balans mavjud emas. Yangilang.", "Баланс мавжуд эмас. Янгиланг.")).font(.caption).foregroundStyle(.secondary)
-                }
-                if let friendsMessage { Text(friendsMessage).font(.caption).foregroundStyle(.secondary) }
-            }
-            .padding(14)
-            .background(Color.iumrahRaisedBackground.opacity(0.45), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-            .confirmationDialog(tr("Apply rewards to this booking?", "Списать бонусы в счёт этой поездки?", "Bonuslarni ushbu bronga qo‘llaysizmi?", "Бонусларни ушбу бронга қўллайсизми?"), isPresented: Binding(get: { confirmCreditAmount != nil }, set: { if !$0 { confirmCreditAmount = nil } }), titleVisibility: .visible) {
-                if let amount = confirmCreditAmount {
-                    Button(tr("Apply", "Применить", "Qo‘llash", "Қўллаш") + " $\(amount)") {
-                        confirmCreditAmount = nil
-                        Task { await applyFriendCredit(amountUsd: amount) }
-                    }
-                }
-                Button(tr("Cancel", "Отмена", "Bekor qilish", "Бекор қилиш"), role: .cancel) { confirmCreditAmount = nil }
-            }
-        }
-    }
-
-    private func friendsPricingSummary(_ summary: IumrahFriendsBookingSummary) -> some View {
-        VStack(spacing: 8) {
-            HStack {
-                Text(tr("Gift Card limit", "Лимит Gift Card", "Gift Card limiti", "Gift Card лимити"))
-                    .foregroundStyle(.secondary)
-                Spacer()
-                Text(friendMoney(summary.maxDiscountUsd)).fontWeight(.semibold)
-            }
-            if summary.totalUsd > 0 {
-                HStack {
-                    Text(tr("Package", "Пакет", "Paket", "Пакет"))
-                        .foregroundStyle(.secondary)
-                    Spacer()
-                    Text(friendMoney(summary.totalUsd))
-                }
-            }
-            if summary.totalDiscountUsd > 0 {
-                HStack {
-                    Text(settings.language == .turkish ? "iumrah Hediye Kartları" : "iumrah Gift Cards")
-                        .foregroundStyle(.secondary)
-                    Spacer()
-                    Text("−\(friendMoney(summary.totalDiscountUsd))")
-                        .fontWeight(.semibold)
-                        .foregroundStyle(.green)
-                }
-            }
-            if summary.totalUsd > 0 {
-                Divider()
-                HStack {
-                    Text(tr("Amount to pay", "К оплате", "To‘lov summasi", "Тўлов суммаси"))
-                        .fontWeight(.semibold)
-                    Spacer()
-                    Text(friendMoney(summary.payableUsd))
-                        .font(.headline.monospacedDigit())
-                }
-            }
-            HStack {
-                Text(tr("Available iumrah Balance", "Доступный iumrah Balance", "Mavjud iumrah Balance", "Мавжуд iumrah Balance"))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                Spacer()
-                Text(friendMoney(summary.availableCreditUsd))
-                    .font(.caption.weight(.bold))
-            }
-        }
-        .font(.subheadline)
-    }
-
-    private var normalizedGiftCode: String {
-        giftCode.uppercased().filter { !$0.isWhitespace }
-    }
-
-    private var friendsMessageIsError: Bool {
-        guard let value = friendsMessage?.lowercased() else { return false }
-        return value.contains("не ") || value.contains("cannot") || value.contains("required") || value.contains("нельзя") || value.contains("xato") || value.contains("kerak") || value.contains("керак")
-    }
-
-    private func friendMoney(_ amount: Double) -> String {
-        "$\(Int(amount.rounded()))"
-    }
-
-    @MainActor
-    private func loadFriendsSummary(force: Bool = false) async {
-        guard accountMatchesTrip, let token = account.bearerToken else { return }
-        do {
-            let value = try await bookings.loadCheckoutFriends(id: bookingID, token: token, force: force)
-            guard !Task.isCancelled, account.bearerToken == token else { return }
-            friendsSummaryLocal = value
-            friendsSummaryOwner = token
-        } catch {
-            // Supplemental benefit data never blocks checkout.
-        }
-    }
-
-    @MainActor
-    private func redeemFriendGift() async {
-        guard let session, let token = account.bearerToken, accountMatchesTrip else { return }
-        isApplyingFriendBenefit = true
-        friendsMessage = nil
-        defer { isApplyingFriendBenefit = false }
-        do {
-            let headers = account.authorizationHeaders(bookingToken: session.accessToken)
-            let result = try await bookingService.redeemFriendGift(
-                id: bookingID,
-                headers: headers,
-                code: normalizedGiftCode
-            )
-            guard account.bearerToken == token, bookings.booking(id: bookingID) != nil else { return }
-            friendsSummaryLocal = result
-            friendsSummaryOwner = token
-            await loadCheckout(showLoader: false)
-            giftCode = ""
-            friendsMessage = tr("$100 Gift Card applied.", "Gift Card на $100 применён.", "$100 Gift Card qo‘llandi.", "$100 Gift Card қўлланди.")
-            IumrahHaptics.success()
-        } catch APIError.server(_, let code) {
-            friendsMessage = friendError(code)
-            IumrahHaptics.error()
-        } catch {
-            friendsMessage = L10n.error(error, settings.language)
-            IumrahHaptics.error()
-        }
-    }
-
-    @MainActor
-    private func applyFriendCredit(amountUsd: Int) async {
-        guard let session, let token = account.bearerToken, accountMatchesTrip, isPaymentPending, checkout?.receipts.isEmpty == true, session.paymentReceivedAt == nil, errorMessage == nil, !isApplyingFriendBenefit, !isUploadingReceipt else { return }
-        isApplyingFriendBenefit = true
-        friendsMessage = nil
-        defer { isApplyingFriendBenefit = false }
-        do {
-            let headers = account.authorizationHeaders(bookingToken: session.accessToken)
-            let result = try await bookingService.applyFriendCredit(
-                id: bookingID,
-                headers: headers,
-                amountUsd: amountUsd
-            )
-            guard account.bearerToken == token, bookings.booking(id: bookingID) != nil else { return }
-            friendsSummaryLocal = result
-            friendsSummaryOwner = token
-            await loadCheckout(showLoader: false)
-            friendsMessage = tr("iumrah Balance applied.", "iumrah Balance применён.", "iumrah Balance qo‘llandi.", "iumrah Balance қўлланди.")
-            IumrahHaptics.success()
-        } catch APIError.server(_, let code) {
-            friendsMessage = friendError(code)
-            IumrahHaptics.error()
-        } catch {
-            friendsMessage = L10n.error(error, settings.language)
-            IumrahHaptics.error()
-        }
-    }
-
-    private func friendError(_ code: String) -> String {
-        switch code.uppercased() {
-        case "IDENTITY_CONFIRMATION_REQUIRED":
-            return tr("iumrah Security Confirmation is required.", "Сначала пройдите iumrah Security Confirmation.", "Avval iumrah Security Confirmation dan o‘ting.", "Аввал iumrah Security Confirmation дан ўтинг.")
-        case "FRIENDS_GIFT_INVALID":
-            return tr("Check the Gift code.", "Проверьте код Gift-карты.", "Gift kodini tekshiring.", "Gift кодини текширинг.")
-        case "FRIENDS_GIFT_NOT_AVAILABLE":
-            return tr("This Gift is unavailable or already used.", "Эта Gift-карта недоступна или уже использована.", "Bu Gift mavjud emas yoki allaqachon ishlatilgan.", "Бу Gift мавжуд эмас ёки аллақачон ишлатилган.")
-        case "FRIENDS_NEW_CUSTOMER_ONLY":
-            return tr("This identity already has a previously paid iumrah trip or has used a first-booking Gift Card.", "У этой личности уже есть ранее оплаченная поездка iumrah или использованная Gift Card первого бронирования.", "Bu shaxsning avval to‘langan iumrah safari bor yoki birinchi bron Gift Card idan foydalangan.", "Бу шахснинг аввал тўланган iumrah сафари бор ёки биринчи брон Gift Card идан фойдаланган.")
-        case "FRIENDS_DISCOUNT_LIMIT_REACHED":
-            return tr("The Gift Card limit for this trip is already reached.", "Лимит Gift Card для этой поездки уже исчерпан.", "Bu safar uchun Gift Card limiti tugagan.", "Бу сафар учун Gift Card лимити тугаган.")
-        case "FRIENDS_SELF_REFERRAL":
-            return tr("You cannot use your own Gift.", "Нельзя применить собственную Gift-карту.", "O‘z Gift kartangizni ishlata olmaysiz.", "Ўз Gift картангизни ишлата олмайсиз.")
-        case "FRIENDS_CREDIT_UNAVAILABLE":
-            return tr("There is not enough available iumrah Balance for this booking.", "Недостаточно доступного iumrah Balance для этого бронирования.", "Bu bron uchun iumrah Balance yetarli emas.", "Бу брон учун iumrah Balance етарли эмас.")
-        default:
-            return L10n.error(APIError.server(409, code), settings.language)
         }
     }
 
@@ -1444,7 +1202,7 @@ struct PilgrimCheckoutView: View {
                         .resizable().scaledToFit()
                         .padding(14)
                         .frame(maxWidth: 260, maxHeight: 260)
-                        .background(.white, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                        .iumrahSurface(radius: IumrahDesign.compactRadius, fill: .white)
                 } else if loadingPaymeQR {
                     IumrahDiscoveryStatus(kind: .loading, title: tr("Loading payment QR", "Загружаем QR оплаты", "QR yuklanmoqda", "QR юкланмоқда"))
                 } else {
@@ -1472,12 +1230,12 @@ struct PilgrimCheckoutView: View {
                 VStack(alignment: .leading, spacing: 5) {
                     Text(title).font(.caption.weight(.bold)).foregroundStyle(.secondary)
                     Text(groupedCard(number))
-                        .font(.system(size: 22, weight: .semibold, design: .monospaced))
+                        .font(.system(.title2, design: .monospaced, weight: .semibold))
                         .fixedSize(horizontal: false, vertical: true)
                     if !holder.isEmpty { Text(holder).font(.caption.weight(.medium)).foregroundStyle(.secondary) }
                 }
                 Spacer(minLength: 8)
-                IumrahGlassIconButton(systemName: "doc.on.doc", size: 44,
+                IumrahIconButton(systemName: "doc.on.doc", size: 44,
                     accessibilityLabel: tr("Copy payment details", "Копировать реквизиты", "Rekvizitlarni nusxalash", "Реквизитларни нусхалаш")) {
                     UIPasteboard.general.string = number
                     IumrahHaptics.success()
@@ -1485,7 +1243,7 @@ struct PilgrimCheckoutView: View {
             }
         }
         .padding(15)
-        .background(Color.iumrahRaisedBackground.opacity(0.70), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .iumrahSurface(radius: IumrahDesign.compactRadius, fill: .iumrahRaisedBackground, stroke: .clear)
     }
 
     private func stageHeader(number: String, icon: String, title: String) -> some View {
@@ -1525,9 +1283,6 @@ struct PilgrimCheckoutView: View {
             errorMessage = nil
             let options = paymentOptions(loaded)
             if let first = options.first, !options.contains(paymentMethod) { paymentMethod = first }
-            if account.isAuthenticated && loaded.status.lowercased() == "payment_pending" {
-                await loadFriendsSummary(force: !showLoader)
-            }
         } catch {
             guard checkoutTaskKey == key, !Task.isCancelled, !(error is CancellationError) else { return }
             errorMessage = L10n.error(error, settings.language)
@@ -1774,9 +1529,8 @@ struct PilgrimCheckoutView: View {
             guard !Task.isCancelled, account.bearerToken == token, session?.accessToken == access else { return }
             let fresh = try await bookings.loadCheckout(id: bookingID, token: token, force: true)
             guard !Task.isCancelled, account.bearerToken == token, session?.accessToken == access else { return }
-            guard canAttachReceipt(fresh, method: method), fresh.rewards == original.rewards,
-                  fresh.payment == original.payment, paymentMethod == method,
-                  !isApplyingFriendBenefit, !(friendsSummary.map { $0.totalDiscountUsd != fresh.rewards?.totalDiscountUsd } ?? false) else {
+            guard canAttachReceipt(fresh, method: method), fresh.pricing == original.pricing,
+                  fresh.payment == original.payment, paymentMethod == method else {
                 errorMessage = "Сведения об оплате изменились. Проверьте сумму и статус перед отправкой чека."
                 return
             }

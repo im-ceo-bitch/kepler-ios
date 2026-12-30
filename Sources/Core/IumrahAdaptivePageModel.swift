@@ -6,7 +6,7 @@ enum AppTab: String, Hashable, CaseIterable {
 }
 
 enum IumrahPageAction: String, Hashable, CaseIterable {
-    case overview, status, payment, passports, schedule, flights, hotels, team, guide, prayer, weather, esim, documents, wallet, care, profile, notifications, saved, history, discovery, terms, feedback, airport, tracking, baggage, preparation, services, nextEvent, updates, benefits
+    case overview, status, payment, passports, schedule, flights, hotels, team, guide, prayer, weather, esim, documents, wallet, care, profile, notifications, saved, history, discovery, terms, feedback, airport, tracking, baggage, preparation, services, nextEvent, updates
 
     var title: String {
         switch self {
@@ -39,7 +39,6 @@ enum IumrahPageAction: String, Hashable, CaseIterable {
         case .services: return "Что включено"
         case .nextEvent: return "Следующее событие"
         case .updates: return "Последние обновления"
-        case .benefits: return "Ваши привилегии"
         }
     }
     var symbol: String {
@@ -70,7 +69,6 @@ enum IumrahPageAction: String, Hashable, CaseIterable {
         case .tracking: return "location.circle"
         case .baggage: return "suitcase.rolling"
         case .preparation: return "checklist"
-        case .benefits: return "gift"
         }
     }
     var asset: String? {
@@ -84,15 +82,13 @@ enum IumrahPageAction: String, Hashable, CaseIterable {
         case .documents, .wallet, .passports: return "IumrahLeatherWallet"
         case .care: return "IumrahCareShowcaseCard"
         case .discovery: return "IumrahConfiguratorHero"
-        case .benefits: return "GiftCardTogether"
         case .preparation, .schedule, .history, .feedback: return "AboutIumrahPilgrims"
-        case .services: return "GiftCardJourney"
+        case .services: return "IumrahServicesFlightHero"
         default: return nil
         }
     }
     /// These destinations are intentionally unavailable until their service block.
     var requiresFutureIntegration: Bool { false }
-    var isMarketing: Bool { self == .benefits }
 }
 
 struct IumrahPageCard: Hashable, Identifiable {
@@ -216,7 +212,7 @@ enum IumrahAdaptivePages {
         return target
     }
     static func cards(for page: IumrahPageDefinition, context: IumrahCardContext) -> [IumrahPageCard] {
-        let allowed = page.cards.filter { page.phase.allowsMarketing || !$0.action.isMarketing }
+        let allowed = page.cards
         guard page.tab == .home else { return allowed }
         var priority: [IumrahPageAction] = []
         if context.flightDisrupted { priority += [.flights, .notifications] }
@@ -259,7 +255,6 @@ enum IumrahAdaptivePages {
             c(.airport, "Табло аэропорта", "Вылеты и прилёты"),
             c(.hotels, "Мекка и Медина", "Проживание в святых городах"),
             c(.services, "Что включено", "Услуги и сопровождение"),
-            c(.benefits, "Ваши привилегии", "Бонусы и предложения"),
             c(.history, "Недавние действия", "История поиска"),
             c(.prayer, "Время молитв", "Мекка и Медина"),
             c(.weather, "Погода", "Святые города"),

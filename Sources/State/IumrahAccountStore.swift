@@ -9,12 +9,6 @@ final class IumrahAccountStore: ObservableObject {
     @Published private(set) var lastError: String?
 
     private let service = IumrahAccountService()
-    @Published private(set) var dashboardRewards: IumrahFriendsDashboard?
-    @Published private(set) var dashboardRewardsLoading = false
-    @Published private(set) var dashboardRewardsStale = false
-    private var dashboardRewardsLoadedAt: Date?
-    private var dashboardRequest: Task<IumrahFriendsDashboard, Error>?
-    private var dashboardRequestID: UUID?
     private var token: String? {
         didSet {
             guard oldValue != token else { return }
@@ -23,13 +17,6 @@ final class IumrahAccountStore: ObservableObject {
             IumrahFamilyLocationPushEnrollment.shared.validateScope(token)
             #endif
             if oldValue != nil && token == nil { IumrahTravelWalletVault.purgeAll() }
-            dashboardRequest?.cancel()
-            dashboardRequest = nil
-            dashboardRequestID = nil
-            dashboardRewards = nil
-            dashboardRewardsLoadedAt = nil
-            dashboardRewardsLoading = false
-            dashboardRewardsStale = false
         }
     }
 
@@ -285,70 +272,6 @@ final class IumrahAccountStore: ObservableObject {
         return try await service.securityOverview(token: token)
     }
 
-    func refreshDashboardRewards(force: Bool = false) async {
-        guard isAuthenticated else { return }
-        if !force, let loaded = dashboardRewardsLoadedAt, Date().timeIntervalSince(loaded) < 55 { return }
-        _ = try? await rewardsDashboard()
-    }
-
-    func rewardsDashboard() async throws -> IumrahFriendsDashboard {
-        guard let token, isAuthenticated else { throw APIError.status(401) }
-        if let request = dashboardRequest {
-            let data = try await request.value
-            guard self.token == token, isAuthenticated else { throw APIError.status(401) }
-            return data
-        }
-        let requestID = UUID()
-        dashboardRequestID = requestID
-        dashboardRewardsLoading = true
-        let request = Task<IumrahFriendsDashboard, Error> { [weak self] in
-            guard let self else { throw CancellationError() }
-            do {
-                let data: IumrahFriendsDashboard
-                do { data = try await self.service.friendsDashboard(token: token) }
-                catch {
-                    try Task.checkCancellation()
-                    guard self.token == token else { throw APIError.status(401) }
-                    _ = try await self.service.registerCurrentSession(token: token, locale: Locale.current.identifier)
-                    data = try await self.service.friendsDashboard(token: token)
-                }
-                try Task.checkCancellation()
-                guard self.token == token, self.isAuthenticated else { throw APIError.status(401) }
-                self.dashboardRewards = data
-                self.dashboardRewardsStale = false
-                self.dashboardRewardsLoadedAt = Date()
-                return data
-            } catch {
-                if self.token == token, self.dashboardRequestID == requestID {
-                    switch error {
-                    case APIError.status(let code) where code == 401 || code == 403:
-                        self.dashboardRewards = nil; self.dashboardRewardsLoadedAt = nil
-                    case APIError.server(let code, _) where code == 401 || code == 403:
-                        self.dashboardRewards = nil; self.dashboardRewardsLoadedAt = nil
-                    default: break
-                    }
-                    self.dashboardRewardsStale = self.dashboardRewards != nil
-                }
-                throw error
-            }
-        }
-        dashboardRequest = request
-        defer {
-            if dashboardRequestID == requestID {
-                dashboardRequest = nil
-                dashboardRequestID = nil
-                dashboardRewardsLoading = false
-            }
-        }
-        let data = try await request.value
-        guard self.token == token, isAuthenticated else { throw APIError.status(401) }
-        return data
-    }
-
-    func friendsDashboard() async throws -> IumrahFriendsDashboard {
-        try await rewardsDashboard()
-    }
-
     func claimPrimaryDevice(password: String) async throws -> IumrahSecurityOverview {
         guard let token else { throw APIError.status(401) }
         return try await service.claimPrimaryDevice(password: password, token: token)
@@ -487,7 +410,6 @@ final class IumrahAccountStore: ObservableObject {
     }
 
     private func setSession(_ response: IumrahAccountAuthResponse) {
-        IumrahReferralLink.clear()
         if let previous = account?.iumrahID, !IumrahSeamlessBookingPolicy.sameIdentity(previous, response.account.iumrahID) { IumrahTravelWalletVault.purgeAll() }
         token = response.session.token
         account = response.account

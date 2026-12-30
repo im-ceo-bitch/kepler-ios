@@ -10,12 +10,8 @@ struct IumrahLiveInformationCardStyle: ViewModifier {
     func body(content: Content) -> some View {
         content.padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(surface, in: RoundedRectangle(cornerRadius: IumrahDesign.cardRadius, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: IumrahDesign.cardRadius, style: .continuous)
-                    .strokeBorder(selected ? selectionColor : Color.primary.opacity(0.07), lineWidth: selected ? 1.5 : 0.75)
-                    .allowsHitTesting(false)
-            }
+            .iumrahSurface(fill: surface, stroke: selected ? selectionColor : .iumrahLine,
+                           lineWidth: selected ? 2 : 0.75)
             .contentShape(RoundedRectangle(cornerRadius: IumrahDesign.cardRadius, style: .continuous))
     }
 }

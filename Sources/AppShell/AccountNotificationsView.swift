@@ -68,7 +68,7 @@ struct AccountNotificationsView: View {
         .navigationTitle(signalTitle)
         .navigationBarTitleDisplayMode(.inline)
         .iumrahInternalNavigation()
-        
+
         .task {
             await IumrahJourneyReminderScheduler.syncDelivered()
             await refreshFeed()
@@ -84,7 +84,7 @@ struct AccountNotificationsView: View {
     }
 
     private var pageSwitcher: some View {
-        IumrahGlassPillSelector<SignalPage>(options: [
+        IumrahPillSelector<SignalPage>(options: [
             .init(.signal, tr("Signal", "Сигнал", "Signal", "Сигнал")),
             .init(.reminders, tr("Reminders", "Напоминания", "Eslatmalar", "Эслатмалар")),
             .init(.telegram, "Telegram")
@@ -307,8 +307,8 @@ struct AccountNotificationsView: View {
     private func pageHeading(title: String, body: String) -> some View {
         VStack(alignment: .leading, spacing: 7) {
             Text(title)
-                .font(.system(size: 27, weight: .bold, design: .default))
-                .tracking(-0.45)
+                .font(IumrahType.sectionTitle)
+
                 .fixedSize(horizontal: false, vertical: true)
             Text(body)
                 .font(.subheadline)
@@ -352,7 +352,7 @@ struct AccountNotificationsView: View {
                     Text(signalTitle)
                         .font(.caption.weight(.bold))
                         .tracking(0.7)
-                        .foregroundStyle(.white.opacity(0.72))
+                        .foregroundStyle(Color.iumrahMuted)
 
                     Text(tr(
                         "Everything important about your journey",
@@ -361,8 +361,8 @@ struct AccountNotificationsView: View {
                         "Сафарингиз бўйича барча муҳим хабарлар"
                     ))
                     .font(IumrahType.sectionTitle)
-                    .tracking(-0.55)
-                    .foregroundStyle(.white)
+
+                    .foregroundStyle(Color.iumrahInk)
                     .fixedSize(horizontal: false, vertical: true)
 
                     Text(tr(
@@ -372,7 +372,7 @@ struct AccountNotificationsView: View {
                         "Брон ўзгаришлари, сафар янгиликлари ва эслатмалар push йўқолгандан кейин ҳам шу ерда қолади."
                     ))
                     .font(.subheadline)
-                    .foregroundStyle(.white.opacity(0.78))
+                    .foregroundStyle(Color.iumrahMuted)
                     .fixedSize(horizontal: false, vertical: true)
                 }
 
@@ -380,9 +380,9 @@ struct AccountNotificationsView: View {
 
                 Image(systemName: "bell.badge.fill")
                     .font(.system(size: 20, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Color.iumrahInk)
                     .frame(width: 52, height: 52)
-                    .background(Color.white.opacity(0.1), in: Circle())
+                    .background(Color.iumrahRaisedBackground, in: Circle())
                     .accessibilityHidden(true)
             }
 
@@ -399,13 +399,7 @@ struct AccountNotificationsView: View {
                 )
             }
         }
-        .padding(22)
-        .background(signalGradient, in: RoundedRectangle(cornerRadius: 30, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 30, style: .continuous)
-                .strokeBorder(Color.white.opacity(0.12), lineWidth: 0.8)
-        }
-        .shadow(color: signalBlue.opacity(0.18), radius: 22, y: 11)
+        .iumrahCard()
     }
 
     private var emptyState: some View {
@@ -436,8 +430,8 @@ struct AccountNotificationsView: View {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
-                        .font(.system(size: 24, weight: .bold, design: .default))
-                        .tracking(-0.35)
+                        .font(IumrahType.sectionTitle)
+
                     Text(subtitle)
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -528,7 +522,7 @@ struct AccountNotificationsView: View {
                     Image(systemName: hiddenOnHome ? "eye.fill" : "eye.slash.fill")
                         .font(.system(size: 13, weight: .semibold))
                         .frame(width: 44, height: 44)
-                        .iumrahGlass(in: Circle(), interactive: true, chrome: true)
+                        .iumrahControlSurface(in: Circle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(hiddenOnHome
@@ -547,7 +541,7 @@ struct AccountNotificationsView: View {
         .padding(18)
         .background(
             unread ? signalBlue.opacity(0.065) : Color.iumrahCardBackground,
-            in: RoundedRectangle(cornerRadius: 26, style: .continuous)
+            in: RoundedRectangle(cornerRadius: IumrahDesign.cardRadius, style: .continuous)
         )
         .overlay(alignment: .leading) {
             if unread {
@@ -559,10 +553,9 @@ struct AccountNotificationsView: View {
             }
         }
         .overlay {
-            RoundedRectangle(cornerRadius: 26, style: .continuous)
-                .strokeBorder(unread ? signalBlue.opacity(0.18) : Color.primary.opacity(0.055), lineWidth: 1)
+            RoundedRectangle(cornerRadius: IumrahDesign.cardRadius, style: .continuous)
+                .strokeBorder(unread ? signalBlue.opacity(0.18) : Color.iumrahLine, lineWidth: 0.75)
         }
-        .shadow(color: unread ? signalBlue.opacity(0.08) : Color.black.opacity(0.03), radius: 16, y: 8)
     }
 
     private func heroCountChip(value: String, title: String, emphasized: Bool) -> some View {
@@ -572,27 +565,13 @@ struct AccountNotificationsView: View {
             Text(title)
                 .font(.caption.weight(.semibold))
         }
-        .foregroundStyle(.white.opacity(emphasized ? 1 : 0.78))
+        .foregroundStyle(emphasized ? Color.iumrahOnAccent : Color.iumrahMuted)
         .padding(.horizontal, 13)
         .frame(height: 36)
-        .background(Color.white.opacity(emphasized ? 0.16 : 0.09), in: Capsule())
+        .background(emphasized ? Color.iumrahAccent : Color.iumrahRaisedBackground, in: Capsule())
     }
 
-    private var signalBlue: Color {
-        Color.primary
-    }
-
-    private var signalGradient: LinearGradient {
-        LinearGradient(
-            colors: [
-                Color.black,
-                Color(white: 0.09),
-                Color(white: 0.16)
-            ],
-            startPoint: .topLeading,
-            endPoint: .bottomTrailing
-        )
-    }
+    private let signalBlue = Color.iumrahSecurityBlue
 
     private func open(_ notification: ClientSystemNotification) {
         IumrahHaptics.selection()

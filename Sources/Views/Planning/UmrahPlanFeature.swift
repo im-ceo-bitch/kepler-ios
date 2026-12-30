@@ -253,7 +253,7 @@ private enum UmrahPlanBackgroundCatalog {
         UmrahPlanBackgroundOption(
             id: "photo-kaaba-arch",
             kind: .photo,
-            assetName: "GiftCardKaaba",
+            assetName: "AboutIumrahKaabaCorner",
             colors: [],
             title: "Kaaba",
             prefersLightText: true
@@ -313,72 +313,34 @@ struct UmrahPlanHomeEntryCard: View {
     }
 
     private var emptyCard: some View {
-        VStack(spacing: 18) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(Color.white)
-                    .frame(width: 44, height: 54)
-                    .rotationEffect(.degrees(-12))
-                    .offset(x: -18, y: 2)
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(Color(red: 0.92, green: 0.74, blue: 0.58))
-                    .frame(width: 44, height: 54)
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(Color(red: 0.55, green: 0.73, blue: 0.92))
-                    .frame(width: 44, height: 54)
-                    .rotationEffect(.degrees(12))
-                    .offset(x: 18, y: 2)
-                Image(systemName: "moon.stars.fill")
-                    .font(.system(size: 18, weight: .bold))
-                    .foregroundStyle(.black.opacity(0.72))
-            }
-            .frame(height: 62)
-
-            VStack(spacing: 8) {
-                Text(PlanCopy.text(language, "Запланировать Umrah", "Plan your Umrah", "Umrani rejalashtiring", "Умрани режалаштиринг"))
-                    .font(.system(size: 30, weight: .bold, design: .default))
-                    .tracking(-0.5)
-                    .multilineTextAlignment(.center)
-                    .foregroundStyle(.primary)
-
-                Text(PlanCopy.text(language,
-                    "Выберите будущие даты и iumrah будет спокойно напоминать о подготовке к поездке.",
-                    "Choose your future dates and iumrah will calmly remind you as your trip gets closer.",
-                    "Kelajakdagi sanalarni tanlang — iumrah safar yaqinlashgani sari tayyorgarlikni eslatib turadi.",
-                    "Келажакдаги саналарни танланг — iumrah сафар яқинлашгани сари тайёргарликни эслатиб туради."
-                ))
-                .font(.system(size: 16, weight: .regular, design: .default))
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-            }
+        VStack(alignment: .leading, spacing: 14) {
+            Label(PlanCopy.text(language, "Запланировать Umrah", "Plan your Umrah", "Umrani rejalashtiring", "Умрани режалаштиринг"), systemImage: "calendar.badge.plus")
+                .font(IumrahType.cardTitle)
+                .foregroundStyle(Color.iumrahInk)
+            Text(PlanCopy.text(language,
+                "Выберите будущие даты и iumrah будет спокойно напоминать о подготовке к поездке.",
+                "Choose your future dates and iumrah will calmly remind you as your trip gets closer.",
+                "Kelajakdagi sanalarni tanlang — iumrah safar yaqinlashgani sari tayyorgarlikni eslatib turadi.",
+                "Келажакдаги саналарни танланг — iumrah сафар яқинлашгани сари тайёргарликни эслатиб туради."
+            ))
+            .font(IumrahType.secondary)
+            .foregroundStyle(Color.iumrahMuted)
+            .fixedSize(horizontal: false, vertical: true)
 
             HStack(spacing: 8) {
                 Text(PlanCopy.text(language, "Создать план поездки", "Create trip plan", "Safar rejasini yaratish", "Сафар режасини яратиш"))
                 Spacer(minLength: 8)
-                Image(systemName: "arrow.forward")
+                Image(systemName: "chevron.forward").accessibilityHidden(true)
             }
-            .font(.system(size: 16, weight: .bold, design: .default))
-            .foregroundStyle(.white)
-            .padding(.horizontal, 20)
-            .frame(maxWidth: .infinity)
-            .frame(height: 58)
-            .background(Color(red: 1.0, green: 0.32, blue: 0.06), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .font(IumrahType.button)
+            .foregroundStyle(Color.iumrahPrimaryButtonText)
+            .padding(.horizontal, IumrahDesign.pagePadding)
+            .padding(.vertical, 12)
+            .frame(minHeight: IumrahDesign.controlHeight)
+            .background(Color.iumrahPrimaryButtonBackground, in: Capsule())
         }
-        .padding(24)
-        .frame(maxWidth: .infinity)
-        .background(
-            LinearGradient(
-                colors: [Color(red: 1.0, green: 0.98, blue: 0.96), Color(red: 1.0, green: 0.91, blue: 0.85)],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            ),
-            in: RoundedRectangle(cornerRadius: 32, style: .continuous)
-        )
-        .overlay {
-            RoundedRectangle(cornerRadius: 32, style: .continuous)
-                .strokeBorder(Color.primary.opacity(0.08), lineWidth: 0.8)
-        }
+        .iumrahCard()
+        .accessibilityElement(children: .combine)
     }
 
     private func plannedCard(_ trip: UmrahPlannedTrip) -> some View {
@@ -405,8 +367,8 @@ struct UmrahPlanHomeEntryCard: View {
                 Spacer()
 
                 Text(trip.title)
-                    .font(.system(size: 32, weight: .bold, design: .default))
-                    .tracking(-0.7)
+                    .font(IumrahType.display)
+
                     .foregroundStyle(textColor)
 
                 Text(countdownText(trip))
@@ -428,18 +390,18 @@ struct UmrahPlanHomeEntryCard: View {
                     Image(systemName: "chevron.forward")
                 }
                 .font(.system(size: 14.5, weight: .bold, design: .default))
-                .foregroundStyle(.black)
+                .foregroundStyle(Color.iumrahInk)
                 .padding(.horizontal, 16)
-                .frame(height: 48)
-                .background(Color.white.opacity(0.92), in: RoundedRectangle(cornerRadius: 17, style: .continuous))
+                .frame(minHeight: IumrahDesign.controlHeight)
+                .background(Color.iumrahCardBackground, in: Capsule())
             }
-            .padding(20)
+            .padding(IumrahDesign.cardPadding)
         }
         .frame(maxWidth: .infinity)
         .frame(height: 286)
-        .clipShape(RoundedRectangle(cornerRadius: 32, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: IumrahDesign.cardRadius, style: .continuous))
         .overlay {
-            RoundedRectangle(cornerRadius: 32, style: .continuous)
+            RoundedRectangle(cornerRadius: IumrahDesign.cardRadius, style: .continuous)
                 .strokeBorder(Color.primary.opacity(0.07), lineWidth: 0.8)
         }
     }
@@ -479,7 +441,7 @@ struct UmrahPlanReminderCenterView: View {
                         IumrahIconBadge(systemName: "bell.badge.fill", role: .notification, size: 48, symbolSize: 19, cornerRadius: 16)
                         VStack(alignment: .leading, spacing: 4) {
                             Text(PlanCopy.text(settings.language, "Напоминания о следующей поездке", "Next-trip reminders", "Keyingi safar eslatmalari", "Кейинги сафар эслатмалари"))
-                                .font(.system(size: 20, weight: .bold, design: .default))
+                                .font(IumrahType.cardTitle)
                             Text(PlanCopy.text(settings.language,
                                 "iumrah напомнит о подготовке заранее и будет делать это чаще по мере приближения поездки.",
                                 "iumrah reminds you early, then increases the cadence as your journey gets closer.",
@@ -515,13 +477,8 @@ struct UmrahPlanReminderCenterView: View {
                             Spacer()
                             Image(systemName: "slider.horizontal.3")
                         }
-                        .font(.subheadline.weight(.bold))
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 16)
-                        .frame(height: 50)
-                        .background(Color.black, in: RoundedRectangle(cornerRadius: 17, style: .continuous))
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(IumrahPrimaryButtonStyle())
                 }
                 .iumrahCard()
             } else {
@@ -581,7 +538,6 @@ struct UmrahPlanHubView: View {
                     plannedHero(trip)
                     routeCard(trip)
                     reminderSection(trip)
-                    packageFutureCard
                     deleteButton
                 } else {
                     upcomingLabel
@@ -619,16 +575,16 @@ struct UmrahPlanHubView: View {
 
     private var header: some View {
         HStack(alignment: .center) {
-            VStack(alignment: .leading, spacing: 5) {
+            HStack(spacing: 10) {
                 Text(PlanCopy.text(settings.language, "Мои поездки", "My trips", "Safarlarim", "Сафарларим"))
-                    .font(.system(size: 34, weight: .bold, design: .default))
-                    .tracking(-0.7)
+                    .font(IumrahType.sectionTitle)
+                    .accessibilityAddTraits(.isHeader)
                 Text(String(Calendar.current.component(.year, from: store.trip?.startDate ?? Date())))
                     .font(.caption.weight(.bold))
-                    .foregroundStyle(Color(red: 1.0, green: 0.32, blue: 0.06))
+                    .foregroundStyle(Color.iumrahInk)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 5)
-                    .background(Color(red: 1.0, green: 0.32, blue: 0.06).opacity(0.10), in: Capsule())
+                    .background(Color.iumrahRaisedBackground, in: Capsule())
             }
             Spacer()
             if store.trip != nil {
@@ -642,6 +598,7 @@ struct UmrahPlanHubView: View {
                         .background(Color.iumrahRaisedBackground, in: Circle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(PlanCopy.text(settings.language, "Изменить поездку", "Edit trip", "Safarni tahrirlash", "Сафарни таҳрирлаш"))
             }
         }
     }
@@ -656,65 +613,31 @@ struct UmrahPlanHubView: View {
     }
 
     private var creationCard: some View {
-        VStack(spacing: 20) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 9, style: .continuous).fill(.white).frame(width: 42, height: 54).rotationEffect(.degrees(-11)).offset(x: -18)
-                RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Color(red: 0.93, green: 0.76, blue: 0.61)).frame(width: 42, height: 54)
-                RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Color(red: 0.52, green: 0.73, blue: 0.91)).frame(width: 42, height: 54).rotationEffect(.degrees(11)).offset(x: 18)
-                Image(systemName: "moon.stars.fill").foregroundStyle(.black.opacity(0.70))
-            }
-            .frame(height: 64)
+        VStack(alignment: .leading, spacing: 14) {
+            Label(PlanCopy.text(settings.language, "Организовать новую Umrah", "Plan a new Umrah", "Yangi Umrani rejalashtirish", "Янги Умрани режалаштириш"), systemImage: "calendar.badge.plus")
+                .font(IumrahType.cardTitle)
+            Text(PlanCopy.text(settings.language,
+                "Создайте будущую поездку, выберите даты и настройте напоминания о подготовке.",
+                "Create your future trip, choose dates and set preparation reminders.",
+                "Kelajakdagi safarni yarating, sanalarni tanlang va tayyorgarlik eslatmalarini sozlang.",
+                "Келажакдаги сафарни яратинг, саналарни танланг ва тайёргарлик эслатмаларини созланг."
+            ))
+            .font(IumrahType.secondary)
+            .foregroundStyle(Color.iumrahMuted)
+            .fixedSize(horizontal: false, vertical: true)
 
-            VStack(spacing: 9) {
-                Text(PlanCopy.text(settings.language, "Организовать\nновую Umrah", "Plan a new\nUmrah", "Yangi Umrani\nrejalashtirish", "Янги Умрани\nрежалаштириш"))
-                    .font(.system(size: 31, weight: .bold, design: .default))
-                    .multilineTextAlignment(.center)
-                    .tracking(-0.5)
-                Text(PlanCopy.text(settings.language,
-                    "Создайте будущую поездку, выберите даты и настройте напоминания о подготовке.",
-                    "Create your future trip, choose dates and set preparation reminders.",
-                    "Kelajakdagi safarni yarating, sanalarni tanlang va tayyorgarlik eslatmalarini sozlang.",
-                    "Келажакдаги сафарни яратинг, саналарни танланг ва тайёргарлик эслатмаларини созланг."
-                ))
-                .font(.system(size: 16, design: .default))
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-            }
-
-            Button {
+            Button(PlanCopy.text(settings.language, "Создать новую поездку", "Create a new trip", "Yangi safar yaratish", "Янги сафар яратиш")) {
                 showEditor = true
                 IumrahHaptics.soft()
-            } label: {
-                Text(PlanCopy.text(settings.language, "Создать новую поездку", "Create a new trip", "Yangi safar yaratish", "Янги сафар яратиш"))
-                    .font(.system(size: 17, weight: .bold, design: .default))
-                    .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 58)
-                    .background(Color(red: 1.0, green: 0.32, blue: 0.06), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(IumrahPrimaryButtonStyle())
 
-            Button {
+            Button(PlanCopy.text(settings.language, "Открыть мои бронирования", "Open my bookings", "Bronlarimni ochish", "Бронларимни очиш")) {
                 chrome.navigate(to: .booking)
-            } label: {
-                Text(PlanCopy.text(settings.language, "Открыть мои бронирования", "Open my bookings", "Bronlarimni ochish", "Бронларимни очиш"))
-                    .font(.system(size: 16, weight: .bold, design: .default))
-                    .foregroundStyle(.primary)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 58)
-                    .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(IumrahSecondaryButtonStyle())
         }
-        .padding(24)
-        .background(
-            LinearGradient(colors: [Color(red: 1.0, green: 0.985, blue: 0.97), Color(red: 1.0, green: 0.90, blue: 0.84)], startPoint: .topLeading, endPoint: .bottomTrailing),
-            in: RoundedRectangle(cornerRadius: 34, style: .continuous)
-        )
-        .overlay {
-            RoundedRectangle(cornerRadius: 34, style: .continuous)
-                .strokeBorder(Color.primary.opacity(0.08), lineWidth: 0.8)
-        }
+        .iumrahCard()
     }
 
     private func plannedHero(_ trip: UmrahPlannedTrip) -> some View {
@@ -749,7 +672,7 @@ struct UmrahPlanHubView: View {
 
                 Text(trip.title)
                     .font(.system(size: 31, weight: .bold, design: .default))
-                    .tracking(-0.6)
+
                 Text(heroCountdown(trip))
                     .font(.system(size: 14, weight: .semibold, design: .default))
                     .opacity(0.82)
@@ -772,18 +695,18 @@ struct UmrahPlanHubView: View {
                         Image(systemName: "chevron.forward")
                     }
                     .font(.system(size: 14.5, weight: .bold, design: .default))
-                    .foregroundStyle(.black)
+                    .foregroundStyle(Color.iumrahInk)
                     .padding(.horizontal, 16)
-                    .frame(height: 50)
-                    .background(Color.white.opacity(0.93), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .frame(minHeight: IumrahDesign.controlHeight)
+                    .background(Color.iumrahCardBackground, in: Capsule())
                 }
                 .buttonStyle(.plain)
             }
             .foregroundStyle(textColor)
             .padding(18)
         }
-        .frame(height: 410)
-        .clipShape(RoundedRectangle(cornerRadius: 34, style: .continuous))
+        .frame(height: 328)
+        .clipShape(RoundedRectangle(cornerRadius: IumrahDesign.cardRadius, style: .continuous))
     }
 
     private func routeCard(_ trip: UmrahPlannedTrip) -> some View {
@@ -797,31 +720,19 @@ struct UmrahPlanHubView: View {
                     .foregroundStyle(.secondary)
             }
 
-            HStack(spacing: 12) {
-                Image(systemName: "plus")
-                    .font(.system(size: 18, weight: .bold))
-                    .frame(width: 48, height: 48)
-                    .background(Color.primary.opacity(0.06), in: Circle())
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(PlanCopy.text(settings.language, "Добавить маршрут позже", "Add route later", "Yo‘nalishni keyinroq qo‘shish", "Йўналишни кейинроқ қўшиш"))
-                        .font(.system(size: 15.5, weight: .bold, design: .default))
-                    Text(PlanCopy.text(settings.language, "Сюда позже подключим выбранный пакет iumrah.", "Your selected iumrah package will appear here later.", "Keyinroq tanlangan iumrah paketi shu yerda ko‘rinadi.", "Кейинроқ танланган iumrah пакети шу ерда кўринади."))
-                        .font(.system(size: 13.5, design: .default))
-                        .foregroundStyle(.secondary)
-                }
-            }
+            Text(PlanCopy.text(settings.language, "Маршрут ещё не выбран", "No route selected yet", "Yo‘nalish hali tanlanmagan", "Йўналиш ҳали танланмаган"))
+                .font(IumrahType.secondary)
+                .foregroundStyle(Color.iumrahMuted)
         }
-        .padding(18)
-        .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
-        .overlay { RoundedRectangle(cornerRadius: 28, style: .continuous).strokeBorder(Color.primary.opacity(0.07), lineWidth: 0.8) }
+        .iumrahCard()
     }
 
     private func reminderSection(_ trip: UmrahPlannedTrip) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
                 Text(PlanCopy.text(settings.language, "Какие уведомления вы получите", "What notifications you'll get", "Qanday bildirishnomalar olasiz", "Қандай билдиришномалар оласиз"))
-                    .font(.system(size: 22, weight: .bold, design: .default))
-                    .tracking(-0.3)
+                    .font(IumrahType.sectionTitle)
+
                 Spacer()
             }
 
@@ -838,13 +749,8 @@ struct UmrahPlanHubView: View {
                     Spacer()
                     Image(systemName: "slider.horizontal.3")
                 }
-                .font(.system(size: 15.5, weight: .bold, design: .default))
-                .foregroundStyle(.primary)
-                .padding(.horizontal, 18)
-                .frame(height: 54)
-                .background(Color.primary.opacity(0.055), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(IumrahSecondaryButtonStyle())
         }
     }
 
@@ -852,9 +758,9 @@ struct UmrahPlanHubView: View {
         HStack(alignment: .top, spacing: 13) {
             Image(systemName: "bell.fill")
                 .font(.system(size: 16, weight: .bold))
-                .foregroundStyle(Color(red: 1.0, green: 0.32, blue: 0.06))
+                .foregroundStyle(Color.iumrahInk)
                 .frame(width: 42, height: 42)
-                .background(Color(red: 1.0, green: 0.32, blue: 0.06).opacity(0.10), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                .background(Color.iumrahRaisedBackground, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
 
             VStack(alignment: .leading, spacing: 5) {
                 Text(UmrahPlanNotificationScheduler.notificationTitle(daysBefore: day, languageRaw: trip.languageRaw))
@@ -867,35 +773,7 @@ struct UmrahPlanHubView: View {
             Spacer(minLength: 0)
         }
         .padding(15)
-        .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-    }
-
-    private var packageFutureCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Image(systemName: "sparkles")
-                    .font(.system(size: 16, weight: .bold))
-                    .foregroundStyle(Color(red: 1.0, green: 0.32, blue: 0.06))
-                Text(PlanCopy.text(settings.language, "Пакеты для вашей даты", "Packages for your dates", "Sanangiz uchun paketlar", "Санангиз учун пакетлар"))
-                    .font(.system(size: 17, weight: .bold, design: .default))
-                Spacer()
-                Text(PlanCopy.text(settings.language, "Скоро", "Soon", "Tez orada", "Тез орада"))
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(.secondary)
-            }
-            Text(PlanCopy.text(settings.language,
-                "Следующим этапом сюда можно подключить Hotel First и Flight First, чтобы iumrah присылал подходящий пакет прямо к вашему плану.",
-                "Next we can connect Hotel First and Flight First so iumrah can surface a matching package directly in this plan.",
-                "Keyingi bosqichda Hotel First va Flight First ulanadi va iumrah mos paketni shu rejaning o‘zida ko‘rsatadi.",
-                "Кейинги босқичда Hotel First ва Flight First уланади ва iumrah мос пакетни шу режанинг ўзида кўрсатади."
-            ))
-            .font(.system(size: 14.5, design: .default))
-            .foregroundStyle(.secondary)
-            .fixedSize(horizontal: false, vertical: true)
-        }
-        .padding(18)
-        .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .overlay { RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(Color.primary.opacity(0.07), lineWidth: 0.8) }
+        .iumrahSurface(radius: IumrahDesign.compactRadius)
     }
 
     private var deleteButton: some View {
@@ -971,22 +849,14 @@ private struct UmrahPlanEditorView: View {
                     Button(PlanCopy.text(settings.language, "Отмена", "Cancel", "Bekor qilish", "Бекор қилиш")) {
                         dismiss()
                     }
-                    .font(.system(size: 14.5, weight: .bold, design: .default))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 14)
-                    .frame(height: 42)
-                    .background(Color.black.opacity(0.28), in: Capsule())
+                    .buttonStyle(IumrahActionButtonStyle(appearance: .secondary, fillsWidth: false, compact: true))
 
                     Spacer()
 
                     Button(existingTrip == nil ? PlanCopy.text(settings.language, "Создать поездку", "Create trip", "Safar yaratish", "Сафар яратиш") : PlanCopy.text(settings.language, "Сохранить", "Save", "Saqlash", "Сақлаш")) {
                         save()
                     }
-                    .font(.system(size: 14.5, weight: .bold, design: .default))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 16)
-                    .frame(height: 42)
-                    .background(Color(red: 1.0, green: 0.32, blue: 0.06), in: Capsule())
+                    .buttonStyle(IumrahActionButtonStyle(appearance: .primary, fillsWidth: false, compact: true))
                 }
                 .padding(.horizontal, 18)
                 .padding(.top, 10)
@@ -995,7 +865,7 @@ private struct UmrahPlanEditorView: View {
 
                 VStack(spacing: 9) {
                     TextField("Umrah", text: $title)
-                        .font(.system(size: 32, weight: .bold, design: .default))
+                        .font(IumrahType.display)
                         .multilineTextAlignment(.center)
                         .foregroundStyle(.white)
                         .textInputAutocapitalization(.words)
@@ -1050,12 +920,13 @@ private struct UmrahPlanEditorView: View {
                     .font(.system(size: 17, weight: .bold))
                 Text(title)
                     .font(.caption2.weight(.semibold))
-                    .lineLimit(1)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .foregroundStyle(.white)
-            .frame(maxWidth: .infinity)
-            .frame(height: 68)
-            .background(Color.black.opacity(0.25), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .foregroundStyle(Color.iumrahInk)
+            .padding(10)
+            .frame(maxWidth: .infinity, minHeight: 68)
+            .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: IumrahDesign.compactRadius, style: .continuous))
         }
         .buttonStyle(.plain)
     }
@@ -1090,12 +961,14 @@ private struct UmrahPlanBackgroundPicker: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 16) {
-                Picker("", selection: $tab) {
-                    Text(PlanCopy.text(settings.language, "Фото", "Photos", "Rasmlar", "Расмлар")).tag(0)
-                    Text(PlanCopy.text(settings.language, "Цвета", "Colors", "Ranglar", "Ранглар")).tag(1)
-                }
-                .pickerStyle(.segmented)
-                .padding(.horizontal, 18)
+                IumrahPillSelector<Int>(
+                    options: [
+                        .init(0, PlanCopy.text(settings.language, "Фото", "Photos", "Rasmlar", "Расмлар")),
+                        .init(1, PlanCopy.text(settings.language, "Цвета", "Colors", "Ranglar", "Ранглар"))
+                    ],
+                    selection: tab, onSelect: { tab = $0 }
+                )
+                .padding(.horizontal, IumrahDesign.pagePadding)
 
                 ScrollView(showsIndicators: false) {
                     LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
@@ -1156,7 +1029,7 @@ private struct UmrahPlanDateRangePicker: View {
                             .labelsHidden()
                     }
                     .padding(16)
-                    .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                    .iumrahSurface()
 
                     VStack(alignment: .leading, spacing: 8) {
                         Text(PlanCopy.text(settings.language, "Возвращение", "Return", "Qaytish", "Қайтиш"))
@@ -1166,7 +1039,7 @@ private struct UmrahPlanDateRangePicker: View {
                             .labelsHidden()
                     }
                     .padding(16)
-                    .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                    .iumrahSurface()
                 }
                 .padding(18)
             }
@@ -1256,7 +1129,7 @@ private struct UmrahPlanReminderDraftView: View {
                 .labelsHidden()
         }
         .padding(16)
-        .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .iumrahSurface(radius: IumrahDesign.compactRadius)
     }
 
     private var reminderDaysPicker: some View {
@@ -1280,7 +1153,7 @@ private struct UmrahPlanReminderDraftView: View {
                 }
                 .padding(.horizontal, 16)
                 .frame(minHeight: 52)
-                .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .iumrahSurface(radius: IumrahDesign.compactRadius)
             }
 
             HStack(spacing: 12) {
@@ -1300,7 +1173,7 @@ private struct UmrahPlanReminderDraftView: View {
                 .buttonStyle(.plain)
             }
             .padding(14)
-            .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .iumrahSurface(radius: IumrahDesign.compactRadius)
         }
     }
 }
@@ -1339,13 +1212,8 @@ private struct UmrahPlanReminderSettingsView: View {
                             Text(PlanCopy.text(settings.language, "Отправить тестовое уведомление", "Send test notification", "Sinov bildirishnomasini yuborish", "Синов билдиришномасини юбориш"))
                             Spacer()
                         }
-                        .font(.system(size: 15.5, weight: .bold, design: .default))
-                        .foregroundStyle(.primary)
-                        .padding(.horizontal, 17)
-                        .frame(height: 56)
-                        .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 19, style: .continuous))
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(IumrahSecondaryButtonStyle())
 
                     if let previewMessage {
                         Text(previewMessage)
@@ -1400,7 +1268,7 @@ private struct UmrahPlanReminderDraftViewContent: View {
                         .labelsHidden()
                 }
                 .padding(16)
-                .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                .iumrahSurface(radius: IumrahDesign.compactRadius)
 
                 VStack(alignment: .leading, spacing: 10) {
                     Text(PlanCopy.text(settings.language, "Расписание", "Schedule", "Jadval", "Жадвал"))
@@ -1429,7 +1297,7 @@ private struct UmrahPlanReminderDraftViewContent: View {
                         }
                         .padding(.horizontal, 16)
                         .frame(minHeight: 54)
-                        .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                        .iumrahSurface(radius: IumrahDesign.compactRadius)
                     }
 
                     HStack(spacing: 12) {
@@ -1449,7 +1317,7 @@ private struct UmrahPlanReminderDraftViewContent: View {
                         .buttonStyle(.plain)
                     }
                     .padding(14)
-                    .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .iumrahSurface(radius: IumrahDesign.compactRadius)
                 }
             }
         }

@@ -1,7 +1,5 @@
 import SwiftUI
 
-/// Forms are opaque; only a search surface opts into native Liquid Glass.
-/// These are presentation roles, never validation or authentication rules.
 enum IumrahFieldKind: Equatable {
     case standard
     case search
@@ -17,44 +15,23 @@ private struct IumrahFieldSurfaceModifier: ViewModifier {
     let focused: Bool
     let invalid: Bool
 
-    private var outlineColor: Color {
-        invalid ? Color.red : focused ? Color.primary.opacity(0.65) : Color.primary.opacity(0.09)
-    }
-
     func body(content: Content) -> some View {
-        let row = content
-            .font(IumrahType.body)
-            .foregroundStyle(Color.primary)
-            .padding(.horizontal, IumrahFoundation.Space.fieldInset)
-            .padding(.vertical, kind == .multiline ? IumrahFoundation.Space.sm : IumrahFoundation.Space.xs)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .frame(minHeight: IumrahDesign.fieldHeight)
+        let line: Color = invalid ? .red : focused ? .iumrahSecurityBlue : .clear
+        let row = content.font(IumrahType.body)
+            .foregroundStyle(Color.iumrahInk)
+            .padding(.horizontal, kind == .multiline ? 14 : IumrahFoundation.Space.fieldInset)
+            .padding(.vertical, kind == .multiline ? 14 : IumrahFoundation.Space.sm)
+            .frame(maxWidth: .infinity, minHeight: IumrahDesign.fieldHeight, alignment: .leading)
         Group {
-            switch kind {
-            case .search:
-                row.iumrahGlass(in: Capsule(), interactive: false, chrome: true)
-                    .overlay {
-                        if invalid || focused {
-                            Capsule().strokeBorder(outlineColor, lineWidth: 1.5).allowsHitTesting(false)
-                        }
-                    }
-            case .multiline:
-                row.background(Color.iumrahRaisedBackground,
-                    in: RoundedRectangle(cornerRadius: IumrahFoundation.Radius.card, style: .continuous))
-                    .overlay {
-                        RoundedRectangle(cornerRadius: IumrahFoundation.Radius.card, style: .continuous)
-                            .strokeBorder(outlineColor, lineWidth: invalid || focused ? 1.5 : 0.75)
-                            .allowsHitTesting(false)
-                    }
-            case .standard, .oneTimeCode:
+            if kind == .multiline {
+                row.iumrahSurface(radius: IumrahDesign.compactRadius, fill: .iumrahRaisedBackground,
+                                  stroke: line, lineWidth: 1.5)
+            } else {
                 row.background(Color.iumrahRaisedBackground, in: Capsule())
-                    .overlay {
-                        Capsule().strokeBorder(outlineColor, lineWidth: invalid || focused ? 1.5 : 0.75)
-                            .allowsHitTesting(false)
-                    }
+                    .overlay { Capsule().strokeBorder(line, lineWidth: 1.5).allowsHitTesting(false) }
             }
         }
-        .opacity(isEnabled ? 1 : 0.55)
+        .opacity(isEnabled ? 1 : 0.45)
     }
 }
 

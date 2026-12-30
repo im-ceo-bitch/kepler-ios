@@ -6,19 +6,19 @@ root=Path(__file__).resolve().parents[1]
 def read(path):return (root/path).read_text()
 home=read('Sources/Views/Home/HomeDashboardView.swift'); layout=home.split('private var marketingHome:',1)[1].split('private var dashboardCopy:',1)[0]
 card=read('Sources/Views/Home/HomeStorefrontCarousel.swift'); smart=read('Sources/Views/SmartConfigurator/SmartConfiguratorFlow.swift').split('struct SmartConfiguratorHomeCard:',1)[1]; footer=read('Sources/Views/Home/IumrahHomeBrandFooter.swift'); recent=read('Sources/Views/Home/HomePersonalizationSections.swift'); sidebar=read('Sources/AppShell/SidebarDrawerView.swift'); why=read('Sources/Views/Home/IumrahBrandExperience.swift'); labels=read('Sources/Core/IumrahServiceLabels.swift')
-order=['.id("journey-search")', 'IumrahFamilyEntryCard()', 'HomeAvailablePackagesSection(', 'publishedFlightSection','SmartConfiguratorHomeCard','activeBookingCard(session)','IumrahDashboardBalanceCard','dashboardPlanningSection' ,'dashboardServicesSection','HomeDestinationsSection','homeIncludedServicesSection','HomeRewardsOffersSection','HomeRecentActivitySection','WhyIumrahCarousel','IumrahHomeBrandFooter']
+order=['.id("journey-search")', 'IumrahFamilyEntryCard()', 'HomeAvailablePackagesSection(', 'publishedFlightSection','SmartConfiguratorHomeCard','activeBookingCard(session)','dashboardPlanningSection' ,'dashboardServicesSection','HomeDestinationsSection','homeIncludedServicesSection','HomeRecentActivitySection','WhyIumrahCarousel','IumrahHomeBrandFooter']
 assert [layout.index(x) for x in order]==sorted(layout.index(x) for x in order)
 assert layout.count('SmartConfiguratorHomeCard')==1
 orbit=card.split('struct IumrahHomeOrbitCard:',1)[1]
-assert 'IumrahHomeOrbitCard' in smart and 'IumrahOrbitV5' in orbit and 'background(Color.black)' in orbit and 'background(.white' not in orbit and 'IumrahHomeCardGeometry.width' in orbit
+assert 'IumrahHomeOrbitCard' in smart and 'IumrahOrbitV5' in orbit and 'fill: .iumrahTertiaryBackground' in orbit and 'background(.white' not in orbit and 'IumrahHomeCardGeometry.width' in orbit
 assert 'IumrahHomeCardGeometry.radius' in orbit and 'IumrahHomeCardGeometry.radius' in card
 assert recent.count('compact: true')>=4 and 'HomeRecentHotelDestination(visit: visit)' in recent
 assert 'IumrahHomeStorefrontCard' in why.split('struct WhyIumrahCarousel:',1)[1].split('struct WhyIumrahView:',1)[0]
-assert all(x in footer for x in ['IumrahWorldDotsMap','HeaderWordmarkDark','ChatService().loadTeamProfiles()','members.prefix(3)','IumrahTeamProfileSheet(member: member)','the iumrah team','3–5 лет служим паломникам','iumrah.uz','iumrahproject.com','iumrah.app','background(Color.black)','IumrahPolicyDetailView','IumrahPolicyKind.privacy, .refund, .paymentSecurity','chrome.navigate(to: .care)'])
+assert all(x in footer for x in ['HeaderWordmarkLight','Color.iumrahLine','ChatService().loadTeamProfiles()','members.prefix(3)','IumrahTeamProfileSheet(member: member)','the iumrah team','3–5 лет служим паломникам','iumrah.uz','iumrahproject.com','iumrah.app','background(Color.iumrahPageBackground)','IumrahPolicyDetailView','IumrahPolicyKind.privacy, .refund, .paymentSecurity','chrome.navigate(to: .care)'])
 assert 'value.members.filter { $0.active && $0.publicVisible }' in read('Sources/Services/ChatService.swift')
-assert all(x in sidebar for x in ['SavedJourneysView(initialPackageID: id)','HomeWhyAndPreferencesSection(showsWhy: false)','IumrahBalanceVisualPage','IumrahRewardsVisualPage','IumrahLanguageSelectionSheet','IumrahAccountSecurityView','IumrahUserDataView','UmrahAdvisorHomeCard','if account.isAuthenticated','chrome.openHomeActivity()'])
+assert all(x in sidebar for x in ['SavedJourneysView(initialPackageID: id)','HomeWhyAndPreferencesSection(showsWhy: false)','IumrahFamilyCircleView()','IumrahLanguageSelectionSheet','IumrahAccountSecurityView','IumrahUserDataView','UmrahAdvisorHomeCard','if account.isAuthenticated','chrome.openHomeActivity()'])
 assert all(x not in sidebar for x in ['go(.home)','go(.booking)','go(.care)'])
-for name in ['MakkahBackground','AboutIumrahPilgrims','IumrahCareTeamHero','TransferCarnival','IumrahConfiguratorHero','IumrahFlightsHomeCard','AboutIumrahKaabaTouch','GiftCardTogether','GiftCardJourney','GiftCardKaaba','HeaderWordmarkDark']:
+for name in ['MakkahBackground','AboutIumrahPilgrims','IumrahCareTeamHero','TransferCarnival','IumrahConfiguratorHero','IumrahFlightsHomeCard','AboutIumrahKaabaTouch','TravelCompanionsCover','IumrahFlightsShowcaseHero','AboutIumrahKaabaCorner','HeaderWordmarkDark']:
     assert (root/'Resources/Assets.xcassets'/f'{name}.imageset'/'Contents.json').exists(),name
 stub='''import Foundation
 struct AppSettingsStore { enum Language: CaseIterable { case russian, english, uzbek, uzbekCyrillic, turkish, arabic, indonesian, malay } }
@@ -30,8 +30,8 @@ stub+='\nenum IumrahFoundation { enum Radius {\n'+radius+'\n} }\n'
 program=stub+'\n'+labels+'\nenum IumrahHomeCardGeometry'+geometry+'''
 for language in AppSettingsStore.Language.allCases {
   precondition(!IumrahServiceLabels.sidebarTagline(language).isEmpty)
-  for value in [IumrahServiceLabels.smart(language), IumrahServiceLabels.advisor(language), IumrahServiceLabels.rewards(language)] {
-    precondition(!value.isEmpty && !["iumrah Smart", "iumrah Advisor", "iumrah Rewards"].contains(value))
+  for value in [IumrahServiceLabels.smart(language), IumrahServiceLabels.advisor(language)] {
+    precondition(!value.isEmpty && !["iumrah Smart", "iumrah Advisor"].contains(value))
   }
 }
 for w: CGFloat in [320, 375, 390, 768, 1024] {
@@ -41,7 +41,7 @@ for w: CGFloat in [320, 375, 390, 768, 1024] {
     precondition(abs(compact-standard*0.7)<0.001 && standard<=w)
   }
 }
-precondition(IumrahHomeCardGeometry.radius == 28 && IumrahHomeCardGeometry.radius == IumrahFoundation.Radius.card)
+precondition(IumrahHomeCardGeometry.radius == 36 && IumrahHomeCardGeometry.radius == IumrahFoundation.Radius.card)
 print("PASS: eight-language service labels and exact 70% compact width at five viewport sizes")
 '''
 with tempfile.TemporaryDirectory() as d:

@@ -179,7 +179,7 @@ private enum IumrahHemispherePathCache {
         IumrahHemisphereMap(presentation: .horizon, palette: .dark)
             .frame(height: 145)
     }
-    .padding(20)
+    .padding(IumrahDesign.cardPadding)
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .background(Color(white: 0.035))
     .preferredColorScheme(.dark)

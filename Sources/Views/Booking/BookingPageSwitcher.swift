@@ -15,7 +15,7 @@ struct BookingPageSwitcher: View {
     var onSchedule: () -> Void = {}
 
     var body: some View {
-        IumrahGlassPillSelector<BookingPrimaryPage>(
+        IumrahPillSelector<BookingPrimaryPage>(
             options: [
                 .init(.booking, localized("Пакет", "Package", "Paket", "Пакет")),
                 .init(.status, localized("Документы", "Documents", "Hujjatlar", "Ҳужжатлар")),

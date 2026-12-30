@@ -53,11 +53,9 @@ struct SystemNotificationCard: View {
                             .font(.system(size: 11, weight: .bold))
                             .foregroundStyle(Color.white.opacity(0.94))
                             .frame(width: 32, height: 32)
-                            .iumrahGlass(
+                            .iumrahControlSurface(
                                 in: RoundedRectangle(cornerRadius: 11, style: .continuous),
-                                interactive: true,
-                                tint: .black.opacity(0.10),
-                                chrome: true
+                                tint: .black.opacity(0.72)
                             )
                     }
                     .buttonStyle(.plain)
@@ -66,14 +64,14 @@ struct SystemNotificationCard: View {
 
                 VStack(alignment: .leading, spacing: 7) {
                     Text(notification.title)
-                        .font(.system(size: 20, weight: .bold, design: .default))
-                        .tracking(-0.3)
+                        .font(IumrahType.cardTitle)
+
                         .foregroundStyle(.white)
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
 
                     Text(notification.body)
-                        .font(.system(size: 14, weight: .regular, design: .default))
+                        .font(.subheadline)
                         .foregroundStyle(Color.white.opacity(0.80))
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)

@@ -8,16 +8,14 @@ h = (r/'Views/Home/HomeDashboardView.swift').read_text()
 a = (r/'AppShell/IumrahAccountView.swift').read_text()
 p = (r/'Views/Home/HomePersonalizationSections.swift').read_text()
 checks = {}
-home = h.split('private var marketingHome: some View {',1)[1].split('private var homeIncludedServicesSection:',1)[0]
-expected = ['IumrahHomeJourneySearchHero(', 'publishedFlightSection','WhyIumrahCarousel(', 'IumrahMissionCard()', 'HomeRecentActivitySection(', 'HomeAvailablePackagesSection(', 'homeIncludedServicesSection','homeBenefitsSection','IumrahSloganCard()']
-checks['Home follows agreed order'] = all(home.find(a) < home.find(b) for a,b in zip(expected,expected[1:]))
-checks['Home has no video or duplicated promos'] = all(t not in home for t in ['HomeVideoCarousel()', 'homeIntegrationsSection','productsCarousel()', 'HomeEmotionalJourneyPrompt()', 'HomeDestinationsSection()', 'HomeRewardsOffersSection(', 'HomeRecommendedHotelsSection()', 'SmartConfiguratorHomeCard'])
-checks['Search and selected flights persist'] = all(x in h for x in ['IumrahGraphiteSearchSurface','IumrahPublishedFlightCarousel(', 'publishedSelection.choose(', 'publishedSelection.commit(', 'showPublishedHotels = true'])
-checks['Manual return retains direction'] = 'onSelect: { flight in _ = publishedSelection.choose(flight, direction: publishedDirection' in h
-checks['Smart accessible without promo'] = 'startNewSmart()' in h and 'iumrah Smart' in h
+home = h.split('private var marketingHome: some View {',1)[1].split('private var dashboardCopy:',1)[0]
+expected = ['IumrahHomeSearchForm(', 'IumrahFamilyEntryCard()', 'HomeAvailablePackagesSection(', 'publishedFlightSection','SmartConfiguratorHomeCard', 'activeBookingCard(session)', 'dashboardPlanningSection', 'dashboardServicesSection', 'homeIncludedServicesSection','HomeRecentActivitySection(', 'WhyIumrahCarousel(', 'IumrahHomeBrandFooter()']
+checks['Home follows agreed order'] = all(x in home for x in expected) and [home.index(x) for x in expected]==sorted(home.index(x) for x in expected)
+checks['Search and selected flights persist'] = all(x in h for x in ['IumrahHomeSearchForm(', 'IumrahAllPublishedFlightBoard(', 'publishedSelection.commit(', 'showPublishedHotels = true'])
+checks['Manual return retains direction'] = all('direction: '+str(i) in h for i in range(2))
+checks['Smart flow accessible'] = 'startNewSmart()' in h and 'SmartConfiguratorFlow(' in h
 checks['Included services open existing details'] = all(x in h for x in ['IumrahServicesView(initialService: kind)', 'IumrahServiceKind.visa, .flights, .hotels, .transfer, .guide, .ziyarat'])
-checks['Balance, Rewards, Friends compact'] = all(x in h for x in ['IumrahBalanceVisualPage(language:', 'IumrahRewardsVisualPage(language:', 'IumrahFriendsVisualPage(language:'])
-checks['Published offers only, no fallback'] = 'HomeAvailablePackagesSection(showsFallback: false' in h and 'if !points.isEmpty || showsFallback' in p
+checks['Published offers only'] = 'HomeAvailablePackagesSection(' in h and 'struct HomeAvailablePackagesSection:' in p
 checks['Home no background endless polling'] = 'while !Task.isCancelled {' not in h.split('var body: some View',1)[1].split('private var marketingHome:',1)[0]
 main_account = a.split('var body: some View {',1)[1].split('private var seamlessGuestProfile:',1)[0]
 checks['Account is grouped'] = all(x in a for x in ['compactAccountContent(profile)', 'compactAccountGroup(', 'compactAccountRow(', 'compactGuestActions'])

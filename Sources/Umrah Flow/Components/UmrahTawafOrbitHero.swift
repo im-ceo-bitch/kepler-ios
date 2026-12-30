@@ -92,7 +92,7 @@ struct UmrahTawafOrbitHero: View {
                 }
             }
             .frame(width: proxy.size.width, height: proxy.size.height)
-            .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: IumrahDesign.cardRadius, style: .continuous))
         }
         .frame(height: 198)
         .accessibilityElement(children: .ignore)

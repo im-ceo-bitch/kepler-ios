@@ -1,6 +1,8 @@
 import SwiftUI
 
 struct TripBuilderView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var tripTypeSize
     @EnvironmentObject private var journey: JourneyStore
     @EnvironmentObject private var settings: AppSettingsStore
     @Environment(\.iumrahAdaptiveLayout) private var adaptiveLayout
@@ -153,7 +155,7 @@ struct TripBuilderView: View {
                 .foregroundStyle(.secondary)
             Text(L10n.text("trip_intro_title", settings.language))
                 .font(.system(size: 33, weight: .bold, design: .default))
-                .tracking(-0.7)
+
             Text(L10n.text("trip_intro_body", settings.language))
                 .font(.body)
                 .foregroundStyle(.secondary)
@@ -176,12 +178,12 @@ struct TripBuilderView: View {
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
 
-                Picker(L10n.text("trip_route_picker", settings.language), selection: $journey.trip.scope) {
-                    ForEach(JourneyScope.allCases) { scope in
-                        Text(scope.title(settings.language)).tag(scope)
-                    }
-                }
-                .pickerStyle(.segmented)
+                IumrahPillSelector<JourneyScope>(
+                    options: JourneyScope.allCases.map { .init($0, $0.title(settings.language)) },
+                    selection: journey.trip.scope, onSelect: { journey.trip.scope = $0 }
+                )
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel(L10n.text("trip_route_picker", settings.language))
 
                 if journey.trip.scope == .makkahAndMadinah {
                     VStack(alignment: .leading, spacing: 10) {
@@ -189,12 +191,12 @@ struct TripBuilderView: View {
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(.secondary)
 
-                        Picker(L10n.text("trip_arrival_picker", settings.language), selection: $journey.trip.arrivalAirport) {
-                            ForEach(SaudiArrivalAirport.allCases) { airport in
-                                Text(airport.shortTitle(settings.language)).tag(airport)
-                            }
-                        }
-                        .pickerStyle(.segmented)
+                        IumrahPillSelector<SaudiArrivalAirport>(
+                            options: SaudiArrivalAirport.allCases.map { .init($0, $0.shortTitle(settings.language)) },
+                            selection: journey.trip.arrivalAirport, onSelect: { journey.trip.arrivalAirport = $0 }
+                        )
+                        .accessibilityElement(children: .contain)
+                        .accessibilityLabel(L10n.text("trip_arrival_picker", settings.language))
 
                         Text(L10n.text(
                             journey.trip.arrivalAirport == .madinah ? "trip_arrival_madinah_hint" : "trip_arrival_jeddah_hint",
@@ -514,7 +516,7 @@ struct TripBuilderView: View {
                                 .font(.caption2.weight(.bold))
                                 .foregroundStyle(.secondary)
                             Text(dayNumber(date))
-                                .font(.system(size: 20, weight: .bold, design: .default))
+                                .font(IumrahType.cardTitle)
                             Text(shortMonth(date))
                                 .font(.caption2.weight(.semibold))
                                 .foregroundStyle(.secondary)
@@ -660,7 +662,7 @@ struct TripBuilderView: View {
 
                 VStack(alignment: .leading, spacing: 3) {
                     Text(curatedFlightsTitle)
-                        .font(.system(size: 19, weight: .bold, design: .default))
+                        .font(IumrahType.cardTitle)
                         .foregroundStyle(.primary)
                     Text(curatedFlightsSubtitle)
                         .font(.caption)
@@ -1370,140 +1372,95 @@ struct TripBuilderView: View {
 
     private var packageCard: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Label(L10n.text("trip_format_title", settings.language), systemImage: "square.grid.2x2")
-                .font(.headline)
-
+            Text(L10n.text("trip_format_title", settings.language))
+                .font(IumrahType.sectionTitle)
+                .accessibilityAddTraits(.isHeader)
             ForEach(PackageTier.allCases) { tier in
                 packageTierSelectionCard(tier)
             }
         }
-        .iumrahCard()
     }
 
     private func packageTierSelectionCard(_ tier: PackageTier) -> some View {
         let selected = journey.trip.packageTier == tier
-        let gradient = packageTierGradient(tier)
-        let badgeTint = packageTierAccentColor(tier)
+        let details = tripTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: 10))
 
         return Button {
-            withAnimation(.spring(response: 0.32, dampingFraction: 0.88)) {
+            withAnimation(reduceMotion ? nil : IumrahFoundation.Motion.change) {
                 journey.selectPackageTier(tier)
             }
             IumrahHaptics.selection()
         } label: {
             VStack(alignment: .leading, spacing: 14) {
-                HStack(alignment: .top, spacing: 12) {
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 16, style: .continuous)
-                            .fill(Color.white.opacity(selected ? 0.20 : 0.10))
-                            .frame(width: 48, height: 48)
-                        Image(systemName: selected ? "checkmark.circle.fill" : packageTierSymbol(tier))
-                            .font(.system(size: 18, weight: .bold))
-                            .foregroundStyle(.white)
-                    }
+                HStack(spacing: 12) {
+                    Image(systemName: packageTierSymbol(tier))
+                        .font(.headline)
+                        .frame(width: 44, height: 44)
+                        .background(Color.iumrahRaisedBackground, in: Circle())
+                        .accessibilityHidden(true)
+                    Text(tier.title(settings.language))
+                        .font(IumrahType.cardTitle)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                    Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+                        .font(.title2)
+                        .foregroundStyle(selected ? Color.iumrahInk : Color.iumrahMuted)
+                        .accessibilityHidden(true)
+                }
 
-                    VStack(alignment: .leading, spacing: 5) {
-                        HStack(spacing: 8) {
-                            Text(tier.title(settings.language))
-                                .font(.system(size: 22, weight: .bold, design: .default))
-                                .foregroundStyle(.white)
-                            if tier == .standard {
-                                Text(L10n.text("popular", settings.language))
-                                    .font(.caption2.weight(.bold))
-                                    .foregroundStyle(badgeTint)
-                                    .padding(.horizontal, 9)
-                                    .frame(height: 24)
-                                    .background(Color.white.opacity(0.92), in: Capsule())
-                            }
-                        }
-
-                        Text(packageTierHeadline(tier))
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(Color.white.opacity(0.86))
-                    }
-
-                    Spacer(minLength: 10)
-
-                    VStack(alignment: .trailing, spacing: 6) {
-                        Text(hotelLevelTitle(tier))
-                            .font(.caption.weight(.bold))
-                            .foregroundStyle(Color.white.opacity(0.92))
+                details {
+                    Text(hotelLevelTitle(tier))
+                    if tier == .standard {
+                        Text(L10n.text("popular", settings.language))
                             .padding(.horizontal, 10)
-                            .frame(height: 26)
-                            .background(Color.white.opacity(0.16), in: Capsule())
+                            .padding(.vertical, 6)
+                            .background(Color.iumrahRaisedBackground, in: Capsule())
+                    }
+                    if selected { Text(packageCurrentBadge) }
+                }
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(Color.iumrahMuted)
 
-                        if selected {
-                            Text(packageCurrentBadge)
-                                .font(.caption2.weight(.bold))
-                                .foregroundStyle(.white)
-                        }
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(packageTierHeadline(tier)).font(.subheadline.weight(.semibold))
+                    Text(packageTierBody(tier))
+                        .font(IumrahType.secondary)
+                        .foregroundStyle(Color.iumrahMuted)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+
+                ForEach(packageTierBullets(tier), id: \.self) { benefit in
+                    HStack(alignment: .firstTextBaseline, spacing: 9) {
+                        Image(systemName: "checkmark")
+                            .font(.caption.weight(.semibold))
+                            .accessibilityHidden(true)
+                        Text(benefit)
+                            .font(.footnote)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
 
-                Text(packageTierBody(tier))
-                    .font(.subheadline)
-                    .foregroundStyle(Color.white.opacity(0.84))
-                    .fixedSize(horizontal: false, vertical: true)
-
-                VStack(alignment: .leading, spacing: 8) {
-                    ForEach(packageTierBullets(tier), id: \.self) { benefit in
-                        HStack(alignment: .top, spacing: 9) {
-                            Image(systemName: "checkmark.circle.fill")
-                                .font(.system(size: 13, weight: .bold))
-                                .foregroundStyle(.white)
-                                .padding(.top, 1)
-                            Text(benefit)
-                                .font(.footnote.weight(.medium))
-                                .foregroundStyle(Color.white.opacity(0.86))
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                    }
-                }
-
-                HStack(spacing: 10) {
+                HStack {
                     Text(selected ? packageSelectedFooter : packageSelectFooter)
-                        .font(.footnote.weight(.semibold))
+                        .font(.subheadline.weight(.semibold))
                     Spacer(minLength: 8)
-                    Image(systemName: selected ? "checkmark" : "arrow.right")
-                        .font(.system(size: 13, weight: .bold))
+                    Image(systemName: selected ? "checkmark" : "chevron.forward")
+                        .font(.caption.weight(.semibold))
+                        .accessibilityHidden(true)
                 }
-                .foregroundStyle(.white)
-                .padding(.horizontal, 14)
-                .frame(height: 42)
-                .background(Color.white.opacity(selected ? 0.18 : 0.12), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .padding(.horizontal, IumrahDesign.pagePadding)
+                .padding(.vertical, 10)
+                .frame(minHeight: IumrahFoundation.Size.minimumTapTarget)
+                .foregroundStyle(selected ? Color.iumrahPrimaryButtonText : Color.iumrahInk)
+                .background(selected ? Color.iumrahPrimaryButtonBackground : Color.iumrahRaisedBackground, in: Capsule())
             }
-            .padding(18)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(gradient, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 26, style: .continuous)
-                    .strokeBorder(Color.white.opacity(selected ? 0.22 : 0.10), lineWidth: 1)
-            }
-            .shadow(color: badgeTint.opacity(selected ? 0.26 : 0.16), radius: selected ? 18 : 12, y: 8)
+            .foregroundStyle(Color.iumrahInk)
+            .iumrahLiveInformationCard(selected: selected, selectionColor: .iumrahInk)
         }
         .buttonStyle(.plain)
-    }
-
-    private func packageTierGradient(_ tier: PackageTier) -> LinearGradient {
-        switch tier {
-        case .economy:
-            return LinearGradient(colors: [Color(red: 0.32, green: 0.56, blue: 0.34), Color(red: 0.13, green: 0.25, blue: 0.16)], startPoint: .topLeading, endPoint: .bottomTrailing)
-        case .standard:
-            return LinearGradient(colors: [Color(red: 0.31, green: 0.37, blue: 0.83), Color(red: 0.13, green: 0.18, blue: 0.43)], startPoint: .topLeading, endPoint: .bottomTrailing)
-        case .comfort:
-            return LinearGradient(colors: [Color(red: 0.11, green: 0.60, blue: 0.62), Color(red: 0.03, green: 0.18, blue: 0.24)], startPoint: .topLeading, endPoint: .bottomTrailing)
-        case .luxury:
-            return LinearGradient(colors: [Color(red: 0.81, green: 0.63, blue: 0.24), Color(red: 0.29, green: 0.18, blue: 0.05)], startPoint: .topLeading, endPoint: .bottomTrailing)
-        }
-    }
-
-    private func packageTierAccentColor(_ tier: PackageTier) -> Color {
-        switch tier {
-        case .economy: return Color(red: 0.62, green: 0.91, blue: 0.69)
-        case .standard: return Color(red: 0.76, green: 0.80, blue: 1.0)
-        case .comfort: return Color(red: 0.69, green: 0.95, blue: 0.94)
-        case .luxury: return Color(red: 1.0, green: 0.91, blue: 0.68)
-        }
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     private func packageTierSymbol(_ tier: PackageTier) -> String {
@@ -1618,7 +1575,7 @@ struct TripBuilderView: View {
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(count == 2 ? "iumrah Family Package" : "iumrah Friends Package")
+                        Text(count == 2 ? "iumrah Family Package" : "iumrah Group Package")
                             .font(.headline)
                         Text(groupSavingsComparisonCaption)
                             .font(.caption)
@@ -1626,7 +1583,7 @@ struct TripBuilderView: View {
                     }
                     Spacer()
                     Text("−\(savings.percent)%")
-                        .font(.system(size: 23, weight: .bold, design: .default))
+                        .font(IumrahType.sectionTitle)
                 }
 
                 HStack(alignment: .firstTextBaseline) {

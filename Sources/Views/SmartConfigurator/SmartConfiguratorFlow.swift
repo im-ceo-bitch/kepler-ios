@@ -162,7 +162,7 @@ struct SmartConfiguratorFlow: View {
                                 .id("smart-top")
                             stepContent
                         }
-                        .padding(.horizontal, 20)
+                        .padding(.horizontal, IumrahDesign.pagePadding)
                         .padding(.top, 12)
                         .padding(.bottom, 16)
                         .frame(maxWidth: IumrahDiscoveryLayout.readableWidth)
@@ -202,11 +202,11 @@ struct SmartConfiguratorFlow: View {
                     ForEach(AppSettingsStore.Language.allCases) { language in
                         Button { settings.language = language } label: { Text(language.title) }
                     }
-                } label: { glassIcon("globe", size: 44, interactive: true) }
+                } label: { stepIcon("globe", size: 44, interactive: true) }
                 .accessibilityLabel(t("Язык", "Language", "Til", "Тил"))
             } else {
                 Button { if step == .welcome { onExit() } else { previous() } } label: {
-                    glassIcon("chevron.left", size: 44, interactive: true)
+                    stepIcon("chevron.backward", size: 44, interactive: true)
                 }
                 .buttonStyle(.plain).disabled(store.busy || store.replacingCity != nil || pendingEdit != nil)
                 .accessibilityLabel(t("Назад", "Back", "Orqaga", "Орқага"))
@@ -215,24 +215,23 @@ struct SmartConfiguratorFlow: View {
             VStack(spacing: 2) {
                 Text(IumrahServiceLabels.smart(settings.language)).font(.headline)
                 Text(t("Персональная поездка", "Personal journey", "Shaxsiy safar", "Шахсий сафар"))
-                    .font(.caption2).foregroundStyle(.white.opacity(0.7))
+                    .font(.caption).foregroundStyle(Color.iumrahMuted)
             }
             Spacer(minLength: 0)
-            Button { onExit() } label: { glassIcon("xmark", size: 44, interactive: true) }
+            Button { onExit() } label: { stepIcon("xmark", size: 44, interactive: true) }
                 .buttonStyle(.plain)
                 .accessibilityLabel(t("Закрыть", "Close", "Yopish", "Ёпиш"))
         }
-        .padding(.horizontal, 20).padding(.vertical, 8)
-        .foregroundStyle(.white)
-        .background(Color.black.ignoresSafeArea(edges: .top))
-        .environment(\.colorScheme, .dark)
+        .padding(.horizontal, IumrahDesign.pagePadding).padding(.vertical, 8)
+        .foregroundStyle(Color.iumrahInk)
+        .background(Color.iumrahPageBackground)
     }
 
     private var stepProgress: some View {
         IumrahFoundationCompactSteps(total: steps.count, current: (steps.firstIndex(of: step) ?? 0) + 1, language: settings.language)
     }
 
-    private func glassIcon(_ symbol: String, size: CGFloat = 48, interactive: Bool = false) -> some View {
+    private func stepIcon(_ symbol: String, size: CGFloat = 48, interactive: Bool = false) -> some View {
         Image(systemName: symbol).font(.system(size: size * 0.40, weight: .semibold))
             .frame(width: size, height: size)
             .modifier(SmartDiscoveryIconSurface(interactive: interactive))
@@ -256,8 +255,7 @@ struct SmartConfiguratorFlow: View {
             Text(title).font(.system(.title2, design: .default).weight(.bold))
             Text(subtitle).font(.subheadline).foregroundStyle(.secondary)
             if store.busy { ProgressView(value: Double(store.progress.rawValue), total: Double(SmartConfiguratorStore.Progress.ready.rawValue)).tint(.primary) }
-        }.padding(16).frame(maxWidth: .infinity, alignment: .leading).foregroundStyle(.white)
-            .background(Color.black, in: RoundedRectangle(cornerRadius: 24))
+        }.iumrahCard()
     }
     private func orbitHeader(width: CGFloat, height: CGFloat) -> some View {
         // Diameter is constrained by BOTH dimensions; the ring never consumes half a phone.
@@ -287,7 +285,7 @@ struct SmartConfiguratorFlow: View {
                 welcomeFeature("airplane", t("Рейсы по вашим датам", "Flights for your dates", "Sanangizga mos reyslar", "Санангизга мос рейслар"))
                 welcomeFeature("building.2.fill", t("Отели с доступными номерами", "Hotels with available rooms", "Bo‘sh xonali mehmonxonalar", "Бўш хонали меҳмонхоналар"))
                 welcomeFeature("checkmark.seal", t("Один пакет и единая стоимость", "One package, one total", "Bitta paket va umumiy narx", "Битта пакет ва умумий нарх"))
-            }.padding(16).background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 24)))
+            }.iumrahCard())
         case .origin: return AnyView(originContent)
         case .month: return AnyView(monthContent)
         case .duration: return AnyView(durationContent)
@@ -302,14 +300,14 @@ struct SmartConfiguratorFlow: View {
         VStack(alignment: .leading, spacing: 12) {
             Button { airportPicker = true } label: {
                 HStack {
-                    glassIcon("airplane.departure", interactive: true)
+                    stepIcon("airplane.departure", interactive: true)
                     VStack(alignment: .leading, spacing: 3) {
                         Text(store.preferences.airport?.city ?? FlightReferenceCatalog.airport(store.preferences.origin)?.city ?? store.preferences.origin).font(.title2.bold())
                         Text(store.preferences.origin).font(.subheadline.monospaced()).foregroundStyle(.secondary)
                     }
                     Spacer(); Image(systemName: "chevron.right").foregroundStyle(.secondary)
                 }.padding(12).frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 22))
+                    .background(Color.iumrahRaisedBackground, in: RoundedRectangle(cornerRadius: IumrahDesign.compactRadius, style: .continuous))
             }.buttonStyle(.plain)
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: typeSize.isAccessibilitySize ? 1 : 3), spacing: 8) {
                 ForEach(["TAS", "SKD", "FEG", "NMA", "BHK", "UGC", "KSQ", "TMJ", "AZN"], id: \.self) { code in
@@ -394,7 +392,7 @@ struct SmartConfiguratorFlow: View {
             if store.preferences.childAges.contains(-1) {
                 Text(t("Укажите возраст каждого ребёнка.", "Select each child’s age.", "Har bir bolaning yoshini tanlang.", "Ҳар бир боланинг ёшини танланг.")).font(.footnote).foregroundStyle(.secondary)
             } else if !canContinue { Text(t("На каждого младенца нужен взрослый.", "Each infant needs an adult.", "Har bir chaqaloqqa katta hamroh kerak.", "Ҳар бир чақалоққа катта ҳамроҳ керак.")).font(.footnote).foregroundStyle(.red) }
-        }.padding(16).background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 20)).tint(.primary)
+        }.iumrahCard().tint(.primary)
     }
     private func counter(value: Int, canMinus: Bool, canPlus: Bool, label: String, minus: @escaping () -> Void, plus: @escaping () -> Void) -> some View {
         HStack(spacing: 4) {
@@ -422,8 +420,7 @@ struct SmartConfiguratorFlow: View {
                     .fixedSize(horizontal: false, vertical: true)
                 Label(t("Категория отелей", "Hotel category", "Mehmonxona toifasi", "Меҳмонхона тоифаси") + " · " + store.preferences.tier.selectableHotelStars.sorted().map(String.init).joined(separator: " / ") + " ★", systemImage: "building.2.fill")
                     .font(.subheadline.weight(.medium))
-            }.frame(maxWidth: .infinity, alignment: .leading).padding(14)
-                .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 18))
+            }.iumrahCard()
         }
     }
     private var assemblyContent: some View {
@@ -474,7 +471,7 @@ struct SmartConfiguratorFlow: View {
                     Text(IumrahPackageDisplayPrices.money(quote.pricePerPerson, currency: quote.currency, language: settings.language) + " · " + t("на одного паломника", "per pilgrim", "bir ziyoratchi uchun", "бир зиёратчи учун"))
                         .font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
                     Text(t("Наличие и стоимость проверим после заявки, до оплаты.", "Availability and final price will be confirmed manually before payment.", "Mavjudlik va yakuniy narx to‘lovdan oldin tasdiqlanadi.", "Мавжудлик ва якуний нарх тўловдан олдин тасдиқланади.")).font(.caption).foregroundStyle(.secondary)
-                }.padding(18).frame(maxWidth: .infinity, alignment: .leading).background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 22))
+                }.iumrahCard()
             }
             if let error = store.error {
                 VStack(alignment: .leading, spacing: 10) {
@@ -488,12 +485,12 @@ struct SmartConfiguratorFlow: View {
                     }
                     Button(t("Повторить расчёт", "Retry pricing", "Qayta hisoblash", "Қайта ҳисоблаш")) { runID += 1 }.buttonStyle(IumrahPrimaryButtonStyle())
                     Button(t("Изменить параметры", "Edit preferences", "Parametrlarni o‘zgartirish", "Параметрларни ўзгартириш")) { move(.month); store.clear() }.buttonStyle(IumrahSecondaryButtonStyle())
-                }.padding(16).frame(maxWidth: .infinity, alignment: .leading).background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 20))
+                }.iumrahCard()
             }
         }
     }
     private func welcomeFeature(_ symbol: String, _ title: String) -> some View {
-        HStack(spacing: 12) { glassIcon(symbol, size: 44); Text(title).font(.subheadline.weight(.medium)); Spacer(minLength: 0) }
+        HStack(spacing: 12) { stepIcon(symbol, size: 44); Text(title).font(.subheadline.weight(.medium)); Spacer(minLength: 0) }
     }
     private func cityTitle(_ city: String) -> String {
         city == "madinah" ? t("Медина", "Madinah", "Madina", "Мадина") : t("Мекка", "Makkah", "Makka", "Макка")
@@ -504,8 +501,7 @@ struct SmartConfiguratorFlow: View {
             inbound: store.flightPreview.first { $0.direction == .inbound },
             travelers: store.preferences.adults + store.preferences.childAges.count, language: settings.language,
             title: flight.direction == .outbound ? t("Рейс туда", "Outbound", "Borish reysi", "Бориш рейси") : t("Обратный рейс", "Return", "Qaytish reysi", "Қайтиш рейси"))
-            .padding(16).frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 24))
+            .iumrahCard()
     }
     @ViewBuilder private func hotelGroup(_ city: String) -> some View {
         let rooms = store.roomPreview.filter { $0.city == city }
@@ -513,7 +509,7 @@ struct SmartConfiguratorFlow: View {
             VStack(alignment: .leading, spacing: 12) {
                 TripSummaryHotelOverview(rooms: rooms, language: settings.language, confirmedTotal: store.hotelTotal(city: city))
                 if store.reviewReady { editButton(t("Изменить отель и номера", "Change hotel and rooms", "Mehmonxona va xonalarni o‘zgartirish", "Меҳмонхона ва хоналарни ўзгартириш"), kind: .hotel(city)) }
-            }.padding(16).frame(maxWidth: .infinity, alignment: .leading).background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 24))
+            }.iumrahCard()
         }
     }
     private func openEditor(_ kind: SmartConfiguratorStore.EditKind) {
@@ -535,14 +531,14 @@ struct SmartConfiguratorFlow: View {
         Button { openEditor(kind) } label: {
             HStack { Text(label); Spacer(); Image(systemName: "chevron.right") }
                 .font(.subheadline.weight(.semibold)).padding(14)
-                .background(Color.iumrahRaisedBackground, in: RoundedRectangle(cornerRadius: 16))
+                .frame(minHeight: 44)
+                .background(Color.iumrahRaisedBackground, in: Capsule())
         }.buttonStyle(.plain).disabled(store.busy || pendingEdit != nil)
     }
 
     private func transferCard(_ vehicle: TransferVehicleKind) -> some View {
         TripSummaryVehicleOverview(vehicle: vehicle, language: settings.language)
-            .padding(16).frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 24))
+            .iumrahCard()
     }
 
     private func smartTransferPicker(_ candidate: JourneyStore) -> some View {
@@ -586,7 +582,7 @@ struct SmartConfiguratorFlow: View {
     private func progressRow(_ progress: SmartConfiguratorStore.Progress, title: String, symbol: String) -> some View {
         let done = store.progress.rawValue > progress.rawValue
         return Group { if store.progress.rawValue >= progress.rawValue { HStack(spacing: 12) {
-            glassIcon(symbol, size: 46)
+            stepIcon(symbol, size: 46)
             Text(title).font(.subheadline.weight(.medium)).foregroundStyle(done || store.progress == progress ? .primary : .secondary)
             Spacer()
             if done { Image(systemName: "checkmark.circle.fill") }
@@ -686,7 +682,7 @@ struct SmartConfiguratorHomeCard: View {
 private struct SmartDiscoveryIconSurface: ViewModifier {
     let interactive: Bool
     @ViewBuilder func body(content: Content) -> some View {
-        if interactive { content.iumrahGlass(in: Circle(), interactive: true, chrome: true) }
-        else { content.background(Color.iumrahCardBackground, in: Circle()) }
+        if interactive { content.background(Color.iumrahRaisedBackground, in: Circle()).contentShape(Circle()) }
+        else { content.background(Color.iumrahRaisedBackground, in: Circle()) }
     }
 }

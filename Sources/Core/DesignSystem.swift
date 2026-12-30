@@ -12,80 +12,68 @@ enum IumrahDesign {
     static let compactRadius = IumrahFoundation.Radius.control
     static let controlHeight = IumrahFoundation.Size.buttonHeight
     static let fieldHeight = IumrahFoundation.Size.fieldHeight
-    static let glassIconSize = IumrahFoundation.Size.chromeDiameter
-}
-
-private extension UIColor {
-    static let iumrahPage = UIColor { traits in
-        traits.userInterfaceStyle == .dark
-            ? .systemBackground
-            : UIColor(red: 242/255, green: 242/255, blue: 247/255, alpha: 1)
-    }
-
-    static let iumrahCard = UIColor { traits in
-        traits.userInterfaceStyle == .dark
-            ? .secondarySystemBackground
-            : .white
-    }
-
-    static let iumrahRaised = UIColor { traits in
-        traits.userInterfaceStyle == .dark
-            ? UIColor(white: 0.16, alpha: 1)
-            : UIColor(red: 242/255, green: 242/255, blue: 247/255, alpha: 1)
-    }
-
-    static let iumrahPrimaryButton = UIColor { traits in
-        traits.userInterfaceStyle == .dark
-            ? UIColor(white: 0.96, alpha: 1)
-            : UIColor(white: 17/255, alpha: 1)
-    }
-
-    static let iumrahPrimaryButtonText = UIColor { traits in
-        traits.userInterfaceStyle == .dark
-            ? UIColor(red: 0.07, green: 0.075, blue: 0.085, alpha: 1)
-            : UIColor.white
-    }
-
-    // Legacy names remain for compatibility. Care artwork is migrated separately.
-    static let iumrahCareDark = UIColor(red: 14/255, green: 36/255, blue: 34/255, alpha: 1)
-    static let iumrahCareLight = UIColor(red: 116/255, green: 161/255, blue: 135/255, alpha: 1)
-
-    // Adaptive opaque/translucent content surface used over photography.
-    // Unlike Liquid Glass this is a content card, so its contrast is deterministic
-    // in both appearances and semantic text remains readable.
-    static let iumrahPhotoCard = UIColor { traits in
-        traits.userInterfaceStyle == .dark
-            ? UIColor(white: 0.105, alpha: 0.975)
-            : UIColor(white: 1.0, alpha: 0.975)
-    }
-
-    static let iumrahPhotoRaised = UIColor { traits in
-        traits.userInterfaceStyle == .dark
-            ? UIColor(white: 0.16, alpha: 0.96)
-            : UIColor(white: 0.95, alpha: 0.96)
-    }
+    static let iconControlSize = IumrahFoundation.Size.chromeDiameter
 }
 
 extension Color {
-    static let iumrahPageBackground = Color(uiColor: .iumrahPage)
-    static let iumrahCardBackground = Color(uiColor: .iumrahCard)
-    static let iumrahRaisedBackground = Color(uiColor: .iumrahRaised)
-    static let iumrahPrimaryButtonBackground = Color(uiColor: .iumrahPrimaryButton)
-    static let iumrahPrimaryButtonText = Color(uiColor: .iumrahPrimaryButtonText)
-    static let iumrahGraphite = Color(red: 0.09, green: 0.10, blue: 0.115)
-    // Compatibility roles for the new Flight-First journey UI. These do not
-    // change the original shared header, card, button or tab appearances.
-    static let iumrahRoyalViolet = Color(red: 102.0 / 255, green: 54.0 / 255, blue: 217.0 / 255)
-    static let iumrahInk = Color.primary
-    static let iumrahMuted = Color.secondary
+    private static func adaptive(light: UIColor, dark: UIColor) -> Color {
+        Color(uiColor: UIColor { traits in
+            traits.userInterfaceStyle == .dark ? dark : light
+        })
+    }
 
-    static let iumrahCareDark = Color(uiColor: .iumrahCareDark)
-    static let iumrahCareLight = Color(uiColor: .iumrahCareLight)
-    static let iumrahPhotoCardBackground = Color(uiColor: .iumrahPhotoCard)
-    static let iumrahPhotoRaisedBackground = Color(uiColor: .iumrahPhotoRaised)
+    private static func rgb(_ hex: UInt32) -> UIColor {
+        UIColor(red: CGFloat((hex >> 16) & 255) / 255, green: CGFloat((hex >> 8) & 255) / 255, blue: CGFloat(hex & 255) / 255, alpha: 1)
+    }
+    static let iumrahSecurityBlue = adaptive(light: rgb(0x1D4ED8), dark: rgb(0x91CCFF))
+    static let iumrahPageBackground = adaptive(
+        light: .white,
+        dark: .black
+    )
+    static let iumrahInk = adaptive(
+        light: UIColor(red: 0.055, green: 0.055, blue: 0.060, alpha: 1),
+        dark: UIColor(red: 0.965, green: 0.965, blue: 0.975, alpha: 1)
+    )
+    static let iumrahMuted = adaptive(
+        light: UIColor(red: 0.375, green: 0.375, blue: 0.395, alpha: 1),
+        dark: UIColor(red: 0.610, green: 0.610, blue: 0.640, alpha: 1)
+    )
+    static let iumrahAccent = adaptive(
+        light: .black,
+        dark: UIColor(red: 0.965, green: 0.965, blue: 0.975, alpha: 1)
+    )
+    static let iumrahOnAccent = adaptive(
+        light: .white,
+        dark: .black
+    )
+    static let iumrahPrimaryButtonBackground = adaptive(
+        light: .black,
+        dark: UIColor(red: 0.205, green: 0.205, blue: 0.220, alpha: 1)
+    )
+    static let iumrahPrimaryButtonText = Color.white
+    static let iumrahLine = adaptive(
+        light: UIColor(red: 0.930, green: 0.930, blue: 0.935, alpha: 1),
+        dark: UIColor(red: 0.200, green: 0.200, blue: 0.215, alpha: 1)
+    )
+    static let iumrahCardBackground = adaptive(
+        light: .white,
+        dark: UIColor(red: 0.110, green: 0.110, blue: 0.120, alpha: 1)
+    )
+    static let iumrahRaisedBackground = adaptive(
+        light: UIColor(red: 0.965, green: 0.965, blue: 0.968, alpha: 1),
+        dark: UIColor(red: 0.165, green: 0.165, blue: 0.178, alpha: 1)
+    )
+    static let iumrahTertiaryBackground = adaptive(
+        light: UIColor(red: 0.978, green: 0.978, blue: 0.980, alpha: 1),
+        dark: UIColor(red: 0.135, green: 0.135, blue: 0.148, alpha: 1)
+    )
+    static let iumrahGraphite = Color(red: 0.09, green: 0.10, blue: 0.115)
+    static let iumrahPhotoCardBackground = iumrahCardBackground
+    static let iumrahPhotoRaisedBackground = iumrahRaisedBackground
+    static let iumrahCareLight = iumrahSecurityBlue
+    static let iumrahCareDark = iumrahPrimaryButtonBackground
 }
 
-/// One SF Pro type scale. Existing localisation resources are not modified.
 enum IumrahType {
     static func regular(_ size: CGFloat, relativeTo textStyle: Font.TextStyle = .body) -> Font {
         .system(size: UIFontMetrics(forTextStyle: uiStyle(textStyle)).scaledValue(for: size), weight: .regular, design: .default)
@@ -110,13 +98,13 @@ enum IumrahType {
     }
     // Semantic roles use SwiftUI's native Dynamic Type rather than fixed sizes.
     static var display: Font { .system(.largeTitle, design: .default, weight: .bold) }
-    static var screenTitle: Font { .system(.title, design: .default, weight: .semibold) }
-    static var sectionTitle: Font { .system(.title2, design: .default, weight: .semibold) }
-    static var cardTitle: Font { .system(.headline, design: .default, weight: .semibold) }
+    static var screenTitle: Font { display }
+    static var sectionTitle: Font { .system(.title2, design: .default, weight: .bold) }
+    static var cardTitle: Font { .system(.title3, design: .default, weight: .bold) }
     static var body: Font { .system(.body, design: .default) }
     static var secondary: Font { .system(.subheadline, design: .default) }
     static var caption: Font { .system(.caption, design: .default) }
-    static var button: Font { .system(.body, design: .default, weight: .semibold) }
+    static var button: Font { .headline }
 }
 
 // MARK: - Semantic icon language
@@ -137,7 +125,6 @@ enum IumrahIconRole: Hashable {
     case message
     case connectivity
     case device
-    case gift
     case search
     case rating
     case calendar
@@ -193,7 +180,6 @@ enum IumrahIconRole: Hashable {
         if name.contains("bell") { return .notification }
         if name.contains("simcard") || name.contains("wifi") || name.contains("antenna") || name.contains("network") { return .connectivity }
         if name.contains("iphone") || name.contains("ipad") || name.contains("desktopcomputer") || name.contains("laptopcomputer") || name.contains("apps.iphone") { return .device }
-        if name.contains("gift") { return .gift }
         if name.contains("magnifyingglass") || name.contains("scope") { return .search }
         if name.contains("star") { return .rating }
         if name.contains("lefthalf") || name.contains("sun.") || name == "sun.max.fill" || name.contains("paintpalette") { return .appearance }
@@ -216,8 +202,7 @@ enum IumrahIconRole: Hashable {
     }
 }
 
-/// One status = one color everywhere in the app. These are semantic state colors,
-/// not decorative accents and never Liquid Glass tints.
+/// Status colors are shared by booking history and detail.
 enum IumrahBookingStatusVisual {
     static func role(for status: String) -> IumrahIconRole {
         switch status.uppercased() {
@@ -253,7 +238,6 @@ enum IumrahIconBadgeShape {
     case circle
 }
 
-/// Solid content icon badge. This intentionally never uses Liquid Glass.
 /// It is the default for information rows, settings, cards and section headers.
 struct IumrahIconBadge: View {
     let systemName: String
@@ -310,60 +294,37 @@ struct IumrahInlineIcon: View {
         let resolvedRole = role ?? IumrahIconRole.inferred(from: systemName)
         Image(systemName: systemName)
             .font(.system(size: size, weight: .semibold))
-            .symbolRenderingMode(.hierarchical)
+            .symbolRenderingMode(.monochrome)
             .foregroundStyle(resolvedRole.color)
     }
+}
+
+/// The same continuous shape masks images and draws the interior hairline.
+extension View {
+    func iumrahSurface(radius: CGFloat = IumrahDesign.cardRadius,
+                       fill: Color = .iumrahCardBackground, stroke: Color = .iumrahLine,
+                       lineWidth: CGFloat = 0.75) -> some View {
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        return background(fill, in: shape)
+            .clipShape(shape)
+            .overlay { shape.strokeBorder(stroke, lineWidth: lineWidth).allowsHitTesting(false) }
+    }
+
+    func iumrahCard() -> some View { modifier(IumrahCardModifier()) }
 }
 
 struct IumrahCardModifier: ViewModifier {
     var padding: CGFloat = IumrahDesign.cardPadding
     var surface: Color = .iumrahCardBackground
-    var border: Color = Color.primary.opacity(0.095)
-    var elevated = true
+    var border: Color = .iumrahLine
 
     func body(content: Content) -> some View {
-        content
-            .frame(maxWidth: .infinity, alignment: .leading)
+        content.frame(maxWidth: .infinity, alignment: .leading)
             .padding(padding)
-            .background(surface)
-            .clipShape(RoundedRectangle(cornerRadius: IumrahDesign.cardRadius, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: IumrahDesign.cardRadius, style: .continuous)
-                    .strokeBorder(border, lineWidth: 0.75)
-                    .allowsHitTesting(false)
-            }
-            .shadow(color: .black.opacity(elevated ? 0.045 : 0), radius: elevated ? 18 : 0, y: elevated ? 8 : 0)
+            .iumrahSurface(fill: surface, stroke: border)
     }
 }
 
-struct IumrahMarketingCardModifier: ViewModifier {
-    var dark: Bool
-
-    func body(content: Content) -> some View {
-        content
-            .padding(IumrahDesign.cardPadding)
-            .background {
-                RoundedRectangle(cornerRadius: IumrahDesign.heroRadius, style: .continuous)
-                    .fill(
-                        dark
-                        ? LinearGradient(colors: [Color.iumrahSignatureBlack, Color(white: 0.16)], startPoint: .topLeading, endPoint: .bottomTrailing)
-                        : LinearGradient(colors: [Color.iumrahCardBackground, Color.iumrahCardBackground], startPoint: .topLeading, endPoint: .bottomTrailing)
-                    )
-            }
-            .overlay {
-                RoundedRectangle(cornerRadius: IumrahDesign.heroRadius, style: .continuous)
-                    .strokeBorder(dark ? Color.white.opacity(0.08) : Color.primary.opacity(0.075), lineWidth: 0.7)
-            }
-            .shadow(color: .black.opacity(dark ? 0.14 : 0.045), radius: 20, y: 9)
-    }
-}
-
-extension View {
-    func iumrahCard() -> some View { modifier(IumrahCardModifier()) }
-    func iumrahMarketingCard(dark: Bool = false) -> some View { modifier(IumrahMarketingCardModifier(dark: dark)) }
-}
-
-/// Shared opaque CTA and secondary action geometry. Glass is reserved for explicit chrome.
 enum IumrahActionAppearance: Equatable {
     case primary, secondary, outline, tertiary, destructive
 }
@@ -397,6 +358,7 @@ private struct IumrahActionButtonBody<Label: View>: View {
         let ink: Color = foreground ?? defaultInk
         label
             .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
             .font(compact ? .system(.subheadline, weight: .semibold) : IumrahType.button)
             .padding(.horizontal, IumrahFoundation.Space.fieldInset)
             .padding(.vertical, compact ? IumrahFoundation.Space.xs : IumrahFoundation.Space.sm)
@@ -405,15 +367,13 @@ private struct IumrahActionButtonBody<Label: View>: View {
             .foregroundStyle(ink)
             .background(surface, in: Capsule())
             .overlay {
-                if appearance == .outline || appearance == .secondary {
-                    Capsule().strokeBorder(ink.opacity(appearance == .outline ? 0.22 : 0.08),
+                if appearance == .outline {
+                    Capsule().strokeBorder(Color.iumrahLine,
                                           lineWidth: 1).allowsHitTesting(false)
                 }
             }
             .contentShape(Capsule())
-            .opacity(isEnabled ? 1 : 0.45)
-            .brightness(pressed && reduceMotion ? -0.04 : 0)
-            .scaleEffect(pressed && !reduceMotion ? 0.985 : 1)
+            .opacity(isEnabled ? (pressed ? 0.76 : 1) : 0.45)
             .animation(reduceMotion ? nil : IumrahFoundation.Motion.press, value: pressed)
     }
 
@@ -421,7 +381,7 @@ private struct IumrahActionButtonBody<Label: View>: View {
         switch appearance {
         case .primary: return .iumrahPrimaryButtonText
         case .destructive: return .white
-        default: return .primary
+        default: return .iumrahInk
         }
     }
     private var surface: Color {
@@ -444,27 +404,6 @@ struct IumrahPrimaryButtonStyle: ButtonStyle {
 struct IumrahSecondaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         IumrahActionButtonStyle(appearance: .secondary).makeBody(configuration: configuration)
-    }
-}
-
-/// Explicit native Liquid Glass for floating or contextual action controls.
-struct IumrahGlassActionButtonStyle: ButtonStyle {
-    @Environment(\.isEnabled) private var isEnabled
-    var fillsWidth = true
-    var tint: Color? = nil
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(IumrahType.button)
-            .multilineTextAlignment(.center)
-            .padding(.horizontal, IumrahFoundation.Space.fieldInset)
-            .padding(.vertical, IumrahFoundation.Space.sm)
-            .frame(maxWidth: fillsWidth ? .infinity : nil)
-            .frame(minHeight: IumrahFoundation.Size.navigationCapsuleHeight)
-            .foregroundStyle(Color.primary)
-            .contentShape(Capsule())
-            .iumrahGlass(in: Capsule(), interactive: isEnabled, tint: tint, chrome: true)
-            .opacity(isEnabled ? 1 : 0.45)
     }
 }
 
@@ -494,65 +433,19 @@ enum IumrahHaptics {
     }
 }
 
-private struct IumrahGlassModifier<S: Shape>: ViewModifier {
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    let shape: S
-    let interactive: Bool
-    let tint: Color?
-    let allowsStaticGlass: Bool
-    let chrome: Bool
-
-    @ViewBuilder
-    func body(content: Content) -> some View {
-        if #available(iOS 26.0, *), (chrome || allowsStaticGlass), !reduceTransparency {
-            // Liquid Glass is opt-in chrome only. `interactive` changes the glass
-            // response after a control has been classified as chrome; it no longer
-            // turns ordinary content controls into glass by itself.
-            if let tint {
-                content.glassEffect(.regular.interactive(interactive).tint(tint), in: shape)
-            } else {
-                content.glassEffect(.regular.interactive(interactive), in: shape)
-            }
-        } else if chrome || allowsStaticGlass {
-            // iOS 17–18: solid semantic surface, not a simulated glass material.
-            content.background {
-                shape.fill(Color.iumrahRaisedBackground)
-                    .overlay { if let tint { shape.fill(tint) } }
-                    .overlay { shape.stroke(Color.primary.opacity(0.08), lineWidth: 0.75) }
-            }
-        } else {
-            // Ordinary content keeps its existing visual language, not Liquid Glass.
-            content
-                .background(tint ?? Color.iumrahRaisedBackground, in: shape)
-                .overlay(shape.stroke(Color.primary.opacity(0.07), lineWidth: 0.7))
+extension View {
+    func iumrahControlSurface<S: Shape>(in shape: S, tint: Color? = nil) -> some View {
+        background {
+            shape.fill(Color.iumrahRaisedBackground)
+                .overlay { if let tint { shape.fill(tint) } }
         }
     }
 }
 
-extension View {
-    func iumrahGlass<S: Shape>(
-        in shape: S,
-        interactive: Bool = false,
-        tint: Color? = nil,
-        allowsStaticGlass: Bool = false,
-        chrome: Bool = false
-    ) -> some View {
-        modifier(IumrahGlassModifier(
-            shape: shape,
-            interactive: interactive,
-            tint: tint,
-            allowsStaticGlass: allowsStaticGlass,
-            chrome: chrome
-        ))
-    }
-}
-
-/// Canonical floating icon control used throughout the app.
-/// Its iOS 26 appearance is entirely provided by Apple's Liquid Glass API.
-struct IumrahGlassIconButton: View {
+struct IumrahIconButton: View {
     @Environment(\.isEnabled) private var isEnabled
     let systemName: String
-    var size: CGFloat = IumrahDesign.glassIconSize
+    var size: CGFloat = IumrahDesign.iconControlSize
     var fontSize: CGFloat = 17
     var foreground: Color? = nil
     var tint: Color? = nil
@@ -571,115 +464,10 @@ struct IumrahGlassIconButton: View {
                 .frame(width: max(IumrahFoundation.Size.minimumTapTarget, size),
                        height: max(IumrahFoundation.Size.minimumTapTarget, size))
                 .contentShape(Circle())
-                .iumrahGlass(in: Circle(), interactive: isEnabled, tint: tint, chrome: true)
+                .iumrahControlSurface(in: Circle(), tint: tint ?? (foreground == .white ? Color.black.opacity(0.72) : nil))
                 .opacity(isEnabled ? 1 : 0.45)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(accessibilityLabel ?? systemName)
     }
 }
-
-/// Canonical glass surface for compact floating information and controls.
-struct IumrahGlassSurface<Content: View>: View {
-    var radius: CGFloat = 22
-    var interactive = false
-    var tint: Color? = nil
-    private let content: Content
-
-    init(
-        radius: CGFloat = 22,
-        interactive: Bool = false,
-        tint: Color? = nil,
-        @ViewBuilder content: () -> Content
-    ) {
-        self.radius = radius
-        self.interactive = interactive
-        self.tint = tint
-        self.content = content()
-    }
-
-    var body: some View {
-        content.iumrahGlass(
-            in: RoundedRectangle(cornerRadius: radius, style: .continuous),
-            interactive: interactive,
-            tint: tint,
-            allowsStaticGlass: true,
-            chrome: true
-        )
-    }
-}
-
-/// Groups nearby native Liquid Glass elements so iOS 26 can sample and morph
-/// them as one visual system. Older iOS versions simply render the content.
-struct IumrahGlassGroup<Content: View>: View {
-    let spacing: CGFloat?
-    private let content: Content
-
-    init(spacing: CGFloat? = nil, @ViewBuilder content: () -> Content) {
-        self.spacing = spacing
-        self.content = content()
-    }
-
-    @ViewBuilder
-    var body: some View {
-        if #available(iOS 26.0, *) {
-            GlassEffectContainer(spacing: spacing) {
-                content
-            }
-        } else {
-            content
-        }
-    }
-}
-
-// MARK: - Flight-first journey progress
-/// 1 Flights → 2 Hotels → 3 Transfer → 4 Package. This is presentation
-/// only; the existing JourneyStore and booking services own actual state.
-struct IumrahJourneyFlowSteps: View {
-    @EnvironmentObject private var settings: AppSettingsStore
-    let activeStep: Int
-
-    private var titles: [String] {
-        switch settings.language {
-        case .russian: return ["Рейсы", "Отели", "Трансфер", "Итог"]
-        case .uzbek: return ["Reyslar", "Mehmonxona", "Transfer", "Yakun"]
-        case .uzbekCyrillic: return ["Рейслар", "Меҳмонхона", "Трансфер", "Якун"]
-        default: return ["Flights", "Hotels", "Transfer", "Review"]
-        }
-    }
-
-    var body: some View {
-        HStack(alignment: .top, spacing: 4) {
-            ForEach(1...4, id: \.self) { step in
-                VStack(spacing: 5) {
-                    ZStack {
-                        Circle()
-                            .fill(step <= activeStep ? Color.iumrahPrimaryButtonBackground : Color.iumrahRaisedBackground)
-                            .frame(width: 30, height: 30)
-                        if step < activeStep {
-                            Image(systemName: "checkmark")
-                                .foregroundStyle(Color.iumrahPrimaryButtonText)
-                                .font(.system(size: 12, weight: .bold))
-                        } else {
-                            Text(String(step))
-                                .foregroundStyle(step == activeStep ? Color.iumrahPrimaryButtonText : Color.iumrahMuted)
-                                .font(IumrahType.bold(12, relativeTo: .caption))
-                        }
-                    }
-                    Text(titles[step-1])
-                        .font(IumrahType.regular(11, relativeTo: .caption2))
-                        .foregroundStyle(step == activeStep ? Color.iumrahInk : Color.iumrahMuted)
-                        .lineLimit(2)
-                        .multilineTextAlignment(.center)
-                }
-                .frame(maxWidth: .infinity)
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(step == activeStep ? .isSelected : [])
-            }
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 13)
-        .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-    }
-}
-

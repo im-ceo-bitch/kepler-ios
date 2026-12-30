@@ -15,9 +15,7 @@ struct SafaReadingPage: View {
         _pageID = State(initialValue: flow.safaReadingStep)
     }
 
-    private var palette: UmrahFlowPalette {
-        colorScheme == .dark ? .dark : .light
-    }
+    private let palette = UmrahFlowPalette.standard
 
     var body: some View {
         GeometryReader { proxy in
@@ -42,7 +40,7 @@ struct SafaReadingPage: View {
                             .font(.system(size: 10, weight: .bold, design: .default))
                             .foregroundStyle(palette.textSecondary)
                     }
-                    .padding(.horizontal, 20)
+                    .padding(.horizontal, IumrahDesign.pagePadding)
                     .padding(.top, 8)
 
                     readingPager
@@ -61,7 +59,7 @@ struct SafaReadingPage: View {
                         action: nextStep
                         )
                     }
-                    .padding(.horizontal, 20)
+                    .padding(.horizontal, IumrahDesign.pagePadding)
                     .padding(.bottom, 12)
                 }
             }
@@ -169,7 +167,7 @@ struct SafaReadingPage: View {
                             .foregroundStyle(palette.textPrimary)
                             .padding(.horizontal, 16)
                             .frame(height: 44)
-                            .iumrahGlass(in: Capsule(), interactive: true)
+                            .iumrahControlSurface(in: Capsule())
                     }
                     .buttonStyle(.plain)
                     .padding(.top, 4)

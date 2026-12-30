@@ -26,69 +26,55 @@ struct CareHomeView: View {
         showHeaderChat = true
     }
 
-    private var fixedHeader: some View {
-        IumrahPrimaryTabHeader(
-                    title: tr("We’re here for you", "Мы рядом.", "Biz yoningizdamiz", "Биз ёнингиздамиз"),
-                    subtitle: tr("Help at every stage of your Umrah.", "Поможем на каждом этапе вашей умры.", "Umraning har bosqichida yordam.", "Умранинг ҳар босқичида ёрдам."),
-                    symbol: "heart",
-                    footer: AnyView(IumrahHeaderPills(
-                        labels: [tr("Call", "Позвонить", "Qo‘ng‘iroq", "Қўнғироқ"), "Telegram", tr("Chat", "Чат", "Chat", "Чат"), tr("Consultant", "Консультант", "Maslahatchi", "Маслаҳатчи")],
-                        symbols: ["phone.fill", "paperplane.fill", "message.fill", "person.crop.circle"],
-                        enabled: [!preferredPhone.isEmpty, telegramURL != nil, chatAvailable, true],
-                        onSelect: { index in
-                            switch index {
-                            case 0: openPhone()
-                            case 1: openTelegram()
-                            case 2: openDefaultChat()
-                            case 3: showDiscoveryCareRequest = true
-                            default: break
-                            }
-                        }
-                    ))
-                )
-
+    private var careActions: some View {
+        let language = settings.language
+        let labels = [
+            IumrahNavigationCopy.text(language, "Позвонить", "Call", "Qo‘ng‘iroq", "Қўнғироқ", "اتصال", "Ara", "Telepon", "Panggil"),
+            "Telegram",
+            IumrahNavigationCopy.text(language, "Чат", "Chat", "Chat", "Чат", "المحادثة", "Sohbet", "Obrolan", "Sembang"),
+            IumrahNavigationCopy.text(language, "Консультант", "Consultant", "Maslahatchi", "Маслаҳатчи", "المستشار", "Danışman", "Konsultan", "Perunding")
+        ]
+        return IumrahHeaderPills(
+            labels: labels,
+            symbols: ["phone.fill", "paperplane.fill", "message.fill", "person.crop.circle"],
+            enabled: [!preferredPhone.isEmpty, telegramURL != nil, chatAvailable, true]
+        ) { index in
+            switch index {
+            case 0: openPhone()
+            case 1: openTelegram()
+            case 2: openDefaultChat()
+            case 3: showDiscoveryCareRequest = true
+            default: break
+            }
+        }
     }
 
     var body: some View {
         IumrahRootScrollingPage(onRefresh: { await refreshCare() }, helpContext: chatAvailable ? "support.active" : "support.no_booking", scrollingRefresh: true, header: {
-            fixedHeader
+            careActions
         }, content: {
-            VStack(alignment: .leading, spacing: 0) {
-                IumrahPageHelpCard(chatAvailable ? "support.active" : "support.no_booking").padding(.bottom, 18)
-
+            VStack(alignment: .leading, spacing: IumrahFoundation.Space.section) {
                 if adaptiveLayout.isWide {
-                    HStack(alignment: .top, spacing: 22) {
-                        careHero
-                            .frame(maxWidth: 470)
-
-                        VStack(alignment: .leading, spacing: 0) {
+                    HStack(alignment: .top, spacing: IumrahFoundation.Space.section) {
+                        careHero.frame(maxWidth: 470)
+                        VStack(alignment: .leading, spacing: IumrahFoundation.Space.section) {
                             helpTopics
-                                .padding(.bottom, 30)
-
                             quickAnswers
-                                .padding(.bottom, 14)
                         }
                         .frame(maxWidth: .infinity, alignment: .topLeading)
                     }
                 } else {
                     careHero
-                        .padding(.bottom, 28)
-
                     helpTopics
-                        .padding(.bottom, 30)
-
                     quickAnswers
-                        .padding(.bottom, 14)
                 }
-                IumrahSloganCard().padding(.top, 20)
+                IumrahSloganCard()
             }
             .padding(.horizontal, IumrahDesign.pagePadding)
-            .padding(.top, 10)
             .padding(.bottom, IumrahFoundation.Space.section)
             .frame(maxWidth: .infinity, alignment: .topLeading)
         })
         .background(Color.iumrahPageBackground.ignoresSafeArea(edges: .bottom))
-        .modifier(IumrahPrimaryTabScrollChrome())
         .navigationDestination(isPresented: $showDiscoveryCareRequest) { IumrahCareRequestView().toolbar(.hidden, for: .tabBar) }
         .navigationDestination(isPresented: $showHeaderChat) {
             if let key = openedChatBookingID, bookings.canUseCareChat(for: key) {
@@ -121,48 +107,21 @@ struct CareHomeView: View {
         showHeaderChat = true
     }
 
-    // MARK: - Intro
-
-    private var intro: some View {
-        VStack(alignment: .leading, spacing: 9) {
-            Text(tr(
-                "We’ll help you build and arrange your Umrah",
-                "Поможем собрать и оформить вашу Умру",
-                "Umra safaringizni yig‘ish va rasmiylashtirishga yordam beramiz",
-                "Умра сафарингизни тузиш ва расмийлаштиришга ёрдам берамиз"
-            ))
-            .font(.system(size: 27, weight: .bold, design: .default))
-            .tracking(-0.5)
-            .fixedSize(horizontal: false, vertical: true)
-
-            Text(tr(
-                "If you do not want to handle every detail yourself, iumrah Care can help with the route, hotel and services, review the details and guide the booking through to a ready trip.",
-                "Если не хочется разбираться во всём самостоятельно, iumrah Care поможет подобрать маршрут, отель и услуги, проверить детали и довести бронирование до готовой поездки.",
-                "Agar barcha tafsilotlarni o‘zingiz hal qilishni istamasangiz, iumrah Care yo‘nalish, mehmonxona va xizmatlarni tanlashga, tafsilotlarni tekshirishga va bronni tayyor safargacha olib borishga yordam beradi.",
-                "Агар барча тафсилотларни ўзингиз ҳал қилишни истамасангиз, iumrah Care йўналиш, меҳмонхона ва хизматларни танлашга, тафсилотларни текширишга ва бронни тайёр сафаргача олиб боришга ёрдам беради."
-            ))
-            .font(.system(size: 16, weight: .regular))
-            .foregroundStyle(.secondary)
-            .fixedSize(horizontal: false, vertical: true)
-        }
-    }
-
     // MARK: - Care hero
 
     private var careHero: some View {
         VStack(spacing: 0) {
-            Image("IumrahCareTeamHero")
-                .resizable()
-                .scaledToFill()
-                .frame(maxWidth: .infinity)
-                .frame(height: 236)
+            Color.clear
+                .aspectRatio(1.75, contentMode: .fit)
+                .overlay {
+                    Image("IumrahCareTeamHero").resizable().scaledToFill().accessibilityHidden(true)
+                }
                 .clipped()
 
             VStack(alignment: .leading, spacing: 18) {
                 VStack(alignment: .leading, spacing: 7) {
                     Text("iumrah Care")
                         .font(IumrahType.sectionTitle)
-                        .tracking(-0.65)
 
                     Text(tr(
                         "Help before, during and after your journey",
@@ -170,7 +129,7 @@ struct CareHomeView: View {
                         "Safardan oldin, davomida va undan keyin yordam",
                         "Сафардан олдин, давомида ва ундан кейин ёрдам"
                     ))
-                    .font(.system(size: 14.5, weight: .medium))
+                    .font(.subheadline)
                     .foregroundStyle(.secondary)
                 }
 
@@ -185,150 +144,9 @@ struct CareHomeView: View {
                     }.buttonStyle(IumrahPrimaryButtonStyle())
                 }
             }
-            .padding(20)
+            .padding(IumrahDesign.cardPadding)
         }
-        .background(Color.iumrahCardBackground)
-        .clipShape(RoundedRectangle(cornerRadius: IumrahFoundation.Radius.card, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: IumrahFoundation.Radius.card, style: .continuous)
-                .strokeBorder(Color.primary.opacity(0.065), lineWidth: 0.7)
-        }
-    }
-
-    @ViewBuilder
-    private var careActions: some View {
-        HStack(alignment: .top, spacing: 9) {
-            if let key = bookings.defaultCareChatKey {
-                NavigationLink {
-                    BookingChatView(bookingID: key)
-                } label: {
-                    careActionTile(
-                        icon: "message.fill",
-                        title: tr("Chat", "Чат", "Chat", "Чат"),
-                        subtitle: tr("Available", "Доступен", "Mavjud", "Мавжуд"),
-                        enabled: true
-                    )
-                }
-                .buttonStyle(.plain)
-                .frame(maxWidth: .infinity)
-            } else {
-                careActionTile(
-                    icon: "lock.fill",
-                    title: tr("Chat", "Чат", "Chat", "Чат"),
-                    subtitle: tr("After booking", "После брони", "Brondan keyin", "Брондан кейин"),
-                    enabled: false
-                )
-                .frame(maxWidth: .infinity)
-            }
-
-            Button {
-                openPhone()
-            } label: {
-                careActionTile(
-                    icon: "phone.fill",
-                    title: tr("Call", "Позвонить", "Qo‘ng‘iroq", "Қўнғироқ"),
-                    subtitle: contactActionSubtitle,
-                    enabled: !preferredPhone.isEmpty
-                )
-            }
-            .buttonStyle(.plain)
-            .frame(maxWidth: .infinity)
-            .disabled(preferredPhone.isEmpty)
-
-            Button {
-                openTelegram()
-            } label: {
-                careActionTile(
-                    icon: "paperplane.fill",
-                    title: "Telegram",
-                    subtitle: contactActionSubtitle,
-                    enabled: telegramURL != nil
-                )
-            }
-            .buttonStyle(.plain)
-            .frame(maxWidth: .infinity)
-            .disabled(telegramURL == nil)
-        }
-        .frame(maxWidth: .infinity)
-    }
-
-    private func careActionTile(
-        icon: String,
-        title: String,
-        subtitle: String,
-        enabled: Bool
-    ) -> some View {
-        VStack(spacing: 9) {
-            ZStack {
-                Circle()
-                    .fill(neutralIconBackground)
-                    .frame(width: 48, height: 48)
-
-                Image(systemName: icon)
-                    .font(.system(size: 18, weight: .semibold))
-                    .symbolRenderingMode(.hierarchical)
-                    .foregroundStyle(enabled ? Color.primary : Color.secondary.opacity(0.56))
-            }
-
-            VStack(spacing: 2) {
-                Text(title)
-                    .font(.system(size: 13.5, weight: .semibold, design: .default))
-                    .foregroundStyle(enabled ? Color.primary : Color.secondary)
-                    .lineLimit(1)
-
-                Text(subtitle)
-                    .font(.system(size: 10.5, weight: .medium))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
-            }
-        }
-        .frame(maxWidth: .infinity)
-        .frame(minHeight: 96)
-        .padding(.horizontal, 7)
-        .padding(.vertical, 12)
-        .background(neutralTileBackground, in: RoundedRectangle(cornerRadius: 21, style: .continuous))
-        .contentShape(RoundedRectangle(cornerRadius: 21, style: .continuous))
-        .opacity(enabled ? 1 : 0.72)
-    }
-
-    private func activeBookingContext(_ session: StoredBookingSession) -> some View {
-        HStack(spacing: 12) {
-            ZStack {
-                Circle()
-                    .fill(neutralIconBackground)
-                    .frame(width: 38, height: 38)
-                Circle()
-                    .fill(Color.primary)
-                    .frame(width: 8, height: 8)
-            }
-
-            VStack(alignment: .leading, spacing: 3) {
-                Text(tr(
-                    "Care is linked to your active trip",
-                    "Care привязан к вашей активной поездке",
-                    "Care faol safaringizga bog‘langan",
-                    "Care фаол сафарингизга боғланган"
-                ))
-                .font(.system(size: 14.5, weight: .semibold, design: .default))
-
-                HStack(spacing: 5) {
-                    Text(L10n.format("booking_number_short", settings.language, session.displayBookingNumber))
-                    Text("·")
-                    Text("\(session.booking.route.originCode) → \(session.booking.route.outboundDestination)")
-                    Text("·")
-                    Text(L10n.status(session.effectiveStatus, settings.language))
-                }
-                .font(.system(size: 11.5, weight: .medium))
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.72)
-            }
-
-            Spacer(minLength: 0)
-        }
-        .padding(13)
-        .background(neutralTileBackground, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .iumrahSurface()
     }
 
     private var lockedChatNote: some View {
@@ -337,7 +155,7 @@ struct CareHomeView: View {
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(.secondary)
                 .frame(width: 30, height: 30)
-                .background(neutralIconBackground, in: Circle())
+                .background(Color.iumrahPageBackground, in: Circle())
 
             Text(tr(
                 "One-to-one Care chat opens automatically when you have an active booking. Until then, you can call us or write in Telegram.",
@@ -345,7 +163,7 @@ struct CareHomeView: View {
                 "iumrah Care bilan shaxsiy chat faol bron paydo bo‘lganda avtomatik ochiladi. Ungacha qo‘ng‘iroq qilishingiz yoki Telegram’da yozishingiz mumkin.",
                 "iumrah Care билан шахсий чат фаол брон пайдо бўлганда автоматик очилади. Унгача қўнғироқ қилишингиз ёки Telegram’da ёзишингиз мумкин."
             ))
-            .font(.system(size: 12.5, weight: .regular))
+            .font(.footnote)
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
         }
@@ -376,25 +194,16 @@ struct CareHomeView: View {
                 divider
                 helpTopicRow(icon: "arrow.triangle.2.circlepath", title: tr("Booking changes", "Изменения бронирования", "Bronni o‘zgartirish", "Бронни ўзгартириш"))
             }
-            .background(Color.iumrahCardBackground)
-            .clipShape(RoundedRectangle(cornerRadius: 27, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 27, style: .continuous)
-                    .strokeBorder(Color.primary.opacity(0.06), lineWidth: 0.7)
-            }
+            .padding(.horizontal, IumrahDesign.cardPadding)
+            .iumrahSurface()
         }
     }
 
     private func helpTopicRow(icon: String, title: String) -> some View {
         IumrahAccountRow(symbol: icon, title: title, navigates: false)
-            .padding(.horizontal, IumrahFoundation.Space.md)
     }
 
-    private var divider: some View {
-        Divider()
-            .padding(.leading, 65)
-            .opacity(0.55)
-    }
+    private var divider: some View { IumrahAccountDivider() }
 
     // MARK: - Quick answers
 
@@ -444,56 +253,17 @@ struct CareHomeView: View {
                     )
                 )
             }
-            .background(Color.iumrahCardBackground)
-            .clipShape(RoundedRectangle(cornerRadius: 27, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 27, style: .continuous)
-                    .strokeBorder(Color.primary.opacity(0.06), lineWidth: 0.7)
-            }
+            .padding(.horizontal, IumrahDesign.cardPadding)
+            .iumrahSurface()
         }
     }
 
     private func answerRow(icon: String, title: String, body: String) -> some View {
-        HStack(alignment: .top, spacing: 13) {
-            Image(systemName: icon)
-                .font(.system(size: 14, weight: .semibold))
-                .symbolRenderingMode(.hierarchical)
-                .foregroundStyle(Color.primary)
-                .frame(width: 34, height: 34)
-                .background(neutralIconBackground, in: Circle())
-
-            VStack(alignment: .leading, spacing: 5) {
-                Text(title)
-                    .font(.system(size: 15, weight: .semibold, design: .default))
-                Text(body)
-                    .font(.system(size: 13.5))
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 15)
+        IumrahAccountRow(symbol: icon, title: title, detail: body, navigates: false)
     }
 
     private func sectionTitle(_ title: String, subtitle: String) -> some View {
-        VStack(alignment: .leading, spacing: 5) {
-            Text(title)
-                .font(.system(size: 24, weight: .bold, design: .default))
-                .tracking(-0.35)
-            Text(subtitle)
-                .font(.system(size: 14))
-                .foregroundStyle(.secondary)
-        }
-    }
-
-
-    private var neutralIconBackground: Color {
-        Color(uiColor: .systemGray6)
-    }
-
-    private var neutralTileBackground: Color {
-        Color(uiColor: .secondarySystemGroupedBackground)
+        IumrahFoundationSectionTitle(title: title, subtitle: subtitle)
     }
 
     // MARK: - Contact actions
@@ -517,10 +287,6 @@ struct CareHomeView: View {
 
         guard !username.isEmpty else { return nil }
         return URL(string: "https://t.me/\(username)")
-    }
-
-    private var contactActionSubtitle: String {
-        tr("Contact", "Связаться", "Bog‘lanish", "Боғланиш")
     }
 
     private func openPhone() {

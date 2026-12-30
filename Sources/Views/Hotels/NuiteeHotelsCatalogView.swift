@@ -34,6 +34,21 @@ enum NuiteeCity: String, CaseIterable {
     }
 }
 
+struct IumrahHotelStarsSelector: View {
+    @Binding var stars: Int
+    @EnvironmentObject private var settings: AppSettingsStore
+
+    var body: some View {
+        let all = NuiteeCopy.text("Все", "Barchasi", "All", settings.language)
+        IumrahPillSelector<Int>(
+            options: (0...5).map { .init($0, $0 == 0 ? all : "\($0) ★") },
+            selection: stars, onSelect: { stars = $0 }
+        )
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(NuiteeCopy.text("Звёзды", "Yulduzlar", "Stars", settings.language))
+    }
+}
+
 @MainActor
 final class NuiteeCatalogModel: ObservableObject {
     @Published var hotels: [NuiteeHotel] = [] { didSet { revision &+= 1 } }
@@ -469,24 +484,18 @@ struct NuiteeHotelsCatalogView: View {
                 }
             }
 
-            Picker("City", selection: $city) {
-                ForEach(NuiteeCity.allCases, id: \.self) { item in
-                    Text(item.title(settings.language)).tag(item)
-                }
-            }
-            .pickerStyle(.segmented)
+            IumrahPillSelector<NuiteeCity>(
+                options: NuiteeCity.allCases.map { .init($0, $0.title(settings.language)) },
+                selection: city, onSelect: { city = $0 }
+            )
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(NuiteeCopy.text("Город", "Shahar", "City", settings.language))
             .onChange(of: city) { _, _ in stars = 0; hotelQuery = "" }
 
 
             }
 
-            Picker(NuiteeCopy.text("Звёзды", "Yulduzlar", "Stars", settings.language), selection: $stars) {
-                ForEach([0, 1, 2, 3, 4, 5], id: \.self) { star in
-                    Text(star == 0 ? NuiteeCopy.text("Все", "Barchasi", "All", settings.language) : "\(star) ★").tag(star)
-                }
-            }
-            .pickerStyle(.segmented)
-            .frame(minHeight: 44)
+            IumrahHotelStarsSelector(stars: $stars)
 
             if (model.busy && model.hotels.isEmpty) || !model.matches(city: city, checkin: checkin, checkout: checkout, adults: adults, childrenAges: childrenAges, stars: stars, query: normalizedQuery, favorites: favoritesOnly ? favorites : nil) {
                 IumrahDiscoveryStatus(kind: .loading, title: NuiteeCopy.text("Загружаем отели", "Mehmonxonalar yuklanmoqda", "Loading hotels", settings.language))
@@ -701,26 +710,25 @@ struct NuiteeHotelListingCard: View {
                         Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.secondary).accessibilityHidden(true)
                     }
                 }
-                .padding(IumrahFoundation.Space.md)
+                .padding(IumrahDesign.cardPadding)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .foregroundStyle(Color.primary)
-            .background(Color.iumrahCardBackground)
-            .clipShape(RoundedRectangle(cornerRadius: IumrahFoundation.Radius.card, style: .continuous))
-            .contentShape(RoundedRectangle(cornerRadius: IumrahFoundation.Radius.card, style: .continuous))
+            .foregroundStyle(Color.iumrahInk)
+            .modifier(IumrahSearchCardSurface())
+            .contentShape(RoundedRectangle(cornerRadius: IumrahDesign.cardRadius, style: .continuous))
         }
         .buttonStyle(.plain)
         .accessibilityHint(NuiteeCopy.text("Открыть отель", "Mehmonxonani ochish", "Open hotel", settings.language))
         .overlay(alignment: .topTrailing) {
             HStack(spacing: IumrahFoundation.Space.xs) {
-                IumrahGlassIconButton(systemName: favorite ? "heart.fill" : "heart", foreground: .white,
+                IumrahIconButton(systemName: favorite ? "heart.fill" : "heart", foreground: .white,
                     accessibilityLabel: favorite ? NuiteeCopy.text("Удалить из избранного", "Saqlanganlardan olib tashlash", "Remove from favorites", settings.language) : NuiteeCopy.text("В избранное", "Saqlash", "Save to favorites", settings.language),
                     action: onFavorite)
                     .accessibilityAddTraits(favorite ? .isSelected : [])
                 ShareLink(item: hotel.name + " — " + (hotel.address ?? hotel.city)) {
                     Image(systemName: "square.and.arrow.up").font(.system(size: 17, weight: .semibold))
                         .foregroundStyle(.white).frame(width: 44, height: 44)
-                        .iumrahGlass(in: Circle(), interactive: true, chrome: true)
+                        .iumrahControlSurface(in: Circle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(NuiteeCopy.text("Поделиться", "Ulashish", "Share", settings.language))
@@ -880,7 +888,7 @@ struct NuiteeHotelDetailView: View {
                         city: hotel.city, included: commonSupplierMeals)
                         .padding(18)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 26))
+                        .iumrahLiveInformationCard(padding: 0)
                 }
                 IumrahHotelReviewsSection(hotelID: hotel.id, rating: detail?.rating ?? hotel.rating,
                                           reviewCount: detail?.reviewCount ?? hotel.reviewCount)
@@ -958,9 +966,9 @@ struct NuiteeHotelDetailView: View {
         .background(Color.iumrahPageBackground.ignoresSafeArea())
         .navigationTitle(NuiteeCopy.text("Отель", "Mehmonxona", "Hotel", settings.language))
         .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(Color.iumrahSignatureBlack, for: .navigationBar)
+        .toolbarBackground(Color.iumrahPageBackground, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
-        .toolbarColorScheme(.dark, for: .navigationBar)
+        .tint(Color.iumrahInk)
         .toolbar(.hidden, for: .tabBar)
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
@@ -1031,7 +1039,7 @@ struct NuiteeHotelDetailView: View {
                 Label("\(photos.count)", systemImage: "photo.on.rectangle")
                     .font(.caption.weight(.semibold))
                     .padding(.horizontal, 10).padding(.vertical, 6)
-                    .iumrahGlass(in: Capsule(), chrome: true)
+                    .iumrahControlSurface(in: Capsule())
                     .padding(10)
             }
         }
@@ -1186,11 +1194,11 @@ struct NuiteeHotelDetailView: View {
 
         }
         .padding(16)
-        .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 20))
+        .iumrahLiveInformationCard(padding: 0)
     }
 
     private func sectionTitle(_ value: String) -> some View {
-        Text(value).font(.system(size: 22, weight: .bold, design: .default))
+        Text(value).font(IumrahType.sectionTitle)
     }
     private func dateISO(_ date: Date) -> String {
         let f = DateFormatter()
@@ -1297,14 +1305,14 @@ private struct NuiteeHotelGallery: View {
             .background(Color.iumrahPageBackground)
             .navigationTitle(NuiteeCopy.text("Фотографии", "Suratlar", "Photos", settings.language))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(Color.iumrahSignatureBlack, for: .navigationBar)
+            .toolbarBackground(Color.iumrahPageBackground, for: .navigationBar)
             .toolbarBackground(.visible, for: .navigationBar)
-            .toolbarColorScheme(.dark, for: .navigationBar)
+            .tint(Color.iumrahInk)
             .toolbar { ToolbarItem(placement: .topBarLeading) { Button { dismiss() } label: { Image(systemName: "xmark") } }; ToolbarItem(placement: .topBarTrailing) { ShareLink(item: hotelName) { Image(systemName: "square.and.arrow.up") } } }
             .safeAreaInset(edge: .bottom) {
                 if let onChooseRooms {
                     Button(action: onChooseRooms) { Text(NuiteeCopy.text("Выбрать номера", "Xonalarni tanlash", "Choose rooms", settings.language)) }
-                        .buttonStyle(IumrahPrimaryButtonStyle()).padding(16).background(.regularMaterial)
+                        .buttonStyle(IumrahPrimaryButtonStyle()).padding(16).background(Color.iumrahPageBackground)
                 }
             }
             .fullScreenCover(item: $viewer) { value in NuiteePhotoViewer(images: current, initialIndex: value.index) }
@@ -1446,7 +1454,7 @@ private struct NuiteeRoomDetailsPage: View {
                     Text(NuiteeCopy.text("Наличие и стоимость проверим после заявки, до оплаты", "Mavjudlik va narx arizadan keyin, to‘lovdan oldin tekshiriladi", "We check availability and price after your request, before payment", settings.language))
                         .font(.footnote).foregroundStyle(.secondary)
                 }
-                .padding(20)
+                .padding(IumrahDesign.cardPadding)
                 .padding(.bottom, IumrahFoundation.Space.section)
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -1460,9 +1468,9 @@ private struct NuiteeRoomDetailsPage: View {
             }
             .navigationTitle(NuiteeCopy.text("Номер", "Xona", "Room", settings.language))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(Color.iumrahSignatureBlack, for: .navigationBar)
+            .toolbarBackground(Color.iumrahPageBackground, for: .navigationBar)
             .toolbarBackground(.visible, for: .navigationBar)
-            .toolbarColorScheme(.dark, for: .navigationBar)
+            .tint(Color.iumrahInk)
             .toolbar(.hidden, for: .tabBar)
     }
 }
@@ -1497,7 +1505,7 @@ private struct NuiteeStayCalendarSheet: View {
                         monthGrid(offset: offset)
                     }
                 }
-                .padding(20)
+                .padding(IumrahDesign.cardPadding)
             }
             .navigationTitle(NuiteeCopy.text("Даты проживания", "Yashash sanalari", "Stay dates", settings.language))
             .navigationBarTitleDisplayMode(.inline)
@@ -1515,7 +1523,7 @@ private struct NuiteeStayCalendarSheet: View {
                 }
                 .buttonStyle(IumrahPrimaryButtonStyle())
                 .padding(.horizontal, 18).padding(.vertical, 8)
-                .background(.regularMaterial)
+                .background(Color.iumrahPageBackground)
             }
         }
         .onAppear {
@@ -1555,9 +1563,9 @@ private struct NuiteeStayCalendarSheet: View {
                         } label: {
                             Text("\(day)")
                                 .font(.subheadline.weight(isEdge ? .bold : .regular))
-                                .foregroundStyle(isEdge ? Color.white : selectable ? Color.primary : Color.secondary.opacity(0.45))
+                                .foregroundStyle(isEdge ? Color.iumrahPrimaryButtonText : selectable ? Color.iumrahInk : Color.iumrahMuted.opacity(0.45))
                                 .frame(maxWidth: .infinity).frame(height: 40)
-                                .background(isEdge ? Color.black : inside ? Color.black.opacity(0.10) : Color.clear, in: RoundedRectangle(cornerRadius: 12))
+                                .background(isEdge ? Color.iumrahPrimaryButtonBackground : inside ? Color.iumrahInk.opacity(0.10) : Color.clear, in: RoundedRectangle(cornerRadius: 12))
                         }
                         .buttonStyle(.plain)
                         .disabled(!selectable)

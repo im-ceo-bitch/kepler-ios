@@ -58,10 +58,10 @@ struct BookingChatView: View {
             .navigationDestination(isPresented: $showCareProfile) { careProfileScreen }
             .navigationBarBackButtonHidden(false)
             .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(Color.black, for: .navigationBar)
+            .toolbarBackground(Color.iumrahPageBackground, for: .navigationBar)
             .toolbarBackground(.visible, for: .navigationBar)
-            .toolbarColorScheme(.dark, for: .navigationBar)
-            .tint(.white)
+            .toolbarColorScheme(colorScheme, for: .navigationBar)
+            .tint(.primary)
             .statusBarHidden(false)
             .toolbar(.visible, for: .navigationBar)
             .toolbar(.hidden, for: .tabBar)
@@ -115,7 +115,7 @@ struct BookingChatView: View {
                     composer(proxy: proxy)
                 }
                 .padding(.vertical, 6)
-                .background(Color(uiColor: .systemBackground))
+                .background(Color.iumrahPageBackground)
             }
         } bottomBar: {
             EmptyView()
@@ -301,7 +301,7 @@ struct BookingChatView: View {
                     ZStack(alignment: .topTrailing) {
                         Image(systemName: "chevron.down")
                             .font(.system(size: 17, weight: .bold))
-                            .frame(width: 40, height: 40)
+                            .frame(width: 44, height: 44)
 
                         if unseenIncomingCount > 0 {
                             Text("\(min(unseenIncomingCount, 99))")
@@ -312,9 +312,12 @@ struct BookingChatView: View {
                                 .offset(x: 7, y: -6)
                         }
                     }
-                    .foregroundStyle(conversationPrimary)
+                    .foregroundStyle(Color.iumrahInk)
+                    .background(Color.iumrahRaisedBackground, in: Circle())
+                    .contentShape(Circle())
                 }
-                .careNativeGlassButton()
+                .buttonStyle(.plain)
+                .accessibilityLabel(tr("Latest messages", "Последние сообщения", "So‘nggi xabarlar", "Сўнгги хабарлар"))
                 .padding(.trailing, 16)
                 .padding(.bottom, 14)
                 .transition(.scale(scale: 0.86).combined(with: .opacity))
@@ -340,7 +343,7 @@ struct BookingChatView: View {
                 groupStart: meta.groupStart,
                 groupEnd: meta.groupEnd,
                 showDelivery: meta.showDelivery,
-                wallpaperActive: appearance.wallpaper.isVisual,
+                profile: careProfile,
                 timestampText: meta.timeText
             )
             .id(message.id)
@@ -362,7 +365,7 @@ struct BookingChatView: View {
                 .controlSize(.regular)
                 .tint(conversationSecondary)
             Text(L10n.text("chat_load", settings.language))
-                .font(.system(size: 14, weight: .medium))
+                .font(.subheadline.weight(.medium))
                 .foregroundStyle(conversationSecondary)
         }
         .frame(maxWidth: .infinity)
@@ -371,16 +374,15 @@ struct BookingChatView: View {
     private var emptyState: some View {
         VStack(spacing: 16) {
             CareProfileAvatar(profile: careProfile, size: 92)
-                .shadow(color: .black.opacity(0.12), radius: 18, y: 8)
 
             VStack(spacing: 7) {
                 Text(L10n.text("chat_empty_title", settings.language))
-                    .font(.system(size: 28, weight: .bold, design: .default))
+                    .font(IumrahType.sectionTitle)
                     .foregroundStyle(conversationPrimary)
                     .multilineTextAlignment(.center)
 
                 Text(L10n.text("chat_empty_body", settings.language))
-                    .font(.system(size: 17))
+                    .font(IumrahType.body)
                     .foregroundStyle(conversationSecondary)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 26)
@@ -390,13 +392,13 @@ struct BookingChatView: View {
                 Image(systemName: "heart.fill")
                     .font(.system(size: 12, weight: .semibold))
                 Text(careSupportText)
-                    .font(.system(size: 13, weight: .medium))
+                    .font(.footnote.weight(.medium))
                     .lineLimit(2)
             }
             .foregroundStyle(Color.white)
             .padding(.horizontal, 15)
             .padding(.vertical, 11)
-            .background(Color.black.opacity(0.82), in: Capsule())
+            .background(Color.iumrahPrimaryButtonBackground, in: Capsule())
             .padding(.top, 4)
         }
         .frame(maxWidth: .infinity)
@@ -404,15 +406,14 @@ struct BookingChatView: View {
 
     private func dateSeparator(_ label: String) -> some View {
         Text(label)
-            .font(.system(size: 12.5, weight: .semibold))
+            .font(.caption.weight(.semibold))
             .foregroundStyle(conversationSecondary)
             .padding(.horizontal, 11)
             .padding(.vertical, 6)
             .background {
                 if appearance.wallpaper.isVisual {
                     Capsule()
-                        .fill(Color.clear)
-                        .iumrahGlass(in: Capsule())
+                        .fill(Color.black.opacity(0.58))
                 }
             }
             .frame(maxWidth: .infinity)
@@ -425,7 +426,7 @@ struct BookingChatView: View {
             VStack(alignment: .trailing, spacing: 0) {
                 VStack(alignment: .trailing, spacing: 5) {
                     Text(pending.body)
-                        .font(.system(size: 16.5))
+                        .font(IumrahType.body)
                         .foregroundStyle(.white)
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
@@ -436,7 +437,6 @@ struct BookingChatView: View {
                             .monospacedDigit()
                         ProgressView()
                             .controlSize(.mini)
-                            .tint(composerControlColor)
                             .tint(.white.opacity(0.76))
                     }
                     .foregroundStyle(.white.opacity(0.72))
@@ -468,22 +468,17 @@ struct BookingChatView: View {
             } label: {
                 HStack(spacing: 8) {
                     CareProfileAvatar(profile: careProfile, size: 30)
-                        .shadow(
-                            color: .black.opacity(appearance.wallpaper.isVisual ? 0.18 : 0.07),
-                            radius: 4,
-                            y: 2
-                        )
 
                     VStack(alignment: .leading, spacing: 1) {
                         HStack(spacing: 3) {
                             Text("iumrah Care")
-                                .font(.system(size: 16, weight: .semibold))
+                                .font(.headline)
                                 .lineLimit(1)
                             Image(systemName: "chevron.forward")
                                 .font(.system(size: 7.5, weight: .bold))
                         }
                         Text(tr("Support", "Поддержка", "Yordam", "Ёрдам"))
-                            .font(.system(size: 10.5, weight: .medium))
+                            .font(.caption2.weight(.medium))
                             .foregroundStyle(headerPrimary.opacity(0.62))
                     }
                 }
@@ -508,7 +503,7 @@ struct BookingChatView: View {
             } label: {
                 Image(systemName: "info.circle")
                     .font(.system(size: 18, weight: .medium))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(headerPrimary)
             }
             .accessibilityLabel(tr(
                 "Care information",
@@ -531,7 +526,7 @@ struct BookingChatView: View {
         config.showCamera = false
         config.showMicrophone = false
         config.showPhotos = true
-        config.useLiquidGlass = true
+        config.useLiquidGlass = false
         config.clearOnSend = false
         config.dismissKeyboardOnSend = false
         config.haptics = appearance.hapticsEnabled
@@ -578,7 +573,7 @@ struct BookingChatView: View {
         .overlay(alignment: .bottomTrailing) {
             if let launchingOutgoing {
                 Text(launchingOutgoing.body)
-                    .font(.system(size: 17))
+                    .font(IumrahType.body)
                     .foregroundStyle(.white)
                     .lineLimit(3)
                     .padding(.horizontal, 15)
@@ -597,11 +592,7 @@ struct BookingChatView: View {
     }
 
     private var outgoingAccentColor: Color {
-        colorScheme == .dark ? Color(white: 0.24) : .black
-    }
-
-    private var composerControlColor: Color {
-        .primary
+        .iumrahPrimaryButtonBackground
     }
 
     // MARK: - Error
@@ -612,7 +603,7 @@ struct BookingChatView: View {
                 .foregroundStyle(.red)
 
             Text(message)
-                .font(.system(size: 13.5))
+                .font(.footnote)
                 .foregroundStyle(Color.primary)
                 .fixedSize(horizontal: false, vertical: true)
 
@@ -629,7 +620,7 @@ struct BookingChatView: View {
                     Task { await load(proxy: proxy) }
                 }
             }
-            .font(.system(size: 13, weight: .semibold))
+            .font(.footnote.weight(.semibold))
             .foregroundStyle(Color.primary)
         }
         .padding(.horizontal, 14)
@@ -982,7 +973,7 @@ struct BookingChatView: View {
         appearance.wallpaper.isVisual ? .white.opacity(0.92) : .secondary
     }
 
-    private var headerPrimary: Color { .white }
+    private var headerPrimary: Color { .iumrahInk }
 
     private func tr(_ en: String, _ ru: String, _ uz: String, _ cyrl: String) -> String {
         switch settings.language {

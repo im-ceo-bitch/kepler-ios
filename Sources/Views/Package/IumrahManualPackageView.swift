@@ -50,10 +50,15 @@ struct IumrahManualScopePicker: View {
     @EnvironmentObject private var manual: IumrahManualJourneyStore
     @EnvironmentObject private var settings: AppSettingsStore
     var body: some View {
-        Picker(t("Маршрут умры", "Umrah route", "Umra yo‘nalishi", "Умра йўналиши"), selection: Binding(get: { manual.scope }, set: { manual.changeScope($0) })) {
-            Text(t("Только Мекка", "Makkah only", "Faqat Makka", "Фақат Макка")).tag(JourneyScope.makkahOnly)
-            Text(t("Мекка + Медина", "Makkah + Madinah", "Makka + Madina", "Макка + Мадина")).tag(JourneyScope.makkahAndMadinah)
-        }.pickerStyle(.segmented).tint(.primary)
+        IumrahPillSelector<JourneyScope>(
+            options: [
+                .init(.makkahOnly, t("Только Мекка", "Makkah only", "Faqat Makka", "Фақат Макка")),
+                .init(.makkahAndMadinah, t("Мекка + Медина", "Makkah + Madinah", "Makka + Madina", "Макка + Мадина"))
+            ],
+            selection: manual.scope, onSelect: { manual.changeScope($0) }
+        )
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(t("Маршрут умры", "Umrah route", "Umra yo‘nalishi", "Умра йўналиши"))
     }
     private func t(_ ru: String,_ en: String,_ uz: String,_ cy: String) -> String { IumrahFlightCopy.text(settings.language, ru, en, uz, cy) }
 }
@@ -72,10 +77,12 @@ struct IumrahManualTransferCatalog: View {
                 VStack(alignment: .leading, spacing: 15) {
                     IumrahManualScopePicker()
                     Text(t("Первый аэропорт прилёта", "First arrival airport", "Birinchi kelish aeroporti", "Биринчи келиш аэропорти")).font(.caption).foregroundStyle(.secondary)
-                    Picker("Airport", selection: $manual.plannedArrival) {
-                        Text(t("Джидда", "Jeddah", "Jidda", "Жидда")).tag(SaudiArrivalAirport.jeddah)
-                        if manual.scope == .makkahAndMadinah { Text(t("Медина", "Madinah", "Madina", "Мадина")).tag(SaudiArrivalAirport.madinah) }
-                    }.pickerStyle(.segmented).disabled(manual.outbound != nil)
+                    let arrivals: [SaudiArrivalAirport] = manual.scope == .makkahAndMadinah ? [.jeddah, .madinah] : [.jeddah]
+                    IumrahPillSelector<SaudiArrivalAirport>(
+                        options: arrivals.map { .init($0, $0.shortTitle(settings.language)) },
+                        selection: manual.plannedArrival, onSelect: { manual.plannedArrival = $0 }
+                    )
+                    .disabled(manual.outbound != nil)
                     DatePicker(t("Начало поездки", "Trip start", "Safar boshlanishi", "Сафар бошланиши"), selection: $manual.plannedDeparture, in: Calendar.current.startOfDay(for: Date())..., displayedComponents: .date).iumrahDiscoveryFormRow().disabled(manual.outbound != nil)
                     DatePicker(t("Окончание поездки", "Trip end", "Safar tugashi", "Сафар тугаши"), selection: $manual.plannedReturn, in: min(manual.plannedDeparture, manual.plannedReturn)..., displayedComponents: .date).iumrahDiscoveryFormRow().disabled(manual.inbound != nil)
                     Stepper(t("Взрослых", "Adults", "Kattalar", "Катталар") + ": \(manual.adults)", value: $manual.adults, in: 1...6).iumrahDiscoveryFormRow()
@@ -89,7 +96,7 @@ struct IumrahManualTransferCatalog: View {
                     }.buttonStyle(IumrahPrimaryButtonStyle())
                 }.tint(.primary)
             }
-            .padding(.top, -IumrahDiscoveryLayout.searchOverlap)
+
             if showVehicles || manual.transfer != nil {
                 TransferSelectionView(manualConfirm: { vehicle in
                     manual.transfer = vehicle
@@ -146,7 +153,7 @@ struct IumrahManualPackageView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             IumrahGraphiteSearchSurface(isExpanded: $expanded, summary: t("Ваша поездка", "Your journey", "Safaringiz", "Сафарингиз"), subtitle: "\(plan.originCode) → \(plan.outboundDestinationCode) · \(plan.travelerCount) " + t("чел.", "travelers", "kishi", "киши")) { tripDetails }
-                .padding(.top, -IumrahDiscoveryLayout.searchOverlap)
+
             IumrahFoundationSectionTitle(title: t("Состав поездки", "Trip components", "Safar tarkibi", "Сафар таркиби"))
             flightCard(manual.outbound, title: t("Рейс туда", "Outbound flight", "Borish reysi", "Бориш рейси"), direction: 0)
             flightCard(manual.inbound, title: t("Рейс обратно", "Return flight", "Qaytish reysi", "Қайтиш рейси"), direction: 1)
@@ -349,7 +356,7 @@ struct IumrahManualPackageView: View {
     private func actions(selected: Bool, choose: @escaping () -> Void, remove: @escaping () -> Void) -> some View {
         HStack {
             Button(selected ? t("Изменить", "Change", "O‘zgartirish", "Ўзгартириш") : t("Выбрать", "Choose", "Tanlash", "Танлаш"), action: choose).buttonStyle(IumrahSecondaryButtonStyle())
-            if selected { IumrahGlassIconButton(systemName: "trash", size: 44, accessibilityLabel: t("Удалить", "Remove", "O‘chirish", "Ўчириш"), action: remove) }
+            if selected { IumrahIconButton(systemName: "trash", size: 44, accessibilityLabel: t("Удалить", "Remove", "O‘chirish", "Ўчириш"), action: remove) }
         }
     }
 }

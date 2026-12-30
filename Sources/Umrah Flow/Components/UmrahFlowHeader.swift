@@ -8,79 +8,65 @@ struct UmrahFlowHeader: View {
     let onClose: () -> Void
     let onOpenNavigator: () -> Void
 
-    // Inner ritual navigation has the same anchored monochrome identity as the
-    // five root headers. Only the content below it responds to light/dark mode.
-    private var primary: Color { .white }
-    private var secondary: Color { .white.opacity(0.58) }
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    private let primary = Color.iumrahInk
+    private let secondary = Color.iumrahMuted
     private var normalized: Double { max(0, min(1, progress)) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 14) {
-                IumrahGlassIconButton(systemName: "chevron.backward", size: 44,
+                IumrahIconButton(systemName: "chevron.backward", size: 44,
                     foreground: primary, accessibilityLabel: UmrahFlowCopy.closeFlowLabel, action: onClose)
-                    .environment(\.colorScheme, .dark)
 
                 Spacer(minLength: 4)
-                HStack(spacing: 7) {
-                    Image("HeaderWordmarkDark")
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 94, height: 30)
-                        .accessibilityLabel("iumrah Project")
-                    Text("FLOW")
-                        .font(.system(size: 10, weight: .semibold, design: .default))
-                        .tracking(1.1)
-                        .foregroundStyle(secondary)
-                }
+                Image("HeaderWordmarkLight")
+                    .resizable().renderingMode(.template).scaledToFit()
+                    .frame(maxWidth: 120, maxHeight: 36)
+                    .foregroundStyle(primary).accessibilityLabel("iumrah")
                 Spacer(minLength: 4)
-                IumrahGlassIconButton(systemName: "list.bullet", size: 44,
+                IumrahIconButton(systemName: "list.bullet", size: 44,
                     foreground: primary, accessibilityLabel: UmrahFlowCopy.chooseStageLabel, action: onOpenNavigator)
-                    .environment(\.colorScheme, .dark)
             }
 
             HStack(alignment: .bottom, spacing: 12) {
                 VStack(alignment: .leading, spacing: 5) {
                     Text(UmrahTawafCopy.routeStage(language, current: stageNumber))
-                        .font(.system(size: 11, weight: .medium))
+                        .font(.caption)
                         .foregroundStyle(secondary)
                     Text(title)
-                        .font(.system(size: 28, weight: .bold))
+                        .font(IumrahType.sectionTitle)
                         .foregroundStyle(primary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.75)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 12)
                 VStack(alignment: .trailing, spacing: 4) {
                     Text("\(Int((normalized * 100).rounded()))%")
-                        .font(.system(size: 23, weight: .semibold, design: .default))
+                        .font(IumrahType.cardTitle)
                         .monospacedDigit()
                         .foregroundStyle(primary)
                     Text(UmrahTawafCopy.routeProgress(language))
-                        .font(.system(size: 10, weight: .medium))
+                        .font(.caption)
                         .foregroundStyle(secondary)
                 }
             }
 
             GeometryReader { proxy in
                 ZStack(alignment: .leading) {
-                    Capsule().fill(primary.opacity(0.10))
+                    Capsule().fill(Color.iumrahLine)
                     Capsule().fill(primary)
                         .frame(width: proxy.size.width * normalized)
-                        .animation(.easeInOut(duration: 0.28), value: normalized)
+                        .animation(reduceMotion ? nil : .easeInOut(duration: 0.24), value: normalized)
                 }
             }
             .frame(height: 5)
             .accessibilityLabel(UmrahTawafCopy.routeProgress(language))
             .accessibilityValue("\(Int((normalized * 100).rounded()))%")
         }
-        .padding(.horizontal, 20)
+        .padding(.horizontal, IumrahDesign.pagePadding)
         .padding(.top, 5)
         .padding(.bottom, 15)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background {
-            IumrahWorldDotsHeaderBackground(mapOpacity: 0.425, waveSpeed: 0.56, waveIntensity: 0.78)
-                .ignoresSafeArea(edges: .top)
-        }
+        .background(Color.iumrahPageBackground.ignoresSafeArea(edges: .top))
     }
 }

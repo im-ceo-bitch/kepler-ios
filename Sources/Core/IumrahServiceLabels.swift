@@ -39,18 +39,6 @@ enum IumrahServiceLabels {
         case .malay: return "Panduan audio umrah"
         }
     }
-    static func rewards(_ l: AppSettingsStore.Language) -> String {
-        switch l {
-        case .russian: return "Бонусы"
-        case .english: return "Travel benefits"
-        case .uzbek: return "Bonuslar"
-        case .uzbekCyrillic: return "Бонуслар"
-        case .turkish: return "Seyahat avantajları"
-        case .arabic: return "مزايا السفر"
-        case .indonesian: return "Bonus perjalanan"
-        case .malay: return "Bonus perjalanan"
-        }
-    }
     static func text(_ l: AppSettingsStore.Language, _ ru: String, _ en: String, _ uz: String, _ cy: String) -> String {
         if let values = homePhrases[en] {
             switch l {
@@ -160,8 +148,6 @@ enum IumrahServiceLabels {
         "Recent activity": ["Son etkinlikler", "النشاط الأخير", "Aktivitas terbaru", "Aktiviti terkini"],
         "Manage recommendations": ["Önerileri yönet", "إدارة التوصيات", "Kelola rekomendasi", "Urus cadangan"],
         "Personal data": ["Kişisel veriler", "البيانات الشخصية", "Data pribadi", "Data peribadi"],
-        "Balance and payments": ["Bakiye ve ödemeler", "الرصيد والمدفوعات", "Saldo dan pembayaran", "Baki dan pembayaran"],
-        "Referrals": ["Davetler", "الدعوات", "Undangan", "Jemputan"],
         "Notifications": ["Bildirimler", "الإشعارات", "Notifikasi", "Pemberitahuan"],
         "Settings": ["Ayarlar", "الإعدادات", "Pengaturan", "Tetapan"],
         "Language": ["Dil", "اللغة", "Bahasa", "Bahasa"],
@@ -173,14 +159,8 @@ enum IumrahServiceLabels {
         "About iumrah": ["iumrah hakkında", "عن iumrah", "Tentang iumrah", "Tentang iumrah"],
         "Share app": ["Uygulamayı paylaş", "مشاركة التطبيق", "Bagikan aplikasi", "Kongsi aplikasi"],
         "Find a journey that suits your preferences.": ["Tercihlerinize uygun bir seyahat bulun.", "اعثر على رحلة تناسب تفضيلاتك.", "Temukan perjalanan sesuai preferensi Anda.", "Cari perjalanan yang sesuai dengan pilihan anda."],
-        "Benefits and offers": ["Avantajlar ve teklifler", "المزايا والعروض", "Manfaat dan penawaran", "Manfaat dan tawaran"],
-        "Your benefits": ["Avantajlarınız", "مزاياك", "Manfaat Anda", "Manfaat anda"],
-        "Explore loyalty program details": ["Sadakat programı koşullarını inceleyin", "اطلع على تفاصيل برنامج الولاء", "Lihat ketentuan program loyalitas", "Lihat syarat program kesetiaan"],
-        "Invite a friend": ["Bir arkadaşınızı davet edin", "ادع صديقًا", "Undang teman", "Jemput rakan"],
-        "See referral conditions": ["Davet koşullarını inceleyin", "اطلع على شروط الدعوة", "Lihat syarat undangan", "Lihat syarat jemputan"],
         "Offers": ["Teklifler", "العروض", "Penawaran", "Tawaran"],
         "Special offers": ["Özel teklifler", "عروض خاصة", "Penawaran khusus", "Tawaran istimewa"],
-        "Explore available benefits": ["Mevcut avantajları keşfedin", "اكتشف المزايا المتاحة", "Jelajahi manfaat yang tersedia", "Terokai manfaat yang tersedia"],
         "Open audio guide": ["Sesli rehberi aç", "افتح الدليل الصوتي", "Buka panduan audio", "Buka panduan audio"],
         "Why iumrah?": ["Neden iumrah?", "لماذا iumrah؟", "Mengapa iumrah?", "Mengapa iumrah?"],
     ]

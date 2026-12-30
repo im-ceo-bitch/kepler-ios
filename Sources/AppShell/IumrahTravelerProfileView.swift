@@ -127,8 +127,8 @@ struct IumrahTravelerProfileView: View {
             }
 
             Text(tr("Attach passport", "Прикрепите паспорт", "Pasportni biriktiring", "Паспортни бириктиринг"))
-                .font(.system(size: 30, weight: .bold, design: .default))
-                .tracking(-0.55)
+                .font(IumrahType.display)
+
 
             Text(tr(
                 "A clear photo of the information page is enough. We will check the document.",
@@ -244,10 +244,10 @@ struct IumrahTravelerProfileView: View {
                 } label: {
                     HStack(spacing: 10) {
                         if isUploading { ProgressView().tint(Color.iumrahPrimaryButtonText) }
-                        
+
                         Text(tr("Attach passport", "Прикрепить паспорт", "Pasportni biriktirish", "Паспортни бириктириш"))
-                        
-                        
+
+
                     }
                 }
                 .buttonStyle(IumrahPrimaryButtonStyle())
@@ -333,9 +333,9 @@ struct IumrahTravelerProfileView: View {
             } label: {
                 HStack(spacing: 10) {
                     if isSavingManual { ProgressView().tint(Color.iumrahPrimaryButtonText) }
-                    
+
                     Text(tr("Save manual details", "Сохранить ручные данные", "Qo‘lda kiritilganlarni saqlash", "Қўлда киритилганларни сақлаш"))
-                    
+
                 }
             }
             .buttonStyle(IumrahPrimaryButtonStyle())

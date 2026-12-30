@@ -24,7 +24,7 @@ struct IumrahBookingExperiencePanel: View {
     }
     private var payable: Double? {
         guard state == .payment, !hasError, receipt == .none else { return nil }
-        return IumrahBookingExperiencePolicy.validMoney(checkout?.rewards?.payableUsd)
+        return IumrahBookingExperiencePolicy.validMoney(checkout?.pricing?.payableUsd)
     }
     private func money(_ value: Double) -> String { value.formatted(.currency(code: "USD").locale(Locale(identifier: "ru_RU"))) }
     var body: some View {

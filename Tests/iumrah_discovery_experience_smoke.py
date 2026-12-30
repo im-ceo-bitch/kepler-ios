@@ -11,21 +11,25 @@ assert all(k in design for k in ['IumrahDiscoveryFilterLabel', 'IumrahFoundation
 assert 'iumrahGlass(' not in design
 home=read('Views/Home/HomeDashboardView.swift')
 assert home.index('.id("journey-search")') < home.index('IumrahFamilyEntryCard()') < home.index('HomeAvailablePackagesSection(')
-assert 'homeIncludedServicesSection' in home and 'Бонусы iumrah' in home
-assert 'IumrahDiscoveryLayout.searchOverlap' in home and 'IumrahDiscoveryLayout.sectionSpacing' in home
+assert 'homeIncludedServicesSection' in home and 'HomeRecentActivitySection(' in home
+assert 'IumrahDiscoveryLayout.searchOverlap' not in home and 'IumrahDiscoveryLayout.sectionSpacing' in home
 assert 'journey.resetAfterTripChange()' in home and '.disabled(!isValidSearch)' in home
 search=read('Core/Components/IumrahSignatureChrome.swift')
-assert 'IumrahAnimatedSearchBorder(forceOnEfficiency: true)' in search
-assert 'truncatingRemainder(dividingBy: 5)' in search
-assert 'headlineOpacity' in search and 'reduceMotion' in search
+assert '.modifier(IumrahSearchCardSurface())' in search and 'Color.iumrahLine' in search
+assert 'AngularGradient' not in search and 'IumrahDecorativeTimeline' not in search
+assert 'Text(summary)' in search and 'headlineOpacity' not in search and 'reduceMotion' in search
+assert 'isExpanded.toggle()' in search and 'Text(subtitle)' in search
+selector=read('Core/Components/IumrahFlightUXChrome.swift')
+assert 'IumrahHeaderPills(' in selector and '.accessibilityAddTraits(selection == option.value ? .isSelected : [])' in selector
+assert 'glassEffect(' not in selector and 'IumrahJourneyNavigationRow' in selector
 assert 'fixedSize(horizontal: false, vertical: true)' in search
-packages=part(read('Views/Home/HomePersonalizationSections.swift'), 'struct HomeAvailablePackagesSection:', 'struct HomeRecommendedHotelsSection:')
+packages=part(read('Views/Home/HomePersonalizationSections.swift'), 'struct HomeAvailablePackagesSection:', 'struct HomeWhyAndPreferencesSection:')
 assert all(k in packages for k in ['IumrahDiscoveryPolicy.eligible','IumrahDiscoveryPolicy.ranked','chrome.openPackage(id: item.id)','startSmart(requestedDuration ?? 7)','item.isEstimated','settings.language.localeIdentifier','IumrahDiscoveryFilterLabel','IumrahDiscoveryStatus'])
 hotels=read('Views/Hotels/NuiteeHotelsCatalogView.swift')
 card=part(hotels,'struct NuiteeHotelListingCard:', 'private struct NuiteeHotelCollage:')
 assert 'Button(action: onOpen)' in card and 'onTapGesture' not in card
 assert 'IumrahDiscoveryLayout.imageHeight' in card and '.frame(height: 232)' not in card
-assert 'IumrahGlassIconButton' in card and 'ShareLink(item: hotel.name' in card
+assert 'IumrahIconButton' in card and 'ShareLink(item: hotel.name' in card
 assert 'action: onFavorite' in card and '.accessibilityAddTraits(favorite ? .isSelected : [])' in card
 assert all(k in card for k in ['rate.currency.uppercased() == "USD"','rate.price.isFinite','rate.price > 0','rateStatus == "cached"', 'rate.verifiedAt', 'reviewCount > 0', 'rateStatus == "no_availability"', 'rateStatus == "not_returned"', 'IumrahDistinctHotelPhotos.shared.select'])
 assert 'guard loadedRatesKey == reloadID, !ratesLoading, ratesError == nil, rates.contains(rate), rate.isUsable' in hotels
@@ -52,7 +56,10 @@ assert 'Цена ещё не рассчитана' in manual and 'Text("$0.00")'
 assert 'currentQuote?.bookingAllowed == true' in manual and 'if canBook { showFinal = true }' in manual
 transfer=read('Views/Package/TransferSelectionView.swift')
 assert 'IumrahDiscoveryFooter' in transfer and 'selectedVehicle.passengerCapacity < journey.trip.travelerCount' in transfer
-assert 'await confirmTransfer()' in transfer and 'isVIP ? .dark : .light' in transfer
+assert 'await confirmTransfer()' in transfer and 'selectedVehicle.publicUpgradeUsd(for: journey.trip.scope)' in transfer
+assert 'IumrahPillSelector<Int>(' in transfer and 'TransferVehicleKind.allCases' in transfer
+assert 'DragGesture(' in transfer and 'journey.chooseTransferVehicle(selected)' in transfer
+assert 'TransferStageBackground' not in transfer and r'.environment(\.colorScheme' not in transfer
 guide=read('Views/Guides/IumrahGuideCatalog.swift')
 assert 'IumrahDiscoveryStatus' in guide and 'onSelect(nil)' in guide and 'guide.guideAvailable == true' in guide
 assert 'IumrahPrimaryButtonStyle()).disabled(guide.guideAvailable != true)' in guide
@@ -66,4 +73,4 @@ assert 'IumrahDiscoveryFooter' in read('Views/Hotels/NuiteeJourneyHotelsView.swi
 assert 'IumrahDiscoveryFooter' in read('Views/Trip/TripBuilderView.swift')
 assert 'IumrahNavigationCopy.text(settings.language' in part(read('AppShell/IumrahFamilyCircleView.swift'),'struct IumrahFamilyEntryCard:', 'struct IumrahFamilyCircleView:')
 assert 'path: Sources' in (ROOT/'project.yml').read_text()
-print('PASS: shared Discovery styles, living search forms, accessible results, genuine hotel/flight selection, package and Smart gates, safe-area actions')
+print('PASS: shared Discovery styles, opaque search forms and selection controls, accessible results, genuine hotel/flight selection, package and Smart gates, safe-area actions')

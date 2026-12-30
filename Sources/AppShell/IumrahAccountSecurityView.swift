@@ -54,7 +54,7 @@ struct IumrahAccountSecurityView: View {
         .navigationTitle(tr("Security", "Безопасность", "Xavfsizlik", "Хавфсизлик"))
         .navigationBarTitleDisplayMode(.inline)
         .iumrahInternalNavigation()
-        
+
         .task { await load() }
         .sheet(isPresented: $showingPrimarySheet) { primaryDeviceSheet }
         .sheet(isPresented: $showingEmailSheet, onDismiss: { Task { await load() } }) {
@@ -107,7 +107,7 @@ struct IumrahAccountSecurityView: View {
 
     private var securityHero: some View {
         ZStack(alignment: .topLeading) {
-            RoundedRectangle(cornerRadius: 32, style: .continuous)
+            RoundedRectangle(cornerRadius: IumrahDesign.cardRadius, style: .continuous)
                 .fill(Color.black)
 
             // Standalone reusable renderer. The sphere owns only pixels and
@@ -151,9 +151,9 @@ struct IumrahAccountSecurityView: View {
                 Spacer(minLength: 30)
 
                 Text("iumrah Security")
-                    .font(.system(size: 30, weight: .bold, design: .default))
+                    .font(IumrahType.display)
                     .foregroundStyle(.white)
-                    .tracking(-0.5)
+
                     .frame(maxWidth: 148, alignment: .leading)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -162,7 +162,7 @@ struct IumrahAccountSecurityView: View {
             .padding(.bottom, 34)
         }
         .frame(height: 246)
-        .clipShape(RoundedRectangle(cornerRadius: 32, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: IumrahDesign.cardRadius, style: .continuous))
         .shadow(color: .black.opacity(colorScheme == .dark ? 0.28 : 0.16), radius: 24, y: 12)
     }
 
@@ -396,7 +396,7 @@ struct IumrahAccountSecurityView: View {
                     .font(.caption.monospaced().weight(.bold))
                     .padding(.horizontal, 10)
                     .frame(height: 28)
-                    .iumrahGlass(in: Capsule())
+                    .iumrahControlSurface(in: Capsule())
             }
 
             if let current {
@@ -437,7 +437,7 @@ struct IumrahAccountSecurityView: View {
                         .frame(height: 56)
                     }
                     .buttonStyle(.plain)
-                    .iumrahGlass(in: Capsule(), interactive: true)
+                    .iumrahControlSurface(in: Capsule())
                     .disabled(workingSessionID != nil || isTerminatingOthers)
                 }
             }
@@ -579,7 +579,7 @@ struct IumrahAccountSecurityView: View {
                     .font(.system(size: 34, weight: .semibold))
                     .foregroundStyle(Color.iumrahCareLight)
                 Text(tr("Protect this iPhone", "Защитить этот iPhone", "Bu iPhone’ni himoyalash", "Бу iPhone’ни ҳимоялаш"))
-                    .font(.system(size: 30, weight: .bold, design: .default))
+                    .font(IumrahType.display)
                 Text(tr(
                     "Enter the password for ID \(overview?.iumrahID ?? ""). It is checked only on the server and is not saved on this screen.",
                     "Введите пароль от ID \(overview?.iumrahID ?? ""). Он проверяется только на сервере и не сохраняется на этом экране.",
@@ -594,7 +594,7 @@ struct IumrahAccountSecurityView: View {
                     .textContentType(.password)
                     .padding(.horizontal, 16)
                     .frame(height: 56)
-                    .iumrahGlass(in: RoundedRectangle(cornerRadius: 18, style: .continuous), interactive: true)
+                    .iumrahControlSurface(in: RoundedRectangle(cornerRadius: 18, style: .continuous))
 
                 if let errorMessage {
                     Text(errorMessage)
@@ -609,7 +609,7 @@ struct IumrahAccountSecurityView: View {
                     HStack {
                         if isClaimingPrimary { ProgressView().tint(.white) }
                         Label(tr("Confirm and protect", "Подтвердить и защитить", "Tasdiqlash va himoyalash", "Тасдиқлаш ва ҳимоялаш"), systemImage: "checkmark.shield.fill")
-                        
+
                     }
                 }
                 .buttonStyle(IumrahPrimaryButtonStyle())

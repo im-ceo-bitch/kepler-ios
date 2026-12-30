@@ -56,9 +56,9 @@ struct IumrahJourneySidebarSections: View {
 
     private var actualSummary: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("Текущее состояние").font(.system(.caption, design: .rounded, weight: .medium)).foregroundStyle(.secondary)
+            Text("Текущее состояние").font(.system(.caption, design: .default, weight: .medium)).foregroundStyle(.secondary)
             Text(snapshot?.actualPhase?.title ?? "Уточняем состояние")
-                .font(.system(.headline, design: .rounded, weight: .bold))
+                .font(.system(.headline, design: .default, weight: .bold))
             if let id = snapshot?.actualBookingID, let trip = session(id) {
                 Text(tripTitle(trip)).font(.subheadline).foregroundStyle(.secondary)
                 Button("Открыть поездку") { selectTrip(id) }.buttonStyle(IumrahPrimaryButtonStyle())
@@ -108,7 +108,7 @@ struct IumrahJourneySidebarSections: View {
                 Image(systemName: phase.symbol).font(.system(size: 20, weight: .medium))
                     .frame(width: 28).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(phase.title).font(.system(.subheadline, design: .rounded, weight: selected ? .bold : .medium))
+                    Text(phase.title).font(.system(.subheadline, design: .default, weight: selected ? .bold : .medium))
                         .fixedSize(horizontal: false, vertical: true)
                     if actual { Text("Фактическое состояние").font(.caption) }
                     if preview { Text("Демонстрационный режим").font(.caption) }
@@ -136,7 +136,7 @@ struct IumrahJourneySidebarSections: View {
                 if collapsed { collapsedGroups.remove(group) } else { collapsedGroups.insert(group) }
             } label: {
                 HStack {
-                    Text(group.title).font(.system(.subheadline, design: .rounded, weight: .semibold))
+                    Text(group.title).font(.system(.subheadline, design: .default, weight: .semibold))
                     Spacer(minLength: 4)
                     Text("\(members.count)").font(.caption).foregroundStyle(.secondary)
                     Image(systemName: collapsed ? "chevron.down" : "chevron.up").font(.caption.weight(.semibold))
@@ -160,7 +160,7 @@ struct IumrahJourneySidebarSections: View {
                     Image(systemName: trip.journeyCandidate.status.phase?.symbol ?? "suitcase")
                         .font(.system(size: 17, weight: .medium)).frame(width: 23).accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(tripTitle(trip)).font(.system(.subheadline, design: .rounded, weight: .semibold))
+                        Text(tripTitle(trip)).font(.system(.subheadline, design: .default, weight: .semibold))
                         Text(tripDate(trip.booking.input.startDate)).font(.caption).foregroundStyle(.secondary)
                         Text(IumrahSidebarGroup(status: trip.journeyCandidate.status)?.title ?? "Статус уточняется")
                             .font(.caption).foregroundStyle(.secondary)

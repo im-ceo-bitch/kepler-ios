@@ -7,7 +7,9 @@ from pathlib import Path
 import sys
 r=Path('Sources')
 s=(r/'Views/Home/IumrahPublishedFlightCarousel.swift').read_text()
-core=s[s.index('@MainActor final class'):s.index('struct IumrahPublishedFlightCarousel: View')]+s[s.index('@MainActor final class IumrahHomePublishedSelection'):]
+core=s[s.index('@MainActor final class'):s.index('struct IumrahPublishedFlightCarousel: View')]+s[s.index('@MainActor final class IumrahHomePublishedSelection'):s.index('@MainActor final class IumrahAllPublishedFlightStore')]
+# Pull in the production direction and date predicates without the SwiftUI board or network loaders.
+core+='enum IumrahAllPublishedFlightStore {'+s[s.index('nonisolated static func direction('):s.index('func visibleFlights(')]+s[s.index('nonisolated static func isFuture('):s.index('static func flatten(')]+'}'
 local=(r/'Models/LocalJourneySelection.swift').read_text().split('struct LocalJourneyRoom')[0].replace('import Foundation','')
 curated=(r/'Models/CuratedFlightRecommendationModels.swift').read_text().replace('import Foundation','')
 staged=(r/'Models/TripModels.swift').read_text().split('enum PackageFlightPath')[0].replace('import Foundation','')
@@ -22,7 +24,9 @@ enum SaudiArrivalAirport: String { case jeddah = "JED", madinah = "MED" }
 enum TripType { case roundTrip }
 enum Flexibility { case exact }
 enum PackageFlightPath { case publishedDirect }
-struct TripDraft { var originCode = "TAS"; var scope = JourneyScope.makkahAndMadinah; var arrivalAirport = SaudiArrivalAirport.madinah; var selectedReturnAirport: SaudiArrivalAirport?; var departureDate = Date(); var returnDate = Date().addingTimeInterval(864000); var saudiArrivalDate: Date?; var flightTripType = TripType.roundTrip; var flexibility = Flexibility.exact; var effectiveFlightFilters = Filters(); var outboundDestinationCode: String { scope == .makkahOnly ? "JED" : arrivalAirport.rawValue }; var returnOriginCode: String { selectedReturnAirport?.rawValue ?? (scope == .makkahOnly || arrivalAirport == .madinah ? "JED" : "MED") }; var canContinue: Bool { returnDate > departureDate } }
+enum AirportMapBootstrapCatalog { static func airport(code: String) -> String? { code } }
+enum FlightReferenceCatalog { static func timeZone(for code: String) -> TimeZone? { TimeZone(secondsFromGMT: 0) } }
+struct TripDraft { var origin = "TAS"; var originAirport: String?; var originCode: String { originAirport ?? origin }; var scope = JourneyScope.makkahAndMadinah; var arrivalAirport = SaudiArrivalAirport.madinah; var selectedReturnAirport: SaudiArrivalAirport?; var departureDate = Date(); var returnDate = Date().addingTimeInterval(864000); var saudiArrivalDate: Date?; var flightTripType = TripType.roundTrip; var flexibility = Flexibility.exact; var flightFilters = Filters(); var effectiveFlightFilters: Filters { flightFilters }; var outboundDestinationCode: String { scope == .makkahOnly ? "JED" : arrivalAirport.rawValue }; var returnOriginCode: String { selectedReturnAirport?.rawValue ?? (scope == .makkahOnly || arrivalAirport == .madinah ? "JED" : "MED") }; var canContinue: Bool { returnDate > departureDate } }
 @MainActor final class JourneyStore { var trip = TripDraft(); var localJourneyFlights:[LocalJourneyFlight]=[]; var staged:[StagedUmrahFlight]=[]; var usesLocalJourney=false; var packageFlightPath = PackageFlightPath.publishedDirect; var selectedPublishedCompleteID:String?; var selectedPublishedOutboundID:String?; var selectedPublishedReturnID:String?; var resets=0; var hasCompleteStagedFlightSelection:Bool { staged.count == 2 || staged.first?.kind == .roundTrip }; func resetAfterTripChange(){ resets += 1; localJourneyFlights=[]; selectedPublishedCompleteID=nil; selectedPublishedOutboundID=nil; selectedPublishedReturnID=nil }; func clearStagedUmrahFlights(){staged=[];trip.selectedReturnAirport=nil}; func stageUmrahFlight(_ f:StagedUmrahFlight){staged.append(f)}; func prepareFlightFirstHotelStage(){} }
 enum IumrahFlightClock { static func local(_ s:String,airport:String)->String { s } }
 enum IumrahHaptics { static func selection() {} }
@@ -53,11 +57,13 @@ func row(_ id:String,_ a:CuratedFlightRecommendation.Leg,_ b:CuratedFlightRecomm
  check(Calendar.current.isDate(journey.trip.returnDate,inSameDayAs:IumrahPublishedCarouselCatalog.day(b.departureAt,b.origin)!),"search return date updated")
  check(selection.commit(journey) && journey.selectedPublishedOutboundID=="out" && journey.selectedPublishedReturnID=="back" && journey.localJourneyFlights.count==2,"canonical IDs and local legs transferred to hotel flow")
  check(selection.commit(journey) && journey.resets==1,"unchanged pair does not reset hotel selections")
- check(selection.choose(pairOut,direction:0,journey:journey) && selection.inbound==nil,"changing to paired publication invalidates incompatible return")
+ check(!selection.choose(pairOut,direction:0,journey:journey) && selection.inbound?.id==backs[0].id,"incompatible publication cannot replace an active return")
+ check(selection.choose(backs[0],direction:1,journey:journey) && selection.inbound==nil,"active return can be deselected")
+ check(selection.choose(pairOut,direction:0,journey:journey) && selection.inbound==nil,"paired publication can be chosen after clearing the return")
  let pairBacks=catalog.flights(journey.trip,direction:1,selected:nil,other:pairOut)
  check(pairBacks.count==1 && pairBacks[0].publishedID=="pair","paired fare uses exact publication ID")
  check(selection.choose(pairBacks[0],direction:1,journey:journey) && selection.commit(journey) && journey.selectedPublishedCompleteID=="pair" && journey.staged.count==1,"paired fare staged once without double charge")
- journey.trip.originCode="SKD"; selection.reconcile(journey.trip); check(!selection.complete && selection.outbound==nil,"route edit invalidates prior selection")
+ journey.trip.origin="SKD"; selection.reconcile(journey.trip); check(!selection.complete && selection.outbound==nil,"route edit invalidates prior selection")
 }
 await run()
 '''
@@ -69,16 +75,17 @@ python3 - <<'PY'
 from pathlib import Path
 r=Path('Sources'); home=(r/'Views/Home/HomeDashboardView.swift').read_text(); b=(r/'Views/Home/IumrahBrandExperience.swift').read_text(); c=(r/'Views/Home/IumrahPublishedFlightCarousel.swift').read_text(); root=(r/'Views/RootView.swift').read_text(); chrome=(r/'Core/Components/IumrahSignatureChrome.swift').read_text(); hotels=(r/'Views/Tabs/HotelsHomeView.swift').read_text()
 checks={
-'home section ordering':home.index('publishedFlightSection\n')<home.index('WhyIumrahCarousel(onPrimary:')<home.index('IumrahMissionCard()')<home.index('HomeRecentActivitySection(resumeSmart:'),
-'original moving border enabled':'.modifier(IumrahAnimatedSearchBorder(forceOnEfficiency: true))' in chrome and 'AngularGradient' in chrome and 'animate: false' not in chrome,
-'no auto-switch when choosing flight':'publishedDirection = $0' in home and home.count('publishedDirection = ')==2,
+'home section ordering':home.index('publishedFlightSection\n')<home.index('HomeRecentActivitySection(resumeSmart:')<home.index('WhyIumrahCarousel(onPrimary:')<home.index('IumrahHomeBrandFooter()'),
+'opaque search surface':'.modifier(IumrahSearchCardSurface())' in chrome and 'Color.iumrahCardBackground' in chrome and 'AngularGradient' not in chrome,
+'independent departure and return boards': all(f'IumrahAllPublishedFlightBoard(selection: publishedSelection, horizontal: true, direction: {direction}' in home for direction in (0,1)) and 'publishedDirection =' not in home,
+'selected flights validated before opening hotels': 'if publishedSelection.canContinue(journey.trip)' in home and 'guard publishedSelection.commit(journey) else' in home and 'showPublishedHotels = true' in home,
 'both continuation CTAs wired': 'onContinue: continuePublishedFlights' in home and 'action: continuePublishedFlights' in home and 'NuiteeJourneyHotelsView()' in home,
 'published-only carousel': 'CuratedFlightRecommendationService.shared.load' in c and 'AviasalesFlightDiscoveryService' not in c and 'isAviasales: false' in c,
 'independent tap and check': 'onSelect: { onSelect(flight) }, action: { onOpen(flight) }' in c,
 'flight tab carousel': 'IumrahPublishedFlightCarousel(trip: browseTrip' in hotels,
 'eight approved marketing slides': all(f'.init(id:{i},label:' in b for i in range(8)),
-'brand slogan exact': 'Ближе к своим близким. Ближе к поклонению.' in b and 'IumrahWorldDotsHeaderBackground' in b,
-'comparison and first-run onboarding': 'struct WhyIumrahView' in b and 'struct IumrahWelcomeOnboarding' in b and 'IumrahWelcomeOnboarding {' in root and 'ForEach(0..<6)' in b,
+'brand slogan exact': 'Ближе к своим близким. Ближе к поклонению.' in b and 'struct IumrahSloganCard' in b and '.iumrahCard()' in b.split('struct IumrahSloganCard',1)[1].split('struct IumrahMissionCard',1)[0],
+'comparison and first-run onboarding': 'struct WhyIumrahView' in b and 'SmartConfiguratorFlow(firstLaunch: true)' in root,
 'booking CTA goes through normal validation': 'case .why: return AnyView(WhyIumrahCarousel' in (r/'Views/Package/FinalPackageView.swift').read_text() and 'onPrimary: { handleBookTap() }' in (r/'Views/Package/FinalPackageView.swift').read_text(),
 'account and care slogan': all('IumrahSloganCard()' in (r/f).read_text() for f in ['AppShell/IumrahAccountView.swift','Views/Tabs/CareHomeView.swift']),
 }

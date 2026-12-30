@@ -39,28 +39,6 @@ enum TripProgressStage: Int, CaseIterable {
     }
 }
 
-/// Compatibility progress view retained for non-generator call sites. The five
-/// generator destinations now render the same progress information inside the
-/// pinned generator header instead of duplicating a card in scroll content.
-struct IumrahFlowProgress: View {
-    @EnvironmentObject private var settings: AppSettingsStore
-    let stage: TripProgressStage
-    var labelKey: String? = nil
-    var currentPriceText: String? = nil
-
-    var body: some View {
-        GeneratorProgressStrip(
-            stage: stage,
-            labelKey: labelKey,
-            currentPriceText: currentPriceText
-        )
-        .padding(.horizontal, 16)
-        .padding(.vertical, 14)
-        .iumrahGlass(in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .accessibilityElement(children: .combine)
-    }
-}
-
 // MARK: - Generator pinned header
 
 /// The progress strip is deliberately surface-free here because it lives inside
@@ -344,9 +322,6 @@ private struct GeneratorStageCarousel: View {
 /// content. It therefore clears the hardware safe area naturally on entry and
 /// scrolls away with the page instead of staying pinned above the content.
 ///
-/// The back and help buttons use Apple's iOS 26 Liquid Glass
-/// APIs. On earlier iOS versions the design system falls back to a restrained
-/// opaque surface; blur is never used to imitate Liquid Glass.
 struct IumrahGeneratorHeader: View {
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var settings: AppSettingsStore
@@ -355,34 +330,32 @@ struct IumrahGeneratorHeader: View {
     var currentPriceText: String? = nil
 
     var body: some View {
-        IumrahGlassGroup(spacing: 8) {
-            VStack(spacing: 6) {
-                ZStack(alignment: .leading) {
-                    GeneratorStageCarousel(stage: stage)
-                        .padding(.horizontal, 48)
+        VStack(spacing: 6) {
+            ZStack(alignment: .leading) {
+                GeneratorStageCarousel(stage: stage)
+                    .padding(.horizontal, 48)
 
-                    nativeBackButton
-                        .padding(.leading, 2)
-                    HStack { Spacer(); IumrahPageHelpButton() }.padding(.trailing, 2)
-                }
-                .frame(height: 76)
-
-                GeneratorProgressStrip(
-                    stage: stage,
-                    currentPriceText: currentPriceText
-                )
-                .padding(.horizontal, 2)
+                nativeBackButton
+                    .padding(.leading, 2)
+                HStack { Spacer(); IumrahPageHelpButton() }.padding(.trailing, 2)
             }
-            .padding(.horizontal, 10)
-            .padding(.top, 7)
-            .padding(.bottom, 10)
-            .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+            .frame(height: 76)
+
+            GeneratorProgressStrip(
+                stage: stage,
+                currentPriceText: currentPriceText
+            )
+            .padding(.horizontal, 2)
         }
+        .padding(.horizontal, 10)
+        .padding(.top, 7)
+        .padding(.bottom, 10)
+        .iumrahSurface()
         .accessibilityElement(children: .contain)
     }
 
     private var nativeBackButton: some View {
-        IumrahGlassIconButton(systemName: "chevron.backward", size: 44,
+        IumrahIconButton(systemName: "chevron.backward", size: 44,
                               accessibilityLabel: backAccessibilityLabel) { dismiss() }
     }
 

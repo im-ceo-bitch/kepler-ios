@@ -50,7 +50,7 @@ struct IumrahFlightResultCard: View {
                 HStack(spacing: 10) {
                     AirlineLogoView(airlineCode: airlineCode, size: 34)
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(airline).font(IumrahType.bold(16, relativeTo: .headline)).fixedSize(horizontal: false, vertical: true)
+                        Text(airline).font(.headline).fixedSize(horizontal: false, vertical: true)
                         HStack(spacing: 6) {
                             if let number { Text(number).font(IumrahType.bold(12, relativeTo: .caption)).monospacedDigit().fixedSize(horizontal: false, vertical: true) }
                             Text(isAviasales ? tr("Авиабилет", "Flight", "Aviachipta", "Авиачипта") : "iumrah Direct")
@@ -78,7 +78,7 @@ struct IumrahFlightResultCard: View {
                     endpoint(destination, time: arrival?.time, day: arrival?.day, trailing: true, estimated: arrival?.estimated == true)
                 }
                 Spacer(minLength: 0)
-                Rectangle().fill(Color.primary.opacity(0.08)).frame(height: 1)
+                Divider()
                 let fareLayout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(alignment: .center, spacing: 8))
                 fareLayout {
                     if usablePrice != nil {
@@ -87,14 +87,14 @@ struct IumrahFlightResultCard: View {
                     }
                     Spacer(minLength: 6)
                     if let price = usablePrice {
-                        Text("$" + price.formatted(.number.precision(.fractionLength(0)))).font(IumrahType.bold(25, relativeTo: .title2)).monospacedDigit().fixedSize(horizontal: false, vertical: true)
+                        Text("$" + price.formatted(.number.precision(.fractionLength(0)))).font(IumrahType.sectionTitle).monospacedDigit().fixedSize(horizontal: false, vertical: true)
                     } else {
                         Text(tr("Подробнее", "Details", "Batafsil", "Батафсил")).font(IumrahType.bold(15)).lineLimit(1).minimumScaleFactor(0.7)
                     }
                 }.frame(minHeight: 35)
             }
             .foregroundStyle(Color.primary)
-            .frame(minHeight: max(Self.standardHeight, cardHeight) - 28)
+            .frame(minHeight: max(Self.standardHeight, cardHeight) - 2 * IumrahDesign.cardPadding)
             .iumrahLiveInformationCard(selected: selected, selectionColor: selectionAccent, surface: IumrahFlightPalette.card)
         }.buttonStyle(.plain)
         .accessibilityHint(tr("Открыть рейс", "Open flight", "Reysni ochish", "Рейсни очиш"))
@@ -296,7 +296,7 @@ struct IumrahFlightSearchControls: View {
                         select(formatter.string(from: calendarDate)); showCalendar = false
                     }.buttonStyle(IumrahPrimaryButtonStyle())
                     Spacer()
-                }.padding(20)
+                }.padding(IumrahDesign.cardPadding)
                 .navigationTitle(tr("Календарь цен", "Fare calendar", "Narxlar taqvimi", "Нархлар тақвими"))
                 .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(tr("Закрыть", "Close", "Yopish", "Ёпиш")) { showCalendar = false } } }
             }.tint(Color.primary).presentationDetents([.large])

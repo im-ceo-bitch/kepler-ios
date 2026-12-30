@@ -67,13 +67,13 @@ struct HotelsHomeView: View {
         return other?.publishedIsPair == true ? other?.publishedID : nil
     }
 
-    private var fixedHeader: some View {
-        IumrahDiscoveryMasthead(selection: mode == .hotels ? 1 : mode == .transfer ? 3 : mode == .guide ? 4 : mode == .summary ? 5 : 2)
+    private var discoveryControls: some View {
+        IumrahDiscoveryControls(selection: mode == .hotels ? 1 : mode == .transfer ? 3 : mode == .guide ? 4 : mode == .summary ? 5 : 2)
     }
 
     var body: some View {
         IumrahRootScrollingPage(onRefresh: { await refreshSearch() }, helpContext: mode == .guide ? "review.local" : mode == .transfer ? "transfer.default" : mode == .summary ? "review.local" : mode == .hotels ? (manualQuoteRequired ? "discovery.family" : "discovery.hotels") : mode == .weekends ? "discovery.weekends" : "discovery.flights", scrollingRefresh: true, header: {
-            fixedHeader
+            discoveryControls
         }, content: {
             LazyVStack(alignment: .leading, spacing: 0) {
                 if mode == .guide {
@@ -99,17 +99,13 @@ struct HotelsHomeView: View {
                     }
                 }
                 .padding(.horizontal, IumrahDesign.pagePadding)
-                .padding(.top, -IumrahDiscoveryLayout.searchOverlap)
                 .padding(.bottom, 20)
 
                 if mode == .hotels && (!manual.routeConfigured || manual.scope == .makkahAndMadinah) {
-                    Picker("City", selection: $hotelCity) {
-                        Text(copy("Мекка", "Makkah", "Makka", "Макка")).tag("makkah")
-                        Text(copy("Медина", "Madinah", "Madina", "Мадина")).tag("madinah")
-                    }
-                    .pickerStyle(.segmented)
-                    .padding(.horizontal, IumrahDesign.pagePadding)
-                    .padding(.top, 0)
+                    IumrahHeaderPills(
+                        labels: [copy("Мекка", "Makkah", "Makka", "Макка"), copy("Медина", "Madinah", "Madina", "Мадина")],
+                        symbols: [], selection: hotelCity == "makkah" ? 0 : 1, textOnly: true
+                    ) { index in hotelCity = index == 0 ? "makkah" : "madinah" }
                     .padding(.bottom, 16)
                 }
                 if mode == .hotels && !manualQuoteRequired && !chrome.isGuidedUmrahSearch {
@@ -123,12 +119,10 @@ struct HotelsHomeView: View {
                         .padding(.horizontal, IumrahDesign.pagePadding).padding(.bottom, 16)
                 }
                 if mode != .hotels {
-                    Picker("Direction", selection: $flightDirection) {
-                        Text(copy("Туда", "Outbound", "Borish", "Бориш")).tag(0)
-                        Text(copy("Обратно", "Return", "Qaytish", "Қайтиш")).tag(1)
-                    }
-                    .pickerStyle(.segmented)
-                    .padding(.horizontal, IumrahDesign.pagePadding)
+                    IumrahHeaderPills(
+                        labels: [copy("Туда", "Outbound", "Borish", "Бориш"), copy("Обратно", "Return", "Qaytish", "Қайтиш")],
+                        symbols: [], selection: flightDirection, textOnly: true
+                    ) { index in flightDirection = index }
                     .padding(.bottom, 16)
                 }
 
@@ -411,7 +405,10 @@ struct HotelsHomeView: View {
             } label: {
                 Text(copy("Настроить путешествие", "Build your trip", "Safarni sozlash", "Сафарни созлаш"))
             }.buttonStyle(IumrahPrimaryButtonStyle())
-        }.padding(18).background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 24)).padding(.horizontal, IumrahDesign.pagePadding)
+        }
+        .padding(IumrahDesign.cardPadding)
+        .iumrahSurface()
+        .padding(.horizontal, IumrahDesign.pagePadding)
     }
 
     private func discoveryPrompt(icon: String, title: String, detail: String) -> some View {
@@ -420,7 +417,7 @@ struct HotelsHomeView: View {
     }
 
     private func fieldTitle(_ title: String) -> some View {
-        Text(title).font(.system(size: 22, weight: .bold)).tracking(-0.4)
+        Text(title).font(.system(size: 22, weight: .bold))
     }
     private func fieldLabel(_ label: String) -> some View {
         Text(label).font(.system(size: 13, weight: .medium)).foregroundStyle(.secondary)

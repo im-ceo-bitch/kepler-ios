@@ -29,7 +29,7 @@ struct IumrahLocalizedAppleAuthButton: View {
                                 .minimumScaleFactor(0.82)
                         }
                         .foregroundStyle(Color.white)
-                        .padding(.horizontal, 20)
+                        .padding(.horizontal, IumrahDesign.pagePadding)
                     }
                     .allowsHitTesting(false)
             }

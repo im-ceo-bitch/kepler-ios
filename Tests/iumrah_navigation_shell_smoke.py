@@ -37,28 +37,32 @@ for route in ['Sources/Views/RootView.swift','Sources/Views/Home/HomeDashboardVi
     assert 'bookings.canOpenBookingFromPush' in content and 'bookings.selectJourneyBooking' in content
     assert 'chrome.navigate(to: .flights)' not in content and 'chrome.navigate(to: .documents)' not in content
 header = read('Sources/Core/Components/IumrahSignatureHeaders.swift')
-pills = header.split('struct IumrahHeaderPills:',1)[1].split('struct IumrahHeaderCapsuleActions',1)[0]
+pills = header.split('struct IumrahHeaderPills:',1)[1].split('struct IumrahHomeHeaderActions:',1)[0]
 assert 'ScrollView(.horizontal, showsIndicators: false)' in pills
-assert 'ForEach(labels.indices' in pills and 'IumrahGlassGroup(spacing: 8)' in pills
-assert '.iumrahGlass(in: Capsule(), interactive: allowed(index)' in pills
-assert 'selection == index ? .isSelected' in pills
+assert 'ForEach(labels.indices' in pills and 'HStack(spacing: 8)' in pills
+assert '.background(highlighted ? Color.iumrahInk : Color.iumrahRaisedBackground, in: Capsule())' in pills
+assert '.accessibilityAddTraits(selected ? .isSelected : [])' in pills and '.disabled(!isAvailable)' in pills
+assert 'active || configuration.isPressed' in pills and 'minimumTapTarget' in pills
+assert all(style not in pills for style in ['.iumrahGlass', '.glassEffect', 'Material', 'IumrahGlassGroup'])
 assert 'proxy.scrollTo(next, anchor: .center)' in pills and 'accessibilityReduceMotion' in pills
 assert 'LazyVGrid' not in pills and 'extraIndices' not in pills
 assert all('chrome.openHotels(board: .'+name+')' in header for name in ['hotels','flights','transfer','guide','summary'])
 home = read('Sources/Views/Home/HomeDashboardView.swift')
 layout = home.split('private var marketingHome:',1)[1].split('private var dashboardCopy:',1)[0]
-assert 'IumrahDiscoveryMasthead(selection: 0' in layout
+assert 'IumrahHomeHeaderActions(' in layout
 assert 'onFlightsSelect: openOfficialFlights' in layout and 'onPackagesSelect:' in layout
 assert layout.index('.id("journey-search")') < layout.index('IumrahFamilyEntryCard()')
-assert 'HomeRewardsOffersSection()' in layout and 'homeIncludedServicesSection' in layout
+assert 'HomeRecentActivitySection(' in layout and 'homeIncludedServicesSection' in layout
 assert '.background(Color.iumrahPageBackground.ignoresSafeArea())' not in layout
 scroll = read('Sources/Core/Components/IumrahRootScrollingPage.swift')
-actions = header.split('struct IumrahHomeHeaderActions:',1)[1].split('struct IumrahDiscoveryMasthead:',1)[0]
-assert 'LazyVGrid' in actions and 'typeSize.isAccessibilitySize ? 2 : 4' in actions
+actions = header.split('struct IumrahHomeHeaderActions:',1)[1].split('struct IumrahDiscoveryControls:',1)[0]
+assert 'IumrahHeaderPills(' in actions and 'LazyVGrid' not in actions
 assert actions.index('"sparkles"') < actions.index('"airplane"') < actions.index('"suitcase"') < actions.index('"bed.double"')
-assert 'IumrahHomeHeaderActions(quick: page.quick' in read('Sources/AppShell/IumrahJourneyPreviewView.swift')
-assert 'homeLayout: page.tab == .home' in read('Sources/AppShell/IumrahAdaptivePageView.swift')
-assert 'homeLayout: true' in header and 'max(260, min(420, viewportHeight * 0.48))' in header
+adaptive = read('Sources/AppShell/IumrahAdaptivePageView.swift')
+assert 'IumrahHeaderPills(labels: page.quick.map' in read('Sources/AppShell/IumrahJourneyPreviewView.swift')
+assert 'IumrahHeaderPills(labels: quick.map' in adaptive and 'showsNavigationControls: !contextual' in adaptive
+assert 'journeyFacts(session)' in adaptive and 'IumrahJourneyProgress(' in adaptive
+assert 'chrome.openSidebar()' in header and 'chrome.openNotifications()' in header and 'IumrahSignatureHelpButton()' in header
 assert all(f'case {i}: {action}' in header for i,action in enumerate(('onHomeSelect()', 'onFlightsSelect()', 'onPackagesSelect()', 'chrome.openHotels(board: .hotels)')))
 sidebar = read('Sources/AppShell/SidebarDrawerView.swift')
 sections = read('Sources/AppShell/IumrahJourneySidebarSections.swift')
@@ -66,11 +70,12 @@ preview = read('Sources/AppShell/IumrahJourneyPreviewView.swift')
 for src in (scroll,header,preview,sidebar,read('Sources/AppShell/AppNavigationContainer.swift')):
     assert 'Color.iumrahSignatureBlack.ignoresSafeArea(edges: .top)' not in src
     assert 'Color.iumrahSignatureBlack.frame(height: 1)' not in src
-assert scroll.index('ScrollView(showsIndicators: false)') < scroll.index('masthead.iumrahScrollingHeaderTop(viewport)') < scroll.index('page.environment')
-assert 'let top = viewport.safeAreaInsets.top' in scroll and '.offset(y: -reveal)' in scroll
-assert 'padding(.top, top)' in scroll and '.frame(height: reveal + top)' in scroll
-for src in (preview,scroll):
-    assert '.iumrahScrollingHeaderTop(viewport)' in src and '.ignoresSafeArea(.container, edges: .top)' in src
+assert scroll.index('ScrollView(showsIndicators: false)') < scroll.index('IumrahPrimaryHeaderBrandRow()') < scroll.index('page.environment')
+assert '.refreshable { await onRefresh() }' in scroll
+assert '.padding(.top, fullBleedHeader ? 0 : 10)' in scroll and '.padding(.horizontal, IumrahDesign.pagePadding)' in header
+for src in (header, preview, scroll, adaptive):
+    assert 'IumrahWorldDotsHeaderBackground' not in src and 'IumrahPrimaryTabHeader' not in src
+    assert 'iumrahScrollingHeaderTop' not in src and '.ignoresSafeArea(.container, edges: .top)' not in src
 drawer = sidebar.split('struct SidebarDrawerView: View',1)[1].split('struct IumrahLargeScreenSidebar:',1)[0]
 order=['Мои поездки','Табло аэропорта','Близкие и локатор','Гид по умре','Поддержка','Профиль','IumrahJourneySidebarSections()', 'Сохранённые предложения','Недавнее']
 assert [drawer.index(x) for x in order] == sorted(drawer.index(x) for x in order)
@@ -99,13 +104,13 @@ airport = read('Sources/AppShell/IumrahAirportBoardView.swift')
 hero = airport.split('private var hero: some View',1)[1].split('private var controls:',1)[0]
 assert 'HeaderWordmark' not in hero and 'Табло аэропорта' not in hero
 assert 'toggleFavorite(airport)' in hero and 'Button(tr("Выбрать аэропорт", "Choose airport", "Aeroportni tanlash", "Аэропортни танлаш")) { showAirports = true }' in hero
-assert '.toolbar(.hidden, for: .tabBar)' in airport and '.toolbarColorScheme(.dark, for: .navigationBar)' in airport
+assert '.toolbar(.hidden, for: .tabBar)' in airport and '.toolbarColorScheme(.dark, for: .navigationBar)' not in airport
 for path in ['Sources/Views/Components/IumrahInternalHeader.swift','Sources/AppShell/IumrahAdaptivePageView.swift','Sources/Views/Wallet/IumrahTravelWalletView.swift','Sources/AppShell/IumrahFlightIntelligencePanel.swift']:
     assert '.toolbar(.hidden, for: .tabBar)' in read(path), path
 copy = read('Sources/AppShell/IumrahAdaptiveAppShell.swift')
 for language in ['russian','english','uzbek','uzbekCyrillic','arabic','turkish','indonesian','malay']:
     assert 'case .'+language+':' in copy
-print('PASS: five fixed native tabs; scoped contextual routes; native horizontal glass carousel; moving header; original menu and six phase previews; compact airport and detail chrome')
+print('PASS: five fixed native tabs; scoped contextual routes; opaque scrollable capsules; compact navigation; original menu and six phase previews; compact airport and detail chrome')
 
 # Cross-feature regressions caught during final integration.
 profile = read('Sources/AppShell/IumrahAccountView.swift')
@@ -115,15 +120,23 @@ assert 'case .family: IumrahFamilyCircleView()' in profile and 'IumrahTravelComp
 for path in ['Sources/AppShell/IumrahTravelCompanionsView.swift', 'Sources/Views/ESIM/ESIMView.swift', 'Sources/Views/Telegram/IumrahTelegramIntegrationView.swift']:
     assert 'bookings.journeySessions(accountToken: account.bearerToken)' in read(path), path
 for path in ['Sources/Views/Tabs/HotelsHomeView.swift', 'Sources/Views/Tabs/CareHomeView.swift', 'Sources/Views/Tabs/BookingsHomeView.swift', 'Sources/Views/Home/HomeDashboardView.swift', 'Sources/AppShell/IumrahAccountView.swift']:
-    assert 'scrollingRefresh: true' in read(path), path
+    root_source = read(path)
+    assert 'scrollingRefresh: true' in root_source and 'IumrahRootScrollingPage(' in root_source, path
+    for retired in ('IumrahPrimaryTabHeader', 'IumrahPrimaryTabScrollChrome', 'IumrahDiscoveryMasthead', 'IumrahDiscoveryLayout.searchOverlap'):
+        assert retired not in root_source, path
+contact = read('Sources/Views/Tabs/CareHomeView.swift')
+assert 'IumrahHeaderPills(' in contact and 'chatAvailable, true]' in contact
+assert all(f'case {i}: {action}' in contact for i,action in enumerate(('openPhone()', 'openTelegram()', 'openDefaultChat()', 'showDiscoveryCareRequest = true')))
+assert 'selection: bookingPanel' in read('Sources/Views/Tabs/BookingsHomeView.swift')
+assert 'IumrahDiscoveryControls(selection: mode' in read('Sources/Views/Tabs/HotelsHomeView.swift')
 assert 'if board != nil { controls }' in airport and 'if !favorites.isEmpty { favoriteAirports }' in airport
 assert 'if hasFilters' in airport and 'onlyMine = false' in airport
-assert 'activeTab && scenePhase == .active && !reduceMotion && !voiceOver' in home
-assert 'summaryVariants: headlineOptions' in home
+assert 'subtitle: tripSummary' in home and 'headlineOptions' not in home and 'summaryVariants' not in home
+assert all(item in home for item in ('journey.trip.originCode', 'journey.trip.returnDate.formatted', 'passengerSummary'))
 care = read('Sources/Views/Home/IumrahCareRequestView.swift')
 assert care.index('try await service.submit(') < care.index('guard result.ok, !result.requestID') < care.index('response = result') < care.index('IumrahHaptics.success()')
 assert 'if response == nil' in care and '.safeAreaInset(edge: .bottom)' in care
-print('PASS: account anchors, scoped services, refresh, unavailable board, motion, confirmed Care request')
+print('PASS: account anchors, scoped services, refresh, unavailable board, current search summary, confirmed Care request')
 
 # Exercise the real state machine and page model on machines with Swift.
 import shutil, subprocess, tempfile

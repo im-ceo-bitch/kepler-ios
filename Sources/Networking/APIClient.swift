@@ -22,20 +22,11 @@ actor APIClient {
         encoder = JSONEncoder()
     }
 
-    private static let referralPaths: Set<String> = [
-        "/api/package/client/account/register/email/confirm", "/api/package/client/account/register/sms/confirm",
-        "/api/package/client/account/activate/email/confirm", "/api/package/client/account/activate/sms/confirm",
-        "/api/package/client/account/apple/sign-in", "/api/package/client/account/google/sign-in"
-    ]
-
     func post<T: Decodable, B: Encodable>(
         _ path: String, body: B, headers: [String: String] = [:], timeoutInterval: TimeInterval? = nil
     ) async throws -> T {
         var request = try APITransport.request(path, method: "POST", headers: headers,
             timeout: timeoutInterval, contentType: "application/json")
-        if Self.referralPaths.contains(path) {
-            for (key, value) in IumrahReferralLink.headers { request.setValue(value, forHTTPHeaderField: key) }
-        }
         request.httpBody = try encoder.encode(body)
         return try await execute(request)
     }

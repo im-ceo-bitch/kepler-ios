@@ -127,6 +127,7 @@ final class JourneyTravelInfoModel: ObservableObject {
 }
 
 struct JourneyTravelInfoView: View {
+    @ScaledMetric(relativeTo: .body) private var panelHeight: CGFloat = 310
     @EnvironmentObject private var settings: AppSettingsStore
     @AppStorage("iumrah.booking.travelInfo.city") private var selectedCityRaw = IumrahHolyCity.makkah.rawValue
     @StateObject private var model = JourneyTravelInfoModel()
@@ -166,7 +167,7 @@ struct JourneyTravelInfoView: View {
                     .tag(JourneyInfoPage.clocks)
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
-            .frame(height: 310)
+            .frame(height: max(310, panelHeight))
 
             HStack(spacing: 7) {
                 ForEach(JourneyInfoPage.allCases) { item in
@@ -189,7 +190,7 @@ struct JourneyTravelInfoView: View {
         .onChange(of: page) { _, _ in
             IumrahHaptics.selection()
         }
-        
+
     }
 
     private var pagePicker: some View {
@@ -258,8 +259,7 @@ private struct PrayerTimesCard: View {
                             .font(.caption.weight(.bold))
                             .foregroundStyle(.secondary)
                         Text(city.title(settings.language))
-                            .font(.system(size: 30, weight: .bold, design: .default))
-                            .tracking(-0.55)
+                            .font(IumrahType.sectionTitle)
                     }
                     Spacer(minLength: 8)
                     if isRefreshing && day == nil { ProgressView().controlSize(.small) }
@@ -283,8 +283,8 @@ private struct PrayerTimesCard: View {
                 } else {
                     HStack(spacing: 8) {
                         ForEach(0..<5, id: \.self) { _ in
-                            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                                .fill(Color.primary.opacity(0.045))
+                            RoundedRectangle(cornerRadius: IumrahDesign.compactRadius, style: .continuous)
+                                .fill(Color.iumrahRaisedBackground)
                                 .frame(height: 86)
                         }
                     }
@@ -311,14 +311,9 @@ private struct PrayerTimesCard: View {
                     countdownPanel(next: next, now: context.date)
                 }
             }
-            .padding(19)
+            .padding(IumrahDesign.cardPadding)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .background(prayerBackground, in: RoundedRectangle(cornerRadius: 30, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 30, style: .continuous)
-                    .strokeBorder(Color.primary.opacity(0.085), lineWidth: 0.75)
-            }
-            .shadow(color: .black.opacity(0.035), radius: 14, y: 6)
+            .iumrahSurface()
         }
     }
 
@@ -337,14 +332,19 @@ private struct PrayerTimesCard: View {
                 .foregroundStyle(active ? Color.white : Color.secondary)
             Text(prayer.shortTitle(settings.language))
                 .font(.caption.weight(.bold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.65)
                 .foregroundStyle(active ? Color.white.opacity(0.90) : Color.secondary)
             Text(prayer.time)
-                .font(.system(size: 15, weight: .bold, design: .monospaced))
+                .font(.system(.subheadline, design: .monospaced, weight: .bold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.65)
                 .foregroundStyle(active ? Color.white : Color.primary)
         }
         .frame(maxWidth: .infinity)
-        .frame(height: 94)
-        .background(active ? Color.black : Color.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 17, style: .continuous))
+        .padding(.vertical, 8)
+        .frame(minHeight: 94)
+        .iumrahSurface(radius: IumrahDesign.compactRadius, fill: active ? .iumrahPrimaryButtonBackground : .iumrahRaisedBackground, stroke: .clear)
         .animation(.easeInOut(duration: 0.25), value: active)
     }
 
@@ -356,33 +356,25 @@ private struct PrayerTimesCard: View {
                     .font(.caption2.weight(.bold))
                     .foregroundStyle(.secondary)
                 Text(next.title(settings.language))
-                    .font(.system(size: 18, weight: .bold, design: .default))
+                    .font(.headline)
             }
 
             Spacer(minLength: 8)
 
             Text(String(format: "%02d:%02d:%02d", parts.hours, parts.minutes, parts.seconds))
-                .font(.system(size: 25, weight: .bold, design: .monospaced))
+                .font(.system(.title2, design: .monospaced, weight: .bold))
                 .monospacedDigit()
                 .minimumScaleFactor(0.75)
                 .lineLimit(1)
         }
         .padding(.horizontal, 15)
-        .frame(height: 64)
-        .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 19, style: .continuous))
+        .frame(minHeight: 64)
+        .iumrahSurface(radius: IumrahDesign.compactRadius, fill: .iumrahRaisedBackground, stroke: .clear)
     }
 
     private func countdownParts(to date: Date, now: Date) -> (hours: Int, minutes: Int, seconds: Int) {
         let interval = max(0, Int(date.timeIntervalSince(now)))
         return (interval / 3600, (interval % 3600) / 60, interval % 60)
-    }
-
-    private var prayerBackground: LinearGradient {
-        LinearGradient(
-            colors: [Color.iumrahCardBackground, Color.iumrahCareLight.opacity(0.055)],
-            startPoint: .topLeading,
-            endPoint: .bottomTrailing
-        )
     }
 
     private var prayerUnavailableText: String {
@@ -446,7 +438,7 @@ private struct WeatherForecastCard: View {
                         .font(.caption.weight(.bold))
                         .foregroundStyle(.secondary)
                     Text(city.title(settings.language))
-                        .font(.system(size: 27, weight: .bold, design: .default))
+                        .font(IumrahType.sectionTitle)
                 }
                 Spacer(minLength: 8)
                 if let forecast {
@@ -460,8 +452,7 @@ private struct WeatherForecastCard: View {
                             .font(.system(size: 34, weight: .semibold))
                         VStack(alignment: .trailing, spacing: 0) {
                             Text("\(Int(forecast.currentTemperature.rounded()))°")
-                                .font(.system(size: 40, weight: .semibold, design: .default))
-                                .tracking(-1.2)
+                                .font(IumrahType.display)
                             Text(forecast.currentCondition.localized(settings.language))
                                 .font(.caption.weight(.medium))
                                 .foregroundStyle(.secondary)
@@ -496,10 +487,10 @@ private struct WeatherForecastCard: View {
                 }
                 .padding(.vertical, 12)
                 .padding(.horizontal, 8)
-                .background(Color.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .iumrahSurface(radius: IumrahDesign.compactRadius, fill: .iumrahRaisedBackground, stroke: .clear)
             } else {
-                RoundedRectangle(cornerRadius: 20, style: .continuous)
-                    .fill(Color.primary.opacity(0.045))
+                RoundedRectangle(cornerRadius: IumrahDesign.compactRadius, style: .continuous)
+                    .fill(Color.iumrahRaisedBackground)
                     .frame(height: 105)
                     .redacted(reason: .placeholder)
             }
@@ -515,23 +506,9 @@ private struct WeatherForecastCard: View {
             .font(.caption2)
             .foregroundStyle(.secondary)
         }
-        .padding(19)
+        .padding(IumrahDesign.cardPadding)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(weatherBackground)
-        .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 30, style: .continuous)
-                .strokeBorder(Color.primary.opacity(0.085), lineWidth: 0.75)
-        }
-        .shadow(color: .black.opacity(0.035), radius: 14, y: 6)
-    }
-
-    private var weatherBackground: some ShapeStyle {
-        LinearGradient(
-            colors: [Color.iumrahCardBackground, Color.blue.opacity(0.085), Color.yellow.opacity(0.035)],
-            startPoint: .topLeading,
-            endPoint: .bottomTrailing
-        )
+        .iumrahSurface()
     }
 
     private var weatherEyebrow: String {
@@ -600,15 +577,9 @@ private struct DualWorldClockCard: View {
                 .font(.caption2.weight(.medium))
                 .foregroundStyle(.secondary)
             }
-            .padding(19)
+            .padding(IumrahDesign.cardPadding)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .background(clockBackground)
-            .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 30, style: .continuous)
-                    .strokeBorder(Color.primary.opacity(0.085), lineWidth: 0.75)
-            }
-            .shadow(color: .black.opacity(0.035), radius: 14, y: 6)
+            .iumrahSurface()
         }
     }
 
@@ -625,14 +596,6 @@ private struct DualWorldClockCard: View {
                 .foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity)
-    }
-
-    private var clockBackground: some ShapeStyle {
-        LinearGradient(
-            colors: [Color.iumrahCardBackground, Color.primary.opacity(0.018)],
-            startPoint: .topLeading,
-            endPoint: .bottomTrailing
-        )
     }
 
     private var clockEyebrow: String {
@@ -1240,16 +1203,16 @@ struct JourneyTravelInfoScreen: View {
         ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 20) {
                 Text(title)
-                    .font(.system(size: 30, weight: .bold, design: .default))
+                    .font(IumrahType.display)
                     .foregroundStyle(.primary)
                 Text(subtitle)
-                    .font(.system(size: 14, weight: .medium, design: .default))
+                    .font(IumrahType.secondary)
                     .foregroundStyle(.secondary)
                 JourneyTravelInfoView(initialPage: initialPage)
             }
             .frame(maxWidth: 680)
             .frame(maxWidth: .infinity, alignment: .topLeading)
-            .padding(.horizontal, 20)
+            .padding(.horizontal, IumrahDesign.pagePadding)
             .padding(.top, 20)
             .padding(.bottom, 36)
         }
@@ -1286,155 +1249,3 @@ struct JourneyTravelInfoScreen: View {
 }
 
 
-// Full-page, city-specific weather. All observations are received from MET Norway;
-// unknown hours/days are never populated with synthetic temperatures.
-struct IumrahWeatherFullScreenView: View {
-    @Environment(\.dismiss) private var dismiss
-    @EnvironmentObject private var settings: AppSettingsStore
-    @StateObject private var model = JourneyTravelInfoModel()
-    @AppStorage("iumrah.booking.travelInfo.city") private var selectedCityRaw = IumrahHolyCity.makkah.rawValue
-
-    private var city: IumrahHolyCity { IumrahHolyCity(rawValue: selectedCityRaw) ?? .makkah }
-    private var forecast: IumrahWeatherSnapshot? { model.weather }
-
-    var body: some View {
-        ZStack {
-            LinearGradient(colors: [Color(red: 0.035, green: 0.055, blue: 0.16), Color(red: 0.13, green: 0.20, blue: 0.38), Color(red: 0.23, green: 0.35, blue: 0.53)], startPoint: .top, endPoint: .bottom)
-                .ignoresSafeArea()
-            ScrollView(showsIndicators: false) {
-                VStack(spacing: 18) {
-                    HStack {
-                        Picker("", selection: $selectedCityRaw) {
-                            ForEach(IumrahHolyCity.allCases) { city in
-                                Text(city.title(settings.language)).tag(city.rawValue)
-                            }
-                        }
-                        .pickerStyle(.segmented)
-                        Spacer(minLength: 20)
-                        IumrahGlassIconButton(systemName: "xmark", size: 44, foreground: .white,
-                            accessibilityLabel: L10n.text("cancel", settings.language)) { dismiss() }
-                            .environment(\.colorScheme, .dark)
-                    }
-                    .padding(.top, 16)
-
-                    VStack(spacing: 8) {
-                        Text(city.title(settings.language))
-                            .font(.system(size: 36, weight: .regular))
-                        if let forecast {
-                            Text("\(Int(forecast.currentTemperature.rounded()))°")
-                                .font(.system(size: 104, weight: .ultraLight, design: .default))
-                                .minimumScaleFactor(0.7)
-                            Text(forecast.currentCondition.localized(settings.language))
-                                .font(.title3.weight(.medium))
-                            if let today = forecast.days.first {
-                                Text("\(label("Max", "Макс.")): \(Int(today.high.rounded()))° · \(label("Min", "Мин.")): \(Int(today.low.rounded()))°")
-                                    .font(.headline)
-                            }
-                        } else if model.isRefreshing {
-                            ProgressView().tint(.white).padding(36)
-                        } else {
-                            Text(label("Weather temporarily unavailable", "Прогноз временно недоступен"))
-                                .foregroundStyle(.white.opacity(0.8))
-                        }
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 28)
-
-                    weatherPanel {
-                        VStack(alignment: .leading, spacing: 16) {
-                            Label(label("Hourly forecast", "Почасовой прогноз"), systemImage: "clock")
-                                .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(.white.opacity(0.8))
-                            if let hours = forecast?.hourly, !hours.isEmpty {
-                                ScrollView(.horizontal, showsIndicators: false) {
-                                    HStack(spacing: 23) {
-                                        ForEach(hours) { hour in
-                                            VStack(spacing: 14) {
-                                                Text(hourText(hour.date))
-                                                    .font(.caption.weight(.semibold))
-                                                Image(systemName: hour.condition.symbol)
-                                                    .symbolRenderingMode(.multicolor)
-                                                    .font(.title3)
-                                                Text("\(Int(hour.temperature.rounded()))°")
-                                                    .font(.headline)
-                                            }
-                                            .frame(minWidth: 46)
-                                        }
-                                    }
-                                    .padding(.vertical, 5)
-                                }
-                            } else {
-                                Text(label("No hourly forecast", "Нет почасового прогноза"))
-                                    .foregroundStyle(.white.opacity(0.7))
-                            }
-                        }
-                    }
-
-                    weatherPanel {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Label(label("Next days", "Прогноз по дням"), systemImage: "calendar")
-                                .font(.subheadline.weight(.semibold))
-                                .padding(.bottom, 14)
-                            if let forecast {
-                                ForEach(forecast.days) { day in
-                                    HStack(spacing: 12) {
-                                        Text(day.dayLabel(language: settings.language, timeZone: city.timeZone))
-                                            .frame(width: 76, alignment: .leading)
-                                        Spacer(minLength: 0)
-                                        Image(systemName: day.condition.symbol)
-                                            .symbolRenderingMode(.multicolor)
-                                            .frame(width: 30)
-                                        Text("\(Int(day.low.rounded()))°")
-                                            .foregroundStyle(.white.opacity(0.68))
-                                        Capsule()
-                                            .fill(LinearGradient(colors: [.blue, .orange], startPoint: .leading, endPoint: .trailing))
-                                            .frame(width: 75, height: 5)
-                                        Text("\(Int(day.high.rounded()))°")
-                                    }
-                                    .font(.subheadline.weight(.medium))
-                                    .padding(.vertical, 9)
-                                    if day.id != forecast.days.last?.id { Divider().overlay(.white.opacity(0.12)) }
-                                }
-                            }
-                        }
-                    }
-                    Text(label("Forecast · MET Norway · Updated from the latest available observations", "Прогноз · MET Norway · По последним доступным данным"))
-                        .font(.caption2)
-                        .foregroundStyle(.white.opacity(0.65))
-                        .padding(.bottom, 22)
-                }
-                .foregroundStyle(.white)
-                .padding(.horizontal, 20)
-            }
-            
-        }
-        .task(id: city.rawValue) { await model.refresh(city: city) }
-        .preferredColorScheme(.dark)
-    }
-
-    private func weatherPanel<Content: View>(@ViewBuilder content: () -> Content) -> some View {
-        content()
-            .padding(18)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.white.opacity(0.09), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(.white.opacity(0.09), lineWidth: 0.7))
-    }
-
-    private func hourText(_ date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.timeZone = city.timeZone
-        formatter.dateFormat = "HH"
-        return formatter.string(from: date)
-    }
-
-    private func label(_ english: String, _ russian: String) -> String {
-        switch settings.language {
-        case .russian: return russian
-        case .arabic: return ArabicLocalization.phrase(english)
-        case .turkish: return TurkishLocalization.phrase(english)
-        case .indonesian: return IndonesianLocalization.phrase(english)
-        case .malay: return MalayLocalization.phrase(english)
-        case .english, .uzbek, .uzbekCyrillic: return english
-        }
-    }
-}

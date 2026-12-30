@@ -1,7 +1,6 @@
 import SwiftUI
 
-/// These additive Home sections use the current app's navigation, supplier models
-/// and Rewards dashboard. No price, membership tier or offer is synthesized.
+/// Home sections use the app’s existing navigation and supplier models.
 private struct HomeSectionCopy {
     let language: AppSettingsStore.Language
     func t(_ ru: String, _ en: String, _ uz: String, _ cy: String) -> String {
@@ -16,35 +15,6 @@ private struct HomeSectionCopy {
         let formatter = DateFormatter(); formatter.locale = Locale(identifier: language.localeIdentifier)
         formatter.dateStyle = .medium; formatter.timeStyle = .none
         return formatter.string(from: value)
-    }
-}
-
-private struct HomeSmallCard<Content: View>: View {
-    let symbol: String
-    let label: String
-    var color: Color = .blue
-    let content: Content
-    init(symbol: String, label: String, color: Color = .blue, @ViewBuilder content: () -> Content) {
-        self.symbol = symbol; self.label = label; self.color = color; self.content = content()
-    }
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 8) {
-                Image(systemName: symbol).font(.system(size: 20, weight: .semibold))
-                    .foregroundStyle(color).frame(width: 42, height: 42)
-                    .iumrahGlass(in: Circle(), allowsStaticGlass: true)
-                Spacer(minLength: 0)
-                Image(systemName: "arrow.up.right").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-            }
-            Text(label).font(.caption.weight(.medium)).foregroundStyle(.secondary).lineLimit(2)
-            content
-            Spacer(minLength: 0)
-        }
-        .padding(15).frame(width: 220, height: 184, alignment: .topLeading)
-        .foregroundStyle(.primary)
-        .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 22))
-        .overlay { RoundedRectangle(cornerRadius: 22).strokeBorder(Color.primary.opacity(0.06)) }
-        .contentShape(RoundedRectangle(cornerRadius: 22))
     }
 }
 
@@ -72,7 +42,7 @@ struct HomeRecentActivitySection: View {
                 IumrahHomeStorefrontShelf {
                     if let booking = active {
                         Button { chrome.openBooking(id: booking.id) } label: {
-                            IumrahHomeStorefrontCard(image: "GiftCardJourney", eyebrow: c.t("Ваша поездка", "Your journey", "Safaringiz", "Сафарингиз"), title: "\(booking.booking.input.originCode) → \(booking.booking.input.arrivalAirportCode)", subtitle: L10n.status(booking.effectiveStatus, settings.language) + " · " + booking.displayBookingNumber, compact: true, symbol: "suitcase")
+                            IumrahHomeStorefrontCard(image: "IumrahFlightsShowcaseHero", eyebrow: c.t("Ваша поездка", "Your journey", "Safaringiz", "Сафарингиз"), title: "\(booking.booking.input.originCode) → \(booking.booking.input.arrivalAirportCode)", subtitle: L10n.status(booking.effectiveStatus, settings.language) + " · " + booking.displayBookingNumber, compact: true, symbol: "suitcase")
                         }.buttonStyle(.plain)
                     }
                     if let draft = data.smart {
@@ -134,78 +104,6 @@ struct HomeDestinationsSection: View {
             IumrahHomeStorefrontCard(image: image, eyebrow: c.t("Направления", "Destinations", "Yo‘nalishlar", "Йўналишлар"), title: title, subtitle: subtitle)
                 .accessibilityIdentifier("iumrah.home.destination.\(city)")
         }.buttonStyle(.plain).foregroundStyle(.primary)
-    }
-}
-
-struct HomeRewardsOffersSection: View {
-    var showsRewards = true
-    var showsOffers = true
-    @EnvironmentObject private var settings: AppSettingsStore
-    @EnvironmentObject private var account: IumrahAccountStore
-    @EnvironmentObject private var chrome: AppChromeStore
-    @Environment(\.iumrahTabIsActive) private var activeTab
-    @State private var dashboard: IumrahFriendsDashboard?
-    @State private var owner: String?
-    @State private var loadedAt: Date?
-    private var c: HomeSectionCopy { .init(language: settings.language) }
-    private var live: IumrahFriendsDashboard? { account.isAuthenticated && owner == account.bearerToken ? dashboard : nil }
-    private var tier: String? {
-        guard let tier = live?.tier, ["member", "plus", "elite"].contains(tier.lowercased()) else { return nil }
-        return tier.capitalized
-    }
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            if showsRewards || showsOffers {
-                IumrahHomeSectionHeader(title: c.t("Бонусы и привилегии", "Benefits and offers", "Bonuslar va imtiyozlar", "Бонуслар ва имтиёзлар"), symbol: "gift")
-                IumrahHomeStorefrontShelf {
-                    if showsRewards {
-                        if account.isAuthenticated {
-                            NavigationLink { IumrahRewardsVisualPage(language: settings.language) } label: { tierCard }.buttonStyle(.plain)
-                            NavigationLink { IumrahFriendsVisualPage(language: settings.language) } label: { referralCard }.buttonStyle(.plain)
-                        } else {
-                            Button { chrome.navigate(to: .account) } label: { tierCard }.buttonStyle(.plain)
-                            Button { chrome.navigate(to: .account) } label: { referralCard }.buttonStyle(.plain)
-                        }
-                    }
-                    if showsOffers {
-                        if live?.invitation != nil {
-                            NavigationLink { IumrahFriendsVisualPage(language: settings.language) } label: { offerCard }.buttonStyle(.plain)
-                        } else if account.isAuthenticated {
-                            NavigationLink { IumrahRewardsVisualPage(language: settings.language) } label: { offerCard }.buttonStyle(.plain)
-                        } else {
-                            Button { chrome.navigate(to: .account) } label: { offerCard }.buttonStyle(.plain)
-                        }
-                    }
-                }
-            }
-        }
-        .task(id: "\(account.iumrahID ?? "guest")-\(activeTab)") {
-            guard activeTab else { return }
-            await load()
-        }
-    }
-    private var tierCard: some View {
-        IumrahHomeOrbitCard(title: c.t("Ваши привилегии", "Your benefits", "Imtiyozlaringiz", "Имтиёзларингиз"), services: [.init(id: "star", symbol: "star.fill"), .init(id: "gift", symbol: "gift.fill"), .init(id: "crown", symbol: "crown.fill")])
-    }
-    private var referralCard: some View {
-        IumrahHomeOrbitCard(title: c.t("Пригласите друга", "Invite a friend", "Do‘stingizni taklif qiling", "Дўстингизни таклиф қилинг"), centerText: "$100", services: [.init(id: "friends", symbol: "person.2.fill"), .init(id: "gift", symbol: "gift.fill")])
-            .accessibilityHint(c.t("Бонус при выполнении условий программы", "Reward subject to program terms", "Bonus dastur shartlariga muvofiq", "Бонус дастур шартларига мувофиқ"))
-    }
-    private var offerCard: some View {
-        IumrahHomeOrbitCard(title: c.t("Специальные предложения", "Special offers", "Maxsus takliflar", "Махсус таклифлар"), services: [.init(id: "tag", symbol: "tag.fill"), .init(id: "percent", symbol: "percent"), .init(id: "gift", symbol: "gift.fill")])
-    }
-    @MainActor private func load() async {
-        guard account.isAuthenticated, let token = account.bearerToken else { dashboard = nil; owner = nil; return }
-        if owner != token { dashboard = nil; loadedAt = nil; owner = token }
-        if let loadedAt, Date().timeIntervalSince(loadedAt) < 60 { return }
-        do {
-            let response = try await account.rewardsDashboard()
-            guard !Task.isCancelled, account.isAuthenticated, account.bearerToken == token else { return }
-            dashboard = response; loadedAt = Date()
-        } catch {
-            guard !Task.isCancelled, account.bearerToken == token else { return }
-            dashboard = nil; loadedAt = Date()
-        }
     }
 }
 
@@ -356,66 +254,6 @@ struct HomeAvailablePackagesSection: View {
     }
 }
 
-struct HomeRecommendedHotelsSection: View {
-    @EnvironmentObject private var settings: AppSettingsStore
-    @EnvironmentObject private var account: IumrahAccountStore
-    @EnvironmentObject private var chrome: AppChromeStore
-    @ObservedObject private var history = HomePersonalizationStore.shared
-    @Environment(\.iumrahTabIsActive) private var activeTab
-    @State private var recommendations: [HomeHotelVisit] = []
-    @State private var loadedKey: String?
-    private var c: HomeSectionCopy { .init(language: settings.language) }
-    private var recent: HomeHotelVisit? { history.snapshot(owner: HomePersonalizationStore.owner(account)).hotels.first }
-    private var city: String { recent?.hotel.city.lowercased() == "madinah" ? "madinah" : "makkah" }
-    private var key: String { (HomePersonalizationStore.owner(account) ?? "unknown") + "-" + city + "-" + (recent?.id ?? "default") }
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            IumrahHomeSectionHeader(title: c.t("Рекомендуемые отели", "Recommended hotels", "Tavsiya etilgan mehmonxonalar", "Тавсия этилган меҳмонхоналар"))
-            if loadedKey == key && !recommendations.isEmpty {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    LazyHStack(spacing: 12) {
-                        ForEach(recommendations) { visit in
-                            NavigationLink { HomeRecentHotelDestination(visit: visit) } label: {
-                                VStack(alignment: .leading, spacing: 8) {
-                                    HotelCachedImage(rawURL: visit.hotel.coverImageURL, thumbnailPixelDimension: 420).frame(height: 110).clipped().clipShape(RoundedRectangle(cornerRadius: 13))
-                                    Text(visit.hotel.name).font(.subheadline.bold()).lineLimit(2)
-                                    Text(String(repeating: "★", count: visit.hotel.roundedStars)).font(.caption).foregroundStyle(.secondary)
-                                    if let rating = visit.hotel.rating { Text(rating.formatted(.number.precision(.fractionLength(1)))).font(.caption.bold()) }
-                                    Spacer(minLength: 0)
-                                }.padding(10).frame(width: 205, height: 202, alignment: .topLeading).foregroundStyle(.primary)
-                                    .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 22))
-                            }.buttonStyle(.plain)
-                        }
-                    }
-                }
-            }
-            Button {
-                let date = Calendar.current.date(byAdding: .day, value: 14, to: Date()) ?? Date()
-                chrome.findHotels(.init(city: city, checkin: date, nights: 7, adults: 2))
-            } label: {
-                HStack { Text(c.t("Посмотреть все отели", "View all hotels", "Barcha mehmonxonalar", "Барча меҳмонхоналар")).font(.subheadline.weight(.semibold)); Spacer(); Image(systemName: "chevron.right") }
-                    .padding(16).foregroundStyle(.primary).background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 18))
-            }.buttonStyle(.plain)
-        }
-        .task(id: "\(key)-\(activeTab)") { if activeTab { await loadCached() } }
-    }
-    @MainActor private func loadCached() async {
-        let requestKey = key
-        guard loadedKey != requestKey else { return }
-        let tomorrow = Calendar.current.date(byAdding: .day, value: 1, to: Calendar.current.startOfDay(for: Date())) ?? Date()
-        let date = max(recent?.checkin ?? Calendar.current.date(byAdding: .day, value: 14, to: Date()) ?? Date(), tomorrow)
-        let nights = recent?.nights ?? 7; let adults = recent?.adults ?? 2; let city = city
-        let source = await HomePublicContentCache.shared.hotels(city: city, checkin: date, nights: nights, adults: adults)
-        guard !Task.isCancelled, requestKey == key else { return }
-        let hotels = (source?.hotels ?? []).filter { $0.id != recent?.id && $0.coverImageURL != nil }.sorted { ($0.rating ?? 0) > ($1.rating ?? 0) }
-        recommendations = Array(hotels.prefix(4)).map { hotel in
-            var clean = hotel; clean.minimumRate = nil; clean.rateStatus = nil
-            return .init(hotel: clean, checkin: date, nights: nights, adults: adults, sandbox: source?.sandbox ?? true)
-        }
-        loadedKey = requestKey
-    }
-}
-
 struct HomeWhyAndPreferencesSection: View {
     var showsWhy = true
     var showsPreferences = true
@@ -448,16 +286,16 @@ struct HomeWhyAndPreferencesSection: View {
                 }.padding(.top, 12)
             } label: {
                 Label(c.t("Управление рекомендациями", "Manage recommendations", "Tavsiyalarni boshqarish", "Тавсияларни бошқариш"), systemImage: "slider.horizontal.3").font(.subheadline.weight(.semibold))
-            }.tint(.primary).padding(16).background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: IumrahHomeCardGeometry.radius))
+            }.tint(.primary).padding(16).iumrahSurface()
             }
         }
     }
     private func feature(_ icon: String, _ title: String, _ desc: String) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Image(systemName: icon).font(.title2).frame(width: 46, height: 46).iumrahGlass(in: Circle(), allowsStaticGlass: true)
+            Image(systemName: icon).font(.title2).frame(width: 46, height: 46).iumrahControlSurface(in: Circle())
             Text(title).font(.headline)
             Text(desc).font(.caption).foregroundStyle(.secondary)
             Spacer(minLength: 0)
-        }.padding(15).frame(width: 190, height: 168, alignment: .topLeading).background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 22))
+        }.padding(15).frame(width: 190, height: 168, alignment: .topLeading).iumrahSurface(radius: IumrahDesign.compactRadius)
     }
 }

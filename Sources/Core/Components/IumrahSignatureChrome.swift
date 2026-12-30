@@ -1,13 +1,9 @@
 import SwiftUI
 
-/// A reusable Booking-like interaction in iumrah's own graphite language.
-/// Content owns the real search fields and action; the shell never fabricates results.
+/// Summary and expandable fields share one opaque card across the travel catalogues.
 struct IumrahGraphiteSearchSurface<Content: View>: View {
     @Binding var isExpanded: Bool
     let summary: String
-    let summaryVariants: [String]
-    @State private var displayedSummary: String
-    @State private var headlineOpacity: Double = 1
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let subtitle: String
     let content: Content
@@ -15,13 +11,10 @@ struct IumrahGraphiteSearchSurface<Content: View>: View {
     @Environment(\.journeyRefreshing) private var refreshing
     @EnvironmentObject private var settings: AppSettingsStore
 
-
-    init(isExpanded: Binding<Bool>, summary: String, subtitle: String, summaryVariants: [String] = [],
+    init(isExpanded: Binding<Bool>, summary: String, subtitle: String,
          @ViewBuilder content: () -> Content) {
         _isExpanded = isExpanded
         self.summary = summary
-        self.summaryVariants = summaryVariants
-        _displayedSummary = State(initialValue: summary)
         self.subtitle = subtitle
         self.content = content()
     }
@@ -36,19 +29,12 @@ struct IumrahGraphiteSearchSurface<Content: View>: View {
             } label: {
                 HStack(spacing: 12) {
                     Image(systemName: "magnifyingglass")
-                        .font(.system(size: 23, weight: .medium))
+                        .font(.system(size: 18, weight: .medium))
+                        .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 3) {
-                        // Keep the form still while a longer localized headline cycles in.
-                        ZStack(alignment: .leading) {
-                            ForEach(summaryVariants.indices, id: \.self) { index in
-                                Text(summaryVariants[index]).hidden().accessibilityHidden(true)
-                            }
-                            Text(displayedSummary)
-                                .contentTransition(.identity)
-                                .opacity(headlineOpacity)
-                        }
-                        .font(IumrahType.cardTitle)
-                        .fixedSize(horizontal: false, vertical: true)
+                        Text(summary)
+                            .font(.headline)
+                            .fixedSize(horizontal: false, vertical: true)
                         Text(subtitle).font(IumrahType.caption).foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -57,11 +43,12 @@ struct IumrahGraphiteSearchSurface<Content: View>: View {
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(.secondary)
                 }
-                .foregroundStyle(Color.primary)
-                .padding(.horizontal, IumrahFoundation.Space.md)
-                .padding(.vertical, IumrahFoundation.Space.sm)
-                .frame(minHeight: IumrahFoundation.Size.fieldHeight)
-                .contentShape(Rectangle())
+                .foregroundStyle(Color.iumrahInk)
+                .padding(.horizontal, IumrahDesign.pagePadding)
+                .padding(.vertical, 12)
+                .frame(minHeight: IumrahDesign.controlHeight)
+                .background(Color.iumrahRaisedBackground, in: RoundedRectangle(cornerRadius: IumrahDesign.compactRadius, style: .continuous))
+                .contentShape(RoundedRectangle(cornerRadius: IumrahDesign.compactRadius, style: .continuous))
             }
             .buttonStyle(.plain)
             .accessibilityHint(isExpanded
@@ -69,39 +56,21 @@ struct IumrahGraphiteSearchSurface<Content: View>: View {
                 : IumrahNavigationCopy.text(settings.language, "Изменить параметры", "Edit search", "Qidiruv shartlarini o‘zgartirish", "Қидирув шартларини ўзгартириш", "تعديل البحث", "Aramayı düzenle", "Ubah pencarian", "Ubah carian"))
 
             if isExpanded {
-                Divider()
                 content
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, IumrahFoundation.Space.md)
-                .padding(.vertical, IumrahFoundation.Space.sm)
-                .transition(.opacity)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 8)
+                    .padding(.top, 12)
+                    .padding(.bottom, 8)
+                    .transition(.opacity)
             }
         }
-        .frame(minHeight: IumrahFoundation.Size.fieldHeight)
-        .modifier(IumrahAnimatedSearchBorder(forceOnEfficiency: true))
-        // Fade the only text layer out, replace while invisible, then fade in.
-        // A parent-wide animation can otherwise render two headlines together.
-        .task(id: summary) {
-            if reduceMotion || displayedSummary == summary {
-                displayedSummary = summary
-                headlineOpacity = 1
-                return
-            }
-            withAnimation(.easeOut(duration: 0.12)) { headlineOpacity = 0 }
-            do { try await Task.sleep(for: .milliseconds(140)) } catch { return }
-            guard !Task.isCancelled else { return }
-            var transaction = Transaction(animation: nil)
-            transaction.disablesAnimations = true
-            withTransaction(transaction) { displayedSummary = summary }
-            withAnimation(.easeIn(duration: 0.18)) { headlineOpacity = 1 }
-        }
+        .padding(8)
+        .modifier(IumrahSearchCardSurface())
         .onChange(of: pulling || refreshing) { _, active in
             if active { isExpanded = false }
         }
     }
-
-
 }
 
 /// A measured, bounded viewport for long search forms. Unlike ViewThatFits,
@@ -124,31 +93,17 @@ struct IumrahCompactSearchFields<Content: View>: View {
     }
 }
 
-/// One opaque search surface and the original moving monochrome border.
-struct IumrahAnimatedSearchBorder: ViewModifier {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.scenePhase) private var scenePhase
-    var radius: CGFloat = IumrahFoundation.Radius.hero
-    var guidance: Bool = false
-    var greenAccent: Bool = false
-    var animate: Bool = true
-    var forceOnEfficiency = false
+/// Static search and help surface with the same shape for clipping and border.
+struct IumrahSearchCardSurface: ViewModifier {
+    var radius: CGFloat = IumrahDesign.cardRadius
+
     func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         content
-            .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
-            .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+            .background(Color.iumrahCardBackground, in: shape)
+            .clipShape(shape)
             .overlay {
-                if animate { IumrahDecorativeTimeline(maxFPS: 24, staticWhenConstrained: !forceOnEfficiency) { date in
-                    let rotation = reduceMotion ? 0 : date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 5) * 72
-                    RoundedRectangle(cornerRadius: radius, style: .continuous)
-                        .strokeBorder(AngularGradient(colors: greenAccent ? [Color(red: 0.08, green: 0.55, blue: 0.30), Color(red: 0.40, green: 0.88, blue: 0.55), .white, Color(red: 0.14, green: 0.65, blue: 0.39), Color(red: 0.08, green: 0.55, blue: 0.30)] : guidance ? [Color(red: 0.96, green: 0.66, blue: 0.08), Color(red: 1, green: 0.83, blue: 0.33), .white, Color(red: 1, green: 0.92, blue: 0.65), Color(red: 0.96, green: 0.66, blue: 0.08)] : [.black, .black, .white, .gray, .black, .white, .black],
-                            center: .center, startAngle: .degrees(rotation), endAngle: .degrees(rotation + 360)), lineWidth: 3)
-                        .allowsHitTesting(false)
-                } } else {
-                    RoundedRectangle(cornerRadius: radius, style: .continuous)
-                        .strokeBorder(Color.primary.opacity(0.20), lineWidth: 1)
-                        .allowsHitTesting(false)
-                }
+                shape.strokeBorder(Color.iumrahLine, lineWidth: 0.75).allowsHitTesting(false)
             }
     }
 }

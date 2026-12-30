@@ -37,7 +37,7 @@ struct IumrahHomeEditorialCard<Media: View>: View {
     var compact = false
     var symbol = "arrow.up.forward"
     let media: () -> Media
-    @ScaledMetric(relativeTo: .body) private var panelHeight: CGFloat = 192
+    @ScaledMetric(relativeTo: .body) private var panelHeight: CGFloat = 144
     @Environment(\.dynamicTypeSize) private var typeSize
     init(eyebrow: String, title: String, subtitle: String, compact: Bool = false, symbol: String = "arrow.up.forward", @ViewBuilder media: @escaping () -> Media) {
         self.eyebrow = eyebrow; self.title = title; self.subtitle = subtitle
@@ -50,7 +50,7 @@ struct IumrahHomeEditorialCard<Media: View>: View {
                 media().frame(width: proxy.size.width, height: proxy.size.height).clipped()
             }
             .frame(height: IumrahHomeCardGeometry.mediaHeight * scale)
-            .background(Color(white: 0.93))
+            .background(Color.iumrahRaisedBackground)
             .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: compact ? 5 : 10) {
                 if !eyebrow.isEmpty {
@@ -70,9 +70,7 @@ struct IumrahHomeEditorialCard<Media: View>: View {
             .background(Color.iumrahCardBackground)
         }
         .containerRelativeFrame(.horizontal) { width, _ in IumrahHomeCardGeometry.width(width, accessibility: typeSize.isAccessibilitySize, compact: compact) }
-        .background(Color.iumrahCardBackground)
-        .clipShape(RoundedRectangle(cornerRadius: IumrahHomeCardGeometry.radius, style: .continuous))
-        .overlay { RoundedRectangle(cornerRadius: IumrahHomeCardGeometry.radius, style: .continuous).strokeBorder(Color.primary.opacity(0.07), lineWidth: 0.75) }
+        .iumrahSurface(radius: IumrahHomeCardGeometry.radius)
         .contentShape(RoundedRectangle(cornerRadius: IumrahHomeCardGeometry.radius, style: .continuous))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel([eyebrow, title, subtitle].filter { !$0.isEmpty }.joined(separator: ", "))
@@ -101,24 +99,23 @@ struct IumrahHomeOrbitCard: View {
     var centerText: String? = nil
     var services: [IumrahOrbitV5Service] = IumrahOrbitV5Service.showcase
     @Environment(\.dynamicTypeSize) private var typeSize
-    @ScaledMetric(relativeTo: .body) private var panelHeight: CGFloat = 192
+    @ScaledMetric(relativeTo: .body) private var panelHeight: CGFloat = 144
     @ScaledMetric(relativeTo: .headline) private var titleHeight: CGFloat = 40
     var body: some View {
         let height = IumrahHomeCardGeometry.mediaHeight + panelHeight
         let footer = max(height * 0.10, titleHeight)
         VStack(spacing: 0) {
             GeometryReader { proxy in
-                IumrahOrbitV5(services: services, diameter: min(340, min(proxy.size.width - 12, proxy.size.height - 8)), lightOnDark: true, logo: Image("HeaderWordmarkDark"), accessibilityTitle: title, centerText: centerText)
+                IumrahOrbitV5(services: services, diameter: min(340, min(proxy.size.width - 12, proxy.size.height - 8)), logo: Image("HeaderWordmarkLight").renderingMode(.template), accessibilityTitle: title, centerText: centerText)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }.frame(height: max(100, height - footer)).accessibilityHidden(true)
-            Text(title).font(.system(.headline, design: .default, weight: .semibold)).foregroundStyle(.white)
+            Text(title).font(.system(.headline, design: .default, weight: .semibold)).foregroundStyle(Color.iumrahInk)
                 .lineLimit(typeSize.isAccessibilitySize ? 3 : 2).minimumScaleFactor(0.8)
                 .multilineTextAlignment(.center).padding(.horizontal, 14)
                 .frame(maxWidth: .infinity, minHeight: footer)
         }
         .containerRelativeFrame(.horizontal) { width, _ in IumrahHomeCardGeometry.width(width, accessibility: typeSize.isAccessibilitySize) }
-        .background(Color.black)
-        .clipShape(RoundedRectangle(cornerRadius: IumrahHomeCardGeometry.radius, style: .continuous))
+        .iumrahSurface(radius: IumrahHomeCardGeometry.radius, fill: .iumrahTertiaryBackground)
         .contentShape(RoundedRectangle(cornerRadius: IumrahHomeCardGeometry.radius, style: .continuous))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel([title, centerText].compactMap { $0 }.joined(separator: ", "))

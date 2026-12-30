@@ -3,7 +3,6 @@ import SwiftUI
 /// Discovery uses the same foundation as the rest of iumrah. This layer only
 /// expresses reusable presentation roles; providers and stores own all facts.
 enum IumrahDiscoveryLayout {
-    static let searchOverlap: CGFloat = 40
     static let formSpacing = IumrahFoundation.Space.sm
     static let resultSpacing = IumrahFoundation.Space.md
     static let sectionSpacing = IumrahFoundation.Space.section
@@ -11,8 +10,6 @@ enum IumrahDiscoveryLayout {
     static let readableWidth: CGFloat = 570
 }
 
-/// Content filters are opaque, not simulated glass. Native Liquid Glass stays
-/// with navigation/search chrome. Every filter has a full 44pt hit target.
 struct IumrahDiscoveryFilterLabel: View {
     let title: String
     var symbol: String? = nil
@@ -29,11 +26,11 @@ struct IumrahDiscoveryFilterLabel: View {
             if menu { Image(systemName: "chevron.down").font(.caption2.weight(.semibold)).accessibilityHidden(true) }
         }
         .padding(.horizontal, IumrahFoundation.Space.md)
-        .padding(.vertical, IumrahFoundation.Space.xs)
+        .padding(.vertical, 9)
         .frame(minHeight: IumrahFoundation.Size.minimumTapTarget)
-        .foregroundStyle(selected ? Color.iumrahPrimaryButtonText : Color.primary)
-        .background(selected ? Color.iumrahPrimaryButtonBackground : Color.iumrahCardBackground, in: Capsule())
-        .overlay { Capsule().strokeBorder(Color.primary.opacity(selected ? 0 : 0.09), lineWidth: 0.75).allowsHitTesting(false) }
+        .foregroundStyle(selected ? Color.iumrahOnAccent : Color.iumrahInk)
+        .background(selected ? Color.iumrahAccent : Color.iumrahRaisedBackground, in: Capsule())
+        .accessibilityAddTraits(selected ? .isSelected : [])
         .contentShape(Capsule())
     }
 }

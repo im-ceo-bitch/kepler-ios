@@ -74,7 +74,6 @@ struct IumrahIdentityDomeCard: View {
                 RoundedRectangle(cornerRadius: 22, style: .continuous)
                     .strokeBorder(Color.white.opacity(0.085), lineWidth: 0.8)
             }
-            .shadow(color: .black.opacity(0.18), radius: 22, y: 12)
     }
 
     private var frontFace: some View {
@@ -94,7 +93,7 @@ struct IumrahIdentityDomeCard: View {
 
                     Text("iumrah ID")
                         .font(.system(size: 22, weight: .semibold, design: .default))
-                        .tracking(-0.35)
+
                         .foregroundStyle(.white)
                         .padding(.leading, 18)
                         .padding(.top, 16)
@@ -121,7 +120,7 @@ struct IumrahIdentityDomeCard: View {
                 VStack(alignment: .leading, spacing: 0) {
                     Text("iumrah ID")
                         .font(.system(size: 20, weight: .semibold, design: .default))
-                        .tracking(-0.3)
+
                         .foregroundStyle(.white.opacity(0.96))
 
                     Spacer(minLength: 10)
@@ -130,7 +129,7 @@ struct IumrahIdentityDomeCard: View {
                         HStack(alignment: .center, spacing: 18) {
                             Text(displayName)
                                 .font(.system(size: min(32.0, max(25.0, proxy.size.width * 0.078)), weight: .semibold, design: .default))
-                                .tracking(-0.55)
+
                                 .foregroundStyle(.white)
                                 .lineLimit(2)
                                 .minimumScaleFactor(0.70)
@@ -141,7 +140,7 @@ struct IumrahIdentityDomeCard: View {
                     } else {
                         Text(displayName)
                             .font(.system(size: nameSize, weight: .semibold, design: .default))
-                            .tracking(-0.5)
+
                             .foregroundStyle(.white)
                             .lineLimit(2)
                             .minimumScaleFactor(0.72)
@@ -172,7 +171,7 @@ struct IumrahIdentityDomeCard: View {
                                 .font(.system(size: 11, weight: .medium, design: .default))
                                 .foregroundStyle(.white.opacity(0.46))
                             Text(normalizedID(data.iumrahID))
-                                .font(.system(size: 17, weight: .semibold, design: .default))
+                                .font(.headline)
                                 .monospacedDigit()
                                 .foregroundStyle(.white.opacity(0.92))
                         }
@@ -380,31 +379,6 @@ struct IumrahIdentityDomeCard: View {
 
         return output.sorted { $0.depth < $1.depth }
     }()
-}
-
-struct IumrahAccountIdentityHeroCard: View {
-    let profile: IumrahAccountProfile
-    let language: AppSettingsStore.Language
-    let publicIdentityURL: String
-    let copyMessage: String?
-    let onCopy: () -> Void
-
-    var body: some View {
-        IumrahIdentityDomeCard(
-            data: IumrahIdentityCardData(
-                iumrahID: profile.iumrahID,
-                displayName: profile.displayName,
-                phone: nil,
-                email: nil
-            ),
-            language: language,
-            copyMessage: copyMessage,
-            allowsFlip: true,
-            publicIdentityURL: publicIdentityURL,
-            showsPublicIdentityQR: true,
-            onCopy: onCopy
-        )
-    }
 }
 
 private struct IdentityDomePoint {

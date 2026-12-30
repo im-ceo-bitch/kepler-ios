@@ -16,9 +16,7 @@ struct UmrahFlowNavigatorSheet: View {
         _selectedStage = State(initialValue: flow.stage)
     }
 
-    private var palette: UmrahFlowPalette {
-        colorScheme == .dark ? .dark : .light
-    }
+    private let palette = UmrahFlowPalette.standard
 
     var body: some View {
         VStack(spacing: 16) {
@@ -30,14 +28,14 @@ struct UmrahFlowNavigatorSheet: View {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(UmrahFlowCopy.chooseStage(store.guideLanguage))
-                        .font(.system(size: 23, weight: .bold, design: .default))
+                        .font(IumrahType.sectionTitle)
                         .foregroundStyle(palette.textPrimary)
                     Text(stageTitle(flow.stage))
                         .font(.system(size: 13, weight: .medium, design: .default))
                         .foregroundStyle(palette.textSecondary)
                 }
                 Spacer()
-                UmrahGlassIconButton(
+                UmrahIconButton(
                     systemName: "xmark",
                     foreground: palette.textPrimary,
                     accessibilityLabel: store.text("close_button", fallback: "Close")
@@ -45,7 +43,7 @@ struct UmrahFlowNavigatorSheet: View {
                     dismiss()
                 }
             }
-            .padding(.horizontal, 20)
+            .padding(.horizontal, IumrahDesign.pagePadding)
 
             ScrollView {
                 LazyVStack(spacing: 9) {
@@ -53,7 +51,7 @@ struct UmrahFlowNavigatorSheet: View {
                         stageButton(stage)
                     }
                 }
-                .padding(.horizontal, 20)
+                .padding(.horizontal, IumrahDesign.pagePadding)
                 .padding(.vertical, 2)
             }
             .scrollIndicators(.hidden)
@@ -70,8 +68,8 @@ struct UmrahFlowNavigatorSheet: View {
                         .font(.system(size: 16, weight: .bold, design: .default))
                         .foregroundStyle(colorScheme == .dark ? .black : .white)
                         .frame(maxWidth: .infinity)
-                        .frame(height: 56)
-                        .iumrahGlass(in: Capsule(), interactive: true, tint: palette.accent.opacity(0.56))
+                        .frame(minHeight: IumrahDesign.controlHeight)
+                        .iumrahControlSurface(in: Capsule(), tint: Color.iumrahAccent)
                 }
                 .buttonStyle(.plain)
 
@@ -84,11 +82,11 @@ struct UmrahFlowNavigatorSheet: View {
                         .foregroundStyle(palette.danger)
                         .frame(maxWidth: .infinity)
                         .frame(height: 52)
-                        .iumrahGlass(in: Capsule(), interactive: true, tint: palette.danger.opacity(0.08))
+                        .iumrahControlSurface(in: Capsule(), tint: palette.danger.opacity(0.08))
                 }
                 .buttonStyle(.plain)
             }
-            .padding(.horizontal, 20)
+            .padding(.horizontal, IumrahDesign.pagePadding)
             .padding(.bottom, 18)
         }
         .presentationDetents([.fraction(0.72), .large])
@@ -110,7 +108,7 @@ struct UmrahFlowNavigatorSheet: View {
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(selected ? (colorScheme == .dark ? Color.black : Color.white) : palette.textSecondary)
                     .frame(width: 38, height: 38)
-                    .iumrahGlass(in: Circle(), interactive: true, tint: selected ? palette.accent.opacity(0.56) : nil)
+                    .iumrahControlSurface(in: Circle(), tint: selected ? Color.iumrahAccent : nil)
 
                 Text(stageTitle(stage))
                     .font(.system(size: 15, weight: .semibold, design: .default))
@@ -127,10 +125,9 @@ struct UmrahFlowNavigatorSheet: View {
             }
             .padding(.horizontal, 13)
             .frame(height: 58)
-            .iumrahGlass(
+            .iumrahControlSurface(
                 in: RoundedRectangle(cornerRadius: 22, style: .continuous),
-                interactive: true,
-                tint: selected ? palette.accent.opacity(0.14) : nil
+                tint: selected ? Color.iumrahAccent : nil
             )
         }
         .buttonStyle(.plain)

@@ -57,8 +57,7 @@ struct IumrahBookingCreatedContent: View {
         VStack(spacing: 0) {
             HStack(alignment: .firstTextBaseline) {
                 Text("iumrah")
-                    .font(.system(size: 26, weight: .semibold, design: .default))
-                    .tracking(-0.8)
+                    .font(IumrahType.sectionTitle)
                 Spacer(minLength: 8)
                 if let number = current.bookingNumber, number > 0 {
                     Text("#" + String(format: "%04d", number))
@@ -66,13 +65,13 @@ struct IumrahBookingCreatedContent: View {
                         .foregroundStyle(.white.opacity(0.85))
                 }
             }
-            .padding(.horizontal, 18)
+            .padding(.horizontal, IumrahDesign.cardPadding)
             .padding(.top, 17)
 
             IumrahBookingDomeAnimation()
                 .frame(height: 108)
                 .clipped()
-                .padding(.horizontal, 18)
+                .padding(.horizontal, IumrahDesign.cardPadding)
 
             VStack(alignment: .leading, spacing: 6) {
                 HStack(alignment: .bottom, spacing: 10) {
@@ -89,7 +88,7 @@ struct IumrahBookingCreatedContent: View {
                             .font(.caption)
                             .foregroundStyle(.white.opacity(0.65))
                         Text(current.booking.totalUsd, format: .currency(code: "USD"))
-                            .font(.system(size: 24, weight: .semibold, design: .default).monospacedDigit())
+                            .font(IumrahType.sectionTitle.monospacedDigit())
                             .lineLimit(1)
                             .minimumScaleFactor(0.6)
                     }
@@ -105,12 +104,10 @@ struct IumrahBookingCreatedContent: View {
                 .font(.caption2)
                 .foregroundStyle(.white.opacity(0.70))
             }
-            .padding(18)
+            .padding(IumrahDesign.cardPadding)
         }
         .foregroundStyle(.white)
-        .background(Color(red: 0.035, green: 0.035, blue: 0.04), in: RoundedRectangle(cornerRadius: 24))
-        .overlay { RoundedRectangle(cornerRadius: 24).strokeBorder(.white.opacity(0.09), lineWidth: 1) }
-        .shadow(color: .black.opacity(0.15), radius: 12, y: 6)
+        .iumrahSurface(fill: .black, stroke: .white.opacity(0.09))
         .offset(y: cardLift ? -3 : 0)
         .accessibilityElement(children: .combine)
     }
@@ -120,7 +117,7 @@ struct IumrahBookingCreatedContent: View {
             IumrahSuccessMark(revealed: tickVisible)
                 .opacity(ringVisible ? 1 : 0)
             Text(t(.created))
-                .font(.system(.title2, design: .default).weight(.bold))
+                .font(IumrahType.sectionTitle)
                 .multilineTextAlignment(.center)
                 .accessibilityAddTraits(.isHeader)
             Text(t(current.isCheckingAvailability ? .noPayment : .updatedBody))
@@ -145,7 +142,7 @@ struct IumrahBookingCreatedContent: View {
                                 .font(.subheadline.weight(.semibold))
                             if let remaining, remaining > 0 {
                                 Text(String(format: "%02d:%02d", remaining / 60, remaining % 60))
-                                    .font(.system(size: 32, weight: .semibold, design: .default).monospacedDigit())
+                                    .font(IumrahType.display.monospacedDigit())
                                     .contentTransition(.numericText())
                                     .accessibilityLabel(t(.estimate))
                             } else if remaining == nil {
@@ -175,9 +172,9 @@ struct IumrahBookingCreatedContent: View {
                     .font(.footnote).foregroundStyle(.secondary)
             }
         }
-        .padding(16)
+        .padding(IumrahDesign.cardPadding)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 20))
+        .iumrahSurface()
     }
 
     private func receiptCopy(_ ru: String, _ en: String, _ uz: String, _ cy: String) -> String {
@@ -211,8 +208,8 @@ struct IumrahBookingCreatedContent: View {
         }
         .font(.subheadline)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(16)
-        .background(Color.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 20))
+        .padding(IumrahDesign.cardPadding)
+        .iumrahSurface()
     }
 
     private var notificationChannels: some View {
@@ -223,7 +220,7 @@ struct IumrahBookingCreatedContent: View {
                     Image(systemName: contact.isEmail ? "envelope" : "message")
                         .font(.title3.weight(.medium))
                         .frame(width: 42, height: 42)
-                        .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))
+                        .background(Color.iumrahRaisedBackground, in: Circle())
                     VStack(alignment: .leading, spacing: 4) {
                         Text(contact.isEmail ? t(.email) : "SMS").font(.subheadline.weight(.semibold))
                         Text(contact.value).font(.footnote).foregroundStyle(.secondary)
@@ -243,7 +240,7 @@ struct IumrahBookingCreatedContent: View {
                 Image(systemName: "bell.badge")
                     .font(.title3.weight(.medium))
                     .frame(width: 42, height: 42)
-                    .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))
+                    .background(Color.iumrahRaisedBackground, in: Circle())
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Push").font(.subheadline.weight(.semibold))
                     Text(push.statusText(language: settings.language))
@@ -265,9 +262,9 @@ struct IumrahBookingCreatedContent: View {
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(16)
+        .padding(IumrahDesign.cardPadding)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 20))
+        .iumrahSurface()
     }
 
     private var nextSteps: some View {
@@ -278,8 +275,8 @@ struct IumrahBookingCreatedContent: View {
             step("3", t(.documents), t(.documentsBody))
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(16)
-        .background(Color.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 20))
+        .padding(IumrahDesign.cardPadding)
+        .iumrahSurface()
     }
 
     private func step(_ number: String, _ title: String, _ detail: String) -> some View {

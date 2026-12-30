@@ -6,9 +6,7 @@ struct SunnahDuaSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
 
-    private var palette: UmrahFlowPalette {
-        colorScheme == .dark ? .dark : .light
-    }
+    private let palette = UmrahFlowPalette.standard
 
     var body: some View {
         ZStack {
@@ -26,7 +24,7 @@ struct SunnahDuaSheet: View {
                         .padding(.horizontal, 18)
                         .padding(.vertical, 13)
                         .frame(maxWidth: .infinity)
-                        .iumrahGlass(in: Capsule())
+                        .iumrahControlSurface(in: Capsule())
 
                     UmrahAnimatedText(
                         text: "رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً، وَفِي الآخِرَةِ حَسَنَةً، وَقِنَا عَذَابَ النَّارِ",
@@ -50,7 +48,7 @@ struct SunnahDuaSheet: View {
                         .padding(.horizontal, 18)
                         .padding(.vertical, 14)
                         .frame(maxWidth: .infinity)
-                        .iumrahGlass(in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                        .iumrahControlSurface(in: RoundedRectangle(cornerRadius: IumrahDesign.cardRadius, style: .continuous))
 
                     Text(store.text("tawaf_common_text4", fallback: "Ask Allah in your own words."))
                         .font(.system(size: 18, weight: .medium, design: .default))
@@ -58,7 +56,7 @@ struct SunnahDuaSheet: View {
                         .multilineTextAlignment(.center)
 
                     Text(store.text("tawaf_common_text1", fallback: "Keep your heart present and continue Tawaf calmly."))
-                        .font(.system(size: 22, weight: .bold, design: .default))
+                        .font(IumrahType.sectionTitle)
                         .foregroundStyle(palette.textPrimary)
                         .multilineTextAlignment(.center)
                         .padding(.top, 2)
@@ -78,7 +76,7 @@ struct SunnahDuaSheet: View {
         HStack(spacing: 14) {
             VStack(alignment: .leading, spacing: 3) {
                 Text(store.text("sunnah_dua_title", fallback: "Sunnah Dua"))
-                    .font(.system(size: 24, weight: .bold, design: .default))
+                    .font(IumrahType.sectionTitle)
                     .foregroundStyle(palette.textPrimary)
                 Text(store.text("tawaf_title", fallback: "Tawaf"))
                     .font(.system(size: 12, weight: .semibold, design: .default))
@@ -87,7 +85,7 @@ struct SunnahDuaSheet: View {
 
             Spacer()
 
-            UmrahGlassIconButton(
+            UmrahIconButton(
                 systemName: "xmark",
                 foreground: palette.textPrimary,
                 accessibilityLabel: store.text("close_button", fallback: "Close")

@@ -27,7 +27,7 @@ enum IumrahNotificationCategory: String, CaseIterable, Codable, Identifiable {
         case .prayer: return "moon"
         case .weather: return "cloud.sun"
         case .support: return "message"
-        case .offers: return "gift"
+        case .offers: return "tag"
         case .other: return "bell"
         }
     }

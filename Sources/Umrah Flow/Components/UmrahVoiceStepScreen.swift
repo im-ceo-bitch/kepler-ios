@@ -33,9 +33,7 @@ struct UmrahVoiceStepScreen: View {
 
     @Environment(\.colorScheme) private var colorScheme
 
-    private var palette: UmrahFlowPalette {
-        colorScheme == .dark ? .dark : .light
-    }
+    private let palette = UmrahFlowPalette.standard
 
     private var isCurrentPlaying: Bool {
         audio.currentKey == audioKey && audio.isPlaying
@@ -132,7 +130,7 @@ struct UmrahVoiceStepScreen: View {
                         }
                         .padding(.horizontal, 16)
                         .frame(minHeight: 44)
-                        .iumrahGlass(in: Capsule(), interactive: true)
+                        .iumrahControlSurface(in: Capsule())
                     }
                     .buttonStyle(.plain)
                     .disabled(!audioAvailable && !isCurrentLoading)
@@ -191,7 +189,7 @@ struct UmrahVoiceStepScreen: View {
                     .font(.system(size: 20, weight: .semibold))
                     .foregroundStyle(palette.accent)
                     .frame(width: 46, height: 46)
-                    .iumrahGlass(in: Circle())
+                    .iumrahControlSurface(in: Circle())
                     .umrahEntranceMotion()
             }
 
@@ -258,7 +256,7 @@ struct UmrahVoiceStepScreen: View {
                         .foregroundStyle(palette.textPrimary)
                         .padding(.horizontal, 17)
                         .frame(height: 44)
-                        .iumrahGlass(in: Capsule(), interactive: true)
+                        .iumrahControlSurface(in: Capsule())
                 }
                 .buttonStyle(.plain)
                 .padding(.top, 2)
@@ -333,12 +331,10 @@ struct UmrahSideStepButton: View {
 
     @Environment(\.colorScheme) private var colorScheme
 
-    private var palette: UmrahFlowPalette {
-        colorScheme == .dark ? .dark : .light
-    }
+    private let palette = UmrahFlowPalette.standard
 
     var body: some View {
-        IumrahGlassIconButton(systemName: systemName, size: 54, fontSize: 18,
+        IumrahIconButton(systemName: systemName, size: 54, fontSize: 18,
             foreground: emphasized ? (colorScheme == .dark ? Color.black : Color.white) : palette.textPrimary,
             tint: emphasized ? palette.accent.opacity(colorScheme == .dark ? 0.48 : 0.56) : nil,
             accessibilityLabel: accessibilityLabel, action: action)

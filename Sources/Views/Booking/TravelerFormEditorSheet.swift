@@ -83,9 +83,10 @@ struct TravelerFormEditorSheet: View {
                                     .font(.caption.weight(.bold))
                                     .foregroundStyle(.tertiary)
                             }
-                            .padding(.horizontal, 14)
+                            .padding(.horizontal, IumrahDesign.cardPadding)
+                            .padding(.vertical, IumrahFoundation.Space.sm)
                             .frame(minHeight: 66)
-                            .iumrahGlass(in: RoundedRectangle(cornerRadius: 19, style: .continuous), interactive: true)
+                            .iumrahSurface(radius: IumrahDesign.compactRadius, fill: .iumrahRaisedBackground, stroke: .clear)
                         }
                         .buttonStyle(.plain)
                     }
@@ -140,7 +141,7 @@ struct TravelerFormEditorSheet: View {
                                 }
                                 .padding(.horizontal, 14)
                                 .frame(minHeight: 56)
-                                .background(Color.iumrahRaisedBackground, in: RoundedRectangle(cornerRadius: 19, style: .continuous))
+                                .iumrahSurface(radius: IumrahDesign.compactRadius, fill: .iumrahRaisedBackground, stroke: .clear)
                             }
                         }
                     }
@@ -160,9 +161,9 @@ struct TravelerFormEditorSheet: View {
                     Button { Task { await save() } } label: {
                         HStack(spacing: 10) {
                             if isSaving { ProgressView().tint(.white) }
-                            
+
                             Text(tr("Save pilgrim", "Сохранить анкету", "Anketani saqlash", "Анкетани сақлаш"))
-                            
+
                         }
                     }
                     .buttonStyle(IumrahPrimaryButtonStyle())
@@ -216,7 +217,7 @@ struct TravelerFormEditorSheet: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(15)
-        .background(Color.iumrahCareLight.opacity(0.085), in: RoundedRectangle(cornerRadius: 21, style: .continuous))
+        .iumrahSurface(radius: IumrahDesign.compactRadius, fill: Color.iumrahCareLight.opacity(0.085), stroke: .clear)
     }
 
     private var relationshipRow: some View {
@@ -246,9 +247,7 @@ struct TravelerFormEditorSheet: View {
                 Spacer(minLength: 8)
                 Image(systemName: "chevron.down").font(.caption.weight(.bold)).foregroundStyle(.tertiary)
             }
-            .padding(.horizontal, 16)
-            .frame(height: 60)
-            .background(Color.iumrahRaisedBackground, in: RoundedRectangle(cornerRadius: 19, style: .continuous))
+            .iumrahFieldSurface()
         }
     }
 
@@ -306,9 +305,7 @@ struct TravelerFormEditorSheet: View {
                     .font(.caption.weight(.bold))
                     .foregroundStyle(.tertiary)
             }
-            .padding(.horizontal, 16)
-            .frame(height: 56)
-            .iumrahGlass(in: RoundedRectangle(cornerRadius: 19, style: .continuous), interactive: true)
+            .iumrahFieldSurface()
         }
     }
 
@@ -384,11 +381,7 @@ struct TravelerFormEditorSheet: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.red.opacity(0.07), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .strokeBorder(Color.red.opacity(0.16), lineWidth: 0.8)
-        }
+        .iumrahSurface(radius: IumrahDesign.compactRadius, fill: Color.red.opacity(0.07), stroke: Color.red.opacity(0.16))
     }
 
     private func section<Content: View>(_ title: String, icon: String, @ViewBuilder content: () -> Content) -> some View {

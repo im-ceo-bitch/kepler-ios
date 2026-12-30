@@ -38,11 +38,8 @@
 	<string>Bluetooth используется только по вашему запросу для поиска доверенного близкого поблизости.</string>
 	<key>NSNearbyInteractionUsageDescription</key>
 	<string>Точный поиск помогает найти выбранного близкого рядом, когда оба участника открыли поиск.</string>
-	<!-- The five root-tab status bars overlay a fixed black signature surface. -->
 	<key>UIViewControllerBasedStatusBarAppearance</key>
-	<false/>
-	<key>UIStatusBarStyle</key>
-	<string>UIStatusBarStyleLightContent</string>
+	<true/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>

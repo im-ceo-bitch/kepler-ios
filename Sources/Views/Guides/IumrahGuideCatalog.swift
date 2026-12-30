@@ -19,7 +19,7 @@ struct IumrahManualGuideCatalog: View {
                     Stepper(t("Взрослых", "Adults", "Kattalar", "Катталар") + ": \(manual.adults)", value: $manual.adults, in: 1...6).iumrahDiscoveryFormRow()
                     Button(t("Применить", "Apply", "Qo‘llash", "Қўллаш")) { manual.routeConfigured = true; withAnimation { expanded = false } }.buttonStyle(IumrahPrimaryButtonStyle())
                 }.tint(.primary)
-            }.padding(.top, -IumrahDiscoveryLayout.searchOverlap)
+            }
             IumrahGuideCatalog(trip: manual.plannedTrip, preference: manual.guidePreference, priceText: nil, includeTeam: true) { preference in
                 manual.guidePreference = preference
                 chrome.openHotels(board: .summary)
@@ -54,8 +54,7 @@ struct IumrahGuideCatalog: View {
         return value.isEmpty ? guides : guides.filter { [$0.displayName, $0.localizedBio(settings.language), $0.roleTitle].joined(separator: " ").localizedCaseInsensitiveContains(value) }
     }
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            hero
+        VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 6) {
                 Text(t("Ваши персональные гиды", "Your personal guides", "Shaxsiy gidlaringiz", "Шахсий гидларингиз")).font(.system(.title2, design: .default, weight: .bold)).accessibilityAddTraits(.isHeader)
                 Text(t("Познакомьтесь с командой до вылета. Один гид для вашей семьи.", "Meet the team before departure. One guide for your family.", "Parvozdan oldin jamoa bilan tanishing. Oilangiz uchun bitta gid.", "Парвоздан олдин жамоа билан танишинг. Оилангиз учун битта гид.")).font(.subheadline).foregroundStyle(.secondary)
@@ -87,6 +86,7 @@ struct IumrahGuideCatalog: View {
                 }
                 Label(t("Личные контакты назначенного гида доступны после подтверждения оплаты.", "Assigned guide contacts are available after payment confirmation.", "Biriktirilgan gid kontaktlari to‘lov tasdiqlangach ochiladi.", "Бириктирилган гид контактлари тўлов тасдиқлангач очилади."), systemImage: "lock.shield").font(.footnote).foregroundStyle(.secondary).guideSurface()
             }
+            hero
             IumrahGuideProgram(trip: trip)
             costCard
             brandClosing
@@ -110,16 +110,15 @@ struct IumrahGuideCatalog: View {
     private var hero: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(t("Одна семья. Один персональный гид.", "One family. One personal guide.", "Bir oila. Bir shaxsiy gid.", "Бир оила. Бир шахсий гид.")).font(.system(.title2, design: .default, weight: .bold)).fixedSize(horizontal: false, vertical: true)
-            Text(t("От встречи в аэропорту до завершения путешествия.", "From airport welcome to the end of your journey.", "Aeroportdagi uchrashuvdan safar yakunigacha.", "Аэропортдаги учрашувдан сафар якунигача.")).font(.subheadline).foregroundStyle(.white.opacity(0.74))
-            Rectangle().fill(.white.opacity(0.18)).frame(height: 1)
+            Text(t("От встречи в аэропорту до завершения путешествия.", "From airport welcome to the end of your journey.", "Aeroportdagi uchrashuvdan safar yakunigacha.", "Аэропортдаги учрашувдан сафар якунигача.")).font(.subheadline).foregroundStyle(Color.iumrahMuted)
+            Divider()
             LazyVGrid(columns: [GridItem(.flexible(), alignment: .leading), GridItem(.flexible(), alignment: .leading)], alignment: .leading, spacing: 12) {
                 heroFact("person.2", t("Личное сопровождение", "Personal accompaniment", "Shaxsiy hamrohlik", "Шахсий ҳамроҳлик"))
                 heroFact("airplane.arrival", t("Встреча в аэропорту", "Airport welcome", "Aeroportda kutib olish", "Аэропортда кутиб олиш"))
                 heroFact("book", t("Обучение умре", "Umrah preparation", "Umraga tayyorgarlik", "Умрага тайёргарлик"))
                 heroFact("heart", t("Персональная забота", "Personal care", "Shaxsiy g‘amxo‘rlik", "Шахсий ғамхўрлик"))
             }
-        }.padding(18).foregroundStyle(.white).frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color(white: 0.067), in: RoundedRectangle(cornerRadius: 24))
+        }.guideSurface()
     }
     private func heroFact(_ symbol: String, _ title: String) -> some View {
         HStack(alignment: .center, spacing: 7) {
@@ -152,10 +151,10 @@ struct IumrahGuideCatalog: View {
     }
     private var brandClosing: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(t("Путешествуйте самостоятельно, но не в одиночку.", "Travel independently, but not alone.", "Mustaqil sayohat qiling, ammo yolg‘iz emas.", "Мустақил саёҳат қилинг, аммо ёлғиз эмас.")).foregroundStyle(.white.opacity(0.75))
-            Rectangle().fill(.white.opacity(0.2)).frame(height: 1)
+            Text(t("Путешествуйте самостоятельно, но не в одиночку.", "Travel independently, but not alone.", "Mustaqil sayohat qiling, ammo yolg‘iz emas.", "Мустақил саёҳат қилинг, аммо ёлғиз эмас.")).foregroundStyle(Color.iumrahMuted)
+            Divider()
             Text(t("Ближе к своим близким. Ближе к поклонению.", "Closer to loved ones. Closer to worship.", "Yaqinlaringizga yaqinroq. Ibodatga yaqinroq.", "Яқинларингизга яқинроқ. Ибодатга яқинроқ.")).font(.footnote.weight(.semibold))
-        }.padding(24).frame(maxWidth: .infinity, alignment: .leading).foregroundStyle(.white).background(Color.black, in: RoundedRectangle(cornerRadius: 30))
+        }.guideSurface()
     }
     private func choose(_ guide: IumrahPublicProfile) {
         guard !loading, !failed, guides.contains(where: { $0.id == guide.id && $0.guideAvailable == true }) else { return }
@@ -206,7 +205,6 @@ private struct IumrahTeamIdentity: View {
 
 private struct IumrahTeamDirectoryCard: View {
     @EnvironmentObject private var settings: AppSettingsStore
-    @Environment(\.colorScheme) private var colorScheme
     let member: IumrahPublicProfile
     let onDetails: () -> Void
     let onConsult: () -> Void
@@ -218,22 +216,18 @@ private struct IumrahTeamDirectoryCard: View {
                     IumrahTeamAvatar(member: member, size: 68)
                     IumrahTeamIdentity(member: member)
                     Spacer(minLength: 0)
-                    Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+                    Image(systemName: "chevron.forward").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
                 }.frame(maxWidth: .infinity, alignment: .leading)
             }.buttonStyle(.plain)
             let description = member.localizedBio(settings.language)
             if !description.isEmpty { Text(description).font(.subheadline).foregroundStyle(.secondary).lineLimit(3) }
             if member.isOwner {
-                Label(t("На связи для консультаций", "Available for consultations", "Maslahat uchun aloqada", "Маслаҳат учун алоқада"), systemImage: "message").font(.footnote.weight(.medium)).foregroundStyle(Color(red: 0.53, green: 0.79, blue: 0.63))
+                Label(t("На связи для консультаций", "Available for consultations", "Maslahat uchun aloqada", "Маслаҳат учун алоқада"), systemImage: "message").font(.footnote.weight(.medium)).foregroundStyle(Color.iumrahJourneyGreen)
             }
             Button(action: onConsult) {
                 Text(t("Проконсультироваться", "Consult", "Maslahat olish", "Маслаҳат олиш")).font(.system(.subheadline, design: .default, weight: .semibold))
-                    .frame(maxWidth: .infinity, minHeight: 44).foregroundStyle(.black).background(.white, in: Capsule())
-                    .overlay { Capsule().strokeBorder(Color.black.opacity(member.isOwner ? 0 : 0.12), lineWidth: 1) }
-            }.buttonStyle(IumrahDashboardPressStyle())
-        }.padding(16).frame(maxWidth: .infinity, alignment: .leading)
-            .background(member.isOwner ? Color(white: 0.09) : Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 24))
-            .environment(\.colorScheme, member.isOwner ? .dark : colorScheme)
+            }.buttonStyle(IumrahSecondaryButtonStyle())
+        }.guideSurface()
     }
 }
 
@@ -251,8 +245,7 @@ struct IumrahTeamProfileSheet: View {
                         IumrahTeamAvatar(member: member, size: 80)
                         IumrahTeamIdentity(member: member)
                         Spacer(minLength: 0)
-                    }.padding(18).frame(maxWidth: .infinity, alignment: .leading)
-                        .foregroundStyle(.white).background(Color(white: 0.08), in: RoundedRectangle(cornerRadius: 24)).environment(\.colorScheme, .dark)
+                    }.guideSurface()
                     if member.roleKind.lowercased() == "guide" {
                         VStack(alignment: .leading, spacing: 8) {
                             if let years = member.experienceYears, years > 0 { Label(t("Опыт: \(years) г.", "Experience: \(years) years", "Tajriba: \(years) yil", "Тажриба: \(years) йил"), systemImage: "clock") }
@@ -271,8 +264,8 @@ struct IumrahTeamProfileSheet: View {
             }.background(Color.iumrahPageBackground)
                 .navigationTitle(t("Профиль", "Profile", "Profil", "Профиль"))
                 .navigationBarTitleDisplayMode(.inline)
-                .toolbarBackground(Color.iumrahHeaderBackground, for: .navigationBar).toolbarBackground(.visible, for: .navigationBar).toolbarColorScheme(.dark, for: .navigationBar)
-                .toolbar { ToolbarItem(placement: .cancellationAction) { Button(t("Закрыть", "Close", "Yopish", "Ёпиш")) { dismiss() }.tint(.white) } }
+                .toolbarBackground(Color.iumrahPageBackground, for: .navigationBar).toolbarBackground(.visible, for: .navigationBar)
+                .toolbar { ToolbarItem(placement: .cancellationAction) { Button(t("Закрыть", "Close", "Yopish", "Ёпиш")) { dismiss() }.tint(Color.iumrahInk) } }
         }
     }
 }
@@ -293,7 +286,7 @@ private struct IumrahGuideProfileCard: View {
                     IumrahTeamAvatar(member: guide, size: 68)
                     IumrahGuideIdentity(guide: guide)
                     Spacer(minLength: 0)
-                    Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+                    Image(systemName: "chevron.forward").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
                 }.frame(maxWidth: .infinity, alignment: .leading)
             }.buttonStyle(.plain)
             if !guide.localizedBio(settings.language).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
@@ -318,7 +311,7 @@ private struct IumrahGuideProfileCard: View {
     private var selectionButton: some View {
         Button(action: onSelect) {
             Text(selected ? t("✓ Выбран", "✓ Selected", "✓ Tanlangan", "✓ Танланган") : t("Выбрать гида", "Choose guide", "Gid tanlash", "Гид танлаш"))
-                
+
         }.buttonStyle(IumrahPrimaryButtonStyle()).disabled(guide.guideAvailable != true)
     }
 }
@@ -392,8 +385,7 @@ private struct IumrahGuideProfileSheet: View {
                             IumrahGuideAvailability(guide: guide)
                         }
                         Spacer(minLength: 0)
-                    }.padding(18).frame(maxWidth: .infinity, alignment: .leading)
-                        .foregroundStyle(.white).background(Color(white: 0.067), in: RoundedRectangle(cornerRadius: 24)).environment(\.colorScheme, .dark)
+                    }.guideSurface()
                     HStack(spacing: 12) {
                         if let years = guide.experienceYears, years > 0 {
                             VStack(spacing: 5) {
@@ -430,13 +422,13 @@ private struct IumrahGuideProfileSheet: View {
                 }.padding(18)
             }.background(Color.iumrahPageBackground)
             .navigationTitle(t("Профиль гида", "Guide profile", "Gid profili", "Гид профили")).navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(Color.iumrahHeaderBackground, for: .navigationBar).toolbarBackground(.visible, for: .navigationBar).toolbarColorScheme(.dark, for: .navigationBar)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(t("Закрыть", "Close", "Yopish", "Ёпиш")) { dismiss() }.tint(.white) } }
+            .toolbarBackground(Color.iumrahPageBackground, for: .navigationBar).toolbarBackground(.visible, for: .navigationBar)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(t("Закрыть", "Close", "Yopish", "Ёпиш")) { dismiss() }.tint(Color.iumrahInk) } }
             .safeAreaInset(edge: .bottom) {
                 VStack(spacing: 7) {
                     if let priceText, priceText != "—" { Text(priceText + " · " + t("в пакете", "in package", "paketda", "пакетда")).font(.footnote.weight(.semibold)) }
                     Button(selected ? t("✓ Выбран", "✓ Selected", "✓ Tanlangan", "✓ Танланган") : t("Добавить в мой пакет", "Add to my package", "Paketimga qo‘shish", "Пакетимга қўшиш"), action: onSelect).buttonStyle(IumrahPrimaryButtonStyle()).disabled(guide.guideAvailable != true)
-                }.padding(14).background(.regularMaterial)
+                }.padding(.horizontal, IumrahDesign.pagePadding).padding(.vertical, 12).background(Color.iumrahPageBackground)
             }
         }
     }

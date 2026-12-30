@@ -201,12 +201,6 @@ final class BookingStore: ObservableObject {
         let task: Task<IumrahCheckoutResponse, Error>
     }
     private var checkoutRequests: [String: CheckoutRequest] = [:]
-    private struct FriendsCacheEntry {
-        let value: IumrahFriendsBookingSummary
-        let accessToken: String
-        let date: Date
-    }
-    @Published private var checkoutFriendsCache: [String: FriendsCacheEntry] = [:]
 
     // Private in-memory cache only. Every read is scoped to the current session.
     func cachedCheckout(id: String, token: String?) -> IumrahCheckoutResponse? {
@@ -244,8 +238,8 @@ final class BookingStore: ObservableObject {
                 // Never retain a protected snapshot after authorization is rejected.
                 if self.bookingScopeGeneration == generation, self.checkoutRequests[id]?.id == requestID {
                     switch error {
-                    case APIError.status(let code) where [401, 403, 404].contains(code): self.checkoutCache[id] = nil; self.checkoutFriendsCache[id] = nil
-                    case APIError.server(let code, _) where [401, 403, 404].contains(code): self.checkoutCache[id] = nil; self.checkoutFriendsCache[id] = nil
+                    case APIError.status(let code) where [401, 403, 404].contains(code): self.checkoutCache[id] = nil
+                    case APIError.server(let code, _) where [401, 403, 404].contains(code): self.checkoutCache[id] = nil
                     default: break
                     }
                 }
@@ -254,26 +248,6 @@ final class BookingStore: ObservableObject {
         }
         checkoutRequests[id] = CheckoutRequest(id: requestID, status: status, accessToken: access, task: task)
         return try await task.value
-    }
-
-    func cachedCheckoutFriends(id: String, token: String?) -> IumrahFriendsBookingSummary? {
-        guard token != nil, token == accountToken, let session = booking(id: id),
-              let entry = checkoutFriendsCache[id], entry.accessToken == session.accessToken else { return nil }
-        return entry.value
-    }
-
-    func loadCheckoutFriends(id: String, token: String, force: Bool = false) async throws -> IumrahFriendsBookingSummary {
-        guard token == accountToken, let session = booking(id: id) else { throw APIError.missingBookingToken }
-        if !force, let entry = checkoutFriendsCache[id], entry.accessToken == session.accessToken,
-           Date().timeIntervalSince(entry.date) < 60 { return entry.value }
-        let generation = bookingScopeGeneration
-        var headers = ["Authorization": "Bearer \(token)"]
-        if !session.accessToken.isEmpty { headers["x-booking-token"] = session.accessToken }
-        let value = try await bookingService.friendsSummary(id: id, headers: headers)
-        guard !Task.isCancelled, generation == bookingScopeGeneration, token == accountToken,
-              booking(id: id)?.accessToken == session.accessToken else { throw CancellationError() }
-        checkoutFriendsCache[id] = FriendsCacheEntry(value: value, accessToken: session.accessToken, date: Date())
-        return value
     }
 
     func careChatKey(for bookingID: String) -> String {
@@ -838,7 +812,6 @@ final class BookingStore: ObservableObject {
             for request in checkoutRequests.values { request.task.cancel() }
             checkoutRequests.removeAll()
             checkoutCache.removeAll()
-            checkoutFriendsCache.removeAll()
             travelESIMCache.removeAll()
             if accountToken != nil {
                 sessions.removeAll()
@@ -1579,7 +1552,6 @@ final class BookingStore: ObservableObject {
         checkoutRequests[id]?.task.cancel()
         checkoutRequests[id] = nil
         checkoutCache[id] = nil
-        checkoutFriendsCache[id] = nil
         travelESIMCache[id] = nil
         if let trip = booking(id: id), let scope = travelStorageScope(trip) { IumrahTravelWalletVault.revoke(scope: scope) }
         itineraryObservedAt[id] = nil; itineraryOffline.remove(id); travelPersonalEvents[id] = nil; travelSelections[id] = nil; travelContext[id] = nil; travelContextObservedAt[id] = nil; travelOperationalResults[id] = nil; itineraryRevision[id] = nil; itineraryDenied.remove(id)

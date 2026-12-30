@@ -64,7 +64,7 @@ struct HotelGalleryView: View {
                     Text(selectedCategory == "all"
                          ? "\(L10n.text("hotel_gallery_all", settings.language)) (\(filteredImages.count))"
                          : "\(categoryTitle(selectedCategory)) (\(filteredImages.count))")
-                        .font(.system(size: 27, weight: .bold, design: .default))
+                        .font(IumrahType.sectionTitle)
 
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 5), count: 3), spacing: 5) {
                         ForEach(filteredImages) { image in
@@ -147,7 +147,7 @@ private struct HotelImageViewer: View {
             }
         }
         .overlay(alignment: .topLeading) {
-            IumrahGlassIconButton(systemName: "xmark", size: 46, foreground: .white,
+            IumrahIconButton(systemName: "xmark", size: 46, foreground: .white,
                 tint: .black.opacity(0.22), accessibilityLabel: "Close") { dismiss() }
                 .environment(\.colorScheme, .dark)
             .padding(18)
@@ -159,7 +159,7 @@ private struct HotelImageViewer: View {
                     .foregroundStyle(.white)
                     .padding(.horizontal, 12)
                     .frame(height: 36)
-                    .iumrahGlass(in: Capsule(), tint: .black.opacity(0.22), allowsStaticGlass: true, chrome: true)
+                    .iumrahControlSurface(in: Capsule(), tint: .black.opacity(0.74))
                     .padding(22)
             }
         }

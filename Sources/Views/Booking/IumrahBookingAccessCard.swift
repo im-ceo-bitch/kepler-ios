@@ -70,16 +70,16 @@ struct IumrahBookingAccessCard: View {
                     }.pickerStyle(.segmented).disabled(challenge != nil || busy)
                     if channel == .email {
                         TextField("name@example.com", text: $email).textContentType(.emailAddress).keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled()
-                            .padding(14).background(Color.iumrahRaisedBackground, in: RoundedRectangle(cornerRadius: 14)).disabled(challenge != nil || busy)
+                            .iumrahField().disabled(challenge != nil || busy)
                     } else {
                         TextField("+998 90 123 45 67", text: $phone).textContentType(.telephoneNumber).keyboardType(.phonePad)
-                            .padding(14).background(Color.iumrahRaisedBackground, in: RoundedRectangle(cornerRadius: 14)).disabled(challenge != nil || busy)
+                            .iumrahField().disabled(challenge != nil || busy)
                     }
                     if challenge != nil {
                         Text(tr("Enter the six-digit code", "Введите шестизначный код", "Olti xonali kodni kiriting", "Олти хонали кодни киритинг")).font(.subheadline)
                         TextField("000000", text: $code).textContentType(.oneTimeCode).keyboardType(.numberPad)
                             .onChange(of: code) { _, value in code = String(value.filter(\.isNumber).prefix(6)) }
-                            .padding(14).background(Color.iumrahRaisedBackground, in: RoundedRectangle(cornerRadius: 14)).disabled(busy || verifiedSession != nil)
+                            .iumrahField(.oneTimeCode).disabled(busy || verifiedSession != nil)
                     }
                     if let message { Text(message).font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
                     Button {

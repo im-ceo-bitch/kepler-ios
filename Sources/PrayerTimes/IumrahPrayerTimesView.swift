@@ -267,7 +267,7 @@ struct IumrahPrayerTimesView: View {
                             }
                             .foregroundStyle(.white)
                             .padding(.horizontal, 15)
-                            .frame(height: 42)
+                            .frame(minHeight: IumrahFoundation.Size.minimumTapTarget)
                             .background(kind == active ? Color(red: 0.04, green: 0.59, blue: 0.41).opacity(0.72) : .clear)
                             .contentShape(Rectangle())
                         }
@@ -363,7 +363,7 @@ struct IumrahPrayerTimesView: View {
                         .font(.system(size: 11, weight: .bold))
                         .foregroundStyle(.white.opacity(0.8))
                         .frame(width: 65, height: 21)
-                        .iumrahGlass(in: Capsule(), interactive: true, tint: Color.black.opacity(0.20), chrome: true)
+                        .iumrahControlSurface(in: Capsule(), tint: Color.black.opacity(0.78))
                 }
                 .accessibilityLabel(ui("Show prayer schedule", "Показать расписание", "Jadvalni ko‘rish", "عرض مواقيت الصلاة"))
             }
@@ -395,8 +395,8 @@ struct IumrahPrayerTimesView: View {
                             .font(.system(size: 12, weight: .semibold, design: .default))
                             .foregroundStyle(.white)
                             .padding(.horizontal, 18)
-                            .frame(height: 42)
-                            .iumrahGlass(in: Capsule(), interactive: true, tint: Color.black.opacity(0.20), chrome: true)
+                            .frame(minHeight: IumrahFoundation.Size.minimumTapTarget)
+                            .iumrahControlSurface(in: Capsule(), tint: Color.black.opacity(0.78))
                     }
                     .buttonStyle(.plain)
                 }
@@ -407,8 +407,8 @@ struct IumrahPrayerTimesView: View {
     }
 
     private func roundAction(_ symbol: String, label: String, perform: @escaping () -> Void) -> some View {
-        IumrahGlassIconButton(systemName: symbol, size: 44, fontSize: 16,
-            foreground: .white, tint: .black.opacity(0.20), accessibilityLabel: label, action: perform)
+        IumrahIconButton(systemName: symbol, size: 44, fontSize: 16,
+            foreground: .white, tint: .black.opacity(0.78), accessibilityLabel: label, action: perform)
             .environment(\.colorScheme, .dark)
     }
 
@@ -426,7 +426,7 @@ struct IumrahPrayerTimesView: View {
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
-                .padding(20)
+                .padding(IumrahDesign.cardPadding)
             }
             .navigationTitle(ui("Prayer times", "Время молитв", "Namoz vaqtlari", "مواقيت الصلاة"))
             .navigationBarTitleDisplayMode(.inline)
@@ -437,7 +437,6 @@ struct IumrahPrayerTimesView: View {
             }
             .background(Color.iumrahPageBackground)
         }
-        .environment(\.colorScheme, .light)
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
     }
@@ -446,7 +445,7 @@ struct IumrahPrayerTimesView: View {
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 5) {
                 Text(ui("Daily schedule", "Расписание на день", "Kunlik jadval", "الجدول اليومي"))
-                    .font(.system(size: 19, weight: .bold, design: .default))
+                    .font(IumrahType.cardTitle)
                 Text(dateLabel(chosenDate))
                     .font(.system(size: 12))
                     .foregroundStyle(.secondary)
@@ -483,7 +482,7 @@ struct IumrahPrayerTimesView: View {
                                     .foregroundStyle(.green)
                             }
                             Text(timeText(time))
-                                .font(.system(size: 16, weight: .semibold, design: .default))
+                                .font(.headline)
                                 .monospacedDigit()
                                 .environment(\.layoutDirection, .leftToRight)
                         }
@@ -497,7 +496,7 @@ struct IumrahPrayerTimesView: View {
                 }
             }
         }
-        .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .iumrahSurface(radius: IumrahDesign.compactRadius)
     }
 
     private var additionalPrayers: some View {
@@ -519,7 +518,7 @@ struct IumrahPrayerTimesView: View {
                         .font(.subheadline.weight(.medium))
                         .padding(15)
                         .foregroundStyle(.primary)
-                        .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 17))
+                        .iumrahSurface(radius: IumrahDesign.compactRadius)
                     }
                     .buttonStyle(.plain)
                 }
@@ -735,9 +734,9 @@ private struct IumrahPrayerWallpaperSheet: View {
                                         .scaledToFill()
                                         .frame(maxWidth: .infinity)
                                         .frame(height: 215)
-                                        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                                        .clipShape(RoundedRectangle(cornerRadius: IumrahDesign.cardRadius, style: .continuous))
                                         .overlay {
-                                            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                                            RoundedRectangle(cornerRadius: IumrahDesign.cardRadius, style: .continuous)
                                                 .strokeBorder(state.wallpaper == wallpaper ? Color.orange : Color.white.opacity(0.10), lineWidth: state.wallpaper == wallpaper ? 2.5 : 1)
                                         }
                                     if state.wallpaper == wallpaper {
@@ -758,13 +757,13 @@ private struct IumrahPrayerWallpaperSheet: View {
                         .buttonStyle(.plain)
                     }
                 }
-                .padding(20)
+                .padding(IumrahDesign.cardPadding)
                 VStack(alignment: .leading, spacing: 6) {
                     Text(prayerText(settings.language, "All wallpapers are prepared in the same phone-sized portrait format to keep the screen stable while switching.", "Все обои подготовлены в одном вертикальном формате экрана телефона, чтобы при смене всё отображалось стабильно.", "Barcha oboylar telefon ekrani uchun bir xil vertikal formatda tayyorlangan, shuning uchun almashtirish barqaror bo‘ladi.", "Барча обойлар телефон экрани учун бир хил вертикал форматда тайёрланган, шунинг учун алмаштириш барқарор бўлади."))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
-                .padding(.horizontal, 20)
+                .padding(.horizontal, IumrahDesign.pagePadding)
                 .padding(.bottom, 12)
             }
             .background(Color.iumrahPageBackground.ignoresSafeArea())
@@ -1046,7 +1045,7 @@ private struct IumrahPrayerNotificationSheet: View {
                 testNotificationButton(kind)
                 explanation
             }
-            .padding(.horizontal, 20)
+            .padding(.horizontal, IumrahDesign.pagePadding)
             .padding(.vertical, 22)
             .frame(maxWidth: 650)
             .frame(maxWidth: .infinity)
@@ -1062,7 +1061,7 @@ private struct IumrahPrayerNotificationSheet: View {
                 .background(Color.orange.opacity(0.09), in: RoundedRectangle(cornerRadius: 20))
             VStack(alignment: .leading, spacing: 3) {
                 Text(kind.title)
-                    .font(.system(size: 29, weight: .bold, design: .default))
+                    .font(IumrahType.sectionTitle)
                 Text(prayerText(settings.language, "Configure reminder and sound", "Напоминание и звук", "Eslatma va ovoz", "Эслатма ва овоз"))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
@@ -1091,7 +1090,7 @@ private struct IumrahPrayerNotificationSheet: View {
             }
             .padding(16)
         }
-        .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 22))
+        .iumrahSurface(radius: IumrahDesign.compactRadius)
     }
 
     private func offsetControls(_ kind: IumrahPrayerKind) -> some View {
@@ -1128,7 +1127,7 @@ private struct IumrahPrayerNotificationSheet: View {
             .foregroundStyle(.orange)
         }
         .padding(18)
-        .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 22))
+        .iumrahSurface(radius: IumrahDesign.compactRadius)
     }
 
     @ViewBuilder
@@ -1146,7 +1145,7 @@ private struct IumrahPrayerNotificationSheet: View {
             }
         }
         .padding(17)
-        .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 22))
+        .iumrahSurface(radius: IumrahDesign.compactRadius)
     }
 
     private func earlyReminderPicker(_ kind: IumrahPrayerKind) -> some View {
@@ -1202,7 +1201,7 @@ private struct IumrahPrayerNotificationSheet: View {
         .foregroundStyle(.white)
         .background(Color.green, in: Capsule())
         .disabled(saving)
-        .padding(.horizontal, 20)
+        .padding(.horizontal, IumrahDesign.pagePadding)
         .padding(.bottom, 12)
     }
 

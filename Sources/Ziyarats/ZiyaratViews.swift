@@ -109,7 +109,7 @@ struct ZiyaratJourneyView: View {
                     )
                 }
             }
-            .padding(.horizontal, 20)
+            .padding(.horizontal, IumrahDesign.pagePadding)
             .padding(.vertical, 18)
             .frame(maxWidth: 760)
             .frame(maxWidth: .infinity)
@@ -118,7 +118,7 @@ struct ZiyaratJourneyView: View {
         .navigationTitle("iumrah Ziyarats")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .tabBar)
-        
+
         .task(id: selectedCity) { await load(city: selectedCity) }
         .refreshable { await load(city: selectedCity) }
         .sheet(item: $selectedPlace) { place in
@@ -146,7 +146,7 @@ struct ZiyaratJourneyView: View {
     }
 
     private var cityPicker: some View {
-        IumrahGlassPillSelector<ZiyaratCity>(
+        IumrahPillSelector<ZiyaratCity>(
             options: ZiyaratCity.allCases.map { .init($0, copy.city($0)) },
             selection: selectedCity,
             onSelect: { selectedCity = $0 }
@@ -220,11 +220,11 @@ private struct ZiyaratPlaceDetailSheet: View {
                         ZiyaratThumbnailView(image: first)
                             .frame(height: 260)
                             .clipped()
-                            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                            .clipShape(RoundedRectangle(cornerRadius: IumrahDesign.cardRadius, style: .continuous))
                     } else {
                         ZiyaratSitePlaceholder()
                             .frame(height: 200)
-                            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                            .clipShape(RoundedRectangle(cornerRadius: IumrahDesign.cardRadius, style: .continuous))
                     }
 
                     Text(content.title.isEmpty ? place.title : content.title)
@@ -272,7 +272,7 @@ private struct ZiyaratPlaceDetailSheet: View {
                     .buttonStyle(.borderedProminent)
                     .buttonBorderShape(.capsule)
                 }
-                .padding(20)
+                .padding(IumrahDesign.cardPadding)
                 .frame(maxWidth: 720)
                 .frame(maxWidth: .infinity)
             }
@@ -507,7 +507,7 @@ struct ZiyaratIncludedCatalogSheet: View {
                         }
                     }
                 }
-                .padding(20)
+                .padding(IumrahDesign.cardPadding)
                 .frame(maxWidth: 760)
                 .frame(maxWidth: .infinity)
             }

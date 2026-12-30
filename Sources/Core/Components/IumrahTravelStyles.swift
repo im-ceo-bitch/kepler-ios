@@ -18,7 +18,7 @@ struct IumrahTravelStatusLabel: View {
         }
         .padding(.horizontal, IumrahFoundation.Space.sm)
         .padding(.vertical, IumrahFoundation.Space.xs)
-        .background(Color.iumrahRaisedBackground, in: RoundedRectangle(cornerRadius: IumrahFoundation.Radius.control, style: .continuous))
+        .background(Color.iumrahRaisedBackground, in: Capsule())
     }
 }
 
@@ -58,28 +58,29 @@ struct IumrahTravelRow: View {
     var navigates = true
 
     var body: some View {
-        HStack(alignment: .center, spacing: IumrahFoundation.Space.sm) {
+        let hasDetail = subtitle?.isEmpty == false
+        HStack(spacing: 14) {
             Image(systemName: symbol)
-                .font(.system(size: 19, weight: .medium))
+                .font(.system(size: hasDetail ? 23 : 22, weight: .medium))
                 .foregroundStyle(tint)
-                .frame(width: IumrahFoundation.Size.minimumTapTarget, height: IumrahFoundation.Size.minimumTapTarget)
-                .background(Color.iumrahRaisedBackground, in: Circle())
+                .frame(width: 30)
                 .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: IumrahFoundation.Space.xxs) {
-                Text(title).font(IumrahType.cardTitle).fixedSize(horizontal: false, vertical: true)
-                    .foregroundStyle(Color.primary)
+            VStack(alignment: .leading, spacing: 5) {
+                Text(title).font(.headline).fixedSize(horizontal: false, vertical: true)
+                    .foregroundStyle(Color.iumrahInk)
                 if let subtitle, !subtitle.isEmpty {
-                    Text(subtitle).font(IumrahType.caption).foregroundStyle(.secondary)
+                    Text(subtitle).font(.subheadline).foregroundStyle(Color.iumrahMuted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            Spacer(minLength: 0)
+            Spacer(minLength: 6)
             if navigates {
-                Image(systemName: "chevron.forward").font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary).accessibilityHidden(true)
+                Image(systemName: "chevron.forward").font(.subheadline.weight(.medium))
+                    .foregroundStyle(Color.iumrahMuted).accessibilityHidden(true)
             }
         }
-        .frame(maxWidth: .infinity, minHeight: IumrahFoundation.Size.minimumTapTarget, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: hasDetail ? 64 : 58, alignment: .leading)
+        .padding(.vertical, hasDetail ? 8 : 0)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }

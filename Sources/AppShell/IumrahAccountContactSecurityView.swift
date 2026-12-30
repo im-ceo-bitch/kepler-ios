@@ -155,11 +155,10 @@ struct IumrahAccountContactSecurityView: View {
                     .font(.system(size: 27, weight: .semibold))
                     .foregroundStyle(.white)
             }
-            .shadow(color: .black.opacity(0.14), radius: 16, y: 7)
 
             VStack(spacing: 5) {
                 Text(headerTitle)
-                    .font(.system(size: 27, weight: .bold, design: .default))
+                    .font(IumrahType.sectionTitle)
                     .multilineTextAlignment(.center)
                 Text(headerBody)
                     .font(.subheadline)
@@ -1018,10 +1017,9 @@ private struct IumrahAccountRecoveryHelpView: View {
                                 .font(.system(size: 29, weight: .semibold))
                                 .foregroundStyle(.white)
                         }
-                        .shadow(color: .black.opacity(0.14), radius: 18, y: 8)
 
                         Text(tr("Recover account access", "Восстановление доступа", "Akkauntga kirishni tiklash", "Аккаунтга киришни тиклаш"))
-                            .font(.system(size: 28, weight: .bold, design: .default))
+                            .font(IumrahType.sectionTitle)
                             .multilineTextAlignment(.center)
 
                         Text(tr(
@@ -1048,10 +1046,10 @@ private struct IumrahAccountRecoveryHelpView: View {
                         DispatchQueue.main.async { openCare() }
                     } label: {
                         HStack(spacing: 10) {
-                            
+
                             Text(tr("Open iumrah Care", "Открыть iumrah Care", "iumrah Care’ni ochish", "iumrah Care’ни очиш"))
-                            
-                            
+
+
                         }
                     }
                     .buttonStyle(IumrahPrimaryButtonStyle())
@@ -1121,241 +1119,3 @@ private struct IumrahAccountRecoveryHelpView: View {
     }
 }
 
-/// Reusable owner-verification sheet for operations such as trusting the current
-/// device before managing other sessions or connecting/disconnecting providers.
-struct IumrahTrustedDeviceVerificationView: View {
-    @EnvironmentObject private var account: IumrahAccountStore
-    @EnvironmentObject private var settings: AppSettingsStore
-    @Environment(\.dismiss) private var dismiss
-
-    let overview: IumrahSecurityOverview
-    let onVerified: (IumrahSecurityOverview) -> Void
-
-    private enum Method: String, Identifiable {
-        case password
-        case phone
-        case email
-        var id: String { rawValue }
-    }
-
-    @State private var method: Method = .password
-    @State private var password = ""
-    @State private var challengeID = ""
-    @State private var destination = ""
-    @State private var code = ""
-    @State private var isWorking = false
-    @State private var errorMessage: String?
-
-    var body: some View {
-        NavigationStack {
-            ScrollView(showsIndicators: false) {
-                VStack(spacing: 18) {
-                    VStack(spacing: 12) {
-                        ZStack {
-                            Circle().fill(Color.black).frame(width: 72, height: 72)
-                            Image(systemName: "lock.shield.fill")
-                                .font(.system(size: 28, weight: .semibold))
-                                .foregroundStyle(.white)
-                        }
-                        Text(tr("Confirm this device", "Подтвердите это устройство", "Bu qurilmani tasdiqlang", "Бу қурилмани тасдиқланг"))
-                            .font(.system(size: 27, weight: .bold, design: .default))
-                        Text(tr(
-                            "Re-verify the account owner. This device will become the protected device for sensitive account actions.",
-                            "Повторно подтвердите владельца аккаунта. Это устройство станет защищённым для важных действий с аккаунтом.",
-                            "Akkaunt egasini qayta tasdiqlang. Bu qurilma muhim akkaunt amallari uchun himoyalangan qurilmaga aylanadi.",
-                            "Аккаунт эгасини қайта тасдиқланг. Бу қурилма муҳим аккаунт амаллари учун ҳимояланган қурилмага айланади."
-                        ))
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
-                    }
-
-                    VStack(spacing: 8) {
-                        methodRow(.password, icon: "key.fill", title: tr("Password", "Пароль", "Parol", "Парол"), subtitle: tr("Current iumrah password", "Текущий пароль iumrah", "Joriy iumrah paroli", "Жорий iumrah пароли"))
-                        if let phone = overview.loginPhone?.phone {
-                            methodRow(.phone, icon: "message.fill", title: tr("SMS code", "SMS-код", "SMS kod", "SMS-код"), subtitle: maskPhone(phone))
-                        }
-                        if let email = overview.loginEmail?.email {
-                            methodRow(.email, icon: "envelope.fill", title: tr("Email code", "Код на почту", "Email kodi", "Email коди"), subtitle: maskEmail(email))
-                        }
-                    }
-                    .iumrahCard()
-
-                    verificationContent
-
-                    if let errorMessage {
-                        Label(errorMessage, systemImage: "exclamationmark.triangle.fill")
-                            .font(.footnote.weight(.medium))
-                            .foregroundStyle(.red)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                }
-                .padding(IumrahDesign.pagePadding)
-                .padding(.bottom, 30)
-            }
-            .background(Color.iumrahPageBackground.ignoresSafeArea())
-            .navigationTitle(tr("Account verification", "Подтверждение аккаунта", "Akkaunt tasdig‘i", "Аккаунт тасдиғи"))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button(tr("Cancel", "Отмена", "Bekor qilish", "Бекор қилиш")) { dismiss() }
-                }
-            }
-        }
-        .presentationDetents([.large])
-    }
-
-    @ViewBuilder
-    private var verificationContent: some View {
-        VStack(spacing: 12) {
-            if method == .password {
-                SecureField(tr("Current password", "Текущий пароль", "Joriy parol", "Жорий парол"), text: $password)
-                    .textContentType(.password)
-                    .iumrahFieldSurface()
-
-                Button { Task { await verifyPassword() } } label: {
-                    actionLabel(tr("Confirm device", "Подтвердить устройство", "Qurilmani tasdiqlash", "Қурилмани тасдиқлаш"))
-                }
-                .buttonStyle(IumrahPrimaryButtonStyle())
-                .disabled(password.count < 8 || isWorking)
-            } else if challengeID.isEmpty {
-                Button { Task { await sendCode() } } label: {
-                    actionLabel(method == .phone
-                                ? tr("Send SMS code", "Отправить SMS-код", "SMS kod yuborish", "SMS код юбориш")
-                                : tr("Send email code", "Отправить код на почту", "Email kod yuborish", "Email код юбориш"))
-                }
-                .buttonStyle(IumrahPrimaryButtonStyle())
-                .disabled(isWorking)
-            } else {
-                Text(tr("Code sent to %@", "Код отправлен на %@", "Kod %@ manziliga yuborildi", "Код %@ манзилига юборилди").replacingOccurrences(of: "%@", with: destination))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-
-                TextField("000000", text: $code)
-                    .keyboardType(.numberPad)
-                    .textContentType(.oneTimeCode)
-                    .font(.system(size: 25, weight: .bold, design: .monospaced))
-                    .multilineTextAlignment(.center)
-                    .tracking(8)
-                    .iumrahFieldSurface()
-                    .onChange(of: code) { _, value in code = String(value.filter(\.isNumber).prefix(6)) }
-
-                Button { Task { await confirmCode() } } label: {
-                    actionLabel(tr("Confirm device", "Подтвердить устройство", "Qurilmani tasdiqlash", "Қурилмани тасдиқлаш"))
-                }
-                .buttonStyle(IumrahPrimaryButtonStyle())
-                .disabled(code.count != 6 || isWorking)
-            }
-        }
-        .iumrahCard()
-    }
-
-    private func methodRow(_ value: Method, icon: String, title: String, subtitle: String) -> some View {
-        Button {
-            method = value
-            password = ""
-            challengeID = ""
-            destination = ""
-            code = ""
-            errorMessage = nil
-        } label: {
-            HStack(spacing: 12) {
-                IumrahIconBadge(systemName: icon, role: .security, size: 38, symbolSize: 14, cornerRadius: 12)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
-                    Text(subtitle).font(.caption).foregroundStyle(.secondary)
-                }
-                Spacer()
-                Image(systemName: method == value ? "checkmark.circle.fill" : "circle")
-                    .foregroundStyle(method == value ? Color.iumrahCareLight : Color.secondary.opacity(0.45))
-            }
-            .padding(.vertical, 6)
-        }
-        .buttonStyle(.plain)
-    }
-
-    private func actionLabel(_ title: String) -> some View {
-        HStack {
-            if isWorking { ProgressView().tint(.white) }
-            Text(title)
-            Spacer()
-            if !isWorking { Image(systemName: "checkmark.shield.fill") }
-        }
-        .frame(maxWidth: .infinity)
-    }
-
-    @MainActor
-    private func verifyPassword() async {
-        isWorking = true
-        errorMessage = nil
-        defer { isWorking = false }
-        do {
-            let refreshed = try await account.claimPrimaryDevice(password: password)
-            onVerified(refreshed)
-            IumrahHaptics.success()
-            dismiss()
-        } catch {
-            errorMessage = IumrahAccountSecurityCopy.message(for: error, language: settings.language)
-            IumrahHaptics.error()
-        }
-    }
-
-    @MainActor
-    private func sendCode() async {
-        isWorking = true
-        errorMessage = nil
-        defer { isWorking = false }
-        do {
-            let response = try await account.startPrimaryRecovery(method: method.rawValue, locale: settings.language.rawValue)
-            challengeID = response.challengeID
-            destination = response.maskedDestination
-            code = ""
-            IumrahHaptics.success()
-        } catch {
-            errorMessage = IumrahAccountSecurityCopy.message(for: error, language: settings.language)
-            IumrahHaptics.error()
-        }
-    }
-
-    @MainActor
-    private func confirmCode() async {
-        isWorking = true
-        errorMessage = nil
-        defer { isWorking = false }
-        do {
-            let refreshed = try await account.confirmPrimaryRecovery(method: method.rawValue, challengeID: challengeID, code: code)
-            onVerified(refreshed.overview)
-            IumrahHaptics.success()
-            dismiss()
-        } catch {
-            errorMessage = IumrahAccountSecurityCopy.message(for: error, language: settings.language)
-            IumrahHaptics.error()
-        }
-    }
-
-    private func maskPhone(_ value: String) -> String {
-        let digits = value.filter { $0.isNumber || $0 == "+" }
-        guard digits.count > 8 else { return digits }
-        return String(digits.prefix(4)) + " •••• " + String(digits.suffix(4))
-    }
-
-    private func maskEmail(_ value: String) -> String {
-        guard let at = value.firstIndex(of: "@") else { return value }
-        let local = String(value[..<at])
-        let domain = String(value[value.index(after: at)...])
-        return String(local.prefix(min(2, max(1, local.count)))) + "•••@" + domain
-    }
-
-    private func tr(_ en: String, _ ru: String, _ uz: String, _ cyrl: String) -> String {
-        switch settings.language {
-        case .russian: return ru
-        case .turkish: return TurkishLocalization.phrase(en)
-        case .arabic: return ArabicLocalization.phrase(en)
-        case .indonesian, .malay, .english: return en
-        case .uzbek: return uz
-        case .uzbekCyrillic: return cyrl
-        }
-    }
-}

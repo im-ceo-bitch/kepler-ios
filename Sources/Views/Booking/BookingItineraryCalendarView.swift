@@ -146,7 +146,7 @@ struct BookingItineraryCalendarView: View {
             content
         }
         .padding(IumrahFoundation.Space.cardInset)
-        .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: IumrahFoundation.Radius.card, style: .continuous))
+        .iumrahSurface()
         .task(id: "\(bookingID)|\(settings.language.rawValue)|\(refreshRevision)") {
             if selectedDay == nil { selectedDay = preferredInitialDay(in: days) }
             loading = true
@@ -173,7 +173,7 @@ struct BookingItineraryCalendarView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(title)
                     .font(IumrahType.sectionTitle)
-                    .tracking(-0.4)
+
                 Text(subtitle)
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -194,7 +194,7 @@ struct BookingItineraryCalendarView: View {
                             .font(.system(size: 16, weight: .bold))
                             .foregroundStyle(.primary)
                             .frame(width: 44, height: 44)
-                            .iumrahGlass(in: Circle(), interactive: true, allowsStaticGlass: true, chrome: true)
+                            .iumrahControlSurface(in: Circle())
                     }
                 }
                 .buttonStyle(.plain)
@@ -227,13 +227,13 @@ struct BookingItineraryCalendarView: View {
                         .font(.caption.weight(.bold))
                         .foregroundStyle(Color.white)
                         .padding(.horizontal, 11)
-                        .frame(height: 30)
-                        .background(Color.primary.opacity(0.78), in: Capsule())
+                        .frame(minHeight: 30)
+                        .background(Color.iumrahPrimaryButtonBackground, in: Capsule())
                 }
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 13)
-            .background(Color.iumrahRaisedBackground.opacity(0.72), in: RoundedRectangle(cornerRadius: 19, style: .continuous))
+            .iumrahSurface(radius: IumrahDesign.compactRadius, fill: .iumrahRaisedBackground, stroke: .clear)
         }
     }
 
@@ -312,7 +312,7 @@ struct BookingItineraryCalendarView: View {
             if let time = item.timeLocal, !time.isEmpty {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(time)
-                        .font(.system(size: 14, weight: .bold, design: .default))
+                        .font(.subheadline.bold())
                         .monospacedDigit()
                     if let end = item.endTimeLocal, !end.isEmpty, end != time {
                         Text(end)
@@ -362,8 +362,7 @@ struct BookingItineraryCalendarView: View {
             Spacer(minLength: 0)
         }
         .padding(13)
-        .background(Color.iumrahRaisedBackground.opacity(0.72))
-        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .iumrahSurface(radius: IumrahDesign.compactRadius, fill: .iumrahRaisedBackground, stroke: .clear)
     }
 
     private func timedTimelineRow(_ item: BookingItineraryItem, index: Int, isLast: Bool) -> some View {
@@ -372,7 +371,7 @@ struct BookingItineraryCalendarView: View {
         return HStack(alignment: .top, spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(item.timeLocal ?? "—")
-                    .font(.system(size: 17, weight: .bold, design: .default))
+                    .font(.headline)
                     .monospacedDigit()
                     .foregroundStyle(.primary)
                 if let end = item.endTimeLocal, !end.isEmpty, end != item.timeLocal {
@@ -426,7 +425,7 @@ struct BookingItineraryCalendarView: View {
 
                     VStack(alignment: .leading, spacing: 4) {
                         Text(item.title)
-                            .font(.system(size: 16, weight: .bold, design: .default))
+                            .font(.headline)
                             .fixedSize(horizontal: false, vertical: true)
                         if !item.subtitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                             Text(item.subtitle)
@@ -465,11 +464,9 @@ struct BookingItineraryCalendarView: View {
             }
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(stateCardBackground(state), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 22, style: .continuous)
-                    .strokeBorder(state == .active ? stateTint(state).opacity(0.22) : Color.primary.opacity(0.04), lineWidth: state == .active ? 1.0 : 0.7)
-            }
+            .iumrahSurface(radius: IumrahDesign.compactRadius, fill: stateCardBackground(state),
+                           stroke: state == .active ? stateTint(state).opacity(0.22) : .iumrahLine,
+                           lineWidth: state == .active ? 1 : 0.75)
         }
     }
 

@@ -94,18 +94,17 @@ struct IumrahPasswordRecoveryView: View {
     private var confirmationVideoCard: some View {
         LoopingVideoView(resource: "password-recovery-confirmation", gravity: .resizeAspectFill)
             .frame(height: 230)
-            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: IumrahDesign.cardRadius, style: .continuous))
             .overlay {
-                RoundedRectangle(cornerRadius: 24, style: .continuous)
+                RoundedRectangle(cornerRadius: IumrahDesign.cardRadius, style: .continuous)
                     .strokeBorder(Color.primary.opacity(0.06), lineWidth: 0.7)
             }
-            .shadow(color: .black.opacity(0.06), radius: 16, y: 8)
     }
 
     private var emailContent: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text(tr("Reset with email", "Восстановление по почте", "Email orqali tiklash", "Email орқали тиклаш"))
-                .font(.system(size: 30, weight: .bold, design: .default))
+                .font(IumrahType.display)
             Text(tr(
                 "Enter the verified email connected to your iumrah account. We will send a six-digit code.",
                 "Введите подтверждённую почту, подключённую к аккаунту iumrah. Мы отправим шестизначный код.",
@@ -128,8 +127,8 @@ struct IumrahPasswordRecoveryView: View {
                 HStack {
                     if isWorking { ProgressView().tint(.white) }
                     Text(tr("Send recovery code", "Отправить код", "Tiklash kodini yuborish", "Тиклаш кодини юбориш"))
-                    
-                    
+
+
                 }
             }
             .buttonStyle(IumrahPrimaryButtonStyle())
@@ -140,7 +139,7 @@ struct IumrahPasswordRecoveryView: View {
     private var codeContent: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text(tr("Confirm your email", "Подтвердите почту", "Emailni tasdiqlang", "Emailни тасдиқланг"))
-                .font(.system(size: 30, weight: .bold, design: .default))
+                .font(IumrahType.display)
             Text(tr(
                 "We sent a six-digit confirmation code to your email. Enter it below to continue to the password step.",
                 "Мы отправили шестизначный код подтверждения на вашу почту. Введите его ниже, чтобы перейти к смене пароля.",
@@ -169,8 +168,8 @@ struct IumrahPasswordRecoveryView: View {
             } label: {
                 HStack {
                     Text(tr("Continue", "Продолжить", "Davom etish", "Давом этиш"))
-                    
-                    
+
+
                 }
             }
             .buttonStyle(IumrahPrimaryButtonStyle())
@@ -190,7 +189,7 @@ struct IumrahPasswordRecoveryView: View {
     private var newPasswordContent: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text(tr("Create a new password", "Создайте новый пароль", "Yangi parol yarating", "Янги парол яратинг"))
-                .font(.system(size: 30, weight: .bold, design: .default))
+                .font(IumrahType.display)
 
             Text(tr(
                 "Your email is confirmed. Choose a new password for the iumrah account linked to \(email).",
@@ -216,8 +215,8 @@ struct IumrahPasswordRecoveryView: View {
                 HStack {
                     if isWorking { ProgressView().tint(.white) }
                     Text(tr("Set new password", "Установить новый пароль", "Yangi parol o‘rnatish", "Янги парол ўрнатиш"))
-                    
-                    
+
+
                 }
             }
             .buttonStyle(IumrahPrimaryButtonStyle())
@@ -238,7 +237,7 @@ struct IumrahPasswordRecoveryView: View {
     private var successContent: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text(tr("Password updated", "Пароль изменён", "Parol yangilandi", "Парол янгиланди"))
-                .font(.system(size: 30, weight: .bold, design: .default))
+                .font(IumrahType.display)
             Text(tr(
                 "All previous sessions were securely ended. Sign in again with your email or iumrah ID \(restoredID).",
                 "Все предыдущие сеансы безопасно завершены. Войдите снова по почте или iumrah ID \(restoredID).",

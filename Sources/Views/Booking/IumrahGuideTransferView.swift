@@ -59,7 +59,7 @@ struct IumrahGuideTransferView: View {
         VStack(alignment: .leading, spacing: 7) {
             Text(tr("Your team in Saudi Arabia", "Ваша команда в Саудии", "Saudiya jamoangiz", "Саудия жамоангиз"))
                 .font(IumrahType.sectionTitle)
-                .tracking(-0.6)
+
             Text(tr(
                 "Your lead guide, iumrah founder and confirmed transfer details are kept together for the airport meeting.",
                 "Главный гид, основатель iumrah и подтверждённые данные трансфера собраны в одном месте для встречи в аэропорту.",
@@ -176,7 +176,7 @@ struct IumrahGuideTransferView: View {
                 .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(Color(uiColor: .systemBlue))
                 .frame(width: 36, height: 36)
-                .background(Color(uiColor: .systemBlue).opacity(0.10), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .background(Color(uiColor: .systemBlue).opacity(0.10), in: Circle())
             VStack(alignment: .leading, spacing: 3) {
                 Text(title).font(.subheadline.weight(.semibold))
                 Text(body).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
@@ -205,7 +205,7 @@ struct IumrahGuideTransferView: View {
         .font(.caption.weight(.semibold))
         .foregroundStyle(.secondary)
         .padding(13)
-        .background(Color.iumrahRaisedBackground, in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+        .iumrahSurface(radius: IumrahDesign.compactRadius, fill: .iumrahRaisedBackground, stroke: .clear)
     }
 
     private var transferCard: some View {
@@ -295,7 +295,7 @@ struct IumrahGuideTransferView: View {
                     .frame(maxWidth: .infinity)
                     .frame(height: 220)
                     .clipped()
-                    .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: IumrahDesign.compactRadius, style: .continuous))
             }
 
             if facePhotoSent {
@@ -313,12 +313,8 @@ struct IumrahGuideTransferView: View {
                     Spacer()
                     Image(systemName: "chevron.forward")
                 }
-                .font(.subheadline.weight(.semibold))
-                .padding(.horizontal, 15)
-                .frame(height: 52)
-                .background(Color.iumrahRaisedBackground, in: RoundedRectangle(cornerRadius: 17, style: .continuous))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(IumrahSecondaryButtonStyle())
 
             if faceData != nil && !facePhotoSent {
                 Button {
@@ -326,9 +322,9 @@ struct IumrahGuideTransferView: View {
                 } label: {
                     HStack(spacing: 10) {
                         if isSendingFacePhoto { ProgressView().tint(.white) }
-                        
+
                         Text(tr("Send to meeting team", "Отправить команде встречи", "Kutib olish jamoasiga yuborish", "Кутиб олиш жамоасига юбориш"))
-                        
+
                     }
                 }
                 .buttonStyle(IumrahPrimaryButtonStyle())
@@ -374,7 +370,7 @@ struct IumrahGuideTransferView: View {
     private func verifiedName(_ value: String) -> some View {
         HStack(spacing: 6) {
             Text(value)
-                .font(.system(size: 22, weight: .bold, design: .default))
+                .font(IumrahType.sectionTitle)
                 .lineLimit(1)
                 .minimumScaleFactor(0.78)
             Image(systemName: "checkmark.seal.fill")
@@ -412,17 +408,8 @@ struct IumrahGuideTransferView: View {
                     Image(systemName: "chevron.forward")
                         .font(.caption.weight(.bold))
                 }
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.primary)
-                .padding(.horizontal, 14)
-                .frame(height: 50)
-                .background(Color.iumrahRaisedBackground, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                .overlay {
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .strokeBorder(Color.primary.opacity(0.08), lineWidth: 0.7)
-                }
             }
-            .buttonStyle(.plain)
+            .buttonStyle(IumrahSecondaryButtonStyle())
         }
     }
 
@@ -448,23 +435,11 @@ struct IumrahGuideTransferView: View {
         Button(action: action) {
             HStack(spacing: 8) {
                 if systemName == "paperplane.fill" { IumrahTelegramMark(size: 22) }
-                else { Image(systemName: systemName) }
+                else { Image(systemName: systemName).foregroundStyle(enabled ? tint : Color.secondary) }
                 Text(title)
-                    .lineLimit(1)
-                Spacer(minLength: 0)
-            }
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(enabled ? tint : Color.secondary)
-            .padding(.horizontal, 14)
-            .frame(maxWidth: .infinity)
-            .frame(height: 48)
-            .background((enabled ? tint.opacity(0.11) : Color.iumrahRaisedBackground), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .strokeBorder((enabled ? tint : Color.secondary).opacity(0.12), lineWidth: 0.7)
             }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(IumrahActionButtonStyle(appearance: .secondary, compact: true))
         .disabled(!enabled)
     }
 

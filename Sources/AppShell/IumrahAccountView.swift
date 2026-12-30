@@ -47,7 +47,6 @@ struct IumrahAccountView: View {
     @EnvironmentObject private var settings: AppSettingsStore
     @EnvironmentObject private var chrome: AppChromeStore
     @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.dynamicTypeSize) private var dashboardTypeSize
     @Environment(\.iumrahTabIsActive) private var activeTab
     @AppStorage("iumrah.autoPageHelp") private var automaticPageHelp = true
     @ObservedObject private var homeHistory = HomePersonalizationStore.shared
@@ -60,16 +59,12 @@ struct IumrahAccountView: View {
     @ObservedObject private var clientNotifications = ClientNotificationCenter.shared
     @ObservedObject private var push = PushNotificationManager.shared
 
-    @AppStorage(IumrahReferralLink.codeKey) private var pendingReferralCode = ""
-    @AppStorage(IumrahReferralLink.consentKey) private var referralConsent = false
     @State private var guestAccountMode: IumrahGuestAccountMode = .signIn
     @State private var guestAuthMethod: IumrahGuestAuthMethod = .sms
-    @State private var loginID = ""
     @State private var loginEmail = ""
     @State private var loginPhone = "+998"
     @State private var loginSMSCode = ""
     @State private var loginSMSChallengeID = ""
-    @State private var loginPassword = ""
     @State private var loginEmailServerIssue: IumrahFieldIssue?
     @State private var registrationFirstName = ""
     @State private var registrationLastName = ""
@@ -118,13 +113,10 @@ struct IumrahAccountView: View {
     @State private var walletAlertMessage: String?
     @State private var identityPublicURL: String?
     @State private var identityCopyMessage: String?
-    @State private var balanceRefreshRevision = 0
-    @State private var tripScope: IumrahAccountTripScope = .active
-
     var body: some View {
         ScrollViewReader { proxy in
             IumrahRootScrollingPage(onRefresh: { await refreshAccountContent() }, helpContext: account.account == nil ? "account.guest" : "account.signed_in", scrollingRefresh: true, header: {
-                accountHeader
+                profileHeaderActions
             }, content: {
                 LazyVStack(spacing: 16) {
                     if let profile = account.account {
@@ -132,15 +124,12 @@ struct IumrahAccountView: View {
                     } else {
                         seamlessGuestProfile
                         loginCard.id("account-login")
-                        IumrahFriendsAnimatedCard(language: settings.language)
-                        IumrahDashboardRewardsCard()
                         compactGuestActions
                         compactGuestSettings.id("account-settings")
                     }
                     IumrahSloganCard()
                 }
                 .padding(.horizontal, IumrahDesign.pagePadding)
-                .padding(.top, 12)
                 .padding(.bottom, 46)
                 .frame(maxWidth: .infinity, alignment: .topLeading)
             })
@@ -163,9 +152,7 @@ struct IumrahAccountView: View {
             }
         }
         .background(Color.iumrahPageBackground.ignoresSafeArea(edges: .bottom))
-        .modifier(IumrahPrimaryTabScrollChrome())
         .modifier(IumrahPerformanceHost())
-        .modifier(IumrahDashboardRewardsRefresh())
         .task(id: activeTab) {
             guard activeTab else { return }
             loadProfileDraftIfNeeded(force: false)
@@ -264,20 +251,9 @@ struct IumrahAccountView: View {
         }
     }
 
-    private var accountHeader: some View {
-        IumrahPrimaryTabHeader(
-            title: tr("Your personal space.", "Ваше личное пространство.", "Shaxsiy makoningiz.", "Шахсий маконингиз."),
-            subtitle: tr("Personal details, family and settings.", "Личные данные, семья и настройки.", "Shaxsiy ma’lumotlar, oila va sozlamalar.", "Шахсий маълумотлар, оила ва созламалар."),
-            symbol: "person.crop.circle",
-            footer: AnyView(profileHeaderActions),
-            animateMap: true
-        )
-    }
-
     private var profileHeaderActions: some View {
         VStack(spacing: 12) {
-            if let profile = account.account {
-                accountHeaderProfile(profile)
+            if account.account != nil {
                 IumrahHeaderPills(labels: [tr("Profile", "Профиль", "Profil", "Профил"), tr("Family", "Семья", "Oila", "Оила"), "iumrah ID", tr("Settings", "Настройки", "Sozlamalar", "Созламалар")],
                     symbols: ["person.crop.circle", "person.2", "person.text.rectangle", "gearshape"], onSelect: { index in
                         switch index {
@@ -302,34 +278,20 @@ struct IumrahAccountView: View {
         }
     }
 
-    private func accountHeaderProfile(_ profile: IumrahAccountProfile) -> some View {
-        NavigationLink { IumrahUserDataView() } label: {
-            HStack(spacing: 13) {
-                Image(systemName: "person.crop.circle.fill")
-                    .font(.system(size: 43, weight: .regular))
-                    .foregroundStyle(.white).frame(width: 54, height: 54)
-                    .background(.white.opacity(0.10), in: Circle())
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(displayName(profile)).font(.system(.title3, design: .default, weight: .bold)).lineLimit(2)
-                    if let tier = account.dashboardRewards?.tier, ["member", "plus", "elite"].contains(tier.lowercased()) {
-                        Text("iumrah " + tier.capitalized).font(.subheadline).foregroundStyle(.white.opacity(0.78))
-                    }
-                    Text(tr("Manage your account", "Управление аккаунтом", "Akkauntni boshqarish", "Аккаунтни бошқариш"))
-                        .font(.caption).foregroundStyle(.white.opacity(0.72))
-                }
-                Spacer(minLength: 8)
-                Image(systemName: "chevron.right").font(.subheadline.weight(.semibold)).foregroundStyle(.white.opacity(0.85))
-            }.foregroundStyle(.white).padding(14).frame(maxWidth: .infinity, alignment: .leading)
-                .background(.white.opacity(0.075), in: RoundedRectangle(cornerRadius: 22))
-                .overlay { RoundedRectangle(cornerRadius: 22).strokeBorder(.white.opacity(0.12), lineWidth: 1) }
-                .padding(.horizontal, IumrahDesign.pagePadding)
-        }.buttonStyle(IumrahDashboardPressStyle()).accessibilityIdentifier("iumrah.account.header.profile")
-    }
-
-    // Original grouped destinations are preserved. The dashboard exposes the
-    // primary benefits without making users search inside those groups.
     private func compactAccountContent(_ profile: IumrahAccountProfile) -> some View {
-        VStack(spacing: 16) {
+        VStack(spacing: IumrahDesign.pagePadding) {
+            NavigationLink { IumrahUserDataView() } label: {
+                IumrahAccountRow(
+                    symbol: "person.crop.circle",
+                    title: displayName(profile),
+                    detail: tr("Manage your account", "Управление аккаунтом", "Akkauntni boshqarish", "Аккаунтни бошқариш")
+                )
+                .padding(.horizontal, IumrahDesign.cardPadding)
+                .iumrahSurface()
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("iumrah.account.header.profile")
+
             IumrahDashboardIdentityCard { showIdentityFullscreen = true }
 
             compactAccountGroup(tr("Personal details", "Личные данные", "Shaxsiy ma’lumotlar", "Шахсий маълумотлар")) {
@@ -377,22 +339,6 @@ struct IumrahAccountView: View {
                     compactAccountRow("magnifyingglass", tr("Find booking", "Найти бронирование", "Bronni topish", "Бронни топиш"),
                         tr("Access a trip without an account", "Доступ к поездке без аккаунта", "Akkauntsiz bronni topish", "Аккаунтсиз бронни топиш"))
                 }.buttonStyle(.plain)
-            }
-
-            VStack(alignment: .leading, spacing: IumrahFoundation.Space.sm) {
-                IumrahFoundationSectionTitle(title: tr("Benefits", "Бонусы", "Bonuslar", "Бонуслар"))
-            IumrahDashboardBalanceCard()
-            if dashboardTypeSize.isAccessibilitySize {
-                VStack(spacing: 12) {
-                    IumrahDashboardFriendsTile()
-                    IumrahDashboardRewardsCard()
-                }
-            } else {
-                HStack(alignment: .top, spacing: 12) {
-                    IumrahDashboardFriendsTile()
-                    IumrahDashboardRewardsCard(compact: true)
-                }.fixedSize(horizontal: false, vertical: true)
-            }
             }
 
             compactAccountGroup(tr("Settings", "Настройки", "Sozlamalar", "Созламалар")) {
@@ -530,110 +476,19 @@ struct IumrahAccountView: View {
     }
 
     private var seamlessGuestProfile: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 14) {
-                Image(systemName: "person.crop.circle.fill").font(.system(size: 48)).foregroundStyle(.primary)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(bookings.journeySessions(accountToken: account.bearerToken).first?.travelerName ?? tr("Welcome to iumrah", "Добро пожаловать в iumrah", "iumrah’ga xush kelibsiz", "iumrah’га хуш келибсиз"))
-                        .font(.title3.weight(.bold))
-                    if let id = bookings.journeySessions(accountToken: account.bearerToken).first?.displayPilgrimID {
-                        Text("iumrah ID " + id).font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
-                    } else {
-                        Text(tr("Your profile appears with your first booking.", "Ваш профиль появится после первого бронирования.", "Profilingiz birinchi brondan keyin paydo bo‘ladi.", "Профилингиз биринчи брондан кейин пайдо бўлади.")).font(.subheadline).foregroundStyle(.secondary)
-                    }
-                }
-            }
-            Button {
-                guestAccountMode = .signIn
-                loginScrollNonce &+= 1
-            } label: {
-                Text(tr("Sign in", "Войти", "Kirish", "Кириш"))
-            }.buttonStyle(IumrahPrimaryButtonStyle())
-            Button { chrome.navigate(to: .booking) } label: {
-                HStack {
-                    Image(systemName: "ticket")
-                    Text(tr("My bookings", "Мои бронирования", "Bronlarim", "Бронларим"))
-                    Spacer()
-                    Image(systemName: "chevron.right").font(.caption.weight(.semibold))
-                }.font(.headline)
-            }.buttonStyle(.plain)
-        }.frame(maxWidth: .infinity, alignment: .leading).iumrahCard()
-    }
-
-    private var automaticHelpCard: some View {
-        Toggle(isOn: $automaticPageHelp) {
-            HStack(spacing: 12) {
-                Image(systemName: "questionmark.bubble.fill")
-                    .font(.system(size: 20, weight: .semibold))
-                    .foregroundStyle(.primary)
-                    .frame(width: 44, height: 44)
-                    .iumrahGlass(in: Circle(), allowsStaticGlass: true)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(tr("Automatic tips", "Автоматические подсказки", "Avtomatik maslahatlar", "Автоматик маслаҳатлар")).font(.headline)
-                    Text(tr("Show guidance when opening a page", "Показывать советы при открытии страниц", "Sahifa ochilganda maslahatlar", "Саҳифа очилганда маслаҳатлар")).font(.caption).foregroundStyle(.secondary)
-                }
-            }
+        let trip = bookings.journeySessions(accountToken: account.bearerToken).first
+        let pilgrimID = (trip?.displayPilgrimID).map { "iumrah ID " + $0 }
+        let detail = [trip?.travelerName, pilgrimID].compactMap { $0 }.joined(separator: " · ")
+        return Button { chrome.navigate(to: .booking) } label: {
+            IumrahAccountRow(
+                symbol: "ticket",
+                title: tr("My bookings", "Мои бронирования", "Bronlarim", "Бронларим"),
+                detail: detail.isEmpty ? nil : detail
+            )
+            .padding(.horizontal, IumrahDesign.cardPadding)
+            .iumrahSurface()
         }
-        .toggleStyle(.switch)
-        .tint(.green)
-        .iumrahCard()
-    }
-
-    private func identityCard(_ profile: IumrahAccountProfile) -> some View {
-        VStack(spacing: 12) {
-            ZStack {
-                identityFront(profile)
-                    .opacity(identityCardFlipped ? 0 : 1)
-
-                identityBack(profile)
-                    .rotation3DEffect(.degrees(180), axis: (x: 0, y: 1, z: 0))
-                    .opacity(identityCardFlipped ? 1 : 0)
-            }
-            .frame(height: 226)
-            .overlay {
-                IumrahIdentitySealOverlay(
-                    progress: identityRevealProgress,
-                    showsPrompt: false,
-                    language: settings.language
-                )
-            }
-            .rotation3DEffect(.degrees(identityCardFlipped ? 180 : 0), axis: (x: 0, y: 1, z: 0), perspective: 0.72)
-            .animation(.spring(response: 0.52, dampingFraction: 0.82), value: identityCardFlipped)
-            .contentShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
-            .onTapGesture {
-                IumrahHaptics.selection()
-                identityCardFlipped.toggle()
-            }
-
-            HStack(spacing: 8) {
-                if let identityCopyMessage {
-                    Label(identityCopyMessage, systemImage: "checkmark.circle.fill")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.green)
-                } else {
-                    Label(
-                        identityCardFlipped ? tr("Front side", "Лицевая сторона", "Old tomoni", "Олд томони") : tr("Tap to flip", "Нажмите, чтобы перевернуть", "Aylantirish uchun bosing", "Айлантириш учун босинг"),
-                        systemImage: identityCardFlipped ? "rectangle.portrait.rotate" : "hand.tap.fill"
-                    )
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                }
-                Spacer()
-                Button {
-                    IumrahHaptics.selection()
-                    showIdentityFullscreen = true
-                } label: {
-                    Label(tr("Full screen", "На весь экран", "To‘liq ekran", "Тўлиқ экран"), systemImage: "arrow.up.left.and.arrow.down.right")
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(.primary)
-                        .padding(.horizontal, 12)
-                        .frame(height: 36)
-                        .iumrahGlass(in: Capsule(), interactive: true)
-                }
-                .buttonStyle(.plain)
-            }
-            .padding(.horizontal, 6)
-        }
+        .buttonStyle(.plain)
     }
 
     private func identityFront(_ profile: IumrahAccountProfile) -> some View {
@@ -641,7 +496,7 @@ struct IumrahAccountView: View {
         let first = fullName.first.map(String.init) ?? profile.firstName
         let last = fullName.dropFirst().first.map(String.init) ?? profile.lastName
         return ZStack(alignment: .topLeading) {
-            RoundedRectangle(cornerRadius: 30, style: .continuous)
+            RoundedRectangle(cornerRadius: IumrahDesign.cardRadius, style: .continuous)
                 .fill(Color.white)
 
             LinearGradient(
@@ -649,13 +504,13 @@ struct IumrahAccountView: View {
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             )
-            .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: IumrahDesign.cardRadius, style: .continuous))
 
             VStack(alignment: .leading, spacing: 18) {
                 HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("iumrah ID")
-                            .font(.system(size: 28, weight: .bold, design: .default))
+                            .font(IumrahType.sectionTitle)
                             .foregroundStyle(.black)
                         Text(tr("PERMANENT PILGRIM ACCOUNT", "ПОСТОЯННЫЙ АККАУНТ ПАЛОМНИКА", "DOIMIY ZIYORATCHI AKKAUNTI", "ДОИМИЙ ЗИЁРАТЧИ АККАУНТИ"))
                             .font(.system(size: 9, weight: .bold))
@@ -701,17 +556,16 @@ struct IumrahAccountView: View {
             }
             .padding(22)
         }
-        .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: IumrahDesign.cardRadius, style: .continuous))
         .overlay {
-            RoundedRectangle(cornerRadius: 30, style: .continuous)
+            RoundedRectangle(cornerRadius: IumrahDesign.cardRadius, style: .continuous)
                 .strokeBorder(Color.black.opacity(0.07), lineWidth: 1)
         }
-        .shadow(color: .black.opacity(0.08), radius: 22, y: 12)
     }
 
     private func identityBack(_ profile: IumrahAccountProfile) -> some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 30, style: .continuous)
+            RoundedRectangle(cornerRadius: IumrahDesign.cardRadius, style: .continuous)
                 .fill(Color.white)
 
             LinearGradient(
@@ -719,12 +573,12 @@ struct IumrahAccountView: View {
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             )
-            .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: IumrahDesign.cardRadius, style: .continuous))
 
             HStack(spacing: 20) {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("iumrah ID")
-                        .font(.system(size: 26, weight: .bold, design: .default))
+                        .font(IumrahType.sectionTitle)
                         .foregroundStyle(.black)
                     Text(tr("Digital pilgrim identity", "Цифровая ID-карта паломника", "Raqamli ziyoratchi ID", "Рақамли зиёратчи ID"))
                         .font(.caption.weight(.semibold))
@@ -753,19 +607,18 @@ struct IumrahAccountView: View {
             }
             .padding(22)
         }
-        .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: IumrahDesign.cardRadius, style: .continuous))
         .overlay {
-            RoundedRectangle(cornerRadius: 30, style: .continuous)
+            RoundedRectangle(cornerRadius: IumrahDesign.cardRadius, style: .continuous)
                 .strokeBorder(Color.black.opacity(0.07), lineWidth: 1)
         }
-        .shadow(color: .black.opacity(0.08), radius: 22, y: 12)
     }
 
     private var identityFullscreenView: some View {
         ZStack {
             Rectangle()
                 .fill(colorScheme == .dark ? Color.black.opacity(0.52) : Color.white.opacity(0.52))
-                .background(.ultraThinMaterial)
+                .background(Color.iumrahPageBackground)
                 .ignoresSafeArea()
             if let profile = account.account {
                 VStack(spacing: 22) {
@@ -778,12 +631,12 @@ struct IumrahAccountView: View {
                                     .font(.system(size: 14, weight: .semibold))
                                     .padding(.horizontal, 14)
                                     .frame(height: 44)
-                                    .iumrahGlass(in: Capsule(), interactive: true, tint: colorScheme == .dark ? .white.opacity(0.12) : .white.opacity(0.58), chrome: true)
+                                    .iumrahControlSurface(in: Capsule(), tint: colorScheme == .dark ? .white.opacity(0.12) : .white.opacity(0.58))
                             }
                             .buttonStyle(.plain)
                         }
                         Spacer()
-                        IumrahGlassIconButton(systemName: "xmark", size: 46,
+                        IumrahIconButton(systemName: "xmark", size: 46,
                             accessibilityLabel: tr("Close", "Закрыть", "Yopish", "Ёпиш")) {
                             showIdentityFullscreen = false
                         }
@@ -817,7 +670,7 @@ struct IumrahAccountView: View {
                                 ? tr("Preparing Wallet", "Подготавливаем Wallet", "Wallet tayyorlanmoqda", "Wallet тайёрланмоқда")
                                 : tr("Add to Apple Wallet", "Добавить в Apple Wallet", "Apple Wallet’ga qo‘shish", "Apple Wallet’га қўшиш"),
                                 systemImage: "wallet.pass")
-                                
+
                         }
                         .buttonStyle(IumrahPrimaryButtonStyle())
                         .disabled(isLoadingWalletPass)
@@ -837,7 +690,7 @@ struct IumrahAccountView: View {
                 .font(.caption.weight(.bold))
                 .foregroundStyle(.black.opacity(0.46))
             Text(value)
-                .font(.system(size: 21, weight: .bold, design: .default))
+                .font(IumrahType.cardTitle)
                 .foregroundStyle(.black)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
@@ -871,404 +724,13 @@ struct IumrahAccountView: View {
         return UIImage(cgImage: cg)
     }
 
-    private func walletSection(_ profile: IumrahAccountProfile) -> some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack(alignment: .top, spacing: 12) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .fill(Color.black)
-                        .frame(width: 48, height: 48)
-                    Image(systemName: "wallet.pass.fill")
-                        .font(.system(size: 19, weight: .semibold))
-                        .foregroundStyle(.white)
-                }
-
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(tr("iumrah ID in Apple Wallet", "iumrah ID в Apple Wallet", "iumrah ID Apple Wallet’da", "iumrah ID Apple Wallet’да"))
-                        .font(.system(size: 18, weight: .bold, design: .default))
-                    Text(tr(
-                        "Keep your digital pilgrim ID and QR code available from Wallet.",
-                        "Храните цифровую ID-карту паломника и QR-код прямо в Wallet.",
-                        "Raqamli ziyoratchi ID va QR-kodni Wallet’da saqlang.",
-                        "Рақамли зиёратчи ID ва QR-кодни Wallet’да сақланг."
-                    ))
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                }
-
-                Spacer(minLength: 0)
-            }
-
-            if isLoadingWalletPass {
-                HStack(spacing: 10) {
-                    ProgressView()
-                        .tint(.white)
-                    Text(tr("Preparing Wallet", "Подготавливаем Wallet", "Wallet tayyorlanmoqda", "Wallet тайёрланмоқда"))
-                        .font(.system(size: 16, weight: .semibold, design: .default))
-                }
-                .foregroundStyle(.white)
-                .frame(maxWidth: .infinity, minHeight: 52)
-                .background(Color.black, in: RoundedRectangle(cornerRadius: 15, style: .continuous))
-            } else if PKPassLibrary.isPassLibraryAvailable() {
-                Button {
-                    Task { await addIdentityToWallet() }
-                } label: {
-                    HStack(spacing: 9) {
-                        Image(systemName: "apple.logo")
-                            .font(.system(size: 19, weight: .semibold))
-                        Text("Wallet")
-                            .font(.system(size: 17, weight: .semibold, design: .default))
-                    }
-                    .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(IumrahPrimaryButtonStyle())
-            } else {
-                HStack(spacing: 9) {
-                    Image(systemName: "apple.logo")
-                    Text(tr("Wallet unavailable", "Wallet недоступен", "Wallet mavjud emas", "Wallet мавжуд эмас"))
-                }
-                .font(.system(size: 16, weight: .semibold, design: .default))
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity, minHeight: 52)
-                .background(Color.iumrahRaisedBackground, in: RoundedRectangle(cornerRadius: 15, style: .continuous))
-            }
-        }
-        .iumrahCard()
-    }
-
-    private func activeTripCard(_ session: StoredBookingSession) -> some View {
-        Button { chrome.openBooking(id: session.id) } label: {
-            VStack(alignment: .leading, spacing: 16) {
-                HStack(alignment: .top, spacing: 12) {
-                    IumrahIconBadge(
-                        systemName: session.effectiveStatus.uppercased() == "IN_TRIP" ? "location.fill" : "airplane.departure",
-                        role: session.effectiveStatus.uppercased() == "IN_TRIP" ? .location : .travel,
-                        size: 48,
-                        symbolSize: 19,
-                        cornerRadius: 16
-                    )
-
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(tr("Active trip", "Активная поездка", "Faol safar", "Фаол сафар"))
-                            .font(.caption.weight(.bold))
-                            .foregroundStyle(.secondary)
-                        Text("\(session.booking.route.originCode) → \(session.booking.route.outboundDestination)")
-                            .font(.system(size: 23, weight: .bold, design: .default))
-                        Text(L10n.format("booking_number_short", settings.language, session.displayBookingNumber))
-                            .font(.caption.monospaced().weight(.semibold))
-                            .foregroundStyle(.secondary)
-                    }
-                    Spacer(minLength: 8)
-                    Image(systemName: "chevron.right")
-                        .font(.subheadline.weight(.bold))
-                        .foregroundStyle(.tertiary)
-                        .padding(.top, 16)
-                }
-
-                HStack(spacing: 8) {
-                    statusChip(session.effectiveStatus)
-                    tripDateChip(session)
-                }
-
-                if !session.booking.hotelNames.makkah.isEmpty {
-                    Label(session.booking.hotelNames.makkah, systemImage: "building.2.fill")
-                        .font(.subheadline.weight(.medium))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(2)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .iumrahCard()
-        }
-        .buttonStyle(.plain)
-    }
-
-    private var tripsSection: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            NavigationLink {
-                IumrahTripsHistoryView(
-                    sessions: allTrips,
-                    initialScopePast: tripScope == .past
-                )
-            } label: {
-                HStack(alignment: .center, spacing: 12) {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(tr("My trips", "Мои поездки", "Safarlarim", "Сафарларим"))
-                            .font(.system(size: 25, weight: .bold, design: .default))
-                            .foregroundStyle(.primary)
-                        Text(tr("Current and previous journeys", "Активные и прошлые поездки", "Faol va oldingi safarlar", "Фаол ва олдинги сафарлар"))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                    Spacer(minLength: 8)
-                    Image(systemName: "chevron.right")
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(.tertiary)
-                        .frame(width: 34, height: 34)
-                        .iumrahGlass(in: Circle(), interactive: false, chrome: true)
-                }
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-
-            Picker("", selection: $tripScope) {
-                Text(tr("Active", "Активные", "Faol", "Фаол")).tag(IumrahAccountTripScope.active)
-                Text(tr("Past", "Прошлые", "Oldingi", "Олдинги")).tag(IumrahAccountTripScope.past)
-            }
-            .pickerStyle(.segmented)
-            .onChange(of: tripScope) { _, _ in IumrahHaptics.selection() }
-
-            if scopedAccountTrips.isEmpty {
-                HStack(spacing: 12) {
-                    IumrahIconBadge(
-                        systemName: tripScope == .active ? "suitcase" : "clock.arrow.circlepath",
-                        role: .booking,
-                        size: 42,
-                        symbolSize: 18,
-                        cornerRadius: 14
-                    )
-                    Text(tr(
-                        tripScope == .active ? "No active trips yet." : "Previous trips will appear here.",
-                        tripScope == .active ? "Активных поездок пока нет." : "Здесь появится история прошлых поездок.",
-                        tripScope == .active ? "Hozircha faol safar yo‘q." : "Oldingi safarlar tarixi shu yerda ko‘rinadi.",
-                        tripScope == .active ? "Ҳозирча фаол сафар йўқ." : "Олдинги сафарлар тарихи шу ерда кўринади."
-                    ))
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: 0)
-                }
-                .padding(16)
-                .background(Color.iumrahRaisedBackground.opacity(0.58), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-            } else {
-                VStack(spacing: 0) {
-                    ForEach(Array(scopedAccountTrips.prefix(3).enumerated()), id: \.element.id) { index, session in
-                        Button { chrome.openBooking(id: session.id) } label: {
-                            tripRow(session)
-                        }
-                        .buttonStyle(.plain)
-                        if index < min(scopedAccountTrips.count, 3) - 1 {
-                            Divider().padding(.leading, 54)
-                        }
-                    }
-                }
-                .padding(.horizontal, 4)
-
-                if scopedAccountTrips.count > 3 {
-                    NavigationLink {
-                        IumrahTripsHistoryView(
-                            sessions: allTrips,
-                            initialScopePast: tripScope == .past
-                        )
-                    } label: {
-                        HStack {
-                            Text(tr("Open all trips", "Открыть все поездки", "Barcha safarlarni ochish", "Барча сафарларни очиш"))
-                                .font(.subheadline.weight(.semibold))
-                            Spacer()
-                            Image(systemName: "arrow.right")
-                                .font(.caption.weight(.bold))
-                        }
-                        .padding(.horizontal, 14)
-                        .frame(height: 48)
-                        .foregroundStyle(.primary)
-                        .iumrahGlass(in: RoundedRectangle(cornerRadius: 16, style: .continuous), interactive: true)
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-        }
-        .iumrahCard()
-    }
-
-    private func userDataEntryCard(_ profile: IumrahAccountProfile) -> some View {
-        NavigationLink {
-            IumrahUserDataView()
-        } label: {
-            HStack(spacing: 15) {
-                Image(systemName: "person.crop.circle.fill")
-                    .font(.system(size: 23, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .frame(width: 56, height: 56)
-                    .iumrahGlass(in: RoundedRectangle(cornerRadius: 18), tint: Color.white.opacity(0.11), allowsStaticGlass: true)
-
-                VStack(alignment: .leading, spacing: 5) {
-                    Text(displayName(profile))
-                        .font(.system(size: 21, weight: .bold, design: .default))
-                        .foregroundStyle(.white)
-                        .lineLimit(1)
-
-                    Text(tr(
-                        "Your booking and account details",
-                        "Ваши данные бронирования и аккаунта",
-                        "Bron va akkaunt ma’lumotlaringiz",
-                        "Брон ва аккаунт маълумотларингиз"
-                    ))
-                    .font(.subheadline)
-                    .foregroundStyle(.white.opacity(0.68))
-                    .lineLimit(2)
-
-                    Label(
-                        userDataReady
-                            ? tr("Profile ready", "Профиль заполнен", "Profil tayyor", "Профил тайёр")
-                            : tr("Complete your profile", "Заполните данные", "Ma’lumotlarni to‘ldiring", "Маълумотларни тўлдиринг"),
-                        systemImage: userDataReady ? "checkmark.circle.fill" : "exclamationmark.circle.fill"
-                    )
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(userDataReady ? Color.green : Color.orange)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 14, weight: .bold))
-                    .foregroundStyle(.white.opacity(0.52))
-            }
-            .padding(.vertical, 6)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-    }
-
-    private var travelCompanionsEntryCard: some View {
-        NavigationLink {
-            IumrahTravelCompanionsView()
-        } label: {
-            VStack(alignment: .leading, spacing: 0) {
-                Image("TravelCompanionsCover")
-                    .resizable()
-                    .scaledToFill()
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 118)
-                    .clipped()
-                    .overlay(alignment: .bottom) {
-                        LinearGradient(
-                            colors: [.clear, Color.black.opacity(0.18)],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        )
-                        .allowsHitTesting(false)
-                    }
-
-                HStack(spacing: 14) {
-                    IumrahIconBadge(
-                        systemName: "person.2.fill",
-                        role: .profile,
-                        size: 50,
-                        symbolSize: 20,
-                        cornerRadius: 16
-                    )
-
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(tr("Who is traveling with you", "Кто едет с Вами", "Siz bilan kim bormoqda", "Сиз билан ким бормоқда"))
-                            .font(.system(size: 19, weight: .bold, design: .default))
-                            .foregroundStyle(.primary)
-
-                        Text(tr(
-                            "Family, loved ones, traveler cards and emergency contact",
-                            "Семья, близкие, карточки участников и экстренный контакт",
-                            "Oila, yaqinlar, sayohatchi kartalari va favqulodda kontakt",
-                            "Оила, яқинлар, саёҳатчи карталари ва фавқулодда контакт"
-                        ))
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(2)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-
-                    Image(systemName: "chevron.right")
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(.tertiary)
-                }
-                .padding(16)
-            }
-            .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
-            .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 28, style: .continuous)
-                    .strokeBorder(Color.primary.opacity(0.06), lineWidth: 0.8)
-            }
-            .shadow(color: .black.opacity(0.045), radius: 18, y: 8)
-        }
-        .buttonStyle(.plain)
-    }
-
-    private var userDataReady: Bool {
-        guard let profile = account.account else { return false }
-        let hasName = !profile.firstName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
-            !profile.lastName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        let hasContact = !profile.phone.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ||
-            !profile.email.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        let hasPersonal = !settings.dateOfBirth.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
-            !settings.gender.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
-            !settings.nationality.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        return hasName && hasContact && hasPersonal
-    }
-
-    private func profileSection(_ profile: IumrahAccountProfile) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .top, spacing: 12) {
-                sectionHeader(
-                    icon: "person.text.rectangle.fill",
-                    title: tr("Account details", "Данные аккаунта", "Akkaunt ma’lumotlari", "Аккаунт маълумотлари"),
-                    subtitle: tr("Used for your profile and future trips", "Используются в профиле и новых поездках", "Profil va yangi safarlarda ishlatiladi", "Профил ва янги сафарларда ишлатилади")
-                )
-                Spacer(minLength: 4)
-                Button {
-                    loadProfileDraftIfNeeded(force: true, profile: profile)
-                    profileMessage = nil
-                    showProfileEditor = true
-                    IumrahHaptics.selection()
-                } label: {
-                    Label(tr("Edit", "Изменить", "Tahrirlash", "Таҳрирлаш"), systemImage: "pencil")
-                        .font(.caption.weight(.bold))
-                        .padding(.horizontal, 12)
-                        .frame(height: 38)
-                        .iumrahGlass(in: Capsule(), interactive: true)
-                }
-                .buttonStyle(.plain)
-            }
-
-            VStack(spacing: 0) {
-                accountSummaryRow(icon: "person.fill", role: .profile, title: tr("Name", "Имя", "Ism", "Исм"), value: displayName(profile))
-                Divider().padding(.leading, 52)
-                accountSummaryRow(icon: "phone.fill", role: .phone, title: tr("Phone", "Телефон", "Telefon", "Телефон"), value: profile.phone)
-                Divider().padding(.leading, 52)
-                accountSummaryRow(icon: "envelope.fill", role: .mail, title: "Email", value: profile.email)
-                Divider().padding(.leading, 52)
-                accountSummaryRow(icon: "paperplane.fill", role: .telegram, title: "Telegram", value: profile.telegram)
-                Divider().padding(.leading, 52)
-                accountSummaryRow(icon: "message.fill", role: .whatsapp, title: "WhatsApp", value: profile.whatsapp)
-            }
-            .padding(.horizontal, 4)
-        }
-        .iumrahCard()
-        .onAppear { loadProfileDraftIfNeeded(force: false, profile: profile) }
-    }
-
-    private func accountSummaryRow(icon: String, role: IumrahIconRole, title: String, value: String) -> some View {
-        HStack(spacing: 12) {
-            IumrahIconBadge(systemName: icon, role: role, size: 38, symbolSize: 14, cornerRadius: 12)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                Text(value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "—" : value)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? Color.secondary : Color.primary)
-                    .lineLimit(2)
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(.vertical, 9)
-    }
-
     private var profileEditorSheet: some View {
         NavigationStack {
             ScrollView(showsIndicators: false) {
                 VStack(spacing: 16) {
                     VStack(alignment: .leading, spacing: 7) {
                         Text(tr("Account details", "Данные аккаунта", "Akkaunt ma’lumotlari", "Аккаунт маълумотлари"))
-                            .font(.system(size: 30, weight: .bold, design: .default))
+                            .font(IumrahType.display)
                         Text(tr("These details are reused for future iumrah trips.", "Эти данные будут использоваться для Ваших следующих поездок iumrah.", "Bu ma’lumotlar keyingi iumrah safarlarida ishlatiladi.", "Бу маълумотлар кейинги iumrah сафарларида ишлатилади."))
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
@@ -1284,7 +746,7 @@ struct IumrahAccountView: View {
                         accountField("WhatsApp", text: $whatsapp, keyboard: .phonePad, contentType: .telephoneNumber)
                     }
                     .padding(16)
-                    .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+                    .iumrahSurface()
 
                     if let profileMessage {
                         Text(profileMessage)
@@ -1298,9 +760,9 @@ struct IumrahAccountView: View {
                     } label: {
                         HStack(spacing: 10) {
                             if isSavingProfile { ProgressView().tint(.white) }
-                            
+
                             Text(tr("Save account details", "Сохранить данные аккаунта", "Akkaunt ma’lumotlarini saqlash", "Аккаунт маълумотларини сақлаш"))
-                            
+
                         }
                     }
                     .buttonStyle(IumrahPrimaryButtonStyle())
@@ -1317,234 +779,6 @@ struct IumrahAccountView: View {
                 }
             }
         }
-    }
-
-    private var telegramIntegrationSection: some View {
-        NavigationLink {
-            IumrahTelegramIntegrationView(preferredBookingID: activeTrip?.id)
-        } label: {
-            IumrahTelegramEntryCard(language: settings.language, large: false)
-        }
-        .buttonStyle(.plain)
-    }
-
-    private var paymentSecuritySection: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            sectionHeader(
-                icon: "creditcard.and.123",
-                title: tr("Payment & privacy", "Оплата и правила", "To‘lov va qoidalar", "Тўлов ва қоидалар"),
-                subtitle: tr(
-                    "Payment methods, refunds and privacy",
-                    "Способы оплаты, возвраты и конфиденциальность",
-                    "To‘lov usullari, qaytarish va maxfiylik",
-                    "Тўлов усуллари, қайтариш ва махфийлик"
-                )
-            )
-            .padding(.bottom, 8)
-
-            IumrahPaymentMethodsMarquee(compact: true)
-                .padding(.bottom, 8)
-
-            NavigationLink {
-                IumrahPolicyDetailView(kind: .paymentSecurity)
-            } label: {
-                settingsRow(
-                    icon: "creditcard.fill",
-                    title: tr("Payment", "Оплата", "To‘lov", "Тўлов"),
-                    value: tr(
-                        "Method, confirmation and payment security",
-                        "Способ, подтверждение и безопасность платежа",
-                        "Usul, tasdiqlash va to‘lov xavfsizligi",
-                        "Усул, тасдиқлаш ва тўлов хавфсизлиги"
-                    )
-                )
-            }
-            .buttonStyle(.plain)
-
-            Divider().padding(.leading, 54)
-
-            NavigationLink {
-                IumrahPolicyDetailView(kind: .refund)
-            } label: {
-                settingsRow(
-                    icon: "arrow.uturn.backward.circle.fill",
-                    title: IumrahPolicyKind.refund.title(settings.language),
-                    value: tr(
-                        "Flights, hotels, transfer and services",
-                        "Авиабилеты, отели, трансфер и сервисы",
-                        "Aviachipta, mehmonxona, transfer va xizmatlar",
-                        "Авиачипта, меҳмонхона, трансфер ва хизматлар"
-                    )
-                )
-            }
-            .buttonStyle(.plain)
-
-            Divider().padding(.leading, 54)
-
-            NavigationLink {
-                IumrahPolicyDetailView(kind: .privacy)
-            } label: {
-                settingsRow(
-                    icon: "hand.raised.fill",
-                    title: IumrahPolicyKind.privacy.title(settings.language),
-                    value: tr(
-                        "Personal data and privacy",
-                        "Персональные данные и конфиденциальность",
-                        "Shaxsiy ma’lumotlar va maxfiylik",
-                        "Шахсий маълумотлар ва махфийлик"
-                    )
-                )
-            }
-            .buttonStyle(.plain)
-
-        }
-        .iumrahCard()
-    }
-
-    private var servicesSection: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            sectionHeader(
-                icon: "square.grid.2x2.fill",
-                title: tr("Services", "Сервисы", "Xizmatlar", "Хизматлар"),
-                subtitle: tr(
-                    "All key iumrah tools in one place",
-                    "Все основные функции iumrah в одном месте",
-                    "iumrah asosiy funksiyalari bir joyda",
-                    "iumrah асосий функциялари бир жойда"
-                )
-            )
-            .padding(.bottom, 8)
-
-            NavigationLink {
-                IumrahFlightsView(preferredBookingID: activeTrip?.id)
-            } label: {
-                settingsRow(
-                    icon: "airplane.circle.fill",
-                    title: tr("iumrah Flights status", "iumrah Flights статус", "iumrah Flights holati", "iumrah Flights ҳолати"),
-                    value: tr(
-                        "Live flight status, route and travel updates",
-                        "Статус рейса, маршрут и обновления поездки",
-                        "Reys holati, yo‘nalish va safar yangiliklari",
-                        "Рейс ҳолати, йўналиш ва сафар янгиликлари"
-                    )
-                )
-            }
-            .buttonStyle(.plain)
-
-            Divider().padding(.leading, 54)
-
-            NavigationLink {
-                ZiyaratJourneyView()
-            } label: {
-                settingsRow(
-                    icon: "map.fill",
-                    title: "iumrah Ziyarats",
-                    value: tr(
-                        "Makkah and Madinah places, route and navigation",
-                        "Места Мекки и Медины, маршрут и навигация",
-                        "Makka va Madina joylari, yo‘nalish va navigatsiya",
-                        "Макка ва Мадина жойлари, йўналиш ва навигация"
-                    )
-                )
-            }
-            .buttonStyle(.plain)
-
-            Divider().padding(.leading, 54)
-
-            NavigationLink {
-                ESIMView()
-            } label: {
-                settingsRow(
-                    icon: "simcard.fill",
-                    title: "iumrah eSIM",
-                    value: tr(
-                        "Saudi connectivity and eSIM status",
-                        "Связь в Саудии и статус eSIM",
-                        "Saudiya aloqasi va eSIM holati",
-                        "Саудия алоқаси ва eSIM ҳолати"
-                    )
-                )
-            }
-            .buttonStyle(.plain)
-
-
-        }
-        .iumrahCard()
-    }
-
-    private var settingsSection: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            sectionHeader(
-                icon: "gearshape.fill",
-                title: tr("Settings", "Настройки", "Sozlamalar", "Созламалар"),
-                subtitle: tr(
-                    "Language, appearance and notifications",
-                    "Язык, оформление и уведомления",
-                    "Til, ko‘rinish va bildirishnomalar",
-                    "Тил, кўриниш ва билдиришномалар"
-                )
-            )
-            .padding(.bottom, 8)
-
-            if account.isAuthenticated {
-                NavigationLink {
-                    IumrahAccountSecurityView()
-                } label: {
-                    settingsRow(
-                        icon: "lock.shield.fill",
-                        title: tr("Account security", "Безопасность аккаунта", "Akkaunt xavfsizligi", "Аккаунт хавфсизлиги"),
-                        value: tr("Apple, Google and active sessions", "Apple, Google и активные сеансы", "Apple, Google va faol seanslar", "Apple, Google ва фаол сеанслар")
-                    )
-                }
-                .buttonStyle(.plain)
-
-                Divider().padding(.leading, 54)
-            }
-
-            Button {
-                IumrahHaptics.soft()
-                showLanguageSheet = true
-            } label: {
-                settingsRow(icon: "globe", title: tr("Language", "Язык", "Til", "Тил"), value: settings.language.title)
-            }
-            .buttonStyle(.plain)
-
-            Divider().padding(.leading, 54)
-
-            NavigationLink {
-                IumrahAppearanceView()
-            } label: {
-                settingsRow(
-                    icon: "circle.lefthalf.filled",
-                    title: tr("Appearance", "Оформление", "Ko‘rinish", "Кўриниш"),
-                    value: settings.appearance.title(settings.language)
-                )
-            }
-            .buttonStyle(.plain)
-
-            Divider().padding(.leading, 54)
-
-            NavigationLink {
-                AccountNotificationsView()
-            } label: {
-                settingsRow(icon: "bell.and.waves.left.and.right.fill", title: tr("Umrah status signal", "Umra статус сигнал", "Umra holat signali", "Умра ҳолат сигнали"), value: signalHistoryValueText)
-            }
-            .buttonStyle(.plain)
-
-            Divider().padding(.leading, 54)
-
-            Button {
-                openSystemSettings()
-            } label: {
-                settingsRow(
-                    icon: "bell.badge.fill",
-                    title: tr("Notifications", "Уведомления", "Bildirishnomalar", "Билдиришномалар"),
-                    value: notificationStatusText
-                )
-            }
-            .buttonStyle(.plain)
-        }
-        .iumrahCard()
     }
 
     private var signOutButton: some View {
@@ -1574,63 +808,6 @@ struct IumrahAccountView: View {
             if let accountDeleteError { Text(accountDeleteError).font(.footnote).foregroundStyle(.red) }
         }
     }
-    private var guestCard: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            IumrahIconBadge(systemName: "person.crop.circle.badge.key.fill", role: .security, size: 54, symbolSize: 25, cornerRadius: 18)
-
-            Text(tr("Your permanent iumrah account", "Ваш постоянный аккаунт iumrah", "Doimiy iumrah akkauntingiz", "Доимий iumrah аккаунтингиз"))
-                .font(.system(size: 27, weight: .bold, design: .default))
-            Text(tr("Sign in once to restore all trips after reinstalling the app and automatically link future bookings to the same ID.", "Войдите один раз, чтобы восстанавливать все поездки после переустановки приложения и автоматически привязывать новые брони к одному ID.", "Ilovani qayta o‘rnatgandan keyin barcha safarlarni tiklash va yangi bronlarni bitta ID ga bog‘lash uchun kiring.", "Иловани қайта ўрнатгандан кейин барча сафарларни тиклаш ва янги бронларни битта ID га боғлаш учун киринг."))
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .iumrahCard()
-    }
-
-    private var guestOrbitHero: some View {
-        VStack(spacing: 12) {
-            IumrahOrbitAdaptive(maxDiameter: 310, logo: Image("IumrahOrbitAccountLogo"),
-                               accessibilityTitle: "iumrah Account", isActive: chrome.currentTab == .account)
-                .accessibilityIdentifier("iumrah.orbit.account.v5")
-            Text(tr("One account for all iumrah services", "Один аккаунт для всех сервисов iumrah", "Barcha iumrah xizmatlari uchun bitta akkaunt", "Барча iumrah хизматлари учун битта аккаунт"))
-                .font(.system(size: 25, weight: .bold, design: .default))
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-            Text(tr("Manage your trips, documents and bookings in one place.", "Управляйте поездками, документами и бронированиями в одном месте.", "Safarlar, hujjatlar va bronlarni bir joyda boshqaring.", "Сафарлар, ҳужжатлар ва бронларни бир жойда бошқаринг."))
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-            Button {
-                guestAccountMode = .signIn
-                loginScrollNonce += 1
-            } label: {
-                Text(tr("Sign in", "Войти", "Kirish", "Кириш"))
-                    .font(.headline).frame(maxWidth: .infinity).frame(minHeight: 52)
-                    .foregroundStyle(colorScheme == .dark ? Color.black : Color.white)
-                    .background(colorScheme == .dark ? Color.white : Color.black, in: RoundedRectangle(cornerRadius: 16))
-            }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("iumrah.account.orbit.signin")
-            Button {
-                guestAccountMode = .register
-                loginScrollNonce += 1
-            } label: {
-                Text(tr("Create account", "Создать аккаунт", "Akkaunt yaratish", "Аккаунт яратиш"))
-                    .font(.headline).frame(maxWidth: .infinity).frame(minHeight: 52)
-                    .foregroundStyle(Color.primary)
-                    .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Color.primary.opacity(0.18)))
-            }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("iumrah.account.orbit.register")
-        }
-        .padding(16)
-        .frame(maxWidth: .infinity)
-        .iumrahCard()
-    }
-
     private var loginCard: some View {
         VStack(alignment: .leading, spacing: 16) {
             sectionHeader(
@@ -1643,7 +820,7 @@ struct IumrahAccountView: View {
                     : tr("Create one permanent account for all future trips", "Создайте один постоянный аккаунт для всех будущих поездок", "Barcha keyingi safarlar uchun bitta doimiy akkaunt yarating", "Барча кейинги сафарлар учун битта доимий аккаунт яратинг")
             )
 
-            IumrahGlassPillSelector<IumrahGuestAccountMode>(
+            IumrahPillSelector<IumrahGuestAccountMode>(
                 options: [.init(.signIn, tr("Sign in", "Войти", "Kirish", "Кириш")),
                           .init(.register, tr("Create account", "Создать аккаунт", "Akkaunt yaratish", "Аккаунт яратиш"))],
                 selection: guestAccountMode, onSelect: { guestAccountMode = $0 })
@@ -1667,18 +844,6 @@ struct IumrahAccountView: View {
                 guestRegistrationFields
             }
 
-            if guestAccountMode == .register || !pendingReferralCode.isEmpty {
-                VStack(alignment: .leading, spacing: 10) {
-                    Text(tr("Invitation code (optional)", "Код приглашения (необязательно)", "Taklif kodi (ixtiyoriy)", "Таклиф коди (ихтиёрий)")).font(.subheadline.weight(.semibold))
-                    TextField("IUMR-…", text: $pendingReferralCode)
-                        .textInputAutocapitalization(.characters).autocorrectionDisabled()
-                        .iumrahField()
-                        .onChange(of: pendingReferralCode) { _, _ in referralConsent = false }
-                    if IumrahReferralLink.normalized(pendingReferralCode) != nil {
-                        Toggle(tr("Share my name, pilgrim ID and referral progress with the inviter", "Разрешаю показать пригласившему моё имя, ID паломника и статус приглашения", "Taklif qiluvchiga ismim, ID va taklif holatini ko‘rsatishga roziman", "Таклиф қилувчига исмим, ID ва таклиф ҳолатини кўрсатишга розиман"), isOn: $referralConsent).font(.footnote)
-                    }
-                }
-            }
             if let loginError {
                 Text(loginError)
                     .font(.footnote)
@@ -1791,12 +956,12 @@ struct IumrahAccountView: View {
             } label: {
                 HStack(spacing: 10) {
                     if isLoggingIn { ProgressView().tint(.white) }
-                    
+
                     Text(loginSMSChallengeID.isEmpty
                          ? tr("Send SMS code", "Отправить SMS-код", "SMS kodni yuborish", "SMS кодни юбориш")
                          : tr("Confirm and sign in", "Подтвердить и войти", "Tasdiqlab kirish", "Тасдиқлаб кириш"))
-                    
-                    
+
+
                 }
             }
             .buttonStyle(IumrahPrimaryButtonStyle())
@@ -1844,8 +1009,8 @@ struct IumrahAccountView: View {
                     Text(registrationEmailChallengeID.isEmpty
                          ? tr("Send verification code", "Отправить код", "Tasdiqlash kodini yuborish", "Тасдиқлаш кодини юбориш")
                          : tr("Create iumrah account", "Создать аккаунт iumrah", "iumrah akkauntini yaratish", "iumrah аккаунтини яратиш"))
-                    
-                    
+
+
                 }
             }
             .buttonStyle(IumrahPrimaryButtonStyle())
@@ -1931,58 +1096,18 @@ struct IumrahAccountView: View {
             } label: {
                 HStack(spacing: 10) {
                     if isRegistering { ProgressView().tint(.white) }
-                    
+
                     Text(registrationSMSChallengeID.isEmpty
                          ? tr("Send SMS code", "Отправить SMS-код", "SMS kodni yuborish", "SMS кодни юбориш")
                          : tr("Create iumrah account", "Создать аккаунт iumrah", "iumrah akkauntini yaratish", "iumrah аккаунтини яратиш"))
-                    
-                    
+
+
                 }
             }
             .buttonStyle(IumrahPrimaryButtonStyle())
             .disabled(!guestSMSRegistrationReady || isRegistering || isAppleSigningIn || isGoogleSigningIn)
 
         }
-    }
-
-    @ViewBuilder
-    private var pendingActivationButton: some View {
-        if let pending = pendingActivationTrip {
-            NavigationLink {
-                PilgrimCheckoutView(bookingID: pending.id)
-            } label: {
-                HStack {
-                    Text(tr("Open booking activation", "Открыть активацию брони", "Bron faollashtirishini ochish", "Брон фаоллаштиришини очиш"))
-                }
-            }
-            .buttonStyle(IumrahPrimaryButtonStyle())
-        } else {
-            Text(tr(
-                "There is no booking awaiting account activation on this device yet. You can register by Email, Apple or Google now.",
-                "На этом устройстве пока нет брони, ожидающей активации аккаунта. Сейчас можно зарегистрироваться по Email, Apple или Google.",
-                "Bu qurilmada akkaunt faollashtirishini kutayotgan bron hali yo‘q. Hozir Email, Apple yoki Google orqali ro‘yxatdan o‘tishingiz mumkin.",
-                "Бу қурилмада аккаунт фаоллаштиришини кутаётган брон ҳали йўқ. Ҳозир Email, Apple ёки Google орқали рўйхатдан ўтишингиз мумкин."
-            ))
-            .font(.caption)
-            .foregroundStyle(.secondary)
-            .fixedSize(horizontal: false, vertical: true)
-        }
-    }
-
-    private func bookingBoundRegistrationNotice(icon: String, title: String, text: String) -> some View {
-        HStack(alignment: .top, spacing: 11) {
-            Image(systemName: icon)
-                .foregroundStyle(Color.blue)
-                .frame(width: 22)
-            VStack(alignment: .leading, spacing: 4) {
-                Text(title).font(.subheadline.weight(.semibold))
-                Text(text).font(.caption).foregroundStyle(.secondary)
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(14)
-        .background(Color.blue.opacity(0.075), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay { RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Color.blue.opacity(0.16), lineWidth: 0.8) }
     }
 
     private var unsupportedSMSNotice: some View {
@@ -2021,12 +1146,6 @@ struct IumrahAccountView: View {
             .iumrahField(contentType == .oneTimeCode ? .oneTimeCode : .standard, symbol: symbol)
     }
 
-    private func accountPasswordField(text: Binding<String>, placeholder: String) -> some View {
-        SecureField(placeholder, text: text)
-            .textContentType(.password)
-            .iumrahField(symbol: "lock.fill")
-    }
-
     private var guestLoginReady: Bool {
         switch guestAuthMethod {
         case .email:
@@ -2057,120 +1176,6 @@ struct IumrahAccountView: View {
               !registrationLastName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return false }
         if registrationSMSChallengeID.isEmpty { return true }
         return registrationSMSCode.count == 6
-    }
-
-    private func activationShortcut(_ session: StoredBookingSession) -> some View {
-        NavigationLink {
-            PilgrimCheckoutView(bookingID: session.id)
-        } label: {
-            HStack(spacing: 14) {
-                IumrahIconBadge(systemName: "person.badge.key.fill", role: .security, size: 46, symbolSize: 19, cornerRadius: 15)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(tr("Activate your iumrah ID", "Активировать iumrah ID", "iumrah ID ni faollashtirish", "iumrah ID ни фаоллаштириш"))
-                        .font(.subheadline.weight(.bold))
-                    if let id = session.displayPilgrimID {
-                        Text("ID \(id) · \(tr("booking ready for details", "бронь готова к заполнению", "bron ma’lumotlarga tayyor", "брон маълумотларга тайёр"))")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-                Spacer(minLength: 10)
-                Image(systemName: "chevron.right")
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(.tertiary)
-            }
-            .padding(16)
-            .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-            .overlay { RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(Color.primary.opacity(0.055), lineWidth: 1) }
-        }
-        .buttonStyle(.plain)
-    }
-
-    private var guestSettingsSection: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            sectionHeader(
-                icon: "slider.horizontal.3",
-                title: tr("App settings", "Настройки приложения", "Ilova sozlamalari", "Илова созламалари"),
-                subtitle: nil
-            )
-            .padding(.bottom, 8)
-
-            Button {
-                IumrahHaptics.soft()
-                showLanguageSheet = true
-            } label: {
-                settingsRow(icon: "globe", title: tr("Language", "Язык", "Til", "Тил"), value: settings.language.title)
-            }
-            .buttonStyle(.plain)
-
-            Divider().padding(.leading, 54)
-
-            NavigationLink {
-                IumrahAppearanceView()
-            } label: {
-                settingsRow(
-                    icon: "circle.lefthalf.filled",
-                    title: tr("Appearance", "Оформление", "Ko‘rinish", "Кўриниш"),
-                    value: settings.appearance.title(settings.language)
-                )
-            }
-            .buttonStyle(.plain)
-
-            Divider().padding(.leading, 54)
-
-            NavigationLink {
-                AccountNotificationsView()
-            } label: {
-                settingsRow(icon: "bell.and.waves.left.and.right.fill", title: tr("Umrah status signal", "Umra статус сигнал", "Umra holat signali", "Умра ҳолат сигнали"), value: signalHistoryValueText)
-            }
-            .buttonStyle(.plain)
-
-            Divider().padding(.leading, 54)
-
-            Button {
-                openSystemSettings()
-            } label: {
-                settingsRow(
-                    icon: "bell.badge.fill",
-                    title: tr("Notifications", "Уведомления", "Bildirishnomalar", "Билдиришномалар"),
-                    value: notificationStatusText
-                )
-            }
-            .buttonStyle(.plain)
-        }
-        .iumrahCard()
-    }
-
-    private func tripRow(_ session: StoredBookingSession) -> some View {
-        HStack(spacing: 12) {
-            IumrahIconBadge(
-                systemName: tripIcon(session.effectiveStatus),
-                role: tripRole(session.effectiveStatus),
-                size: 42,
-                symbolSize: 16,
-                cornerRadius: 14
-            )
-
-            VStack(alignment: .leading, spacing: 3) {
-                Text("\(session.booking.route.originCode) → \(session.booking.route.outboundDestination)")
-                    .font(.subheadline.weight(.bold))
-                Text(L10n.format("booking_number_short", settings.language, session.displayBookingNumber) + " · " + L10n.date(session.booking.input.startDate, settings.language))
-                    .font(.caption.monospaced().weight(.semibold))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                Text(L10n.status(session.effectiveStatus, settings.language))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
-            }
-            Spacer(minLength: 8)
-            Image(systemName: "chevron.right")
-                .font(.caption.weight(.bold))
-                .foregroundStyle(.tertiary)
-        }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 11)
-        .contentShape(Rectangle())
     }
 
     private func sectionHeader(icon: String, title: String, subtitle: String?) -> some View {
@@ -2204,43 +1209,11 @@ struct IumrahAccountView: View {
             .iumrahField(contentType == .oneTimeCode ? .oneTimeCode : .standard)
     }
 
-    private func settingsRow(icon: String, title: String, value: String, showsChevron: Bool = true) -> some View {
-        IumrahAccountRow(symbol: icon, title: title, detail: value, navigates: showsChevron)
-    }
-
-    private func tripRole(_ status: String) -> IumrahIconRole {
-        IumrahBookingStatusVisual.role(for: status)
-    }
-
-    private func statusChip(_ status: String) -> some View {
-        Text(L10n.status(status, settings.language))
-            .font(.caption2.weight(.bold))
-            .foregroundStyle(statusColor(status))
-            .padding(.horizontal, 10)
-            .frame(height: 30)
-            .background(statusColor(status).opacity(0.10), in: Capsule())
-            .lineLimit(1)
-            .minimumScaleFactor(0.8)
-    }
-
-    private func tripDateChip(_ session: StoredBookingSession) -> some View {
-        Label(L10n.date(session.booking.input.startDate, settings.language), systemImage: "calendar")
-            .font(.caption2.weight(.semibold))
-            .foregroundStyle(.secondary)
-            .padding(.horizontal, 10)
-            .frame(height: 30)
-            .background(Color.iumrahRaisedBackground, in: Capsule())
-    }
-
     private var activeTrip: StoredBookingSession? {
         allTrips
             .filter { !["COMPLETED", "CANCELLED"].contains($0.effectiveStatus.uppercased()) }
             .sorted { tripPriority($0) < tripPriority($1) }
             .first
-    }
-
-    private var kycTrip: StoredBookingSession? {
-        activeTrip ?? allTrips.first
     }
 
     private var allTrips: [StoredBookingSession] {
@@ -2250,22 +1223,6 @@ struct IumrahAccountView: View {
             if l == r { return lhs.booking.createdAt > rhs.booking.createdAt }
             return l > r
         }
-    }
-
-    private var scopedAccountTrips: [StoredBookingSession] {
-        allTrips.filter { session in
-            let status = session.effectiveStatus.uppercased()
-            switch tripScope {
-            case .active:
-                return !["COMPLETED", "CANCELLED"].contains(status)
-            case .past:
-                return ["COMPLETED", "CANCELLED"].contains(status)
-            }
-        }
-    }
-
-    private var pendingActivationTrip: StoredBookingSession? {
-        bookings.sessions.first { $0.effectiveStatus.uppercased() == "PAYMENT_PENDING" && $0.displayPilgrimID != nil }
     }
 
     private func tripPriority(_ session: StoredBookingSession) -> String {
@@ -2280,22 +1237,6 @@ struct IumrahAccountView: View {
         default: rank = 9
         }
         return "\(rank)-\(session.booking.input.startDate)"
-    }
-
-    private func tripIcon(_ status: String) -> String {
-        switch status.uppercased() {
-        case "IN_TRIP": return "location.fill"
-        case "READY_TO_TRAVEL": return "checkmark.seal.fill"
-        case "BOOKING_CONFIRMED": return "checkmark.circle.fill"
-        case "PAYMENT_PENDING": return "creditcard.fill"
-        case "CANCELLED": return "xmark.circle.fill"
-        case "COMPLETED": return "flag.checkered"
-        default: return "clock.fill"
-        }
-    }
-
-    private func statusColor(_ status: String) -> Color {
-        IumrahBookingStatusVisual.color(for: status)
     }
 
     @MainActor
@@ -2569,8 +1510,6 @@ struct IumrahAccountView: View {
 
     @MainActor
     private func refreshAccountContent() async {
-        balanceRefreshRevision &+= 1
-        await account.refreshDashboardRewards(force: true)
         bookings.setAccountToken(account.bearerToken, owner: account.iumrahID)
         if let token = account.bearerToken {
             await bookings.restoreAccountTrips(token: token)
@@ -2621,44 +1560,6 @@ struct IumrahAccountView: View {
         notificationStatus = value.authorizationStatus
     }
 
-    private func openSystemSettings() {
-        guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
-        UIApplication.shared.open(url)
-    }
-
-    private var signalHistoryValueText: String {
-        let unread = clientNotifications.unreadCount
-        if unread > 0 {
-            return tr(
-                "\(unread) new · full history",
-                "\(unread) новых · вся история",
-                "\(unread) yangi · to‘liq tarix",
-                "\(unread) янги · тўлиқ тарих"
-            )
-        }
-        return tr("Open history", "Открыть историю", "Tarixni ochish", "Тарихни очиш")
-    }
-
-    private var notificationStatusText: String {
-        switch notificationStatus {
-        case .authorized, .provisional, .ephemeral:
-            if push.deviceToken == nil {
-                return tr("Registering with APNs…", "Регистрация APNs…", "APNs ro‘yxatdan o‘tmoqda…", "APNs рўйхатдан ўтмоқда…")
-            }
-            if bookings.pushRegistrationError != nil || clientNotifications.lastError != nil {
-                return tr("Delivery connection error", "Ошибка подключения доставки", "Yetkazish ulanishida xato", "Етказиш уланишида хато")
-            }
-            if bookings.pushRegistrationReady == false || clientNotifications.pushProviderReady == false {
-                return tr("Push service is not ready", "Push-сервис не готов", "Push xizmati tayyor emas", "Push хизмати тайёр эмас")
-            }
-            return tr("Enabled · test delivery in Signal", "Включены · проверка доставки в Signal", "Yoqilgan · Signalda tekshiring", "Ёқилган · Signalда текширинг")
-        case .denied:
-            return tr("Disabled in iOS Settings", "Выключены в настройках iOS", "iOS sozlamalarida o‘chirilgan", "iOS созламаларида ўчирилган")
-        default:
-            return tr("Not configured", "Не настроены", "Sozlanmagan", "Созланмаган")
-        }
-    }
-
     private var savedText: String { tr("Saved", "Сохранено", "Saqlandi", "Сақланди") }
 
     private func displayName(_ profile: IumrahAccountProfile) -> String {
@@ -2684,12 +1585,6 @@ struct IumrahAccountView: View {
     private func normalizedUZPhoneInput(_ raw: String) -> String {
         let digits = String(raw.filter(\.isNumber).prefix(12))
         return digits.isEmpty ? "" : "+" + digits
-    }
-
-    private func normalizedLoginIdentifier(_ value: String) -> String {
-        let digits = value.filter(\.isNumber)
-        guard digits.count == 6 || digits.count == 8 else { return value }
-        return normalizedID(digits)
     }
 
     @ViewBuilder
@@ -2847,35 +1742,6 @@ struct IumrahAccountView: View {
             }
         }
         return IumrahAccountSecurityCopy.message(for: error, language: settings.language)
-    }
-
-    private func serverIssueForEmailLogin(_ error: Error) -> IumrahFieldIssue? {
-        guard case APIError.server(_, let message) = error else { return nil }
-        let code = message.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
-        switch code {
-        case "INVALID_CREDENTIALS":
-            return IumrahFieldIssue(
-                message: tr(
-                    "We couldn’t sign you in. Check the email and password.",
-                    "Не удалось войти. Проверьте email и пароль.",
-                    "Kirish amalga oshmadi. Email va parolni tekshiring.",
-                    "Кириш амалга ошмади. Email ва паролни текширинг."
-                ),
-                tone: .error
-            )
-        case "EMAIL_INVALID":
-            return IumrahFieldIssue(
-                message: tr(
-                    "This email address looks invalid.",
-                    "Этот email-адрес выглядит некорректным.",
-                    "Bu email manzili noto‘g‘ri ko‘rinmoqda.",
-                    "Бу email манзили нотўғри кўринмоқда."
-                ),
-                tone: .error
-            )
-        default:
-            return nil
-        }
     }
 
     private func serverIssueForRegistrationEmail(_ error: Error) -> IumrahFieldIssue? {

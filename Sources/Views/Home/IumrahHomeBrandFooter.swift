@@ -9,34 +9,34 @@ struct IumrahHomeBrandFooter: View {
     @State private var loaded = false
     private func t(_ r: String, _ e: String, _ u: String, _ c: String) -> String { IumrahServiceLabels.text(settings.language, r, e, u, c) }
     var body: some View {
-        VStack(alignment: .leading, spacing: 24) {
-            ZStack {
-                IumrahWorldDotsMap(waveSpeed: 0.55, waveIntensity: 0.75, opacity: 0.55)
-                Image("HeaderWordmarkDark").resizable().scaledToFit().frame(maxWidth: 220, maxHeight: 72).accessibilityLabel("iumrah")
-            }.frame(height: 210)
+        VStack(alignment: .leading, spacing: 18) {
+            Image("HeaderWordmarkLight")
+                .resizable().renderingMode(.template).scaledToFit()
+                .frame(maxWidth: 142, maxHeight: 46)
+                .foregroundStyle(Color.iumrahInk).accessibilityLabel("iumrah")
             heading("heart", t("Зачем мы создали iumrah", "Why we created iumrah", "Nega iumrahni yaratdik", "Нега iumrahни яратдик"))
-            Text(t("Мы создаём технологии, которые помогают семьям совершать умру самостоятельно, осознанно и без лишних сложностей.", "We build technology to help families perform Umrah independently, thoughtfully and with less difficulty.", "Oilalarga umrani mustaqil, ongli va oson ado etishga yordam beradigan texnologiyalar yaratamiz.", "Оилаларга умрани мустақил, онгли ва осон адо этишга ёрдам берадиган технологиялар яратамиз.")).foregroundStyle(.white.opacity(0.75))
+            Text(t("Мы создаём технологии, которые помогают семьям совершать умру самостоятельно, осознанно и без лишних сложностей.", "We build technology to help families perform Umrah independently, thoughtfully and with less difficulty.", "Oilalarga umrani mustaqil, ongli va oson ado etishga yordam beradigan texnologiyalar yaratamiz.", "Оилаларга умрани мустақил, онгли ва осон адо этишга ёрдам берадиган технологиялар яратамиз.")).foregroundStyle(Color.iumrahMuted)
             heading("target", t("Наша миссия", "Our mission", "Missiyamiz", "Миссиямиз"))
-            Text(t("Сделать путешествие к святым местам доступнее, прозрачнее и свободнее. Чтобы паломники могли сосредоточиться на поклонении.", "Make journeys to holy places more accessible, transparent and flexible, so pilgrims can focus on worship.", "Muqaddas joylarga safarni qulay, shaffof va erkin qilish. Ziyoratchilar ibodatga e’tibor qaratsin.", "Муқаддас жойларга сафарни қулай, шаффоф ва эркин қилиш. Зиёратчилар ибодатга эътибор қаратсин.")).foregroundStyle(.white.opacity(0.75))
-            Divider().overlay(Color.white.opacity(0.18))
+            Text(t("Сделать путешествие к святым местам доступнее, прозрачнее и свободнее. Чтобы паломники могли сосредоточиться на поклонении.", "Make journeys to holy places more accessible, transparent and flexible, so pilgrims can focus on worship.", "Muqaddas joylarga safarni qulay, shaffof va erkin qilish. Ziyoratchilar ibodatga e’tibor qaratsin.", "Муқаддас жойларга сафарни қулай, шаффоф ва эркин қилиш. Зиёратчилар ибодатга эътибор қаратсин.")).foregroundStyle(Color.iumrahMuted)
+            Color.iumrahLine.frame(height: 1)
             VStack(spacing: 16) {
-                Label(t("Команда iumrah", "Meet the iumrah team", "iumrah jamoasi", "iumrah жамоаси"), systemImage: "person.2").font(.headline).foregroundStyle(.white.opacity(0.85))
+                Label(t("Команда iumrah", "Meet the iumrah team", "iumrah jamoasi", "iumrah жамоаси"), systemImage: "person.2").font(.headline).foregroundStyle(Color.iumrahMuted)
                 if !members.isEmpty {
                     HStack(spacing: 12) {
                         ForEach(members.prefix(3)) { member in
                             Button { selected = member } label: {
-                                IumrahTeamAvatar(member: member, size: 80).overlay { Circle().strokeBorder(.white.opacity(0.25), lineWidth: 1) }
+                                IumrahTeamAvatar(member: member, size: 80).overlay { Circle().strokeBorder(Color.iumrahLine, lineWidth: 1) }
                             }.buttonStyle(.plain).accessibilityLabel(member.displayName)
                         }
                     }
-                } else if !loaded { ProgressView().tint(.white) }
+                } else if !loaded { ProgressView().tint(Color.iumrahInk) }
                 else { Button { chrome.openHotels(board: .guide) } label: { Text(t("Познакомиться с гидами", "Meet the guides", "Gidlar bilan tanishing", "Гидлар билан танишинг")) }.buttonStyle(IumrahSecondaryButtonStyle()) }
-                Text(t("3–5 лет служим паломникам", "Serving pilgrims for 3–5 years", "3–5 yildan beri ziyoratchilarga xizmat qilamiz", "3–5 йилдан бери зиёратчиларга хизмат қиламиз")).font(.subheadline).foregroundStyle(.white.opacity(0.75)).multilineTextAlignment(.center)
+                Text(t("3–5 лет служим паломникам", "Serving pilgrims for 3–5 years", "3–5 yildan beri ziyoratchilarga xizmat qilamiz", "3–5 йилдан бери зиёратчиларга хизмат қиламиз")).font(.subheadline).foregroundStyle(Color.iumrahMuted).multilineTextAlignment(.center)
             }.frame(maxWidth: .infinity)
-            Divider().overlay(Color.white.opacity(0.18))
+            Color.iumrahLine.frame(height: 1)
             VStack(alignment: .leading, spacing: 12) {
                 ForEach(["iumrah.uz", "iumrahproject.com", "iumrah.app"], id: \.self) { host in link("globe", host, "https://" + host) }
-            }.font(.footnote).foregroundStyle(.white.opacity(0.65))
+            }.font(.footnote).foregroundStyle(Color.iumrahMuted)
             ForEach([IumrahPolicyKind.privacy, .refund, .paymentSecurity]) { kind in
                 NavigationLink {
                     IumrahPolicyDetailView(kind: kind)
@@ -49,13 +49,12 @@ struct IumrahHomeBrandFooter: View {
                         .contentShape(Rectangle())
                 }.buttonStyle(.plain)
             }
-            Image("HeaderWordmarkDark").resizable().scaledToFit().frame(maxWidth: 210, maxHeight: 65).opacity(0.45).frame(maxWidth: .infinity).accessibilityHidden(true)
-            Text(t("© 2026. Все права защищены.", "© 2026. All rights reserved.", "© 2026. Barcha huquqlar himoyalangan.", "© 2026. Барча ҳуқуқлар ҳимояланган.")).font(.footnote).foregroundStyle(.white.opacity(0.55)).frame(maxWidth: .infinity)
+            Text(t("© 2026. Все права защищены.", "© 2026. All rights reserved.", "© 2026. Barcha huquqlar himoyalangan.", "© 2026. Барча ҳуқуқлар ҳимояланган.")).font(.footnote).foregroundStyle(Color.iumrahMuted).frame(maxWidth: .infinity)
         }
         .padding(.horizontal, IumrahDesign.pagePadding)
         .padding(.top, 16).padding(.bottom, 64)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .foregroundStyle(.white).background(Color.black).environment(\.colorScheme, .dark)
+        .foregroundStyle(Color.iumrahInk).background(Color.iumrahPageBackground)
         .accessibilityIdentifier("iumrah.home.brandFooter")
         .task {
             guard !loaded else { return }

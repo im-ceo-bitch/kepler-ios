@@ -244,7 +244,7 @@ struct CareConversationBackground: View {
     private func staticBase(_ value: CareChatWallpaper, size: CGSize, time: TimeInterval) -> some View {
         switch value {
         case .none:
-            Color(uiColor: .systemBackground)
+            Color.iumrahPageBackground
 
         case .photo:
             if let customImage {

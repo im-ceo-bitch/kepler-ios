@@ -7,6 +7,8 @@ struct FlightDateCalendarResult {
 }
 
 struct FlightDateCalendarView: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let trip: TripDraft
     let initialDeparture: Date
     let initialReturn: Date
@@ -66,7 +68,7 @@ struct FlightDateCalendarView: View {
                                 .padding(.vertical, 8)
                         } else if loadError {
                             Button(copy(.retry)) { Task { await loadPublishedFlights() } }
-                                .buttonStyle(.bordered)
+                                .buttonStyle(IumrahSecondaryButtonStyle())
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
 
@@ -80,7 +82,7 @@ struct FlightDateCalendarView: View {
                         }
 
                     }
-                    .padding(.horizontal, 20)
+                    .padding(.horizontal, IumrahDesign.pagePadding)
                     .padding(.top, 10)
                     .padding(.bottom, 22)
                 }
@@ -98,7 +100,7 @@ struct FlightDateCalendarView: View {
                     Button(closeLabel) { dismiss() }
                 }
             }
-            .safeAreaInset(edge: .bottom, spacing: 0) { bottomBar }
+            .safeAreaInset(edge: .bottom, spacing: 0) { if !showFlexibleWarning { bottomBar } }
             .task { await loadPublishedFlights() }
         }
         .onAppear {
@@ -112,22 +114,8 @@ struct FlightDateCalendarView: View {
         .modifier(IumrahHelpOverlayHost(enabled: true))
     }
 
-    private var header: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(stage == .departure ? copy(.chooseOutboundHintTitle) : copy(.chooseReturnHintTitle))
-                .font(IumrahType.screenTitle)
-                .tracking(-0.5)
-                .accessibilityAddTraits(.isHeader)
-            Text(stage == .departure ? copy(.subtitleDeparture) : copy(.subtitleReturn))
-                .font(IumrahType.regular(14, relativeTo: .subheadline))
-                .foregroundStyle(.secondary)
-                .lineLimit(2)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-    }
-
     private var stageSwitcher: some View {
-        IumrahGlassPillSelector(options: [
+        IumrahPillSelector(options: [
             .init(Stage.departure, copy(.outboundStageTitle) + (departure.map { " · " + shortDateText($0) } ?? "")),
             .init(Stage.return, copy(.returnStageTitle) + (returnDate.map { " · " + shortDateText($0) } ?? ""), enabled: departure != nil)
         ], selection: stage, onSelect: { stage = $0 }, height: 58)
@@ -147,12 +135,13 @@ struct FlightDateCalendarView: View {
                         Text(days == 0 ? "0" : "±\(days)")
                             .font(.subheadline.weight(.semibold))
                             .frame(maxWidth: .infinity)
-                            .frame(height: 42)
-                            .foregroundStyle(flexibilityDays == days ? Color.white : Color.iumrahInk)
-                            .background(flexibilityDays == days ? Color.iumrahSignatureBlack : Color.iumrahRaisedBackground,
+                            .frame(minWidth: 44, minHeight: 44)
+                            .foregroundStyle(flexibilityDays == days ? Color.iumrahPrimaryButtonText : Color.iumrahInk)
+                            .background(flexibilityDays == days ? Color.iumrahPrimaryButtonBackground : Color.iumrahRaisedBackground,
                                         in: Capsule())
                     }
                     .buttonStyle(.plain)
+                    .accessibilityAddTraits(flexibilityDays == days ? .isSelected : [])
                     .accessibilityLabel(days == 0 ? exactLabel : "±\(days)")
                 }
             }
@@ -180,7 +169,7 @@ struct FlightDateCalendarView: View {
     private func monthSection(_ month: Date) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             Text(monthTitle(month))
-                .font(.system(size: 25, weight: .bold, design: .default))
+                .font(IumrahType.sectionTitle)
 
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: 7), spacing: 0) {
                 ForEach(weekdayTitles, id: \.self) { title in
@@ -199,9 +188,7 @@ struct FlightDateCalendarView: View {
                 }
             }
         }
-        .padding(15)
-        .background(Color.iumrahCardBackground,
-                    in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .iumrahLiveInformationCard(padding: 14)
     }
 
     private func dayCell(_ date: Date) -> some View {
@@ -223,11 +210,11 @@ struct FlightDateCalendarView: View {
                 .frame(height: 48)
                 .background {
                     if isDeparture || isReturn {
-                        Capsule().fill(Color.iumrahSignatureBlack)
+                        Capsule().fill(Color.iumrahPrimaryButtonBackground)
                             .padding(.horizontal, 1)
                             .padding(.vertical, 3)
                     } else if inRange {
-                        Rectangle().fill(Color.iumrahSignatureBlack.opacity(0.12))
+                        Rectangle().fill(Color.iumrahInk.opacity(0.12))
                             .frame(height: 37)
                     } else if available && selectable {
                         Circle().fill(Color.green.opacity(0.22))
@@ -236,53 +223,37 @@ struct FlightDateCalendarView: View {
                 }
                 .foregroundStyle(
                     !selectable ? Color.secondary.opacity(0.24) :
-                    (isDeparture || isReturn ? Color.white : Color.iumrahInk)
+                    (isDeparture || isReturn ? Color.iumrahPrimaryButtonText : Color.iumrahInk)
                 )
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .disabled(!selectable)
+        .accessibilityLabel(Text(day, style: .date))
+        .accessibilityAddTraits(isDeparture || isReturn ? .isSelected : [])
         .accessibilityHint(selectable ? copy(.availableAccessibility) : copy(.unavailableAccessibility))
     }
 
     private var bottomBar: some View {
-        HStack(spacing: 12) {
-            Button {
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: 12))
+            : AnyLayout(HStackLayout(spacing: 12))
+        return layout {
+            Button(copy(.reset)) {
                 departure = nil
                 returnDate = nil
                 stage = .departure
                 IumrahHaptics.selection()
-            } label: {
-                Text(copy(.reset))
-                    .font(.system(size: 16, weight: .bold, design: .default))
-                    .frame(width: 108, height: 56)
             }
-            .buttonStyle(.plain)
-            .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 22, style: .continuous)
-                    .strokeBorder(Color.primary.opacity(0.06), lineWidth: 1)
-            }
+            .buttonStyle(IumrahSecondaryButtonStyle())
 
-            Button {
-                applySelection()
-            } label: {
-                Text(copy(.chooseDates))
-                    .font(.system(size: 16, weight: .bold, design: .default))
-                    .foregroundStyle(Color.white)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 56)
-                    .background(Color.iumrahSignatureBlack, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-            }
-            .buttonStyle(.plain)
-            .disabled(!hasValidRange)
-            .opacity(hasValidRange ? 1 : 0.42)
+            Button(copy(.chooseDates), action: applySelection)
+                .buttonStyle(IumrahPrimaryButtonStyle())
+                .disabled(!hasValidRange)
         }
-        .padding(.horizontal, 20)
-        .padding(.top, 12)
-        .padding(.bottom, 10)
+        .padding(.horizontal, IumrahDesign.pagePadding)
+        .padding(.vertical, 12)
         .background(Color.iumrahPageBackground)
-        .overlay(alignment: .top) { Divider().opacity(0.14) }
     }
 
     private func applySelection() {
@@ -310,71 +281,62 @@ struct FlightDateCalendarView: View {
                 .ignoresSafeArea()
                 .onTapGesture { showFlexibleWarning = false }
 
-            VStack(alignment: .leading, spacing: 18) {
-                ZStack {
-                    Circle()
-                        .fill(Color.orange.opacity(0.13))
-                        .frame(width: 54, height: 54)
-                    Image(systemName: "exclamationmark.triangle.fill")
-                        .font(.system(size: 22, weight: .bold))
-                        .foregroundStyle(Color.orange)
-                }
-
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(copy(.noDirectTitle))
-                        .font(.system(size: 25, weight: .bold, design: .default))
-                    Text(copy(.noDirectPopupBody))
-                        .font(.body)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-
-                Button {
-                    showFlexibleWarning = false
-                    departure = nil
-                    returnDate = nil
-                    stage = .departure
-                    IumrahHaptics.selection()
-                } label: {
-                    Text(copy(.chooseDirectDates))
-                        .font(.system(size: 16, weight: .bold, design: .default))
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 56)
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(Color.white)
-                .background(Color.iumrahInk, in: RoundedRectangle(cornerRadius: 19, style: .continuous))
-
-                Button {
-                    guard let departure, let returnDate else { return }
-                    IumrahHaptics.success()
-                    onApply(FlightDateCalendarResult(
-                        departure: departure,
-                        returnDate: returnDate,
-                        publishedSelection: nil
-                    ))
-                    dismiss()
-                } label: {
-                    Text(copy(.continueFlexible))
-                        .font(.system(size: 16, weight: .bold, design: .default))
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 56)
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(.primary)
-                .background(Color.iumrahRaisedBackground, in: RoundedRectangle(cornerRadius: 19, style: .continuous))
+            ViewThatFits(in: .vertical) {
+                warningCard.fixedSize(horizontal: false, vertical: true)
+                ScrollView { warningCard }
             }
-            .padding(22)
-            .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 30, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 30, style: .continuous)
-                    .strokeBorder(Color.primary.opacity(0.07), lineWidth: 1)
-            }
-            .shadow(color: .black.opacity(0.14), radius: 34, y: 16)
-            .padding(.horizontal, 22)
         }
-        .transition(.opacity.combined(with: .scale(scale: 0.96)))
+        .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.96)))
         .zIndex(20)
+    }
+
+    private var warningCard: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            ZStack {
+                Circle()
+                    .fill(Color.orange.opacity(0.13))
+                    .frame(width: 54, height: 54)
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .font(.system(size: 22, weight: .bold))
+                    .foregroundStyle(Color.orange)
+            }
+
+            VStack(alignment: .leading, spacing: 8) {
+                Text(copy(.noDirectTitle))
+                    .font(IumrahType.sectionTitle)
+                Text(copy(.noDirectPopupBody))
+                    .font(.body)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Button {
+                showFlexibleWarning = false
+                departure = nil
+                returnDate = nil
+                stage = .departure
+                IumrahHaptics.selection()
+            } label: {
+                Text(copy(.chooseDirectDates))
+            }
+            .buttonStyle(IumrahPrimaryButtonStyle())
+
+            Button {
+                guard let departure, let returnDate else { return }
+                IumrahHaptics.success()
+                onApply(FlightDateCalendarResult(
+                    departure: departure,
+                    returnDate: returnDate,
+                    publishedSelection: nil
+                ))
+                dismiss()
+            } label: {
+                Text(copy(.continueFlexible))
+            }
+            .buttonStyle(IumrahSecondaryButtonStyle())
+        }
+        .iumrahCard()
+        .padding(.horizontal, IumrahDesign.pagePadding)
     }
 
     private var hasValidRange: Bool {

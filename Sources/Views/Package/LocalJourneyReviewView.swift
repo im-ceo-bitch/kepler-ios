@@ -1,12 +1,5 @@
 import SwiftUI
 
-/// Compatibility entry point. All packages use the same OTP booking flow.
-struct LocalJourneyReviewView: View {
-    var body: some View {
-        FinalPackageView()
-    }
-}
-
 /// Shared, localized stay summary for the hotel detail and package review.
 struct IumrahHotelStaySummary: View {
     @EnvironmentObject private var settings: AppSettingsStore
@@ -55,8 +48,8 @@ struct IumrahHotelStaySummary: View {
             }
             if let editableStay { Divider(); editableStay }
         }
-        .padding(20).frame(maxWidth: .infinity, alignment: .leading)
-        .modifier(IumrahAnimatedSearchBorder(radius: 26))
+        .padding(IumrahDesign.cardPadding).frame(maxWidth: .infinity, alignment: .leading)
+        .modifier(IumrahSearchCardSurface())
         .accessibilityElement(children: .contain)
     }
 }
@@ -204,7 +197,7 @@ struct IumrahHotelReviewsSection: View {
                                 Task { await load(reset: false) }
                             }.disabled(loading).tint(.primary)
                         }
-                    }.padding(20)
+                    }.padding(IumrahDesign.cardPadding)
                 }
                 .background(Color.iumrahPageBackground)
                 .navigationTitle(tr("Отзывы гостей", "Guest reviews", "Mehmonlar sharhlari", "Меҳмонлар шарҳлари"))
@@ -255,7 +248,7 @@ struct IumrahHotelReviewsSection: View {
         .padding(18).frame(maxWidth: .infinity, alignment: .leading)
         .frame(height: compact ? compactReviewHeight : nil, alignment: .topLeading)
         .clipped()
-        .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 24))
+        .iumrahSurface()
     }
     private func reviewDate(_ value: String) -> String {
         let parser = DateFormatter(); parser.locale = Locale(identifier: "en_US_POSIX"); parser.dateFormat = "yyyy-MM-dd"

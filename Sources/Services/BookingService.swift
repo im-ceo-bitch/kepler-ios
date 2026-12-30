@@ -263,29 +263,6 @@ struct BookingService {
         )
     }
 
-    func friendsSummary(id: String, headers: [String: String]) async throws -> IumrahFriendsBookingSummary {
-        try await api.get(
-            "/api/package/booking/\(id)/friends",
-            headers: headers
-        )
-    }
-
-    func redeemFriendGift(id: String, headers: [String: String], code: String) async throws -> IumrahFriendsBookingSummary {
-        try await api.post(
-            "/api/package/booking/\(id)/friends/redeem",
-            body: IumrahFriendGiftRedeemRequest(code: code),
-            headers: headers
-        )
-    }
-
-    func applyFriendCredit(id: String, headers: [String: String], amountUsd: Int) async throws -> IumrahFriendsBookingSummary {
-        try await api.post(
-            "/api/package/booking/\(id)/friends/credit",
-            body: IumrahFriendCreditApplyRequest(amountUsd: amountUsd),
-            headers: headers
-        )
-    }
-
     func submitTravelFeedback(id: String, rating: Int, comment: String, headers: [String: String]) async throws -> IumrahTravelFeedbackResponse {
         try await api.post("/api/catalog/hotels/client/trips/\(id)/feedback", body: IumrahTravelFeedbackRequest(rating: rating, comment: comment), headers: headers)
     }

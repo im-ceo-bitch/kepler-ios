@@ -23,6 +23,8 @@ struct IumrahGuidedFlightSelectionView: View {
     private struct CalendarCacheEntry { let days: [FlightDiscoveryCalendarDay]; let expires: Date }
     @State private var outbound: FlightChoice?
     @State private var inbound: FlightChoice?
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.iumrahTabIsActive) private var activeTab
     @State private var isLoading = false
     @State private var loadingRequestID = UUID()
     @State private var loadedTrip: FlightQueryKey?
@@ -45,7 +47,7 @@ struct IumrahGuidedFlightSelectionView: View {
     @State private var advanceAfterFlightDetail = false
     @State private var selectedDetail: FlightChoice?
     @State private var showHotelPicker = false
-    @State private var isFlightHeaderVisible = true
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isShowingSourceHelp = false
     @State private var dataRevision = 0
     private struct SnapshotKey: Equatable {
@@ -196,21 +198,15 @@ struct IumrahGuidedFlightSelectionView: View {
         ScrollViewReader { proxy in
             ScrollView(showsIndicators: false) {
                 LazyVStack(spacing: 0) {
-                    blackHero
+                    journeyHeader
                         .id("flight-header")
-                        .background {
-                            GeometryReader { geo in
-                                Color.clear.preference(key: IumrahScrollingHeroBottomKey.self,
-                                    value: geo.frame(in: .named("flightFirstScroll")).maxY)
-                            }
-                        }
                     LazyVStack(alignment: .leading, spacing: 16) {
                         stepSelector.id("flight-step-selector")
                         searchControls(snapshot)
                         resultsSection(snapshot)
                             .id("flight-results")
                     }
-                    .padding(.horizontal, 20)
+                    .padding(.horizontal, IumrahDesign.pagePadding)
                     .padding(.top, 18)
                     .padding(.bottom, IumrahFoundation.Space.section)
                 }
@@ -218,16 +214,11 @@ struct IumrahGuidedFlightSelectionView: View {
                 .background(IumrahNoVerticalBounce())
             }
             .modifier(IumrahJourneyRefresh { await loadFlights() })
-            .coordinateSpace(name: "flightFirstScroll")
-            .onPreferenceChange(IumrahScrollingHeroBottomKey.self) { bottom in
-                let visible = bottom > 35
-                if isFlightHeaderVisible != visible { isFlightHeaderVisible = visible }
-            }
             .onChange(of: step) { _, _ in
                 visibleCount = 20
                 pendingChoice = nil
                 filters = IumrahFlightFilterState()
-                withAnimation(.easeInOut(duration: 0.28)) {
+                withAnimation(reduceMotion ? nil : IumrahFoundation.Motion.change) {
                     proxy.scrollTo("flight-header", anchor: .top)
                 }
             }
@@ -287,9 +278,8 @@ struct IumrahGuidedFlightSelectionView: View {
         }
     }
 
-    private var blackHero: some View {
+    private var journeyHeader: some View {
         IumrahJourneyHeader(pageBackground: IumrahFlightPalette.page, flightHeading: .init(
-            origin: currentOrigin, destination: currentDestination,
             title: step == .outbound
                 ? tr("Выберите рейс туда", "Choose outbound flight", "Borish reysini tanlang", "Бориш рейсини танланг")
                 : tr("Выберите обратный рейс", "Choose return flight", "Qaytish reysini tanlang", "Қайтиш рейсини танланг"))) {
@@ -325,7 +315,7 @@ struct IumrahGuidedFlightSelectionView: View {
     }
 
     private var stepSelector: some View {
-        IumrahGlassPillSelector(options: [
+        IumrahPillSelector(options: [
             .init(LegStep.outbound, tr("Туда", "Outbound", "Borish", "Бориш")),
             .init(LegStep.inbound, tr("Обратно", "Return", "Qaytish", "Қайтиш"), enabled: outbound != nil)
         ], selection: step, onSelect: { step = $0 }, height: 58)
@@ -334,7 +324,21 @@ struct IumrahGuidedFlightSelectionView: View {
     private func resultsSection(_ snapshot: Snapshot) -> some View {
         LazyVStack(alignment: .leading, spacing: 15) {
             if isLoading && snapshot.available.isEmpty {
-                IumrahDiscoveryStatus(kind: .loading, title: tr("Ищем рейсы", "Searching flights", "Reyslar qidirilmoqda", "Рейслар қидирилмоқда"))
+                let searchTitle = tr("Ищем рейсы", "Searching flights", "Reyslar qidirilmoqda", "Рейслар қидирилмоқда")
+                if reduceMotion || !activeTab || scenePhase != .active {
+                    IumrahDiscoveryStatus(kind: .loading, title: searchTitle)
+                } else {
+                    HStack(spacing: IumrahFoundation.Space.md) {
+                        LoopingVideoView(resource: "flight-search", gravity: .resizeAspect)
+                            .frame(width: 72, height: 72)
+                            .clipShape(Circle())
+                            .accessibilityHidden(true)
+                        Text(searchTitle)
+                            .font(IumrahType.cardTitle)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .iumrahLiveInformationCard()
+                }
             } else if loadError != nil && snapshot.available.isEmpty {
                 IumrahDiscoveryStatus(kind: .failed, title: tr("Не удалось загрузить рейсы", "Could not load flights", "Reyslar yuklanmadi", "Рейслар юкланмади"),
                     symbol: "wifi.exclamationmark", actionTitle: tr("Повторить", "Retry", "Qayta urinish", "Қайта уриниш"), action: { Task { await loadFlights() } })
@@ -344,7 +348,7 @@ struct IumrahGuidedFlightSelectionView: View {
                     symbol: "airplane", actionTitle: tr("Изменить рейс туда", "Change outbound", "Borish reysini o‘zgartirish", "Бориш рейсини ўзгартириш"), action: {
                         inbound = nil
                         outbound = nil
-                        withAnimation(.easeInOut(duration: 0.2)) { step = .outbound }
+                        withAnimation(reduceMotion ? nil : IumrahFoundation.Motion.change) { step = .outbound }
                     })
             } else if !isLoading && snapshot.available.isEmpty {
                 IumrahDiscoveryStatus(kind: .empty, title: tr("Подходящих рейсов пока нет", "No matching flights yet", "Mos reyslar hozircha yo‘q", "Мос рейслар ҳозирча йўқ"),

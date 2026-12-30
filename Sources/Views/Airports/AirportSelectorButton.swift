@@ -4,7 +4,7 @@ struct AirportSelectorButton: View {
     @EnvironmentObject private var settings: AppSettingsStore
     @Binding var airport: Airport?
     @Binding var fallbackCode: String
-    var cornerRadius: CGFloat = 17
+    var cornerRadius: CGFloat = IumrahDesign.compactRadius
     var monochrome: Bool = false
     var compact: Bool = false
     @State private var isPresented = false
@@ -79,9 +79,9 @@ struct AirportSelectorButton: View {
             .disabled(locator.isLocating)
             .accessibilityLabel(IumrahNavigationCopy.text(settings.language, "Определить ближайший аэропорт", "Find the nearest airport", "Eng yaqin aeroportni topish", "Энг яқин аэропортни топиш", "البحث عن أقرب مطار", "En yakın havalimanını bul", "Cari bandara terdekat", "Cari lapangan terbang terdekat"))
         }
-        .padding(.horizontal, compact ? 0 : 12)
+        .padding(.horizontal, compact ? 0 : IumrahDesign.pagePadding)
         .padding(.vertical, compact ? 0 : 10)
-        .background(compact ? Color.clear : Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: cornerRadius))
+        .background(compact ? Color.clear : Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
         .sheet(isPresented: $isPresented) {
             AirportPickerView(selection: $airport, fallbackCode: $fallbackCode)
                 .modifier(IumrahJourneySheetStyle())

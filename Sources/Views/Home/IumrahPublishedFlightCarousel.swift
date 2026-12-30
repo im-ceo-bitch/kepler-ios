@@ -362,7 +362,7 @@ struct IumrahAllPublishedFlightBoard: View {
             if let onAllFlights {
                 Button(action: onAllFlights) {
                     HStack(spacing: 7) {
-                        Text(title).font(.system(size: 23, weight: .bold, design: .default)).tracking(-0.5)
+                        Text(title).font(IumrahType.sectionTitle)
                             .fixedSize(horizontal: false, vertical: true)
                     }.foregroundStyle(.primary).frame(maxWidth: .infinity, alignment: .leading)
                 }.buttonStyle(.plain)
@@ -428,23 +428,6 @@ struct IumrahAllPublishedFlightBoard: View {
 
     private func card(_ flight: LocalJourneyFlight) -> some View {
         IumrahFlightResultCard(airline: flight.airline, airlineCode: flight.airlineCode, flightNumber: flight.flightNumber, origin: flight.origin, destination: flight.destination, departureAt: flight.departureAt, arrivalAt: flight.arrivalAt, duration: flight.durationMinutes, stops: flight.stops, price: flight.displayedPrice, isAviasales: false, isRoundTripFare: flight.publishedIsPair == true, selected: selection.outbound?.id == flight.id || selection.inbound?.id == flight.id, selectionAccent: .primary, onSelect: { select(flight) }, action: { onOpen(flight) })
-    }
-}
-
-struct IumrahAllPublishedFlightsPage: View {
-    @EnvironmentObject private var settings: AppSettingsStore
-    @ObservedObject var selection: IumrahHomePublishedSelection
-    @State private var detail: LocalJourneyFlight?
-    var body: some View {
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: 16) {
-                IumrahHomeSectionHeader(title: IumrahFlightCopy.text(settings.language, "Прямые рейсы", "Direct flights", "To‘g‘ridan-to‘g‘ri reyslar", "Тўғридан-тўғри рейслар"), symbol: "airplane")
-                IumrahAllPublishedFlightBoard(selection: selection, horizontal: false, onOpen: { detail = $0 })
-            }.padding(.horizontal, IumrahDesign.pagePadding).padding(.bottom, 40)
-        }.background(Color.iumrahPageBackground)
-            .refreshable { await IumrahAllPublishedFlightStore.shared.load(force: true) }
-            .iumrahInternalNavigation()
-            .navigationDestination(item: $detail) { flight in IumrahHomePublishedFlightDetail(flight: flight, selection: selection) }
     }
 }
 

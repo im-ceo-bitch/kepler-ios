@@ -9,7 +9,7 @@ python3 - <<'PY'
 from pathlib import Path
 r=Path('Sources')
 shared=(r/'Views/Booking/IumrahBookingConfirmationView.swift').read_text()
-for p in ['Views/Package/FinalPackageView.swift','Views/Tabs/HotelStorefrontCompatibility.swift','Views/Booking/BookingCheckoutView.swift']:
+for p in ['Views/Package/FinalPackageView.swift','Views/Tabs/HotelStorefrontCompatibility.swift']:
  assert 'IumrahBookingConfirmationView(quote:' in (r/p).read_text(), p
 smart=(r/'Views/SmartConfigurator/SmartConfiguratorFlow.swift').read_text()
 assert 'FinalPackageView(onBack:' in smart and '.environmentObject(journey)' in smart

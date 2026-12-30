@@ -5,11 +5,14 @@ struct FlightSearchFiltersCard: View {
     @Binding var filters: FlightSearchFilters
     let infantCount: Int
     @State private var expanded = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    // Keep the chosen mode visible before the first airline is selected.
+    @State private var pendingAirlineMode: AirlineMode = .all
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Button {
-                withAnimation(.easeInOut(duration: 0.22)) { expanded.toggle() }
+                withAnimation(reduceMotion ? nil : IumrahFoundation.Motion.change) { expanded.toggle() }
             } label: {
                 HStack(spacing: 12) {
                     IumrahIconBadge(
@@ -41,13 +44,13 @@ struct FlightSearchFiltersCard: View {
                 VStack(alignment: .leading, spacing: 20) {
                     filterSection(copy(.cabin)) {
                         horizontalChips(FlightCabinClass.allCases, selection: filters.cabinClass) { value in
-                            update { $0.cabinClass = value }
+                            update(haptic: false) { $0.cabinClass = value }
                         } label: { cabinTitle($0) }
                     }
 
                     filterSection(copy(.stops)) {
                         horizontalChips(FlightStopsPreference.allCases, selection: filters.stops) { value in
-                            update { $0.stops = value }
+                            update(haptic: false) { $0.stops = value }
                         } label: { stopsTitle($0) }
                     }
 
@@ -95,9 +98,7 @@ struct FlightSearchFiltersCard: View {
                                 .buttonStyle(.plain)
                             }
                         }
-                        .padding(.horizontal, 14)
-                        .frame(height: 48)
-                        .iumrahGlass(in: RoundedRectangle(cornerRadius: 16, style: .continuous), interactive: true)
+                        .iumrahFieldSurface(.standard)
                     }
 
                     filterSection(copy(.airlines)) {
@@ -116,11 +117,12 @@ struct FlightSearchFiltersCard: View {
                                                 if selected { Image(systemName: "checkmark").font(.caption2.weight(.bold)) }
                                             }
                                             .padding(.horizontal, 11)
-                                            .frame(height: 36)
-                                            .foregroundStyle(selected ? Color(uiColor: .systemBackground) : Color.primary)
-                                            .iumrahGlass(in: Capsule(), interactive: true, tint: selected ? Color.primary : nil)
+                                            .frame(minHeight: IumrahFoundation.Size.minimumTapTarget)
+                                            .foregroundStyle(selected ? Color.iumrahPrimaryButtonText : Color.iumrahInk)
+                                            .background(selected ? Color.iumrahPrimaryButtonBackground : Color.iumrahRaisedBackground, in: Capsule())
                                         }
                                         .buttonStyle(.plain)
+                                        .accessibilityAddTraits(selected ? .isSelected : [])
                                     }
                                 }
                             }
@@ -141,18 +143,17 @@ struct FlightSearchFiltersCard: View {
                     if infantCount > 0 {
                         filterSection(copy(.infant)) {
                             horizontalChips(FlightInfantSeating.allCases, selection: filters.infantSeating) { value in
-                                update { $0.infantSeating = value }
+                                update(haptic: false) { $0.infantSeating = value }
                             } label: { $0 == .lap ? copy(.lap) : copy(.seat) }
                         }
                     }
 
                     Button(copy(.reset)) {
+                        pendingAirlineMode = .all
                         filters = .default
                         IumrahHaptics.selection()
                     }
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .center)
+                    .buttonStyle(IumrahSecondaryButtonStyle())
                 }
                 .transition(.opacity.combined(with: .move(edge: .top)))
             }
@@ -174,21 +175,10 @@ struct FlightSearchFiltersCard: View {
         action: @escaping (T) -> Void,
         label: @escaping (T) -> String
     ) -> some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                ForEach(values) { value in
-                    Button { action(value) } label: {
-                        Text(label(value))
-                            .font(.subheadline.weight(.semibold))
-                            .padding(.horizontal, 13)
-                            .frame(height: 38)
-                            .foregroundStyle(selection == value ? Color(uiColor: .systemBackground) : Color.primary)
-                            .iumrahGlass(in: Capsule(), interactive: true, tint: selection == value ? Color.primary : nil)
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-        }
+        IumrahPillSelector<T>(
+            options: values.map { .init($0, label($0)) },
+            selection: selection, onSelect: action
+        )
     }
 
     private func menuTile<Content: View>(title: String, value: String, @ViewBuilder content: () -> Content) -> some View {
@@ -204,8 +194,8 @@ struct FlightSearchFiltersCard: View {
                 }
             }
             .padding(.horizontal, 13)
-            .frame(maxWidth: .infinity, minHeight: 54)
-            .iumrahGlass(in: RoundedRectangle(cornerRadius: 16, style: .continuous), interactive: true)
+            .frame(maxWidth: .infinity, minHeight: IumrahDesign.controlHeight)
+            .background(Color.iumrahRaisedBackground, in: RoundedRectangle(cornerRadius: IumrahDesign.compactRadius, style: .continuous))
         }
     }
 
@@ -224,34 +214,23 @@ struct FlightSearchFiltersCard: View {
                 }
             }
             .padding(.horizontal, 13)
-            .frame(maxWidth: .infinity, minHeight: 54)
-            .iumrahGlass(in: RoundedRectangle(cornerRadius: 16, style: .continuous), interactive: true)
+            .frame(maxWidth: .infinity, minHeight: IumrahDesign.controlHeight)
+            .background(Color.iumrahRaisedBackground, in: RoundedRectangle(cornerRadius: IumrahDesign.compactRadius, style: .continuous))
         }
     }
 
     private var airlineModePicker: some View {
-        HStack(spacing: 7) {
-            ForEach(AirlineMode.allCases) { mode in
-                Button {
-                    setAirlineMode(mode)
-                } label: {
-                    Text(airlineModeTitle(mode))
-                        .font(.caption.weight(.semibold))
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 36)
-                        .foregroundStyle(airlineMode == mode ? Color(uiColor: .systemBackground) : Color.primary)
-                        .iumrahGlass(in: Capsule(), interactive: true, tint: airlineMode == mode ? Color.primary : nil)
-                }
-                .buttonStyle(.plain)
-            }
-        }
+        IumrahPillSelector<AirlineMode>(
+            options: AirlineMode.allCases.map { .init($0, airlineModeTitle($0)) },
+            selection: airlineMode, onSelect: setAirlineMode
+        )
     }
 
     private enum AirlineMode: String, CaseIterable, Identifiable { case all, include, exclude; var id: String { rawValue } }
     private var airlineMode: AirlineMode {
         if !filters.normalizedAirlinesInclude.isEmpty { return .include }
         if !filters.normalizedAirlinesExclude.isEmpty { return .exclude }
-        return .all
+        return pendingAirlineMode
     }
     private var selectedAirlineCodes: [String] {
         airlineMode == .exclude ? filters.normalizedAirlinesExclude : filters.normalizedAirlinesInclude
@@ -259,7 +238,8 @@ struct FlightSearchFiltersCard: View {
 
     private func setAirlineMode(_ mode: AirlineMode) {
         let existing = selectedAirlineCodes
-        update { value in
+        pendingAirlineMode = mode
+        update(haptic: false) { value in
             switch mode {
             case .all:
                 value.airlinesInclude = []
@@ -284,11 +264,11 @@ struct FlightSearchFiltersCard: View {
         }
     }
 
-    private func update(_ change: (inout FlightSearchFilters) -> Void) {
+    private func update(haptic: Bool = true, _ change: (inout FlightSearchFilters) -> Void) {
         var value = filters
         change(&value)
         filters = value
-        IumrahHaptics.selection()
+        if haptic { IumrahHaptics.selection() }
     }
 
     private var maxPriceBinding: Binding<String> {

@@ -62,17 +62,15 @@ struct IumrahAppearanceView: View {
                             settings.appearance = appearance
                         }
                     } label: {
-                        HStack(spacing: 13) {
-                            IumrahIconBadge(
-                                systemName: appearanceSymbol(appearance),
-                                role: .appearance,
-                                size: 42,
-                                symbolSize: 17,
-                                cornerRadius: 14
-                            )
+                        HStack(spacing: 14) {
+                            Image(systemName: appearanceSymbol(appearance))
+                                .font(.system(size: 22, weight: .medium))
+                                .frame(width: 30)
+                                .foregroundStyle(Color.iumrahInk)
+                                .accessibilityHidden(true)
 
                             Text(appearance.title(settings.language))
-                                .font(.system(size: 16, weight: .semibold, design: .default))
+                                .font(.headline)
                                 .foregroundStyle(.primary)
 
                             Spacer(minLength: 10)
@@ -84,19 +82,19 @@ struct IumrahAppearanceView: View {
                                     .transition(.scale.combined(with: .opacity))
                             }
                         }
-                        .padding(.horizontal, 16)
-                        .frame(minHeight: 62)
+                        .padding(.horizontal, IumrahDesign.cardPadding)
+                        .frame(minHeight: 58)
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(settings.appearance == appearance ? .isSelected : [])
 
                     if index < AppSettingsStore.Appearance.allCases.count - 1 {
-                        Divider().padding(.leading, 70)
+                        Color.iumrahLine.frame(height: 1).padding(.leading, 62)
                     }
                 }
             }
-            .iumrahCard()
+            .iumrahSurface()
         }
     }
 
@@ -248,8 +246,8 @@ struct IumrahAppearanceView: View {
     private func sectionTitle(_ title: String, subtitle: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title)
-                .font(.system(size: 22, weight: .bold, design: .default))
-                .tracking(-0.25)
+                .font(IumrahType.sectionTitle)
+
             Text(subtitle)
                 .font(.subheadline)
                 .foregroundStyle(.secondary)

@@ -24,7 +24,7 @@ struct IumrahGoogleAuthButton: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.82)
             }
-            .padding(.horizontal, 20)
+            .padding(.horizontal, IumrahDesign.pagePadding)
             .frame(maxWidth: .infinity)
             .frame(height: IumrahDesign.controlHeight)
             .background(

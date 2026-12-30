@@ -1,16 +1,48 @@
-# iumrah Beta iOS
+# iumrah для iOS
 
-Native SwiftUI client for the iumrah self-Umrah platform.
+Клиент на SwiftUI для iPhone, iPad и Mac Catalyst. Проект генерируется из `project.yml`. В репозитории находятся приложение, виджет, локальные Swift-пакеты, ресурсы и проверки. Клиент обращается к существующему API. Деплой сервера выполняется отдельно.
 
-## Generator architecture after cleanup 013
+## Установка через GitHub
 
-1. User defines route, dates, travelers, hotel stars and comfort level.
-2. iumrah resolves Makkah Primary Hotel, and Madinah Primary Hotel when required, from the shared `primary_hotels` recommendation layer.
-3. Generator starts two independent operations in parallel:
-   - unified flight inventory (`FlightInventoryProviding`), intentionally unconfigured until the next Ignav update;
-   - live current-price verification for the selected Primary Hotel stay(s).
-4. Outbound and return flight choices flow through provider-neutral flight DTOs.
-5. Existing `LocalPackagePricingEngine` builds the final consumer package price after verified flight fares and hotel costs are available.
-6. Existing Booking and eSIM paths remain separate and unchanged by this cleanup.
+1. В исходной ветке `main` репозитория `kepler-ios` загрузите накопительный ZIP 1.1 в корень. Не распаковывайте его и не добавляйте предыдущие архивы. Дождитесь успешного завершения **Apply iumrah Beta ZIP update**.
+2. В каталоге `.github/workflows/` замените `deploy-package-engine.yml` одноимённым файлом из поставки 1.1, сохранив тот же путь. Так старая команда деплоя уступит место ручной очистке. Перед заменой убедитесь, что прежний файл не изменялся с момента экспорта проекта.
+3. В **Actions → iumrah — Repository cleanup → Run workflow** выберите `main` и режим `preview`. Он проверит контрольные суммы обновления, списка переносов и десяти видео. Изменений в Git не будет.
+4. Если проверка прошла, повторите запуск с режимом `move`. Workflow перенесёт проверенные файлы в `cleanup/` с сохранением относительных путей, добавит исходную копию workflow деплоя из поставки и уберёт временные исключения из `project.yml`. Все изменения попадут в один коммит. GitHub Actions должен иметь право записи в `main`.
+5. Проверьте сборку через действующий TestFlight workflow. Убедитесь, что нужные исходники из `cleanup/Backend/PackageEngine` сохранены отдельно. После проверки можно удалить папку `cleanup/` в GitHub. Действующий клиент от неё не зависит. Содержимое прежних коммитов сохранится в истории Git.
 
-Airline-specific server bots, device/WKWebView flight bots, flight SearchSession/Durable Objects and server package pricing are not part of the active architecture.
+При несовпадении файлов, появлении новых серверных файлов, изменении ветки во время запуска или конфликте с существующей папкой `cleanup/` перенос прерывается. Сверьте путь из журнала с исходной версией. Действующий сервер и его данные этот процесс не меняет.
+
+## Сборка
+
+На Mac с Xcode 26 и XcodeGen из корня рабочей копии выполните команды ниже. Для первой сборки потребуется получить зависимости Swift Package Manager.
+
+~~~sh
+python3 scripts/ci_preflight.py
+xcodegen generate
+xcodebuild -project iumrah.xcodeproj -scheme iumrah -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+~~~
+
+## Интерфейс
+
+Общие размеры и цвета заданы в `Sources/Core/IumrahFoundation.swift` и `Sources/Core/DesignSystem.swift`. Модификатор `.iumrahSurface()` объединяет заливку, обрезку и обводку. `.iumrahCard()` добавляет поля 18 pt. Разделы и разовые действия используют `IumrahHeaderPills`. Выбор раздела хранится у владельца экрана.
+
+На первом запуске открывается `SmartConfiguratorFlow`. Основную навигацию определяют `RootView` и `IumrahAdaptivePages`. Доступ к личному кабинету и документам зависит от авторизации и состояния поездки. У старых подтверждений оплаты поддерживается чтение согласованной суммы. При расхождении с новой суммой в центах загрузка чека приостанавливается до получения согласованных данных.
+
+## Главная страница
+
+В обычном режиме на главной странице показываются семь вертикальных роликов. Их исходники остаются в `Resources/Animations`. Порядок, заголовки и подзаголовки для восьми языков находятся в `Sources/Views/Home/HomeStory.swift`. Обложка каждого ролика имеет суффикс `-poster.jpg`. При действующей поездке сохраняется отдельная главная страница с актуальными действиями по брони.
+
+Видео на главной стартует без звука. В режиме энергосбережения, с VoiceOver или «Уменьшением движения» автозапуск отключён до явного действия. «Смотреть» открывает ролик с начала в исходных пропорциях со звуком. Касание кадра скрывает и возвращает элементы управления. При возврате на главную сохраняется выбранная история, звук предпросмотра выключается. Подсказку по поиску можно открыть кнопкой «?».
+
+## Проверка перед выпуском
+
+Проверить на iPhone 11 и 17, в обеих темах, с крупным текстом и арабским направлением письма.
+
+- Проверить все семь историй, автоматическую смену после последней, ручной свайп и паузу. Включить звук, прокрутить страницу к поиску, открыть меню, перейти на другую вкладку, свернуть приложение. На скрытой главной звук должен прекратиться.
+- Нажать «Смотреть», проверить полный кадр, переходы между роликами и возврат. С VoiceOver проверить выбор следующей истории жестом по индикатору.
+- Пройти первый запуск, вернуться в каждую вкладку, открыть меню, уведомления и помощь. Проверить горизонтальную прокрутку капсул и видимость выбранного пункта.
+- Переключить направления рейсов, города, классы трансфера, изменить состав поездки и проверить пересчёт.
+- Открыть бронь гостем и авторизованным пользователем. Проверить документы, платежи, чат, Telegram и доступ к личной карте.
+- Проверить расписание молитв, голосовой гид, возврат из фоторежима, сохранённые поездки, настройки и виджет.
+
+Внешний вид в симуляторе и доступность рабочего сервера проверяются отдельно от локальных тестов.

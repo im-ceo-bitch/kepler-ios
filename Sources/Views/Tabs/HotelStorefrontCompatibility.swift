@@ -5,1238 +5,6 @@ import SwiftUI
 
 // MARK: - Storefront components
 
-private struct ShowcaseHero: View {
-    let asset: String
-    let title: String
-    let description: String
-    let note: String?
-    var imageBackground: Color = .black
-
-    var bodyContent: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Image(asset)
-                .resizable()
-                .scaledToFit()
-                .frame(maxWidth: .infinity)
-                .background(imageBackground)
-                .clipped()
-
-            VStack(alignment: .leading, spacing: 12) {
-                Text(title)
-                    .font(.system(size: 29, weight: .bold, design: .default))
-                    .tracking(-0.5)
-                Text(description)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                if let note, !note.isEmpty {
-                    HStack(alignment: .top, spacing: 9) {
-                        IumrahInlineIcon(systemName: "checkmark.seal.fill", role: .umrah, size: 15)
-                        Text(note)
-                            .font(.footnote.weight(.medium))
-                            .foregroundStyle(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-            }
-            .padding(20)
-        }
-    }
-
-    var body: some View {
-        bodyContent
-            .background(Color.iumrahCardBackground)
-            .clipShape(RoundedRectangle(cornerRadius: IumrahDesign.heroRadius, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: IumrahDesign.heroRadius, style: .continuous)
-                    .strokeBorder(Color.primary.opacity(0.07), lineWidth: 0.7)
-            }
-            .shadow(color: .black.opacity(0.055), radius: 20, y: 8)
-    }
-}
-
-private struct IumrahPackageAssemblyBar: View {
-    let language: AppSettingsStore.Language
-    let selections: [StagedUmrahFlight]
-    @Binding var isExpanded: Bool
-    let onContinue: () -> Void
-
-    var body: some View {
-        VStack(spacing: 0) {
-            if isExpanded {
-                VStack(alignment: .leading, spacing: 12) {
-                    if selections.isEmpty {
-                        HStack(spacing: 10) {
-                            Image(systemName: "tray")
-                                .foregroundStyle(.secondary)
-                            Text(tr("Вы ещё ничего не выбрали.", "You haven’t selected anything yet.", "Hali hech narsa tanlamadingiz.", "Ҳали ҳеч нарса танламадингиз."))
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
-                        }
-                        .padding(.vertical, 4)
-                    } else {
-                        ForEach(selections) { selection in
-                            flightRow(selection)
-                        }
-
-                        Text(summaryText)
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-                .padding(.horizontal, 16)
-                .padding(.top, 15)
-                .padding(.bottom, 6)
-                .transition(.move(edge: .bottom).combined(with: .opacity))
-            }
-
-            Button {
-                withAnimation(.spring(response: 0.35, dampingFraction: 0.86)) {
-                    isExpanded.toggle()
-                }
-                IumrahHaptics.soft()
-            } label: {
-                HStack(spacing: 11) {
-                    Image(systemName: selections.isEmpty ? "cart" : "cart.fill")
-                        .font(.system(size: 16, weight: .bold))
-                        .foregroundStyle(selections.isEmpty ? Color.secondary : Color.green)
-                        .frame(width: 38, height: 38)
-                        .background((selections.isEmpty ? Color.secondary : Color.green).opacity(0.1), in: Circle())
-
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(tr("Сборка Umrah пакета", "Umrah package assembly", "Umra paketini yig‘ish", "Умра пакетини йиғиш"))
-                            .font(.subheadline.weight(.bold))
-                            .foregroundStyle(.primary)
-                        Text(summaryText)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                    }
-                    Spacer(minLength: 8)
-                    Image(systemName: isExpanded ? "chevron.down" : "chevron.up")
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(.secondary)
-                }
-                .padding(.horizontal, 13)
-                .frame(height: 60)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-
-            Button(action: onContinue) {
-                HStack(spacing: 10) {
-                    Image(systemName: canContinue ? "checkmark.circle.fill" : "info.circle")
-                    Text(continueTitle)
-                        .lineLimit(2)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: 4)
-                    if canContinue { Image(systemName: "arrow.right") }
-                }
-                .font(.subheadline.weight(.bold))
-                .frame(maxWidth: .infinity, minHeight: 52)
-                .padding(.horizontal, 14)
-                .foregroundStyle(canContinue ? Color.iumrahPrimaryButtonText : Color.secondary)
-                .background(canContinue ? Color.iumrahPrimaryButtonBackground : Color.primary.opacity(0.06),
-                            in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-            }
-            .buttonStyle(.plain)
-            .disabled(!canContinue)
-            .accessibilityHint(canContinue ? "" : continueTitle)
-            .padding(.horizontal, 9)
-            .padding(.bottom, 9)
-        }
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 32, style: .continuous)
-                .strokeBorder(Color.primary.opacity(0.08), lineWidth: 0.8)
-        }
-        .shadow(color: .black.opacity(0.08), radius: 18, y: 7)
-        .padding(.vertical, 1)
-    }
-
-    private func flightRow(_ selection: StagedUmrahFlight) -> some View {
-        HStack(alignment: .top, spacing: 10) {
-            Image(systemName: selection.kind == .roundTrip ? "arrow.left.arrow.right.circle.fill" : "airplane.circle.fill")
-                .foregroundStyle(.green)
-                .font(.system(size: 21))
-            VStack(alignment: .leading, spacing: 3) {
-                Text(selection.routeTitle)
-                    .font(.subheadline.monospaced().weight(.bold))
-                Text([selection.airline, selection.flightNumber].filter { !$0.isEmpty }.joined(separator: " · "))
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                Text(dateText(selection.departureAt))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                if let returnAt = selection.returnAt {
-                    Text("↩︎ \(dateText(returnAt))\(returnSuffix(selection))")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-            }
-            Spacer(minLength: 0)
-        }
-    }
-
-    private var canContinue: Bool {
-        selections.contains(where: { $0.kind == .roundTrip }) ||
-        (selections.contains(where: { $0.kind == .outbound }) && selections.contains(where: { $0.kind == .inbound }))
-    }
-
-    private var continueTitle: String {
-        if canContinue {
-            return tr("Продолжить сборку Umrah", "Continue Umrah package", "Umra paketini davom ettirish", "Умра пакетини давом эттириш")
-        }
-        if selections.contains(where: { $0.kind == .outbound }) {
-            return tr("Сначала выберите обратный рейс", "Select a return flight first", "Avval qaytish reysini tanlang", "Аввал қайтиш рейсини танланг")
-        }
-        return tr("Сначала выберите рейс туда", "Select an outbound flight first", "Avval borish reysini tanlang", "Аввал бориш рейсини танланг")
-    }
-
-    private var summaryText: String {
-        if selections.isEmpty {
-            return tr("Ещё ничего не выбрано", "Nothing selected yet", "Hali hech narsa tanlanmagan", "Ҳали ҳеч нарса танланмаган")
-        }
-        if selections.contains(where: { $0.kind == .roundTrip }) {
-            return tr("Билет туда‑обратно выбран", "Round-trip flight selected", "Borib-kelish chiptasi tanlangan", "Бориб-келиш чиптаси танланган")
-        }
-        let outbound = selections.contains(where: { $0.kind == .outbound })
-        let inbound = selections.contains(where: { $0.kind == .inbound })
-        if outbound && inbound {
-            return tr("Рейсы туда и обратно выбраны", "Outbound and return selected", "Borish va qaytish reyslari tanlangan", "Бориш ва қайтиш рейслари танланган")
-        }
-        return outbound
-            ? tr("Выбран рейс туда", "Outbound selected", "Borish reysi tanlangan", "Бориш рейси танланган")
-            : tr("Выбран обратный рейс", "Return selected", "Qaytish reysi tanlangan", "Қайтиш рейси танланган")
-    }
-
-    private func returnSuffix(_ selection: StagedUmrahFlight) -> String {
-        let parts = [selection.returnAirline, selection.returnFlightNumber]
-            .compactMap { value -> String? in
-                guard let value, !value.isEmpty else { return nil }
-                return value
-            }
-        return parts.isEmpty ? "" : " · " + parts.joined(separator: " · ")
-    }
-
-    private func dateText(_ raw: String) -> String {
-        let iso = ISO8601DateFormatter()
-        iso.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        var date = iso.date(from: raw)
-        if date == nil {
-            iso.formatOptions = [.withInternetDateTime]
-            date = iso.date(from: raw)
-        }
-        guard let date else { return String(raw.prefix(10)) }
-        let f = DateFormatter()
-        switch language {
-        case .russian: f.locale = Locale(identifier: "ru_RU")
-        case .english, .turkish, .indonesian, .malay, .arabic: f.locale = Locale(identifier: "en_US")
-        case .uzbek: f.locale = Locale(identifier: "uz_Latn_UZ")
-        case .uzbekCyrillic: f.locale = Locale(identifier: "uz_Cyrl_UZ")
-        }
-        f.setLocalizedDateFormatFromTemplate("dMMM")
-        return f.string(from: date)
-    }
-
-    private func tr(_ ru: String, _ en: String, _ uz: String, _ cy: String) -> String {
-        switch language {
-        case .russian: return ru
-        case .english, .turkish, .indonesian, .malay, .arabic: return en
-        case .uzbek: return uz
-        case .uzbekCyrillic: return cy
-        }
-    }
-}
-
-private struct IumrahFriendsShowcaseCard: View {
-    let language: AppSettingsStore.Language
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            VStack(alignment: .leading, spacing: 0) {
-                Image("IumrahFriendsHotelsCover")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(maxWidth: .infinity)
-                    .background(Color.white)
-                    .clipped()
-
-                VStack(alignment: .leading, spacing: 11) {
-                    HStack(alignment: .firstTextBaseline) {
-                        Text("iumrah Friends")
-                            .font(.system(size: 29, weight: .bold, design: .default))
-                            .tracking(-0.5)
-                        Spacer(minLength: 8)
-                        Image(systemName: "arrow.up.right")
-                            .font(.system(size: 17, weight: .bold))
-                            .foregroundStyle(.secondary)
-                    }
-
-                    Text(bodyText)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-
-                    HStack(spacing: 8) {
-                        Label(groupText, systemImage: "person.3.fill")
-                        Spacer(minLength: 8)
-                        Text(calculateText)
-                            .foregroundStyle(.green)
-                    }
-                    .font(.caption.weight(.bold))
-                }
-                .padding(20)
-            }
-            .background(Color.iumrahCardBackground)
-            .clipShape(RoundedRectangle(cornerRadius: IumrahDesign.heroRadius, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: IumrahDesign.heroRadius, style: .continuous)
-                    .strokeBorder(Color.primary.opacity(0.07), lineWidth: 0.7)
-            }
-            .shadow(color: .black.opacity(0.05), radius: 18, y: 7)
-            .contentShape(RoundedRectangle(cornerRadius: IumrahDesign.heroRadius, style: .continuous))
-        }
-        .buttonStyle(.plain)
-    }
-
-    private var bodyText: String {
-        switch language {
-        case .russian: return "Соберите друзей или близких и сразу посмотрите итоговую стоимость Umrah-пакета для всей группы — от 1 до 16 человек."
-        case .english, .turkish, .indonesian, .malay, .arabic: return "Bring friends or family together and instantly see the total Umrah package price for a group of 1 to 16 travelers."
-        case .uzbek: return "Do‘stlar yoki yaqinlaringizni yig‘ing va 1 dan 16 kishigacha bo‘lgan guruh uchun Umra paketining umumiy narxini darhol ko‘ring."
-        case .uzbekCyrillic: return "Дўстлар ёки яқинларингизни йиғинг ва 1 дан 16 кишигача бўлган гуруҳ учун Умра пакетининг умумий нархини дарҳол кўринг."
-        }
-    }
-
-    private var groupText: String {
-        switch language {
-        case .russian: return "1–16 человек"
-        case .english, .turkish, .indonesian, .malay, .arabic: return "1–16 travelers"
-        case .uzbek: return "1–16 kishi"
-        case .uzbekCyrillic: return "1–16 киши"
-        }
-    }
-
-    private var calculateText: String {
-        switch language {
-        case .russian: return "Рассчитать"
-        case .english, .turkish, .indonesian, .malay, .arabic: return "Calculate"
-        case .uzbek: return "Hisoblash"
-        case .uzbekCyrillic: return "Ҳисоблаш"
-        }
-    }
-}
-
-private struct IumrahFriendsCalculatorCard: View {
-    @EnvironmentObject private var settings: AppSettingsStore
-    @EnvironmentObject private var storefront: HotelStorefrontStore
-
-    @State private var stars = 3
-    @State private var adults = 2
-    @State private var children = 0
-    @State private var quote: PackageQuote?
-    @State private var usedPreview: StorefrontFlightPackagePreview?
-    @State private var usedMakkahHotel: HotelSummary?
-    @State private var usedMadinahHotel: HotelSummary?
-    @State private var isCalculating = false
-    @State private var errorText: String?
-    @State private var includesPresented = false
-
-    private var totalTravelers: Int { adults + children }
-    private var rooms: Int { min(4, max(1, Int(ceil(Double(max(1, totalTravelers)) / 4.0)))) }
-    private var calculationKey: String { "\(stars)|\(adults)|\(children)|\(storefront.flightPackagePreviews.count)|\(storefront.allHotels.count)" }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Image("IumrahFriendsHotelsCover")
-                .resizable()
-                .scaledToFill()
-                .frame(maxWidth: .infinity)
-                .frame(height: 124)
-                .clipped()
-                .background(Color.white)
-                .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-
-            HStack(alignment: .firstTextBaseline) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("iumrah Finance")
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(.green)
-                    Text(titleText)
-                        .font(.system(size: 22, weight: .bold, design: .default))
-                        .tracking(-0.3)
-                }
-                Spacer(minLength: 0)
-            }
-
-            starPicker
-            travelersCard
-            resultCard
-            includedRow
-        }
-        .padding(15)
-        .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: IumrahDesign.heroRadius, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: IumrahDesign.heroRadius, style: .continuous)
-                .strokeBorder(Color.primary.opacity(0.07), lineWidth: 0.8)
-        }
-        .shadow(color: .black.opacity(0.05), radius: 18, y: 7)
-        .sheet(isPresented: $includesPresented) {
-            IumrahFriendsIncludedSheet(language: settings.language)
-        }
-        .task {
-            await storefront.prepareIfNeeded()
-            if storefront.flightPackagePreviews.isEmpty {
-                await storefront.refresh()
-            }
-        }
-        .task(id: calculationKey) {
-            try? await Task.sleep(for: .milliseconds(420))
-            guard !Task.isCancelled else { return }
-            await calculate()
-        }
-    }
-
-    private var headerCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Label(targetTitle, systemImage: "person.3.fill")
-                .font(.caption.weight(.bold))
-                .foregroundStyle(.secondary)
-            Text(titleText)
-                .font(.system(size: 30, weight: .bold, design: .default))
-                .tracking(-0.6)
-            Text(bodyText)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .padding(20)
-        .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 28, style: .continuous)
-                .strokeBorder(Color.primary.opacity(0.06), lineWidth: 0.7)
-        }
-    }
-
-    private var starPicker: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(hotelClassTitle)
-                .font(.headline)
-            Picker(hotelClassTitle, selection: $stars) {
-                ForEach(1...5, id: \.self) { value in
-                    Text("\(value)★").tag(value)
-                }
-            }
-            .pickerStyle(.segmented)
-        }
-        .padding(18)
-        .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-    }
-
-    private var travelersCard: some View {
-        VStack(spacing: 0) {
-            counterRow(title: adultsTitle, subtitle: adultsSubtitle, value: adults, canMinus: adults > 1, canPlus: totalTravelers < 16) {
-                adults = max(1, adults - 1)
-            } plus: {
-                if totalTravelers < 16 { adults += 1 }
-            }
-            Divider().padding(.leading, 4)
-            counterRow(title: childrenTitle, subtitle: childrenSubtitle, value: children, canMinus: children > 0, canPlus: totalTravelers < 16) {
-                children = max(0, children - 1)
-            } plus: {
-                if totalTravelers < 16 { children += 1 }
-            }
-
-        }
-        .padding(.horizontal, 18)
-        .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-    }
-
-    private func counterRow(title: String, subtitle: String, value: Int, canMinus: Bool, canPlus: Bool, minus: @escaping () -> Void, plus: @escaping () -> Void) -> some View {
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(.subheadline.weight(.semibold))
-                Text(subtitle).font(.caption).foregroundStyle(.secondary)
-            }
-            Spacer()
-            Button(action: minus) {
-                Image(systemName: "minus")
-                    .frame(width: 34, height: 34)
-                    .background(Color.primary.opacity(canMinus ? 0.07 : 0.03), in: Circle())
-            }
-            .buttonStyle(.plain)
-            .disabled(!canMinus)
-            Text("\(value)")
-                .font(.headline.monospacedDigit())
-                .frame(minWidth: 24)
-            Button(action: plus) {
-                Image(systemName: "plus")
-                    .frame(width: 34, height: 34)
-                    .background(Color.primary.opacity(canPlus ? 0.07 : 0.03), in: Circle())
-            }
-            .buttonStyle(.plain)
-            .disabled(!canPlus)
-        }
-        .padding(.vertical, 13)
-    }
-
-    @ViewBuilder
-    private var resultCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            if isCalculating {
-                HStack(spacing: 12) {
-                    ProgressView()
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(calculatingTitle).font(.headline)
-                        Text(calculatingBody).font(.caption).foregroundStyle(.secondary)
-                    }
-                }
-                .frame(maxWidth: .infinity, minHeight: 88, alignment: .leading)
-            } else if let quote {
-                HStack(alignment: .lastTextBaseline) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(totalTitle).font(.caption.weight(.bold)).foregroundStyle(.secondary)
-                        Text(money(quote.totalPackagePrice))
-                            .font(.system(size: 33, weight: .bold, design: .default))
-                            .tracking(-0.8)
-                    }
-                    Spacer()
-                    Text(perPersonText(quote.pricePerPerson))
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                }
-
-            } else {
-                Text(errorText ?? unavailableText)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
-            }
-        }
-        .padding(18)
-        .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 24, style: .continuous)
-                .strokeBorder(Color.primary.opacity(0.06), lineWidth: 0.7)
-        }
-    }
-
-    private var includedRow: some View {
-        Button {
-            IumrahHaptics.selection()
-            includesPresented = true
-        } label: {
-            HStack(spacing: 12) {
-                Image(systemName: "checkmark.seal.fill")
-                    .foregroundStyle(.white)
-                    .frame(width: 38, height: 38)
-                    .background(Color.green, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(includedTitle).font(.headline)
-                    Text(includedSubtitle).font(.caption).foregroundStyle(.secondary)
-                }
-                Spacer()
-                Image(systemName: "chevron.right")
-                    .foregroundStyle(.secondary)
-            }
-            .padding(17)
-            .background(Color.green.opacity(0.09), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-        }
-        .buttonStyle(.plain)
-    }
-
-    @MainActor
-    private func calculate() async {
-        guard totalTravelers >= 1 && totalTravelers <= 16 else { return }
-        isCalculating = true
-        errorText = nil
-        quote = nil
-        defer { isCalculating = false }
-
-        let direct = storefront.flightPackagePreviews.values
-            .filter { $0.outbound.stops == 0 && $0.inbound.stops == 0 && $0.madinahNights > 0 }
-            .sorted {
-                let l = abs($0.durationDays - 10)
-                let r = abs($1.durationDays - 10)
-                if l != r { return l < r }
-                return $0.outbound.departureAt < $1.outbound.departureAt
-            }
-
-        guard let preview = direct.first else {
-            errorText = noDirectFlightText
-            return
-        }
-        guard let makkah = storefront.makkahHotels.first(where: { ($0.stars ?? 0) == stars }) else {
-            errorText = noHotelText
-            return
-        }
-        guard let madinah = storefront.madinahHotels.first(where: { ($0.stars ?? 0) == stars }) else {
-            errorText = noHotelText
-            return
-        }
-        guard let departure = parseISO(preview.outbound.departureAt),
-              let arrival = parseISO(preview.outbound.arrivalAt),
-              let inbound = parseISO(preview.inbound.departureAt) else {
-            errorText = unavailableText
-            return
-        }
-
-        var trip = TripDraft()
-        trip.origin = preview.outbound.origin.uppercased()
-        trip.originAirport = nil
-        trip.arrivalAirport = preview.outbound.destination.uppercased() == "MED" ? .madinah : .jeddah
-        trip.departureDate = Calendar.current.startOfDay(for: departure)
-        trip.saudiArrivalDate = Calendar.current.startOfDay(for: arrival)
-        trip.returnDate = Calendar.current.startOfDay(for: inbound)
-        trip.flexibility = .exact
-        trip.adults = adults
-        trip.children = children
-        trip.infants = 0
-        trip.rooms = rooms
-        trip.hotelStars = stars
-        trip.packageTier = tier(for: stars)
-        trip.scope = .makkahAndMadinah
-        trip.flightTripType = .roundTrip
-        trip.mealSelection = .defaultSelection
-
-        guard let freshQuote = await storefront.checkoutQuote(
-            for: preview,
-            trip: trip,
-            makkahHotel: makkah,
-            madinahHotel: madinah,
-            makkahRoomID: nil,
-            madinahRoomID: nil,
-            transferVehicle: .carnival,
-            includeHaramainTrain: false,
-            haramainFareClass: .economy,
-            haramainTicketCount: 0
-        ) else {
-            errorText = unavailableText
-            return
-        }
-
-        usedPreview = preview
-        usedMakkahHotel = makkah
-        usedMadinahHotel = madinah
-        quote = freshQuote
-    }
-
-    private func tier(for stars: Int) -> PackageTier {
-        switch stars {
-        case 1, 2: return .economy
-        case 3: return .standard
-        case 4: return .comfort
-        default: return .luxury
-        }
-    }
-
-    private func parseISO(_ value: String) -> Date? {
-        if let date = ISO8601DateFormatter().date(from: value) { return date }
-        let formatter = DateFormatter()
-        formatter.calendar = Calendar(identifier: .gregorian)
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.timeZone = TimeZone(secondsFromGMT: 0)
-        formatter.dateFormat = "yyyy-MM-dd'T'HH:mm:ss"
-        return formatter.date(from: String(value.prefix(19)))
-    }
-
-    private func money(_ value: Decimal) -> String {
-        let number = NSDecimalNumber(decimal: value).doubleValue
-        return String(format: "%.0f $", number)
-    }
-
-    private func perPersonText(_ value: Decimal) -> String {
-        let formatted = money(value)
-        switch settings.language {
-        case .russian: return "\(formatted) / чел."
-        case .english, .turkish, .indonesian, .malay, .arabic: return "\(formatted) / person"
-        case .uzbek: return "\(formatted) / kishi"
-        case .uzbekCyrillic: return "\(formatted) / киши"
-        }
-    }
-
-    private func durationText(_ days: Int) -> String {
-        switch settings.language {
-        case .russian: return "Прямые опубликованные рейсы · \(days) дней"
-        case .english, .turkish, .indonesian, .malay, .arabic: return "Published direct flights · \(days) days"
-        case .uzbek: return "E’lon qilingan to‘g‘ridan-to‘g‘ri reyslar · \(days) kun"
-        case .uzbekCyrillic: return "Эълон қилинган тўғридан-тўғри рейслар · \(days) кун"
-        }
-    }
-
-    private var targetTitle: String { tr("GROUP CALCULATOR", "КАЛЬКУЛЯТОР ГРУППЫ", "GURUH KALKULYATORI", "ГУРУҲ КАЛЬКУЛЯТОРИ") }
-    private var titleText: String { tr("Umrah package calculator", "Калькулятор Umrah-пакета", "Umrah paketi kalkulyatori", "Umrah пакети калькулятори") }
-    private var bodyText: String { tr("Choose hotel class and travelers. The calculator uses the same published iumrah flights and Package Engine as the configurator, then shows the current package total directly on this card.", "Выберите класс отеля и состав группы. Калькулятор использует те же опубликованные рейсы iumrah и Package Engine, что и конфигуратор, и показывает актуальную стоимость прямо на карточке.", "Mehmonxona klassi va sayohatchilarni tanlang. Kalkulyator konfigurator bilan bir xil iumrah reyslari va Package Engine’dan foydalanib, amaldagi paket narxini shu kartaning o‘zida ko‘rsatadi.", "Меҳмонхона класси ва саёҳатчиларни танланг. Калькулятор конфигуратор билан бир хил iumrah рейслари ва Package Engine’дан фойдаланиб, амалдаги пакет нархини шу картанинг ўзида кўрсатади.") }
-    private var hotelClassTitle: String { tr("Hotel class", "Класс отеля", "Mehmonxona klassi", "Меҳмонхона класси") }
-    private var adultsTitle: String { tr("Adults", "Взрослые", "Kattalar", "Катталар") }
-    private var adultsSubtitle: String { tr("1–16 people total", "До 16 человек всего", "Jami 16 kishigacha", "Жами 16 кишигача") }
-    private var childrenTitle: String { tr("Children", "Дети", "Bolalar", "Болалар") }
-    private var childrenSubtitle: String { tr("Included in the same group", "Входят в общий состав группы", "Umumiy guruh tarkibida", "Умумий гуруҳ таркибида") }
-    private var roomsTitle: String { tr("Rooms · up to 4 guests each", "Комнаты · до 4 гостей в каждой", "Xonalar · har birida 4 kishigacha", "Хоналар · ҳар бирида 4 кишигача") }
-    private var calculatingTitle: String { tr("One second, calculating", "Секундочку, считаем", "Bir soniya, hisoblayapmiz", "Бир сония, ҳисоблаяпмиз") }
-    private var calculatingBody: String { tr("Checking published flights, hotels and package services.", "Проверяем рейсы, отели и все сервисы пакета.", "Reyslar, mehmonxonalar va paket servislarini tekshiryapmiz.", "Рейслар, меҳмонхоналар ва пакет сервисларини текширяпмиз.") }
-    private var totalTitle: String { tr("TOTAL FOR YOUR GROUP", "ИТОГО ДЛЯ ВАШЕЙ ГРУППЫ", "GURUH UCHUN JAMI", "ГУРУҲ УЧУН ЖАМИ") }
-    private var includedTitle: String { tr("Everything included", "Всё включено", "Hammasi kiritilgan", "Ҳаммаси киритилган") }
-    private var includedSubtitle: String { tr("See the services inside the package", "Посмотреть, что входит в пакет", "Paket ichidagilarni ko‘rish", "Пакет ичидагиларни кўриш") }
-    private var noDirectFlightText: String { tr("No published direct flight pair is available right now. Try again after the flight feed refreshes.", "Сейчас нет опубликованной пары прямых рейсов. Попробуйте после обновления ленты рейсов.", "Hozir e’lon qilingan to‘g‘ridan-to‘g‘ri reys juftligi yo‘q. Reyslar yangilangach qayta urinib ko‘ring.", "Ҳозир эълон қилинган тўғридан-тўғри рейс жуфтлиги йўқ. Рейслар янгилангандан кейин қайта уриниб кўринг.") }
-    private var noHotelText: String { tr("No current Primary Hotel is published for this star level.", "Для этой звёздности сейчас не опубликован Primary Hotel.", "Bu yulduz darajasi uchun hozir Primary Hotel e’lon qilinmagan.", "Бу юлдуз даражаси учун ҳозир Primary Hotel эълон қилинмаган.") }
-    private var unavailableText: String { tr("The live package price could not be calculated right now. No estimated supplier price is shown.", "Сейчас не удалось получить актуальную цену пакета. Приблизительную себестоимость мы не показываем.", "Hozir paketning amaldagi narxini hisoblab bo‘lmadi. Taxminiy tannarx ko‘rsatilmaydi.", "Ҳозир пакетнинг амалдаги нархини ҳисоблаб бўлмади. Тахминий таннарх кўрсатилмайди.") }
-
-    private func tr(_ en: String, _ ru: String, _ uz: String, _ cyrl: String) -> String {
-        switch settings.language {
-        case .russian: return ru
-        case .english, .turkish, .indonesian, .malay, .arabic: return en
-        case .uzbek: return uz
-        case .uzbekCyrillic: return cyrl
-        }
-    }
-}
-
-private struct IumrahFriendsIncludedSheet: View {
-    @Environment(\.dismiss) private var dismiss
-    let language: AppSettingsStore.Language
-
-    private struct IncludedItem: Identifiable {
-        let id: String
-        let icon: String
-        let title: String
-        let body: String
-    }
-
-    var body: some View {
-        NavigationStack {
-            ScrollView(showsIndicators: false) {
-                LazyVStack(spacing: 12) {
-                    ForEach(items) { item in
-                        HStack(alignment: .top, spacing: 14) {
-                            Image(systemName: item.icon)
-                                .font(.system(size: 18, weight: .semibold))
-                                .foregroundStyle(.green)
-                                .frame(width: 46, height: 46)
-                                .background(Color.green.opacity(0.10), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                            VStack(alignment: .leading, spacing: 5) {
-                                Text(item.title).font(.headline)
-                                Text(item.body).font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                            }
-                            Spacer(minLength: 0)
-                        }
-                        .padding(17)
-                        .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-                    }
-                }
-                .padding(IumrahDesign.pagePadding)
-            }
-            .background(Color.iumrahPageBackground)
-            .navigationTitle(title)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(done) { dismiss() } } }
-        }
-        .presentationDetents([.medium, .large])
-    }
-
-    private var items: [IncludedItem] {
-        [
-            IncludedItem(id: "flights", icon: "airplane", title: tr("Direct flights", "Прямые авиабилеты", "To‘g‘ridan-to‘g‘ri aviachiptalar", "Тўғридан-тўғри авиачипталар"), body: tr("A published outbound and return pair is included in the package calculation.", "В расчёт входит опубликованная пара рейсов туда и обратно.", "Hisobga e’lon qilingan borish va qaytish reyslari kiradi.", "Ҳисобга эълон қилинган бориш ва қайтиш рейслари киради.")),
-            IncludedItem(id: "hotels", icon: "building.2.fill", title: tr("Primary Hotels", "Primary Hotels", "Primary Hotels", "Primary Hotels"), body: tr("Makkah and Madinah hotels are selected from the current iumrah hotel catalog for your star level.", "Отели Мекки и Медины берутся из актуального каталога iumrah для выбранной звёздности.", "Makka va Madina mehmonxonalari tanlangan yulduz darajasi bo‘yicha amaldagi iumrah katalogidan olinadi.", "Макка ва Мадина меҳмонхоналари танланган юлдуз даражаси бўйича амалдаги iumrah каталогидан олинади.")),
-            IncludedItem(id: "transfer", icon: "car.fill", title: tr("Full transfer", "Полный трансфер", "To‘liq transfer", "Тўлиқ трансфер"), body: tr("Airport pickup and transfers between the key points of the journey are included.", "Включены встреча в аэропорту и переезды между ключевыми точками поездки.", "Aeroportda kutib olish va asosiy nuqtalar orasidagi transferlar kiritilgan.", "Аэропортда кутиб олиш ва асосий нуқталар орасидаги трансферлар киритилган.")),
-            IncludedItem(id: "guide", icon: "person.badge.shield.checkmark", title: tr("iumrah Guide", "iumrah Guide", "iumrah Guide", "iumrah Guide"), body: tr("Your Saudi team supports the group from arrival through Umrah and return departure.", "Команда в Саудовской Аравии сопровождает группу от прилёта до Умры и обратного вылета.", "Saudiya jamoasi guruhni kelishdan Umra va qaytishgacha kuzatadi.", "Саудия жамоаси гуруҳни келишдан Умра ва қайтишгача кузатади.")),
-            IncludedItem(id: "ziyarat", icon: "map.fill", title: tr("Ziyarat routes", "Маршруты зияратов", "Ziyorat yo‘nalishlari", "Зиёрат йўналишлари"), body: tr("Key Makkah and Madinah sites are part of the connected journey plan.", "Ключевые места Мекки и Медины входят в связанный маршрут поездки.", "Makka va Madinadagi asosiy joylar safar yo‘nalishiga kiritilgan.", "Макка ва Мадинадаги асосий жойлар сафар йўналишига киритилган.")),
-            IncludedItem(id: "care", icon: "heart.fill", title: "iumrah Care", body: tr("Support stays linked to the booking before and during the journey.", "Поддержка остаётся привязана к бронированию до и во время поездки.", "Yordam bron bilan safardan oldin va safar davomida bog‘langan bo‘ladi.", "Ёрдам брон билан сафардан олдин ва сафар давомида боғланган бўлади.")),
-            IncludedItem(id: "esim", icon: "simcard.fill", title: "iumrah eSIM", body: tr("Connectivity can be prepared as part of the travel package.", "Связь в Саудовской Аравии подготавливается внутри пакета поездки.", "Saudiya Arabistonidagi aloqa safar paketi ichida tayyorlanadi.", "Саудия Арабистонидаги алоқа сафар пакети ичида тайёрланади."))
-        ]
-    }
-
-    private var title: String { tr("Included", "Что включено", "Nimalar kiritilgan", "Нималар киритилган") }
-    private var done: String { tr("Done", "Готово", "Tayyor", "Тайёр") }
-    private func tr(_ en: String, _ ru: String, _ uz: String, _ cyrl: String) -> String {
-        switch language {
-        case .russian: return ru
-        case .english, .turkish, .indonesian, .malay, .arabic: return en
-        case .uzbek: return uz
-        case .uzbekCyrillic: return cyrl
-        }
-    }
-}
-
-struct HotelStorefrontCard: View {
-    let hotel: HotelSummary
-    let images: [String]
-    let quote: HotelStorefrontQuote?
-    let language: AppSettingsStore.Language
-    let isFavorite: Bool
-    let onOpen: () -> Void
-    let onFavorite: () -> Void
-    let onShare: () -> Void
-    // Explicit actions for the hotel selector; defaults preserve storefront cards.
-    var selectionRole: HotelSelectionRole? = nil
-    var isSelectedInConfigurator = false
-    var pendingPriceLabel: String? = nil
-    var selectHotelLabel: String? = nil
-    var selectedHotelLabel: String? = nil
-    var onSelectHotel: (() -> Void)? = nil
-
-    @State private var detailImages: [String] = []
-    @State private var verifiedPhotoHotelID: String?
-    private let cardHeight: CGFloat = 232
-
-    var body: some View {
-        GeometryReader { proxy in
-            let mediaWidth = proxy.size.width * 0.43
-
-            HStack(spacing: 0) {
-                ZStack(alignment: .topLeading) {
-                    HotelStorefrontCollage(images: verifiedPhotoHotelID == hotel.id ? detailImages : Array(IumrahHotelPhotoIdentity.unique(images + [hotel.coverImageURL].compactMap { $0 }).prefix(1)), fallback: nil)
-                        .frame(width: mediaWidth, height: cardHeight)
-
-                    HStack(spacing: 6) {
-                        Button(action: onFavorite) {
-                            Image(systemName: isFavorite ? "heart.fill" : "heart")
-                                .font(.system(size: 14, weight: .semibold))
-                                .foregroundStyle(isFavorite ? Color.iumrahCareLight : Color.white)
-                                .frame(width: 32, height: 32)
-                                .background(.black.opacity(0.34), in: Circle())
-                                .contentShape(Circle())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(L10n.text(isFavorite ? "hotel_storefront_favorite_remove" : "hotel_storefront_favorite_add", language))
-
-                        Button(action: onShare) {
-                            Image(systemName: "square.and.arrow.up")
-                                .font(.system(size: 14, weight: .semibold))
-                                .foregroundStyle(.white)
-                                .frame(width: 32, height: 32)
-                                .background(.black.opacity(0.34), in: Circle())
-                                .contentShape(Circle())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(L10n.text("hotel_storefront_share", language))
-                    }
-                    .padding(9)
-                }
-                .frame(width: mediaWidth, height: cardHeight)
-                .clipped()
-
-                VStack(alignment: .leading, spacing: 7) {
-                    Text("iumrah Direct").font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
-                    Text(hotel.name)
-                        .font(.system(size: 18, weight: .bold, design: .default))
-                        .tracking(-0.2)
-                        .lineLimit(2)
-                        .fixedSize(horizontal: false, vertical: true)
-
-                    HStack(spacing: 7) {
-                        if let stars = hotel.stars {
-                            Text(String(repeating: "★", count: max(1, min(5, stars))))
-                                .font(.caption.weight(.bold))
-                                .foregroundStyle(IumrahIconRole.rating.color)
-                        }
-                        if let rating = hotel.rating {
-                            Text(String(format: "%.1f", rating))
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-
-                    Label(L10n.city(hotel.city, language), systemImage: "mappin.and.ellipse")
-                        .font(.caption.weight(.medium))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-
-                    Spacer(minLength: 2)
-
-                    if let quote {
-                        HStack(alignment: .lastTextBaseline, spacing: 6) {
-                            Text(money(quote.packageQuote.pricePerPerson))
-                                .font(.system(size: 25, weight: .bold, design: .default))
-                                .tracking(-0.55)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.78)
-                            Spacer(minLength: 2)
-                            Text(L10n.text("hotel_storefront_per_pilgrim", language))
-                                .font(.caption2)
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.72)
-                        }
-
-                        Text(L10n.format("hotel_storefront_package_total_fmt", language, money(quote.packageQuote.totalPackagePrice)))
-                            .font(.caption2.weight(.semibold))
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.72)
-                    } else {
-                        HStack(spacing: 7) {
-                            if pendingPriceLabel == nil { ProgressView().controlSize(.small) }
-                            Text(pendingPriceLabel ?? L10n.text("hotel_storefront_calculating", language))
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(.secondary)
-                                .lineLimit(2)
-                        }
-                        .frame(minHeight: 38, alignment: .leading)
-                    }
-
-                    HStack(spacing: 5) {
-                        Text(L10n.text("hotel_storefront_includes", language))
-                            .font(.caption2.weight(.semibold))
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.68)
-                        Spacer(minLength: 2)
-                        Image(systemName: "chevron.right")
-                            .font(.caption2.weight(.bold))
-                            .foregroundStyle(.tertiary)
-                    }
-                }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 13)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            }
-            .frame(width: proxy.size.width, height: cardHeight)
-        }
-        .frame(height: cardHeight)
-        .background(Color.iumrahCardBackground)
-        .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 28, style: .continuous)
-                .strokeBorder(Color.primary.opacity(0.055), lineWidth: 0.6)
-        }
-        .contentShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
-        .onTapGesture {
-            IumrahHaptics.selection()
-            onOpen()
-        }
-        .overlay(alignment: .bottomTrailing) {
-            if let onSelectHotel {
-                Button(action: onSelectHotel) {
-                    Text(isSelectedInConfigurator ? (selectedHotelLabel ?? "Selected") : (selectHotelLabel ?? "Select"))
-                        .font(.caption.weight(.bold))
-                        .padding(.horizontal, 11)
-                        .frame(minHeight: 34)
-                        .foregroundStyle(isSelectedInConfigurator ? Color.iumrahInk : Color.white)
-                        .background(isSelectedInConfigurator ? Color.iumrahRaisedBackground : Color.iumrahSignatureBlack,
-                                    in: Capsule())
-                }
-                .buttonStyle(.plain)
-                .padding(9)
-            }
-        }
-        .task(id: hotel.id) {
-            guard verifiedPhotoHotelID != hotel.id else { return }
-            let existing = IumrahHotelPhotoIdentity.unique(images + [hotel.coverImageURL].compactMap { $0 })
-            var result = await IumrahDistinctHotelPhotos.shared.select(existing)
-            if result.count < 3, let detail = try? await HotelCatalogService().hotelDetail(id: hotel.id) {
-                result = await IumrahDistinctHotelPhotos.shared.select(result + detail.images.sorted { $0.position < $1.position }.map(\.url) + existing)
-            }
-            guard !Task.isCancelled else { return }
-            detailImages = result.isEmpty ? Array(existing.prefix(1)) : result
-            verifiedPhotoHotelID = hotel.id
-        }
-        .accessibilityAddTraits(.isButton)
-    }
-
-    private func money(_ value: Decimal) -> String {
-        String(format: "$%.0f", NSDecimalNumber(decimal: value).doubleValue)
-    }
-}
-
-private struct HotelStorefrontCollage: View {
-    let images: [String]
-    let fallback: String?
-
-    private var resolved: [String] {
-        IumrahHotelPhotoIdentity.unique(images + [fallback].compactMap { $0 })
-    }
-
-    var body: some View {
-        GeometryReader { proxy in
-            if resolved.count < 2 {
-                HotelCachedImage(rawURL: resolved.first, thumbnailPixelDimension: 512)
-                    .frame(width: proxy.size.width, height: proxy.size.height).clipped()
-            } else {
-                VStack(spacing: 3) {
-                    HotelCachedImage(rawURL: resolved[0], thumbnailPixelDimension: 512)
-                        .frame(height: proxy.size.height * 0.62).clipped()
-                    HStack(spacing: 3) {
-                        HotelCachedImage(rawURL: resolved[1], thumbnailPixelDimension: 512)
-                        if resolved.count > 2 { HotelCachedImage(rawURL: resolved[2], thumbnailPixelDimension: 512) }
-                    }
-                    .frame(height: proxy.size.height * 0.38 - 3).clipped()
-                }
-            }
-        }
-        .clipped()
-    }
-}
-
-private struct StorefrontFlightOptionCard: View {
-    let option: StorefrontFlightOption
-    let packagePreview: StorefrontFlightPackagePreview?
-    let isCalculating: Bool
-    let language: AppSettingsStore.Language
-    let onOpen: () -> Void
-
-    var body: some View {
-        VStack(spacing: 0) {
-            media
-                .frame(height: 118)
-                .clipped()
-
-            VStack(alignment: .leading, spacing: 13) {
-                HStack(alignment: .top, spacing: 12) {
-                    VStack(alignment: .leading, spacing: 5) {
-                        Text(routeTitle)
-                            .font(.headline)
-                        Text(airlineTitle)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(2)
-                    }
-                    Spacer(minLength: 8)
-                    packagePrice
-                }
-
-                HStack(spacing: 12) {
-                    flightTime(option.outbound)
-                    if let inbound = option.inbound {
-                        Divider().frame(height: 34)
-                        flightTime(inbound)
-                    }
-                }
-
-                if let packagePreview {
-                    HStack(spacing: 6) {
-                        Image(systemName: "shippingbox.fill")
-                            .font(.caption2.weight(.bold))
-                        Text(packageRouteText(packagePreview))
-                            .lineLimit(2)
-                    }
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                }
-
-                HStack(spacing: 8) {
-                    Label(generatedStampText, systemImage: "seal.fill")
-                        .font(.caption2.weight(.semibold))
-                        .foregroundStyle(packagePreview == nil ? Color.secondary : IumrahIconRole.umrah.color)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.72)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 7)
-                        .background(Color.iumrahRaisedBackground, in: Capsule())
-
-                    Spacer(minLength: 4)
-                    if packagePreview != nil {
-                        Image(systemName: "chevron.right")
-                            .font(.caption.weight(.bold))
-                            .foregroundStyle(.tertiary)
-                    }
-                }
-            }
-            .padding(16)
-        }
-        .background(Color.iumrahCardBackground)
-        .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 28, style: .continuous)
-                .strokeBorder(Color.primary.opacity(0.06), lineWidth: 0.7)
-        }
-        .shadow(color: .black.opacity(0.035), radius: 14, y: 6)
-        .contentShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
-        .onTapGesture {
-            if packagePreview != nil { onOpen() }
-        }
-        .accessibilityAddTraits(.isButton)
-    }
-
-    private var media: some View {
-        GeometryReader { proxy in
-            ZStack(alignment: .bottomLeading) {
-                if let imageURL = packagePreview?.primaryHotel?.coverImageURL, !imageURL.isEmpty {
-                    HotelCachedImage(rawURL: imageURL)
-                        .frame(width: proxy.size.width, height: proxy.size.height)
-                } else {
-                    Image("IumrahFlightsShowcaseHero")
-                        .resizable()
-                        .scaledToFill()
-                        .frame(width: proxy.size.width, height: proxy.size.height)
-                }
-
-                LinearGradient(
-                    colors: [.black.opacity(0.02), .black.opacity(0.62)],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-
-                HStack(alignment: .bottom, spacing: 10) {
-                    HStack(spacing: 6) {
-                        AirlineLogoView(airlineCode: option.outbound.airlineCode, size: 40)
-                        if let preview = packagePreview,
-                           preview.inbound.airlineCode.uppercased() != option.outbound.airlineCode.uppercased() {
-                            AirlineLogoView(airlineCode: preview.inbound.airlineCode, size: 40)
-                        }
-                    }
-
-                    Spacer(minLength: 8)
-
-                    if let preview = packagePreview {
-                        Text(packageTypeText(preview))
-                            .font(.caption2.weight(.bold))
-                            .foregroundStyle(.white)
-                            .lineLimit(1)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 7)
-                            .background(.black.opacity(0.36), in: Capsule())
-                    }
-                }
-                .padding(13)
-            }
-            .frame(width: proxy.size.width, height: proxy.size.height)
-            .clipped()
-        }
-    }
-
-    @ViewBuilder
-    private var packagePrice: some View {
-        VStack(alignment: .trailing, spacing: 2) {
-            if let packagePreview {
-                Text(money(packagePreview.pricePerPerson))
-                    .font(.system(size: 22, weight: .bold, design: .default))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.72)
-                Text(packagePerPersonText)
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.trailing)
-                    .lineLimit(2)
-            } else if isCalculating {
-                ProgressView()
-                    .controlSize(.small)
-                Text(calculatingPackageText)
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.trailing)
-            } else {
-                Text("—")
-                    .font(.system(size: 22, weight: .bold, design: .default))
-                Text(packageUnavailableText)
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.trailing)
-                    .lineLimit(2)
-            }
-        }
-        .frame(maxWidth: 132, alignment: .trailing)
-    }
-
-    private var routeTitle: String {
-        if let inbound = option.inbound {
-            return "\(option.outbound.origin) → \(option.outbound.destination) · \(inbound.origin) → \(inbound.destination)"
-        }
-        return "\(option.outbound.origin) → \(option.outbound.destination)"
-    }
-
-    private var airlineTitle: String {
-        let first = "\(option.outbound.airline) \(option.outbound.flightNumber)"
-        guard let inbound = option.inbound else { return first }
-        return first + " · \(inbound.airline) \(inbound.flightNumber)"
-    }
-
-    private func flightTime(_ leg: StorefrontFlightLeg) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(day(leg.departureAt))
-                .font(.caption.weight(.semibold))
-            Text("\(clock(leg.departureAt))  \(leg.origin) → \(leg.destination)")
-                .font(.caption.monospacedDigit())
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.75)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private func money(_ value: Decimal) -> String {
-        String(format: "$%.0f", NSDecimalNumber(decimal: value).doubleValue)
-    }
-
-    private func packageRouteText(_ preview: StorefrontFlightPackagePreview) -> String {
-        let route = "\(preview.outbound.origin) → \(preview.outbound.destination) + \(preview.inbound.origin) → \(preview.inbound.destination)"
-        switch language {
-        case .russian: return "\(route) · \(preview.durationDays) дн. · \(packageScopeText(preview))"
-        case .english, .turkish, .indonesian, .malay, .arabic: return "\(route) · \(preview.durationDays) days · \(packageScopeText(preview))"
-        case .uzbek: return "\(route) · \(preview.durationDays) kun · \(packageScopeText(preview))"
-        case .uzbekCyrillic: return "\(route) · \(preview.durationDays) кун · \(packageScopeText(preview))"
-        }
-    }
-
-    private func packageTypeText(_ preview: StorefrontFlightPackagePreview) -> String {
-        "\(packageScopeText(preview)) · \(preview.tier.title(language))"
-    }
-
-    private func packageScopeText(_ preview: StorefrontFlightPackagePreview) -> String {
-        switch (preview.kind, language) {
-        case (.makkahComfortShort, .russian), (.hotelFirstMakkah, .russian): return "Только Мекка"
-        case (.makkahComfortShort, .english), (.hotelFirstMakkah, .english): return "Makkah only"
-        case (.makkahComfortShort, .uzbek), (.hotelFirstMakkah, .uzbek): return "Faqat Makka"
-        case (.makkahComfortShort, .uzbekCyrillic), (.hotelFirstMakkah, .uzbekCyrillic): return "Фақат Макка"
-        case (.makkahMadinahStandard, .russian): return "Мекка + Медина"
-        case (.makkahMadinahStandard, .english): return "Makkah + Madinah"
-        case (.makkahMadinahStandard, .uzbek): return "Makka + Madina"
-        case (.makkahMadinahStandard, .uzbekCyrillic): return "Макка + Мадина"
-                case (.makkahComfortShort, .turkish): return "Yalnızca Mekke"
-        case (.hotelFirstMakkah, .turkish): return "Yalnızca Mekke"
-        case (.makkahMadinahStandard, .turkish): return "Mekke + Medine"
-        case (.makkahComfortShort, .indonesian): return "Hanya Makkah"
-        case (.hotelFirstMakkah, .indonesian): return "Hanya Makkah"
-        case (.makkahMadinahStandard, .indonesian): return "Makkah + Madinah"
-        case (.makkahComfortShort, .malay): return "Makkah sahaja"
-        case (.hotelFirstMakkah, .malay): return "Makkah sahaja"
-        case (.makkahMadinahStandard, .malay): return "Makkah + Madinah"
-        case (.makkahComfortShort, .arabic): return "مكة فقط"
-        case (.hotelFirstMakkah, .arabic): return "مكة فقط"
-        case (.makkahMadinahStandard, .arabic): return "مكة + المدينة"
-        }
-    }
-
-    private var generatedStampText: String {
-        switch language {
-        case .russian: return packagePreview == nil ? "iumrah Flights Scanner" : "Сгенерировано iumrah Configurator"
-        case .english, .turkish, .indonesian, .malay, .arabic: return packagePreview == nil ? "iumrah Flights Scanner" : "Generated by iumrah Configurator"
-        case .uzbek: return packagePreview == nil ? "iumrah Flights Scanner" : "iumrah Configurator yaratdi"
-        case .uzbekCyrillic: return packagePreview == nil ? "iumrah Flights Scanner" : "iumrah Configurator яратди"
-        }
-    }
-
-    private var packagePerPersonText: String {
-        switch language {
-        case .russian: return "пакет · 1 человек"
-        case .english, .turkish, .indonesian, .malay, .arabic: return "package · 1 person"
-        case .uzbek: return "paket · 1 kishi"
-        case .uzbekCyrillic: return "пакет · 1 киши"
-        }
-    }
-
-    private var calculatingPackageText: String {
-        switch language {
-        case .russian: return "Считаем пакет"
-        case .english, .turkish, .indonesian, .malay, .arabic: return "Calculating package"
-        case .uzbek: return "Paket hisoblanmoqda"
-        case .uzbekCyrillic: return "Пакет ҳисобланмоқда"
-        }
-    }
-
-    private var packageUnavailableText: String {
-        switch language {
-        case .russian: return "нет пары 2–15 дней"
-        case .english, .turkish, .indonesian, .malay, .arabic: return "no 2–15 day pair"
-        case .uzbek: return "2–15 kunlik juftlik yo‘q"
-        case .uzbekCyrillic: return "2–15 кунлик жуфтлик йўқ"
-        }
-    }
-}
-
 enum StorefrontPackageInfoSheet: String, Identifiable {
     case visa
     case guide
@@ -1514,7 +282,7 @@ struct StorefrontUmrahPackageDetailView: View {
                         .foregroundStyle(.white.opacity(0.9))
 
                     Text("\(currentOutboundLeg.origin) → \(currentOutboundLeg.destination) · \(currentInboundLeg.origin) → \(currentInboundLeg.destination)")
-                        .font(.system(size: 25, weight: .bold, design: .default))
+                        .font(IumrahType.sectionTitle)
                         .foregroundStyle(.white)
                         .lineLimit(2)
 
@@ -1527,7 +295,7 @@ struct StorefrontUmrahPackageDetailView: View {
                             .foregroundStyle(.white.opacity(0.78))
                     }
                 }
-                .padding(20)
+                .padding(IumrahDesign.cardPadding)
                 .allowsHitTesting(false)
 
                 if heroImages.count > 1 {
@@ -1541,7 +309,7 @@ struct StorefrontUmrahPackageDetailView: View {
                     }
                     .padding(.horizontal, 10)
                     .frame(height: 24)
-                    .iumrahGlass(in: Capsule(), chrome: true)
+                    .iumrahControlSurface(in: Capsule())
                     .padding(16)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
                     .allowsHitTesting(false)
@@ -1551,9 +319,9 @@ struct StorefrontUmrahPackageDetailView: View {
             .clipped()
         }
         .frame(height: 236)
-        .clipShape(RoundedRectangle(cornerRadius: 32, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: IumrahDesign.cardRadius, style: .continuous))
         .overlay {
-            RoundedRectangle(cornerRadius: 32, style: .continuous)
+            RoundedRectangle(cornerRadius: IumrahDesign.cardRadius, style: .continuous)
                 .strokeBorder(Color.primary.opacity(0.06), lineWidth: 0.7)
         }
     }
@@ -1672,11 +440,11 @@ struct StorefrontUmrahPackageDetailView: View {
                     showMadinahFirstCityPicker = true
                 } label: {
                     HStack {
-                        
+
                         Text(addMadinahTitle)
                             .font(.headline)
-                        
-                        
+
+
                     }
                 }
                 .buttonStyle(IumrahPrimaryButtonStyle())
@@ -2051,10 +819,10 @@ struct StorefrontUmrahPackageDetailView: View {
                 presentPackageShare(invitation: true)
             } label: {
                 HStack(spacing: 10) {
-                    
+
                     Text(invitePilgrimTitle)
-                    
-                    
+
+
                 }
                 .frame(maxWidth: .infinity)
             }
@@ -2096,7 +864,7 @@ struct StorefrontUmrahPackageDetailView: View {
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(count == 2 ? "iumrah Family Package" : "iumrah Friends Package")
+                        Text(count == 2 ? "iumrah Family Package" : "iumrah Group Package")
                             .font(.headline)
                         Text(groupSavingsComparisonCaption)
                             .font(.caption)
@@ -2104,7 +872,7 @@ struct StorefrontUmrahPackageDetailView: View {
                     }
                     Spacer()
                     Text("−\(savings.percent)%")
-                        .font(.system(size: 23, weight: .bold, design: .default))
+                        .font(IumrahType.sectionTitle)
                 }
 
                 HStack(alignment: .firstTextBaseline) {
@@ -2135,7 +903,7 @@ struct StorefrontUmrahPackageDetailView: View {
             HStack(alignment: .lastTextBaseline) {
                 Text(money(currentQuote.totalPackagePrice))
                     .font(.system(size: 36, weight: .bold, design: .default))
-                    .tracking(-0.7)
+
                 Spacer()
                 Text(totalForTravelersText)
                     .font(.subheadline.weight(.semibold))
@@ -2166,9 +934,9 @@ struct StorefrontUmrahPackageDetailView: View {
                             .opacity(0.76)
                     }
                 }
-                
+
                 if !isSubmitting {
-                    
+
                 }
             }
             .frame(maxWidth: .infinity)
@@ -3379,12 +2147,12 @@ private struct PackageFlightChoiceCard: View {
             }
             .padding(16)
             .background(Color.iumrahCardBackground)
-            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: IumrahDesign.cardRadius, style: .continuous))
             .overlay {
-                RoundedRectangle(cornerRadius: 24, style: .continuous)
+                RoundedRectangle(cornerRadius: IumrahDesign.cardRadius, style: .continuous)
                     .strokeBorder(Color.primary.opacity(isSelected ? 0.13 : 0.055), lineWidth: isSelected ? 1.1 : 0.7)
             }
-            .contentShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: IumrahDesign.cardRadius, style: .continuous))
         }
         .buttonStyle(.plain)
     }
@@ -3579,9 +2347,9 @@ struct PackageHotelDetailCard: View {
             }
             .frame(height: 150)
             .background(Color.iumrahCardBackground)
-            .clipShape(RoundedRectangle(cornerRadius: 25, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: IumrahDesign.cardRadius, style: .continuous))
             .overlay {
-                RoundedRectangle(cornerRadius: 25, style: .continuous)
+                RoundedRectangle(cornerRadius: IumrahDesign.cardRadius, style: .continuous)
                     .strokeBorder(Color.primary.opacity(0.055), lineWidth: 0.6)
             }
         }
@@ -3628,7 +2396,7 @@ struct PackagePurchaseTrustCard: View {
         }
         .buttonStyle(.plain)
         .padding(14)
-        .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .iumrahSurface(radius: IumrahDesign.compactRadius)
         .overlay {
             RoundedRectangle(cornerRadius: 20, style: .continuous)
                 .strokeBorder(Color.primary.opacity(0.075), lineWidth: 0.7)
@@ -3698,8 +2466,8 @@ struct StorefrontPackageInformationSheet: View {
             VStack(alignment: .leading, spacing: 8) {
                 IumrahIconBadge(systemName: headerIcon, role: headerRole, size: 50, symbolSize: 20, cornerRadius: 16)
                 Text(sheetTitle)
-                    .font(.system(size: 30, weight: .bold, design: .default))
-                    .tracking(-0.7)
+                    .font(IumrahType.display)
+
                 Text(sheetSubtitle)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
@@ -3726,9 +2494,9 @@ struct StorefrontPackageInformationSheet: View {
 
                 VStack(alignment: .leading, spacing: 8) {
                     Text(sheetTitle)
-                        .font(.system(size: 28, weight: .bold, design: .default))
+                        .font(IumrahType.sectionTitle)
                         .foregroundStyle(.white)
-                        .tracking(-0.6)
+
                     Text(sheetSubtitle)
                         .font(.subheadline.weight(.medium))
                         .foregroundStyle(.white.opacity(0.82))
@@ -3736,7 +2504,7 @@ struct StorefrontPackageInformationSheet: View {
                 }
                 .padding(18)
             }
-            .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: IumrahDesign.cardRadius, style: .continuous))
 
             HStack(spacing: 12) {
                 Image("SaudiEVisaLogo")
@@ -3795,8 +2563,8 @@ struct StorefrontPackageInformationSheet: View {
             Link(destination: URL(string: "https://visa.visitsaudi.com/")!) {
                 HStack {
                     Label(officialVisaSourceTitle, systemImage: "safari.fill")
-                    
-                    
+
+
                 }
                 .frame(maxWidth: .infinity)
             }
@@ -3875,7 +2643,7 @@ struct StorefrontPackageInformationSheet: View {
             Link(destination: URL(string: "https://t.me/saudiclub966")!) {
                 HStack {
                     Label(tr("Написать Абдулазизу", "Message Abdulaziz", "Abdulazizga yozish", "Абдулазизга ёзиш"), systemImage: "paperplane.fill")
-                    
+
                     Text("Telegram")
                         .font(.caption.weight(.semibold))
                         .opacity(0.74)
@@ -3887,7 +2655,7 @@ struct StorefrontPackageInformationSheet: View {
             Link(destination: URL(string: "tel:+998508898845")!) {
                 HStack {
                     Label(callTitle, systemImage: "phone.fill")
-                    
+
                     Text("+998 50 889 88 45")
                         .font(.caption.weight(.semibold))
                         .opacity(0.74)
@@ -3939,8 +2707,8 @@ struct StorefrontPackageInformationSheet: View {
                 } label: {
                     HStack {
                         Label(tr("Открыть политику возврата", "Open refund policy", "Qaytarish siyosatini ochish", "Қайтариш сиёсатини очиш"), systemImage: "arrow.uturn.backward.circle.fill")
-                        
-                        
+
+
                     }
                     .frame(maxWidth: .infinity)
                 }
@@ -4045,7 +2813,7 @@ struct HotelCareShowcaseCard: View {
 
             VStack(alignment: .leading, spacing: 11) {
                 Text("iumrah Care")
-                    .font(.system(size: 27, weight: .bold, design: .default))
+                    .font(IumrahType.sectionTitle)
                 Text(L10n.text("hotel_care_card_body", language))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
@@ -4053,7 +2821,7 @@ struct HotelCareShowcaseCard: View {
                 Button(L10n.text("hotel_care_contact", language), action: onOpen)
                     .buttonStyle(IumrahPrimaryButtonStyle())
             }
-            .padding(20)
+            .padding(IumrahDesign.cardPadding)
         }
         .background(Color.iumrahCardBackground)
         .clipShape(RoundedRectangle(cornerRadius: IumrahDesign.heroRadius, style: .continuous))
@@ -4074,7 +2842,7 @@ struct HotelCareContactSheet: View {
             VStack(alignment: .leading, spacing: 18) {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("iumrah Care")
-                        .font(.system(size: 32, weight: .bold, design: .default))
+                        .font(IumrahType.display)
                     Text(L10n.text("hotel_care_prebook_body", settings.language))
                         .font(.subheadline)
                         .foregroundStyle(.secondary)

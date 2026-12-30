@@ -35,6 +35,8 @@ struct LegacyFinalPackageView: View {
     @State private var showGuideCatalog = false
     @State private var localHotelForDetails: LocalJourneyRoom?
     @State private var hotelForDetails: HotelSummary?
+    @Environment(\.dynamicTypeSize) private var summaryTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var expandedSummary: Set<String> = []
     @State private var daySelection: String?
     @State private var editSession: TripSummaryEditSession?
@@ -238,29 +240,19 @@ struct LegacyFinalPackageView: View {
         }
     }
     private var reviewScroll: some View {
-        // Use the same non-sticky, safe-area-aware masthead layout as Home.
-        // The top inset scrolls with the header; the booking bar stays unchanged.
-        GeometryReader { viewport in
-            ScrollView(showsIndicators: false) {
-                VStack(spacing: 0) {
-                    AnyView(summaryHeader)
-                        .padding(.top, viewport.safeAreaInsets.top)
-                        .background(alignment: .top) {
-                            Color.iumrahSignatureBlack.frame(height: viewport.safeAreaInsets.top)
-                        }
-                    AnyView(summaryHero).padding(.horizontal, 16).padding(.top, 12)
-                    AnyView(reviewSections)
-                }
-                .frame(maxWidth: .infinity, alignment: .top)
-                .background(IumrahNoVerticalBounce())
+        ScrollView(showsIndicators: false) {
+            VStack(spacing: 0) {
+                AnyView(summaryHeader)
+                AnyView(summaryHero)
+                    .padding(.horizontal, IumrahDesign.pagePadding)
+                    .padding(.top, IumrahFoundation.Space.md)
+                AnyView(reviewSections)
             }
-            .ignoresSafeArea(.container, edges: .top)
-            .background(Color.iumrahPageBackground.ignoresSafeArea())
+            .frame(maxWidth: .infinity, alignment: .top)
+            .background(IumrahNoVerticalBounce())
         }
-        .background(Color(red: 0.95, green: 0.95, blue: 0.96))
-        .environment(\.colorScheme, .light)
-        .fontDesign(.default)
-        .tint(.black)
+        .background(Color.iumrahPageBackground.ignoresSafeArea())
+        .tint(Color.iumrahInk)
     }
     private enum ReviewSection: String, CaseIterable, Identifiable {
         case guests, pricing, change, flights, hotels, services, support, breakdown, chart, itinerary, conditions, why, total, actions, error
@@ -271,7 +263,7 @@ struct LegacyFinalPackageView: View {
             ForEach(ReviewSection.allCases) { section in
                 TripSummaryLazySection { sectionView(section) }
             }
-        }.padding(16).padding(.bottom, 20)
+        }.padding(.horizontal, IumrahDesign.pagePadding).padding(.vertical, 16).padding(.bottom, 20)
     }
     private func sectionView(_ section: ReviewSection) -> AnyView {
         switch section {
@@ -383,8 +375,7 @@ struct LegacyFinalPackageView: View {
                     journey.invalidateTripSummaryQuote()
                 }), stars: room.hotel.roundedStars, city: room.city, included: room.rate.supplierMeals)
         }
-        .padding(18)
-        .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 28))
+        .iumrahCard()
     }
     private var bookingBlockedReason: String? {
         if isCalculatingPrice { return tr("Обновляем стоимость…", "Updating price…", "Narx yangilanmoqda…", "Нарх янгиланмоқда…") }
@@ -399,7 +390,7 @@ struct LegacyFinalPackageView: View {
 
     private var serviceKit: some View {
         VStack(spacing: 0) { serviceTiles }
-            .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 22))
+            .iumrahLiveInformationCard(padding: 0)
     }
     @ViewBuilder private var serviceTiles: some View {
         serviceTile("iumrah Guide", icon: "person.crop.circle.badge.checkmark", role: .care) { showGuideCatalog = true }
@@ -441,7 +432,7 @@ struct LegacyFinalPackageView: View {
             serviceRow("iumrah Mobile eSIM", icon: "simcard", detail: FlowCopy.text(.included, settings.language))
         }
         .padding(.horizontal, 16)
-        .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 22))
+        .iumrahLiveInformationCard(padding: 0)
     }
     private func serviceRow(_ title: String, icon: String, detail: String?) -> some View {
         HStack(spacing: 12) {
@@ -730,7 +721,7 @@ struct IumrahPackageUnitPriceLine: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
-        .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 14))
+        .background(Color.iumrahRaisedBackground, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         .accessibilityElement(children: .combine)
     }
 }
@@ -773,14 +764,13 @@ private extension LegacyFinalPackageView {
     func sectionTitle(_ title: String) -> some View { Text(title).font(.title2.weight(.bold)).frame(maxWidth: .infinity, alignment: .leading) }
     func surface<Content: View>(@ViewBuilder _ content: () -> Content) -> AnyView {
         AnyView(VStack(alignment: .leading, spacing: 12) { AnyView(content()) }
-            .padding(16).frame(maxWidth: .infinity, alignment: .leading)
-            .foregroundStyle(Color.black)
-            .background(Color.white, in: RoundedRectangle(cornerRadius: 24)))
+            .foregroundStyle(Color.iumrahInk)
+            .iumrahCard())
     }
     func disclosure<Content: View>(_ id: String, _ title: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Button {
-                withAnimation(.easeInOut(duration: 0.2)) {
+                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
                     if expandedSummary.contains(id) { expandedSummary.remove(id) } else { expandedSummary.insert(id) }
                 }
                 IumrahHaptics.selection()
@@ -789,8 +779,8 @@ private extension LegacyFinalPackageView {
                     Text(title).font(.subheadline.weight(.medium)).fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 8)
                     Image(systemName: expandedSummary.contains(id) ? "chevron.up" : "chevron.down").font(.caption.weight(.semibold))
-                }.foregroundStyle(.secondary).frame(minHeight: 36).contentShape(Rectangle())
-            }.buttonStyle(.plain).accessibilityValue(expandedSummary.contains(id) ? "Expanded" : "Collapsed")
+                }.foregroundStyle(Color.iumrahMuted).frame(minHeight: 44).contentShape(Rectangle())
+            }.buttonStyle(.plain).accessibilityValue(IumrahDisclosureCopy.state(expandedSummary.contains(id), settings.language))
             if expandedSummary.contains(id) { AnyView(content()).transition(.opacity) }
         }
     }
@@ -809,106 +799,80 @@ private extension LegacyFinalPackageView {
             .fixedSize(horizontal: false, vertical: true)
     }
     var summaryHeader: some View {
-        HStack(spacing: 0) {
-            IumrahHeaderGlassButton(systemName: "chevron.backward",
-                accessibilityLabel: copy("Назад", "Back", "Orqaga", "Орқага")) { if let onBack { onBack() } else { dismiss() } }
-                .frame(width: IumrahHeaderGlassButton.diameter, height: IumrahHeaderGlassButton.diameter)
-            Spacer(minLength: 4)
-            Image("HeaderWordmarkLight")
-                .resizable().renderingMode(.template).scaledToFit()
-                .frame(maxWidth: IumrahSignatureHeaderGeometry.logoWidth,
-                       maxHeight: IumrahSignatureHeaderGeometry.logoHeight)
-                .accessibilityLabel("iumrah").accessibilityAddTraits(.isHeader)
-            Spacer(minLength: 4)
-            IumrahHeaderGlassButton(systemName: "questionmark",
+        IumrahJourneyNavigationRow(
+            backLabel: copy("Назад", "Back", "Orqaga", "Орқага"),
+            back: { if let onBack { onBack() } else { dismiss() } }
+        ) {
+            IumrahHeaderButton(systemName: "questionmark",
                 accessibilityLabel: copy("Поддержка", "Support", "Yordam", "Ёрдам")) { showPackageSupport = true }
-                .frame(width: IumrahHeaderGlassButton.diameter, height: IumrahHeaderGlassButton.diameter)
         }
-        .frame(height: IumrahSignatureHeaderGeometry.logoHeight)
-        .padding(.horizontal, IumrahDesign.pagePadding)
-        .padding(.top, IumrahSignatureHeaderGeometry.topInset)
-        // There is no search or navigation pill row on Trip Summary.
-        .padding(.bottom, 24)
-        .frame(maxWidth: .infinity)
-        .foregroundStyle(Color.white)
-        .environment(\.colorScheme, .dark)
-        .background {
-            IumrahWorldDotsHeaderBackground(mapOpacity: 0.33)
-                .clipShape(UnevenRoundedRectangle(
-                    bottomLeadingRadius: IumrahSignatureHeaderGeometry.bottomRadius,
-                    bottomTrailingRadius: IumrahSignatureHeaderGeometry.bottomRadius))
-        }
-        .accessibilityElement(children: .contain)
     }
     var perPersonText: String {
         guard let price = publicPrice else { return "—" }
         return usd(price.perPilgrimUsd)
     }
     var summaryHero: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            GeometryReader { geo in
-                Image("AboutIumrahKaabaCorner").resizable().scaledToFill()
-                    .frame(width: geo.size.width, height: geo.size.height).clipped()
-                    .overlay(alignment: .bottom) {
-                        LinearGradient(colors: [.clear, .black.opacity(0.45), .black], startPoint: .top, endPoint: .bottom).frame(height: 90).allowsHitTesting(false)
-                    }
-            }.frame(height: 168).accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 12) {
-                Text(copy("Индивидуальная умра", "Individual Umrah", "Individual umra", "Индивидуал умра").uppercased() + " · " + journey.trip.packageTier.title(settings.language).uppercased())
-                    .font(.system(.caption2, design: .default, weight: .semibold)).foregroundStyle(Color.white.opacity(0.72))
-                Text(copy("Ваше путешествие", "Your journey", "Safaringiz", "Сафарингиз")).font(.system(.title2, design: .default, weight: .bold))
-                Text(dateRange(journey.trip.departureDate, journey.trip.returnDate) + " · " + String(Calendar.current.component(.year, from: journey.trip.returnDate))).font(.subheadline).foregroundStyle(Color.white.opacity(0.8))
-                if let out = journey.selectedOutbound {
-                    Text(out.origin + " → " + out.destination + (journey.selectedInbound.map { " · " + $0.origin + " → " + $0.destination } ?? ""))
-                        .font(.caption).foregroundStyle(Color.white.opacity(0.72))
-                }
-                HStack(alignment: .top, spacing: 8) {
-                    heroMetric(summaryStay.totalDays, copy("дней", "days", "kun", "кун"))
-                    heroMetric(summaryStay.makkahNights, copy("ночей в Мекке", "nights in Makkah", "Makkada tun", "Маккада тун"))
-                    if needsMadinah { heroMetric(summaryStay.madinahNights, copy("ночей в Медине", "nights in Madinah", "Madinada tun", "Мадинада тун")) }
-                }
-                Divider().overlay(Color.white.opacity(0.18))
-                summaryPricePair(dark: true)
-            }.padding(16).frame(maxWidth: .infinity, alignment: .leading)
-        }.foregroundStyle(Color.white).background {
-            LinearGradient(colors: [.black, Color(white: 0.12), Color(white: 0.04)], startPoint: .top, endPoint: .bottom)
-        }.clipShape(RoundedRectangle(cornerRadius: 24)).environment(\.colorScheme, .dark)
+        VStack(alignment: .leading, spacing: 12) {
+            Text(copy("Индивидуальная умра", "Individual Umrah", "Individual umra", "Индивидуал умра") + " · " + journey.trip.packageTier.title(settings.language))
+                .font(.system(.caption2, design: .default, weight: .semibold)).foregroundStyle(Color.iumrahMuted)
+            Text(copy("Ваше путешествие", "Your journey", "Safaringiz", "Сафарингиз")).font(.system(.title2, design: .default, weight: .bold))
+            Text(dateRange(journey.trip.departureDate, journey.trip.returnDate) + " · " + String(Calendar.current.component(.year, from: journey.trip.returnDate))).font(.subheadline).foregroundStyle(Color.iumrahMuted)
+            if let out = journey.selectedOutbound {
+                Text(out.origin + " → " + out.destination + (journey.selectedInbound.map { " · " + $0.origin + " → " + $0.destination } ?? ""))
+                    .font(.caption).foregroundStyle(Color.iumrahMuted)
+            }
+            let metrics = summaryTypeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+                : AnyLayout(HStackLayout(alignment: .top, spacing: 8))
+            metrics {
+                heroMetric(summaryStay.totalDays, copy("дней", "days", "kun", "кун"))
+                heroMetric(summaryStay.makkahNights, copy("ночей в Мекке", "nights in Makkah", "Makkada tun", "Маккада тун"))
+                if needsMadinah { heroMetric(summaryStay.madinahNights, copy("ночей в Медине", "nights in Madinah", "Madinada tun", "Мадинада тун")) }
+            }
+            Divider()
+            summaryPricePair()
+        }
+        .foregroundStyle(Color.iumrahInk)
+        .iumrahCard()
     }
     func heroMetric(_ n: Int, _ title: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("\(n)").font(.system(.title2, design: .default, weight: .bold)).monospacedDigit()
-            Text(title).font(.caption2).foregroundStyle(Color.white.opacity(0.75)).fixedSize(horizontal: false, vertical: true)
+            Text(title).font(.caption2).foregroundStyle(Color.iumrahMuted).fixedSize(horizontal: false, vertical: true)
         }.padding(10).frame(maxWidth: .infinity, minHeight: 68, alignment: .leading)
-            .background(Color.white.opacity(0.09), in: RoundedRectangle(cornerRadius: 14))
+            .background(Color.iumrahRaisedBackground, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
     }
-    func summaryPricePair(dark: Bool = false) -> some View {
+    func summaryPricePair() -> some View {
         VStack(alignment: .leading, spacing: 8) {
-        HStack(alignment: .bottom, spacing: 10) {
+        let prices = summaryTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout(alignment: .bottom, spacing: 10))
+        prices {
             VStack(alignment: .leading, spacing: 4) {
-                Text(copy("За всех паломников", "For all pilgrims", "Barcha ziyoratchilar", "Барча зиёратчилар")).font(.caption).foregroundStyle(dark ? Color.white.opacity(0.72) : Color.secondary)
+                Text(copy("За всех паломников", "For all pilgrims", "Barcha ziyoratchilar", "Барча зиёратчилар")).font(.caption).foregroundStyle(Color.iumrahMuted)
                 Text(totalText).font(.system(.title, design: .default, weight: .bold)).monospacedDigit().minimumScaleFactor(0.65).lineLimit(1)
             }
-            Spacer(minLength: 4)
-            VStack(alignment: .trailing, spacing: 4) {
-                Text(copy("На человека", "Per person", "Kishi uchun", "Киши учун")).font(.caption).foregroundStyle(dark ? Color.white.opacity(0.72) : Color.secondary)
+            if !summaryTypeSize.isAccessibilitySize { Spacer(minLength: 4) }
+            VStack(alignment: summaryTypeSize.isAccessibilitySize ? .leading : .trailing, spacing: 4) {
+                Text(copy("На человека", "Per person", "Kishi uchun", "Киши учун")).font(.caption).foregroundStyle(Color.iumrahMuted)
                 Text(perPersonText).font(.system(.title3, design: .default, weight: .bold)).monospacedDigit().minimumScaleFactor(0.65).lineLimit(1)
             }
         }
         if !journey.hasFinalGeneratorQuote, let previousTotal {
             Text(copy("До изменения состава: ", "Before changing guests: ", "Tarkib o‘zgarmasidan oldin: ", "Таркиб ўзгармасидан олдин: ") + usd(previousTotal))
-                .font(.caption).foregroundStyle(dark ? Color.white.opacity(0.72) : Color.secondary)
+                .font(.caption).foregroundStyle(Color.iumrahMuted)
         }
-        }.foregroundStyle(dark ? Color.white : Color.black)
+        }.foregroundStyle(Color.iumrahInk)
     }
     func capsuleAction(_ title: String, outline: Bool = false, fill: Bool = false, action: @escaping () -> Void) -> some View {
         Button(action: action) { Text(title) }.buttonStyle(TripReviewCapsuleStyle(outline: outline, fillsWidth: fill))
     }
     func capsuleToggle(_ id: String, _ title: String, fill: Bool = false) -> some View {
         capsuleAction(title, outline: true, fill: fill) {
-            withAnimation(.easeInOut(duration: 0.2)) {
+            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
                 if expandedSummary.contains(id) { expandedSummary.remove(id) } else { expandedSummary.insert(id) }
             }
-        }.accessibilityValue(expandedSummary.contains(id) ? "Expanded" : "Collapsed")
+        }.accessibilityValue(IumrahDisclosureCopy.state(expandedSummary.contains(id), settings.language))
     }
 
     var guestCard: some View {
@@ -1245,7 +1209,7 @@ private extension LegacyFinalPackageView {
         surface {
             HStack(alignment: .center, spacing: 12) {
                 if let asset { Image(asset).resizable().scaledToFill().frame(width: 88, height: 88).clipShape(RoundedRectangle(cornerRadius: 16)) }
-                else { Image(systemName: icon).font(.title2).frame(width: 48, height: 48).background(Color(white: 0.94), in: RoundedRectangle(cornerRadius: 14)) }
+                else { Image(systemName: icon).font(.title2).frame(width: 48, height: 48).background(Color.iumrahRaisedBackground, in: RoundedRectangle(cornerRadius: 14)) }
                 VStack(alignment: .leading, spacing: 4) {
                     Text(title).font(.system(.headline, design: .default)).fixedSize(horizontal: false, vertical: true)
                     Text(subtitle).font(.caption).foregroundStyle(.secondary)
@@ -1273,19 +1237,19 @@ private extension LegacyFinalPackageView {
     var supportCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             Label(copy("iumrah Поддержка", "iumrah Support", "iumrah Yordam", "iumrah Ёрдам"), systemImage: "headset").font(.system(.title3, design: .default, weight: .bold))
-            Text(copy("На всех этапах путешествия.", "At every stage of your journey.", "Safarning barcha bosqichlarida.", "Сафарнинг барча босқичларида.")).font(.subheadline).foregroundStyle(Color.white.opacity(0.75))
-            Divider().overlay(Color.white.opacity(0.2))
+            Text(copy("На всех этапах путешествия.", "At every stage of your journey.", "Safarning barcha bosqichlarida.", "Сафарнинг барча босқичларида.")).font(.subheadline).foregroundStyle(Color.iumrahMuted)
+            Divider()
             HStack(alignment: .bottom) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(copy("Поддержка и комиссия", "Support and platform fee", "Yordam va platforma haqi", "Ёрдам ва платформа ҳақи")).font(.caption).foregroundStyle(Color.white.opacity(0.72))
+                    Text(copy("Поддержка и комиссия", "Support and platform fee", "Yordam va platforma haqi", "Ёрдам ва платформа ҳақи")).font(.caption).foregroundStyle(Color.iumrahMuted)
                     Text("9%").font(.system(.title, design: .default, weight: .bold))
                 }
                 Spacer(minLength: 8)
                 Text(publicPrice.map { usd($0.supportAmountUsd) } ?? "—").font(.system(.title3, design: .default, weight: .bold)).monospacedDigit()
             }
             Button(copy("Задать вопрос", "Ask a question", "Savol berish", "Савол бериш")) { showPackageSupport = true }
-                .buttonStyle(TripReviewCapsuleStyle(outline: true, fillsWidth: true, dark: true))
-        }.padding(16).foregroundStyle(Color.white).environment(\.colorScheme, .dark).background(Color(white: 0.07), in: RoundedRectangle(cornerRadius: 24))
+                .buttonStyle(IumrahSecondaryButtonStyle())
+        }.foregroundStyle(Color.iumrahInk).iumrahCard()
     }
 
     func componentLabel(_ c: TripSummaryPublicPrice.Component) -> String {
@@ -1331,7 +1295,7 @@ private extension LegacyFinalPackageView {
             Text(label).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 4)
             Text(value).monospacedDigit().fontWeight(strong ? .bold : .medium).multilineTextAlignment(.trailing).fixedSize(horizontal: true, vertical: false)
-        }.font(.system(.subheadline, design: .default)).foregroundStyle(Color.black)
+        }.font(.system(.subheadline, design: .default)).foregroundStyle(Color.iumrahInk)
     }
     var priceBreakdownCard: some View {
         surface {
@@ -1418,9 +1382,9 @@ private extension LegacyFinalPackageView {
     var summaryTotalCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("iumrah").font(.system(.title3, design: .default, weight: .bold))
-            Text(copy("Индивидуальная умра", "Individual Umrah", "Individual umra", "Индивидуал умра") + " · " + "\(journey.trip.travelerCount) " + copy("паломников", "pilgrims", "ziyoratchi", "зиёратчи")).font(.caption).foregroundStyle(Color.white.opacity(0.75))
-            summaryPricePair(dark: true)
-        }.padding(16).frame(maxWidth: .infinity, alignment: .leading).foregroundStyle(Color.white).background(Color(white: 0.07), in: RoundedRectangle(cornerRadius: 24)).environment(\.colorScheme, .dark)
+            Text(copy("Индивидуальная умра", "Individual Umrah", "Individual umra", "Индивидуал умра") + " · " + "\(journey.trip.travelerCount) " + copy("паломников", "pilgrims", "ziyoratchi", "зиёратчи")).font(.caption).foregroundStyle(Color.iumrahMuted)
+            summaryPricePair()
+        }.foregroundStyle(Color.iumrahInk).iumrahCard()
     }
 
     var canSavePackage: Bool { journey.hasFinalGeneratorQuote && journey.quote?.bookingAllowed == true && publicPrice != nil && !isCalculatingPrice && !savingPackage && guestDraft == nil && priceChangeAccepted && roomsComplete && flightSelectionReady && journey.selectedHotel != nil && (!needsMadinah || journey.selectedMadinahHotel != nil) }
@@ -1455,7 +1419,7 @@ private extension LegacyFinalPackageView {
             }.frame(maxWidth: .infinity, alignment: .leading)
             Button(copy("Забронировать", "Book", "Bron qilish", "Брон қилиш")) { handleBookTap() }
                 .buttonStyle(TripReviewCapsuleStyle(primary: true)).disabled(isSubmitting || isCalculatingPrice)
-        }.padding(.horizontal, 16).padding(.vertical, 10).foregroundStyle(Color.black).background(Color.white).environment(\.colorScheme, .light)
+        }.padding(.horizontal, IumrahDesign.pagePadding).padding(.vertical, 12).foregroundStyle(Color.iumrahInk).background(Color.iumrahPageBackground).overlay(alignment: .top) { Divider() }
     }
     func handleBookTap() {
         guard !isSubmitting, !isCalculatingPrice else { return }
@@ -1493,13 +1457,13 @@ private extension LegacyFinalPackageView {
                     ScrollView { VStack(spacing: 14) {
                         ForEach(TransferVehicleKind.allCases) { vehicle in
                             Button { session.draft.chooseTransferVehicle(vehicle); session.draft.confirmTransferSelection(); commitEditor(session) } label: {
-                                HStack { Image(vehicle.assetName).resizable().scaledToFit().frame(width: 105, height: 70); VStack(alignment: .leading) { Text(vehicle.modelName).font(.headline); Text("\(vehicle.passengerCapacity) · " + copy("мест", "seats", "o‘rin", "ўрин")).font(.caption) }; Spacer(); Image(systemName: "chevron.right") }.padding(14).background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 20))
+                                HStack { Image(vehicle.assetName).resizable().scaledToFit().frame(width: 105, height: 70); VStack(alignment: .leading) { Text(vehicle.modelName).font(.headline); Text("\(vehicle.passengerCapacity) · " + copy("мест", "seats", "o‘rin", "ўрин")).font(.caption) }; Spacer(); Image(systemName: "chevron.right") }.padding(14).iumrahLiveInformationCard(padding: 0)
                             }.buttonStyle(.plain).disabled(vehicle.passengerCapacity < session.draft.trip.travelerCount)
                         }
                     }.padding(18) }
                 }
             }.environmentObject(session.draft)
-            .safeAreaInset(edge: .top) { HStack { Button(copy("Закрыть", "Close", "Yopish", "Ёпиш")) { editSession = nil }; Spacer() }.padding(12).background(.regularMaterial) }
+            .safeAreaInset(edge: .top) { HStack { Button(copy("Закрыть", "Close", "Yopish", "Ёпиш")) { editSession = nil }; Spacer() }.padding(12).background(Color.iumrahPageBackground) }
         }.presentationDetents([.large]).presentationDragIndicator(.visible)
     }
     func commitEditor(_ session: TripSummaryEditSession) {
@@ -1580,14 +1544,14 @@ private extension LegacyFinalPackageView {
                 Button(copy("Сохранить пакет", "Save package", "Paketni saqlash", "Пакетни сақлаш")) { Task { await saveCurrentPackage() } }.buttonStyle(IumrahPrimaryButtonStyle()).disabled(!canSavePackage || guestDraft != nil)
             }
             if let errorMessage { Text(errorMessage).font(.caption).foregroundStyle(.red) }
-        }.padding(20) }.toolbar { ToolbarItem(placement: .cancellationAction) { Button(copy("Закрыть", "Close", "Yopish", "Ёпиш")) { showPackageSupport = false } } } }
+        }.padding(IumrahDesign.cardPadding) }.toolbar { ToolbarItem(placement: .cancellationAction) { Button(copy("Закрыть", "Close", "Yopish", "Ёпиш")) { showPackageSupport = false } } } }
     }
     @MainActor func prepareShareImage() {
         shareImageURL = nil
         let artwork = VStack(alignment: .leading, spacing: 22) {
             Text("iumrah").font(.system(size: 42, weight: .bold, design: .default))
             Image("AboutIumrahKaabaCorner").resizable().scaledToFill().frame(width: 480, height: 220).clipped().clipShape(RoundedRectangle(cornerRadius: 22))
-            Text(copy("Индивидуальная умра", "Individual Umrah", "Individual umra", "Индивидуал умра")).font(.system(size: 32, weight: .bold, design: .default))
+            Text(copy("Индивидуальная умра", "Individual Umrah", "Individual umra", "Индивидуал умра")).font(IumrahType.display)
             Text(dateRange(journey.trip.departureDate, journey.trip.returnDate)).font(.title3)
             Text(partyText).font(.title3)
             Divider().overlay(Color.white.opacity(0.3))
@@ -1610,22 +1574,20 @@ private extension LegacyFinalPackageView {
                     ShareLink(item: url) { Label(copy("Поделиться ссылкой", "Share link", "Havolani ulashish", "Ҳаволани улашиш"), systemImage: "link") }
                 } else { Text(copy("Ссылка недоступна. Повторите сохранение.", "Link unavailable. Save again.", "Havola mavjud emas.", "Ҳавола мавжуд эмас.")).font(.caption) }
             }
-        }.padding(20) }.toolbar { ToolbarItem(placement: .cancellationAction) { Button(copy("Закрыть", "Close", "Yopish", "Ёпиш")) { showSharePreview = false } } } }
+        }.padding(IumrahDesign.cardPadding) }.toolbar { ToolbarItem(placement: .cancellationAction) { Button(copy("Закрыть", "Close", "Yopish", "Ёпиш")) { showSharePreview = false } } } }
     }
 }
 
 private struct TripReviewCapsuleStyle: ButtonStyle {
     var outline = false
     var fillsWidth = false
-    var dark = false
     var primary = false
 
     func makeBody(configuration: Configuration) -> some View {
         IumrahActionButtonStyle(
             appearance: primary ? .primary : outline ? .outline : .secondary,
             fillsWidth: fillsWidth,
-            compact: !fillsWidth,
-            foreground: dark && outline ? .white : nil
+            compact: !fillsWidth
         ).makeBody(configuration: configuration)
     }
 }

@@ -96,7 +96,7 @@ struct IumrahTravelWalletPanel: View {
             } else if !unlocked {
                 VStack(alignment: .leading, spacing: 12) {
                     Image(systemName: "lock.shield").font(.largeTitle)
-                    Text("Защищённый кошелёк").font(.system(.title2, design: .default, weight: .bold))
+                    Text("Защищённый кошелёк").font(IumrahType.sectionTitle)
                     Text("Подтвердите доступ с помощью Face ID, Touch ID или кода устройства. Сохранённые документы можно открыть без интернета.").font(.subheadline).foregroundStyle(.secondary)
                     Button("Разблокировать") { Task { await unlock() } }.buttonStyle(IumrahPrimaryButtonStyle()).disabled(authContext != nil || scenePhase != .active)
                     if let notice { Text(notice).font(.footnote).foregroundStyle(.secondary) }
@@ -133,7 +133,7 @@ struct IumrahTravelWalletPanel: View {
             HStack {
                 Text(IumrahFlightCopy.text(settings.language, "Документы", "Documents", "Hujjatlar", "Ҳужжатлар")).font(IumrahType.sectionTitle)
                 Spacer(minLength: 8)
-                IumrahGlassIconButton(systemName: "lock", size: 44, accessibilityLabel: IumrahFlightCopy.text(settings.language, "Закрыть доступ", "Lock wallet", "Hamyonni qulflash", "Ҳамённи қулфлаш")) { lock() }
+                IumrahIconButton(systemName: "lock", size: 44, accessibilityLabel: IumrahFlightCopy.text(settings.language, "Закрыть доступ", "Lock wallet", "Hamyonni qulflash", "Ҳамённи қулфлаш")) { lock() }
             }
             if let session {
                 IumrahTripWalletEntry(session: session, profile: account.account, language: settings.language, onOpenDocuments: { kind in kindFilter = kind; member = nil })
@@ -146,12 +146,12 @@ struct IumrahTravelWalletPanel: View {
                 }
             }
             if let catalogue {
-                Text("Опубликовано документов: \(catalogue.documents.count)").font(.system(.headline, design: .default))
+                Text("Опубликовано документов: \(catalogue.documents.count)").font(.headline)
                 Text("Последняя синхронизация: \(catalogue.syncedAt.formatted(date: .abbreviated, time: .shortened))").font(.caption).foregroundStyle(.secondary)
                 if stale { Text("Показана сохранённая версия. Без связи с сервером нельзя проверить, не изменился ли документ.").font(.footnote).foregroundStyle(.secondary) }
                 offlinePanel(catalogue)
                 if !catalogue.members.isEmpty {
-                    Text("Документы семьи").font(.system(.title2, design: .default, weight: .bold))
+                    Text("Документы семьи").font(IumrahType.sectionTitle)
                     Picker("Паломник", selection: $member) {
                         Text("Все паломники").tag(Int?.none)
                         ForEach(catalogue.members) { person in Text(person.name).tag(Optional(person.position)) }
@@ -176,7 +176,7 @@ struct IumrahTravelWalletPanel: View {
                 if visible.isEmpty { Text("Нет опубликованных документов для этого выбора.").font(.subheadline).foregroundStyle(.secondary) }
                 ForEach(grouped(visible), id: \.kind) { group in
                     VStack(alignment: .leading, spacing: 10) {
-                        Text(group.kind.title).font(.system(.title3, design: .default, weight: .bold))
+                        Text(group.kind.title).font(IumrahType.cardTitle)
                         ForEach(group.documents) { doc in documentRow(doc) }
                     }
                 }
@@ -196,7 +196,7 @@ struct IumrahTravelWalletPanel: View {
     }
     private func offlinePanel(_ value: IumrahWalletCatalogue) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Доступ без интернета").font(.system(.headline, design: .default))
+            Text("Доступ без интернета").font(.headline)
             Text("На устройстве: \(saved.count) из \(value.documents.count)").font(.subheadline)
             if !value.documents.isEmpty { ProgressView(value: Double(saved.count), total: Double(value.documents.count)).tint(.primary) }
             Button("Скачать все документы") { Task { await downloadAll() } }.buttonStyle(IumrahPrimaryButtonStyle()).disabled(busy || value.documents.isEmpty || connectivity.status == .offline)

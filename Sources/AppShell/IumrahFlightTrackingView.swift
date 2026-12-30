@@ -101,7 +101,7 @@ struct IumrahFlightTrackingView: View {
                     Image(systemName: bearing == nil ? "location.circle.fill" : "airplane").font(.title2.bold()).rotationEffect(.degrees(bearing.map { $0 - 90 } ?? 0)).padding(9).background(.regularMaterial, in: Circle()).accessibilityLabel("Последняя подтверждённая позиция самолёта")
                 }
             }
-        }.mapStyle(satellite ? .imagery : .standard).frame(height: 300).clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        }.mapStyle(satellite ? .imagery : .standard).frame(height: 300).clipShape(RoundedRectangle(cornerRadius: IumrahDesign.cardRadius, style: .continuous))
     }
     @MainActor private func center(_ p: IumrahFlightTrackPoint) { withAnimation(.easeInOut(duration: 0.4)) { camera = .region(MKCoordinateRegion(center: coord(p), latitudinalMeters: 600_000, longitudinalMeters: 600_000)) } }
     @MainActor private func loadAirports() async {

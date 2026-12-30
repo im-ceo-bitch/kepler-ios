@@ -38,7 +38,7 @@ struct IumrahBookingDomeCard: View {
                 .zIndex(isFlipped ? 1 : 0)
         }
         .aspectRatio(1.60, contentMode: .fit)
-        .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .contentShape(RoundedRectangle(cornerRadius: IumrahDesign.cardRadius, style: .continuous))
         .onTapGesture {
             IumrahHaptics.soft()
             withAnimation(reduceMotion ? .easeInOut(duration: 0.18) : .spring(response: 0.66, dampingFraction: 0.84)) {
@@ -51,13 +51,7 @@ struct IumrahBookingDomeCard: View {
     }
 
     private func surfaced<Content: View>(_ content: Content) -> some View {
-        content
-            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 22, style: .continuous)
-                    .strokeBorder(Color.white.opacity(0.085), lineWidth: 0.8)
-            }
-            .shadow(color: .black.opacity(0.18), radius: 22, y: 12)
+        content.iumrahSurface(fill: .black, stroke: .white.opacity(0.085))
     }
 
     private var frontFace: some View {
@@ -67,12 +61,12 @@ struct IumrahBookingDomeCard: View {
             HStack(spacing: 7) {
                 Text("iumrah Booking")
                     .font(.system(size: 18, weight: .semibold, design: .default))
-                    .tracking(-0.25)
+
                 BookingActivityDots(paused: isFlipped)
             }
             .foregroundStyle(.white)
-            .padding(.leading, 16)
-            .padding(.top, 14)
+            .padding(.leading, IumrahDesign.cardPadding)
+            .padding(.top, IumrahDesign.cardPadding)
         }
     }
 
@@ -96,14 +90,14 @@ struct IumrahBookingDomeCard: View {
                 VStack(alignment: .leading, spacing: 0) {
                     Text("iumrah Booking")
                         .font(.system(size: 18, weight: .semibold, design: .default))
-                        .tracking(-0.25)
+
                         .foregroundStyle(.white.opacity(0.96))
 
                     Spacer(minLength: 16)
 
                     Text(travelerName)
                         .font(.system(size: titleSize, weight: .semibold, design: .default))
-                        .tracking(-0.55)
+
                         .foregroundStyle(.white)
                         .lineLimit(2)
                         .minimumScaleFactor(0.72)
@@ -124,12 +118,12 @@ struct IumrahBookingDomeCard: View {
                         Text(bookingNumber)
                             .font(.system(size: idSize, weight: .semibold, design: .default))
                             .monospacedDigit()
-                            .tracking(-0.8)
+
                             .foregroundStyle(.white)
                     }
                     .padding(.top, 11)
                 }
-                .padding(16)
+                .padding(IumrahDesign.cardPadding)
             }
             .frame(width: proxy.size.width, height: proxy.size.height)
         }

@@ -2,7 +2,6 @@ import SwiftUI
 
 enum IumrahTelegramConnectCardStyle {
     case standard
-    case dark
     case compact
     case confirmation
 }
@@ -42,7 +41,7 @@ struct IumrahTelegramConnectCard: View {
                 Image(systemName: "paperplane")
                     .font(.title3.weight(.medium))
                     .frame(width: 42, height: 42)
-                    .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))
+                    .background(Color.iumrahRaisedBackground, in: Circle())
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Telegram").font(.subheadline.weight(.semibold))
                     Text(isLinked ? connectedTitle : tr("All booking updates", "Все статусы бронирования", "Barcha bron holatlari", "Барча брон ҳолатлари"))
@@ -56,13 +55,8 @@ struct IumrahTelegramConnectCard: View {
                 } else {
                     Button { Task { await connect() } } label: {
                         Text(tr("Connect", "Подключить", "Ulash", "Улаш"))
-                            .font(.caption.weight(.semibold))
-                            .multilineTextAlignment(.center)
-                            .padding(.horizontal, 12).padding(.vertical, 10)
-                            .frame(minHeight: 44)
-                            .foregroundStyle(Color.iumrahPrimaryButtonText)
-                            .background(Color.iumrahPrimaryButtonBackground, in: Capsule())
-                    }.buttonStyle(.plain)
+                    }
+                    .buttonStyle(IumrahActionButtonStyle(appearance: .primary, fillsWidth: false, compact: true))
                 }
             }
             if openedTelegram && !isLinked {
@@ -79,18 +73,18 @@ struct IumrahTelegramConnectCard: View {
             HStack(alignment: .top, spacing: 12) {
                 ZStack {
                     Circle()
-                        .fill(telegramBlue.opacity(style == .dark ? 0.22 : 0.12))
+                        .fill(telegramBlue.opacity(0.12))
                     IumrahTelegramMark(size: style == .compact ? 31 : 36)
                 }
                 .frame(width: style == .compact ? 42 : 48, height: style == .compact ? 42 : 48)
 
                 VStack(alignment: .leading, spacing: 5) {
                     Text(title)
-                        .font(.system(size: style == .compact ? 16 : 18, weight: .bold, design: .default))
-                        .foregroundStyle(primaryText)
+                        .font(style == .compact ? .headline : IumrahType.cardTitle)
+                        .foregroundStyle(Color.iumrahInk)
                     Text(bodyText)
-                        .font(.system(size: style == .compact ? 13 : 14, weight: .regular, design: .default))
-                        .foregroundStyle(secondaryText)
+                        .font(style == .compact ? .footnote : IumrahType.secondary)
+                        .foregroundStyle(Color.iumrahMuted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
@@ -99,14 +93,14 @@ struct IumrahTelegramConnectCard: View {
             if openedTelegram {
                 Label(openedHint, systemImage: "checkmark.circle.fill")
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(style == .dark ? Color.white.opacity(0.78) : Color.green)
+                    .foregroundStyle(IumrahIconRole.success.color)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
             if let errorMessage {
                 Label(errorMessage, systemImage: "exclamationmark.triangle.fill")
                     .font(.caption)
-                    .foregroundStyle(style == .dark ? Color.orange : Color.red)
+                    .foregroundStyle(Color.red)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
@@ -130,14 +124,8 @@ struct IumrahTelegramConnectCard: View {
                             .font(.system(size: 12, weight: .bold))
                     }
                 }
-                .font(.system(size: 15, weight: .bold, design: .default))
-                .foregroundStyle(.white)
-                .padding(.horizontal, 16)
-                .frame(maxWidth: .infinity)
-                .frame(height: style == .compact ? 48 : 52)
-                .background(isLinked ? linkedGreen : telegramBlue, in: RoundedRectangle(cornerRadius: style == .compact ? 16 : 18, style: .continuous))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(IumrahPrimaryButtonStyle())
             .disabled(isConnecting)
             if errorMessage != nil, let support = URL(string: "https://t.me/saudiclub966") {
                 Link(destination: support) {
@@ -146,13 +134,9 @@ struct IumrahTelegramConnectCard: View {
                 }
             }
         }
-        .padding(style == .compact ? 15 : 18)
+        .padding(IumrahDesign.cardPadding)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(cardBackground, in: RoundedRectangle(cornerRadius: style == .compact ? 22 : 26, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: style == .compact ? 22 : 26, style: .continuous)
-                .strokeBorder(cardBorder, lineWidth: 0.8)
-        }
+        .iumrahSurface(radius: style == .compact ? IumrahDesign.compactRadius : IumrahDesign.cardRadius)
     }
 
     @MainActor
@@ -208,11 +192,6 @@ struct IumrahTelegramConnectCard: View {
     }
 
     private var telegramBlue: Color { Color(red: 0.15, green: 0.64, blue: 0.91) }
-    private var linkedGreen: Color { Color(red: 0.18, green: 0.68, blue: 0.36) }
-    private var primaryText: Color { style == .dark ? .white : .primary }
-    private var secondaryText: Color { style == .dark ? Color.white.opacity(0.62) : .secondary }
-    private var cardBackground: Color { style == .dark ? Color.white.opacity(0.065) : Color.iumrahCardBackground }
-    private var cardBorder: Color { style == .dark ? Color.white.opacity(0.10) : Color.primary.opacity(0.06) }
 
     private func tr(_ en: String, _ ru: String, _ uz: String, _ uzCy: String) -> String {
         switch settings.language {
@@ -278,102 +257,6 @@ struct IumrahTelegramConnectCard: View {
     }
 }
 
-struct IumrahTelegramEntryCard: View {
-    let language: AppSettingsStore.Language
-    var large: Bool = false
-
-    var body: some View {
-        Group {
-            if large {
-                VStack(alignment: .leading, spacing: 0) {
-                    Image("TelegramIntegrationHero")
-                        .resizable()
-                        .scaledToFill()
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 172)
-                        .clipped()
-
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text(title)
-                            .font(.system(size: 26, weight: .bold, design: .default))
-                            .tracking(-0.45)
-                            .foregroundStyle(.black)
-                        Text(bodyText)
-                            .font(.subheadline)
-                            .foregroundStyle(Color.black.opacity(0.58))
-                            .fixedSize(horizontal: false, vertical: true)
-                        HStack(spacing: 8) {
-                            IumrahTelegramMark(size: 21)
-                            Text(cta)
-                            Spacer(minLength: 8)
-                            Image(systemName: "chevron.forward")
-                                .font(.system(size: 12, weight: .bold))
-                        }
-                        .font(.system(size: 15, weight: .bold, design: .default))
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 16)
-                        .frame(height: 50)
-                        .background(Color.black, in: RoundedRectangle(cornerRadius: 17, style: .continuous))
-                    }
-                    .padding(18)
-                }
-                .background(Color.white)
-                .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
-                .overlay { RoundedRectangle(cornerRadius: 30, style: .continuous).strokeBorder(Color.black.opacity(0.055), lineWidth: 0.8) }
-            } else {
-                HStack(spacing: 14) {
-                    Image("TelegramIntegrationHero")
-                        .resizable()
-                        .scaledToFill()
-                        .frame(width: 84, height: 70)
-                        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-
-                    VStack(alignment: .leading, spacing: 5) {
-                        Text(title)
-                            .font(.system(size: 17, weight: .bold, design: .default))
-                            .foregroundStyle(.primary)
-                        Text(shortBody)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    Spacer(minLength: 6)
-                    Image(systemName: "chevron.forward")
-                        .font(.system(size: 13, weight: .bold))
-                        .foregroundStyle(.tertiary)
-                }
-                .padding(14)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-                .overlay { RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(Color.primary.opacity(0.06), lineWidth: 0.7) }
-            }
-        }
-    }
-
-    private func tr(_ en: String, _ ru: String, _ uz: String, _ uzCy: String) -> String {
-        switch language {
-        case .turkish: return TurkishLocalization.phrase(en)
-        case .arabic: return ArabicLocalization.phrase(en)
-        case .indonesian, .malay, .english: return en
-        case .russian: return ru
-        case .uzbek: return uz
-        case .uzbekCyrillic: return uzCy
-        }
-    }
-
-    private var title: String { tr("iumrah in Telegram", "iumrah в Telegram", "iumrah Telegram’da", "iumrah Telegram’да") }
-    private var bodyText: String {
-        tr(
-            "Receive booking status changes in Telegram — even when the iumrah app is closed.",
-            "Получайте изменения статуса бронирования в Telegram — даже когда приложение iumrah закрыто.",
-            "Bron holatidagi o‘zgarishlarni Telegram’da oling — iumrah ilovasi yopiq bo‘lsa ham.",
-            "Брон ҳолатидаги ўзгаришларни Telegram’да олинг — iumrah иловаси ёпиқ бўлса ҳам."
-        )
-    }
-    private var shortBody: String { tr("Status and booking notifications", "Статус и уведомления по брони", "Bron statusi va bildirishnomalar", "Брон статуси ва билдиришномалар") }
-    private var cta: String { tr("Set up Telegram", "Настроить Telegram", "Telegram’ni sozlash", "Telegram’ни созлаш") }
-}
-
 struct IumrahTelegramIntegrationView: View {
     @EnvironmentObject private var bookings: BookingStore
     @EnvironmentObject private var account: IumrahAccountStore
@@ -393,14 +276,11 @@ struct IumrahTelegramIntegrationView: View {
                     .resizable()
                     .scaledToFit()
                     .frame(maxWidth: .infinity)
-                    .background(Color.white)
-                    .clipShape(RoundedRectangle(cornerRadius: 32, style: .continuous))
-                    .overlay { RoundedRectangle(cornerRadius: 32, style: .continuous).strokeBorder(Color.primary.opacity(0.05), lineWidth: 0.8) }
+                    .iumrahSurface()
 
                 VStack(alignment: .leading, spacing: 9) {
                     Text(pageTitle)
-                        .font(IumrahType.sectionTitle)
-                        .tracking(-0.7)
+                        .font(IumrahType.screenTitle)
                     Text(pageBody)
                         .font(.body)
                         .foregroundStyle(.secondary)
@@ -471,9 +351,7 @@ struct IumrahTelegramIntegrationView: View {
             }
             .pickerStyle(.menu)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 14)
-            .frame(height: 52)
-            .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .iumrahFieldSurface()
         }
     }
 
@@ -489,9 +367,7 @@ struct IumrahTelegramIntegrationView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .iumrahCard()
     }
 
     private func benefit(icon: String, title: String, body: String) -> some View {

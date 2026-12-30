@@ -45,6 +45,12 @@ check(len(swift_files) >= 250, f"Unexpected number of Swift sources: {len(swift_
 compiler = shutil.which("swiftc")
 check(bool(compiler), "Swift compiler missing (run on macOS-26 Xcode runner)")
 if compiler:
+    story_test = subprocess.run([sys.executable, str(repo("Tests/iumrah_home_stories_smoke.py"))],
+                                cwd=ROOT, text=True, capture_output=True, check=False)
+    check(story_test.returncode == 0,
+          "Home story regression failed:\n" + (story_test.stdout + story_test.stderr)[-4000:])
+    if story_test.returncode == 0:
+        print(story_test.stdout.strip())
     # Parse in one invocation; this tests syntax, not symbol/type resolution.
     result = subprocess.run([compiler, "-frontend", "-parse", *map(str, swift_files)],
                             text=True, capture_output=True, check=False)

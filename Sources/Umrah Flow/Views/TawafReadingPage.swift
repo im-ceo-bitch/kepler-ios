@@ -15,9 +15,7 @@ struct TawafReadingPage: View {
         _pageID = State(initialValue: flow.tawafReadingStep)
     }
 
-    private var palette: UmrahFlowPalette {
-        colorScheme == .dark ? .dark : .light
-    }
+    private let palette = UmrahFlowPalette.standard
 
     var body: some View {
         GeometryReader { proxy in
@@ -42,7 +40,7 @@ struct TawafReadingPage: View {
                             .font(.system(size: 10, weight: .bold, design: .default))
                             .foregroundStyle(palette.textSecondary)
                     }
-                    .padding(.horizontal, 20)
+                    .padding(.horizontal, IumrahDesign.pagePadding)
                     .padding(.top, 8)
 
                     readingPager
@@ -61,7 +59,7 @@ struct TawafReadingPage: View {
                         action: nextStep
                         )
                     }
-                    .padding(.horizontal, 20)
+                    .padding(.horizontal, IumrahDesign.pagePadding)
                     .padding(.bottom, 12)
                 }
             }
@@ -176,11 +174,10 @@ struct TawafReadingPage: View {
                             .multilineTextAlignment(.center)
                     }
                 }
-                .padding(20)
+                .padding(IumrahDesign.cardPadding)
                 .frame(maxWidth: .infinity)
-                .iumrahGlass(
-                    in: RoundedRectangle(cornerRadius: 28, style: .continuous),
-                    interactive: true
+                .iumrahControlSurface(
+                    in: RoundedRectangle(cornerRadius: 28, style: .continuous)
                 )
             }
             .buttonStyle(.plain)
@@ -194,7 +191,7 @@ struct TawafReadingPage: View {
                     .foregroundStyle(palette.textPrimary)
                     .padding(.horizontal, 16)
                     .frame(height: 44)
-                    .iumrahGlass(in: Capsule(), interactive: true)
+                    .iumrahControlSurface(in: Capsule())
             }
             .buttonStyle(.plain)
         }

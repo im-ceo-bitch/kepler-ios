@@ -14,7 +14,7 @@ enum IumrahServiceKind: String, CaseIterable, Identifiable {
         case .flights: return "IumrahServicesFlightHero"
         case .hotels: return "MakkahBackground"
         case .transfer: return "TransferCarnival"
-        case .guide: return "GiftCardJourney"
+        case .guide: return "AboutIumrahPilgrims"
         case .ziyarat: return "ZiyaratQuba1"
         case .haramain: return "HaramainHero"
         case .support: return "IumrahCareTeamHero"
@@ -182,57 +182,6 @@ private struct IumrahServicesPhoto: View {
     }
 }
 
-struct IumrahServicesCarouselCard: View {
-    let kind: IumrahServiceKind
-    let language: AppSettingsStore.Language
-
-    private var content: IumrahServiceContent { IumrahServicesCopy.content(kind, language: language) }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            IumrahServicesPhoto(kind: kind)
-                .frame(height: 164)
-
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(spacing: 7) {
-                    Image(systemName: kind.icon)
-                        .font(.system(size: 12, weight: .semibold))
-                    Text(content.category)
-                        .font(.system(size: 12, weight: .medium))
-                    Spacer(minLength: 0)
-                    Image(systemName: "arrow.up.right")
-                        .font(.system(size: 12, weight: .semibold))
-                }
-                .foregroundStyle(Color.black.opacity(0.50))
-
-                Text(content.name)
-                    .font(.system(size: 20, weight: .bold, design: .default))
-                    .tracking(-0.45)
-                    .foregroundStyle(Color.black)
-                    .lineLimit(2)
-                    .multilineTextAlignment(.leading)
-
-                Text(content.short)
-                    .font(.system(size: 13))
-                    .foregroundStyle(Color.black.opacity(0.60))
-                    .lineLimit(3)
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .padding(16)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        }
-        .background(Color.white)
-        .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 26, style: .continuous)
-                .strokeBorder(Color.black.opacity(0.055), lineWidth: 0.75)
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isButton)
-    }
-}
-
 struct IumrahServicesView: View {
     @EnvironmentObject private var settings: AppSettingsStore
     @State private var expanded: IumrahServiceKind?
@@ -250,7 +199,7 @@ struct IumrahServicesView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         Text(IumrahServicesCopy.sectionTitle(settings.language))
                             .font(.system(size: 31, weight: .bold, design: .default))
-                            .tracking(-0.7)
+
                             .foregroundStyle(.primary)
                         Text(IumrahServicesCopy.pageSubtitle(settings.language))
                             .font(.subheadline)
@@ -410,7 +359,7 @@ struct IumrahServicesView: View {
                 .foregroundStyle(.secondary)
                 .lineLimit(2)
             Text(duration)
-                .font(.system(size: 22, weight: .bold, design: .default))
+                .font(IumrahType.sectionTitle)
                 .foregroundStyle(.primary)
                 .minimumScaleFactor(0.75)
                 .lineLimit(1)

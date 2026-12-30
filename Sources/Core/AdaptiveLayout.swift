@@ -28,13 +28,11 @@ struct IumrahAdaptiveLayout: Equatable, Sendable {
 
     var isDesktop: Bool { layoutClass == .desktop }
 
-    /// Wide composition is intentionally stricter than sidebar eligibility. A Mac
-    /// window keeps desktop navigation even when narrow, but only adopts two/three
-    /// column content once there is enough real window width to support it.
+    /// Use the width of the detail pane, including resized Catalyst windows.
     var isWide: Bool {
         switch layoutClass {
         case .wide: return true
-        case .desktop: return windowSize.width >= 1180
+        case .desktop: return windowSize.width >= 980
         case .compact, .regular: return false
         }
     }
@@ -44,27 +42,27 @@ struct IumrahAdaptiveLayout: Equatable, Sendable {
     var rootContentMaxWidth: CGFloat {
         switch layoutClass {
         case .compact: return .infinity
-        case .regular: return 760
-        case .wide: return 1040
-        case .desktop: return 1180
+        case .regular: return 820
+        case .wide: return 1180
+        case .desktop: return 1280
         }
     }
 
     var detailContentMaxWidth: CGFloat {
         switch layoutClass {
         case .compact: return .infinity
-        case .regular: return 760
-        case .wide: return 920
-        case .desktop: return 980
+        case .regular: return 780
+        case .wide: return 980
+        case .desktop: return 1040
         }
     }
 
     var pageHorizontalPadding: CGFloat {
         switch layoutClass {
         case .compact: return IumrahDesign.pagePadding
-        case .regular: return 24
-        case .wide: return 30
-        case .desktop: return 34
+        case .regular: return 22
+        case .wide: return 26
+        case .desktop: return 28
         }
     }
 
@@ -82,7 +80,7 @@ struct IumrahAdaptiveLayout: Equatable, Sendable {
     ) -> IumrahAdaptiveLayout {
         #if targetEnvironment(macCatalyst)
         return IumrahAdaptiveLayout(
-            layoutClass: .desktop,
+            layoutClass: size.width < 720 ? .compact : (size.width < 1024 ? .regular : .desktop),
             windowSize: size,
             horizontalSizeClass: horizontalSizeClass
         )
@@ -93,9 +91,9 @@ struct IumrahAdaptiveLayout: Equatable, Sendable {
         // A compact size class always wins. This is what preserves the exact
         // iPhone composition and also gives narrow iPad multitasking windows the
         // same proven phone navigation instead of squeezing a desktop sidebar in.
-        if horizontalSizeClass == .compact || width < 700 {
+        if horizontalSizeClass == .compact || width < 720 {
             resolvedClass = .compact
-        } else if width < 1000 {
+        } else if width < 1024 {
             resolvedClass = .regular
         } else {
             resolvedClass = .wide

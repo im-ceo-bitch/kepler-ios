@@ -44,7 +44,7 @@ struct CareContactInfoView: View {
                     }
                     .padding(.top, 18)
                 }
-                .padding(.horizontal, 18)
+                .padding(.horizontal, IumrahDesign.pagePadding)
                 .padding(.bottom, 38)
             }
         }
@@ -81,12 +81,10 @@ struct CareContactInfoView: View {
     private var profileHero: some View {
         VStack(spacing: 10) {
             CareProfileAvatar(profile: nil, size: 104)
-                .shadow(color: .black.opacity(0.10), radius: 16, y: 8)
 
             Text("iumrah Care")
-                .font(.system(size: 30, weight: .bold, design: .default))
-                .tracking(-0.55)
-                .foregroundStyle(Color.primary)
+                .font(IumrahType.screenTitle)
+                .foregroundStyle(Color.iumrahInk)
                 .multilineTextAlignment(.center)
 
             Text(tr(
@@ -95,7 +93,7 @@ struct CareContactInfoView: View {
                 "Safaringizning barcha bosqichlarida yordam",
                 "Сафарингизнинг барча босқичларида ёрдам"
             ))
-            .font(.system(size: 15, weight: .regular))
+            .font(IumrahType.secondary)
             .foregroundStyle(Color.secondary)
             .multilineTextAlignment(.center)
 
@@ -145,16 +143,15 @@ struct CareContactInfoView: View {
                     }
                 }
                     .frame(width: 48, height: 48)
-                    .background(Color.iumrahCardBackground, in: Circle())
-                    .overlay {
-                        Circle().strokeBorder(Color.primary.opacity(0.055), lineWidth: 0.5)
-                    }
+                    .background(Color.iumrahRaisedBackground, in: Circle())
             }
             .buttonStyle(.plain)
+            .accessibilityLabel(title)
             .disabled(!enabled)
 
             Text(title)
-                .font(.system(size: 12.5, weight: .medium))
+                .accessibilityHidden(true)
+                .font(.caption.weight(.medium))
                 .lineLimit(1)
                 .minimumScaleFactor(0.72)
                 .foregroundStyle(enabled ? Color.primary : Color.secondary.opacity(0.45))
@@ -211,7 +208,7 @@ struct CareContactInfoView: View {
                                 .font(.caption)
                                 .foregroundStyle(Color.secondary)
                             Text(bookingNumber)
-                                .font(.system(size: 15.5, weight: .semibold, design: .monospaced))
+                                .font(.system(.subheadline, design: .monospaced, weight: .semibold))
                                 .foregroundStyle(Color.primary)
                         }
 
@@ -235,12 +232,12 @@ struct CareContactInfoView: View {
 
                 VStack(alignment: .leading, spacing: 3) {
                     Text(founderButtonTitle)
-                        .font(.system(size: 15.5, weight: .semibold))
+                        .font(.headline)
                         .foregroundStyle(Color.primary)
                         .multilineTextAlignment(.leading)
 
                     Text(founderButtonSubtitle)
-                        .font(.system(size: 13.2))
+                        .font(.footnote)
                         .foregroundStyle(Color.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                         .multilineTextAlignment(.leading)
@@ -254,17 +251,9 @@ struct CareContactInfoView: View {
                         .foregroundStyle(Color.secondary)
                 }
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 14)
+            .padding(IumrahDesign.cardPadding)
             .frame(maxWidth: .infinity)
-            .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: IumrahFoundation.Radius.card, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: IumrahFoundation.Radius.card, style: .continuous)
-                    .strokeBorder(
-                        appearance.founderConnected ? Color.green.opacity(0.24) : Color.primary.opacity(0.05),
-                        lineWidth: 0.6
-                    )
-            }
+            .iumrahSurface(stroke: appearance.founderConnected ? .green.opacity(0.24) : .iumrahLine)
             .contentShape(RoundedRectangle(cornerRadius: IumrahFoundation.Radius.card, style: .continuous))
         }
         .buttonStyle(.plain)
@@ -313,7 +302,7 @@ struct CareContactInfoView: View {
         VStack(alignment: .leading, spacing: 28) {
             VStack(alignment: .leading, spacing: 14) {
                 Text(tr("Chat background", "Фон чата", "Chat foni", "Чат фони"))
-                    .font(.system(size: 20, weight: .bold, design: .default))
+                    .font(IumrahType.cardTitle)
                     .foregroundStyle(Color.primary)
 
                 LazyVGrid(
@@ -332,7 +321,7 @@ struct CareContactInfoView: View {
 
             VStack(alignment: .leading, spacing: 15) {
                 Text(tr("Suggestions", "Предложения", "Takliflar", "Таклифлар"))
-                    .font(.system(size: 20, weight: .bold, design: .default))
+                    .font(IumrahType.cardTitle)
                     .foregroundStyle(Color.primary)
 
                 LazyVGrid(
@@ -371,7 +360,7 @@ struct CareContactInfoView: View {
                 }
 
                 Text(wallpaper.title(language))
-                    .font(.system(size: 13.5, weight: .medium))
+                    .font(.footnote.weight(.medium))
                     .foregroundStyle(Color.primary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.72)
@@ -413,7 +402,7 @@ struct CareContactInfoView: View {
                 }
 
                 Text(CareChatWallpaper.photo.title(language))
-                    .font(.system(size: 13.5, weight: .medium))
+                    .font(.footnote.weight(.medium))
                     .foregroundStyle(Color.primary)
             }
         }
@@ -428,18 +417,18 @@ struct CareContactInfoView: View {
             ZStack(alignment: .bottomLeading) {
                 CareWallpaperPreview(wallpaper: wallpaper, customImage: appearance.customImage)
                     .frame(height: 210)
-                    .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: IumrahDesign.compactRadius, style: .continuous))
 
                 LinearGradient(
                     colors: [Color.clear, Color.black.opacity(0.48)],
                     startPoint: .center,
                     endPoint: .bottom
                 )
-                .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: IumrahDesign.compactRadius, style: .continuous))
 
                 HStack(spacing: 8) {
                     Text(wallpaper.title(language))
-                        .font(.system(size: 16, weight: .semibold))
+                        .font(.headline)
                         .foregroundStyle(.white)
                     Spacer(minLength: 0)
                     if appearance.wallpaper == wallpaper {
@@ -449,7 +438,7 @@ struct CareContactInfoView: View {
                 .padding(14)
             }
             .overlay {
-                RoundedRectangle(cornerRadius: 26, style: .continuous)
+                RoundedRectangle(cornerRadius: IumrahDesign.compactRadius, style: .continuous)
                     .stroke(
                         appearance.wallpaper == wallpaper ? Color(uiColor: .systemBlue) : Color.primary.opacity(0.07),
                         lineWidth: appearance.wallpaper == wallpaper ? 2 : 0.7
@@ -474,12 +463,7 @@ struct CareContactInfoView: View {
 
     @ViewBuilder
     private func card<Content: View>(@ViewBuilder content: () -> Content) -> some View {
-        content()
-            .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: IumrahFoundation.Radius.card, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: IumrahFoundation.Radius.card, style: .continuous)
-                    .strokeBorder(Color.primary.opacity(0.045), lineWidth: 0.5)
-            }
+        content().iumrahSurface()
     }
 
     private func settingsIcon(_ systemName: String) -> some View {
@@ -487,7 +471,7 @@ struct CareContactInfoView: View {
             .font(.system(size: 15, weight: .semibold))
             .foregroundStyle(Color.primary)
             .frame(width: 36, height: 36)
-            .background(Color(uiColor: .tertiarySystemFill), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+            .background(Color.iumrahRaisedBackground, in: Circle())
     }
 
     private func settingsToggle(title: String, icon: String, isOn: Binding<Bool>) -> some View {

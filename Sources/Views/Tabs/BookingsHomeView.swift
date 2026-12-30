@@ -77,7 +77,7 @@ struct BookingsHomeView: View {
                 action: { Task { await bookings.refreshJourneyStatuses() } })
             Button(localized("Связаться с поддержкой", "Contact support", "Yordamga murojaat qilish", "Ёрдамга мурожаат қилиш")) { chrome.navigate(to: .care) }
                 .buttonStyle(IumrahSecondaryButtonStyle())
-        }.padding(IumrahDesign.pagePadding)
+        }.padding(.horizontal, IumrahDesign.pagePadding)
     }
 
     private func accountBookingRestoreNotice(failed: Bool) -> some View {
@@ -87,14 +87,13 @@ struct BookingsHomeView: View {
             symbol: "wifi.exclamationmark",
             actionTitle: failed ? localized("Повторить", "Try again", "Qayta urinish", "Қайта уриниш") : nil, action: {
                 if let token = account.bearerToken { Task { await bookings.restoreAccountTrips(token: token) } }
-            }).padding(IumrahDesign.pagePadding)
+            }).padding(.horizontal, IumrahDesign.pagePadding)
     }
 
     private var bookingScrollRoot: AnyView {
         AnyView(IumrahRootScrollingPage(onRefresh: { await refreshBookings() }, helpContext: activeSession == nil ? "bookings.empty" : bookingPanel == .booking ? "bookings.active" : bookingPanel == .status ? "bookings.status" : bookingPanel == .package ? "bookings.active" : "bookings.schedule", scrollingRefresh: true, header: {
-            AnyView(bookingHeader(hasActiveBooking: activeSession != nil))
-        }, content: { AnyView(bookingTabContent) })
-        .modifier(IumrahPrimaryTabScrollChrome()))
+            bookingControls(hasActiveBooking: activeSession != nil)
+        }, content: { AnyView(bookingTabContent) }))
     }
     var body: some View {
         bookingScrollRoot
@@ -173,7 +172,6 @@ struct BookingsHomeView: View {
         switch panel {
         case .status:
             _ = try? await bookings.loadCheckout(id: id, token: owner, force: true)
-            if let owner { _ = try? await bookings.loadCheckoutFriends(id: id, token: owner, force: true) }
         case .schedule:
             _ = try? await bookings.loadItinerary(for: id, language: settings.language)
         case .booking, .package: break
@@ -232,7 +230,6 @@ struct BookingsHomeView: View {
 
             }
             .padding(.horizontal, IumrahDesign.pagePadding)
-            .padding(.top, 10)
             .padding(.bottom, IumrahFoundation.Space.section)
         }
         .background(Color.iumrahPageBackground.ignoresSafeArea(edges: .bottom))
@@ -246,8 +243,8 @@ struct BookingsHomeView: View {
             VStack(alignment: .leading, spacing: 5) {
                 Text(activeEyebrow).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
                 Text("\(session.booking.route.originCode) → \(session.booking.route.outboundDestination)")
-                    .font(.system(size: 34, weight: .bold, design: .default))
-                    .tracking(-0.9).lineLimit(1).minimumScaleFactor(0.72)
+                    .font(IumrahType.display)
+                    .lineLimit(1).minimumScaleFactor(0.72)
                 Text("\(L10n.date(session.booking.input.startDate, settings.language)) – \(L10n.date(session.booking.input.endDate, settings.language))")
                     .font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
                 Label(pilgrimCountText(session.booking.input.travelers.totalPeople), systemImage: "person.2.fill")
@@ -289,36 +286,40 @@ struct BookingsHomeView: View {
         .background(Color.iumrahRaisedBackground, in: Capsule())
     }
 
-    private func bookingHeader(hasActiveBooking: Bool) -> some View {
-        IumrahPrimaryTabHeader(
-            title: hasActiveBooking ? localized("Ваша индивидуальная умра.", "Your independent Umrah.", "Individual umrangiz.", "Индивидуал умрангиз.") : localized("Ваши путешествия.", "Your journeys.", "Safarlaringiz.", "Сафарларингиз."),
-            subtitle: hasActiveBooking ? localized("Статус, документы и программа поездки.", "Status, documents and itinerary.", "Safar holati, hujjatlar va dastur.", "Сафар ҳолати, ҳужжатлар ва дастур.") : localized("Создавайте и сохраняйте индивидуальные поездки.", "Create and save your own journeys.", "Individual safarlarni yarating va saqlang.", "Индивидуал сафарларни яратинг ва сақланг."),
-            symbol: "suitcase",
-            footer: hasActiveBooking ? AnyView(
-                IumrahHeaderPills(
-                    labels: [
-                        localized("Статус брони", "Booking status", "Bron holati", "Брон ҳолати"),
-                        localized("Документы и оплата", "Documents & payment", "Hujjatlar va to‘lov", "Ҳужжатлар ва тўлов"),
-                        localized("Пакет Умры", "Umrah package", "Umra paketi", "Умра пакети"),
-                        localized("Расписание", "Schedule", "Jadval", "Жадвал")
-                    ],
-                    symbols: ["suitcase", "doc.text", "shippingbox", "calendar"],
-                    selection: bookingPanel == .booking ? 0 : (bookingPanel == .status ? 1 : (bookingPanel == .package ? 2 : 3)),
-                    onSelect: { index in
-                        bookingPanel = index == 0 ? .booking : (index == 1 ? .status : (index == 2 ? .package : .schedule))
-                    }
-                )
-            ) : AnyView(IumrahHeaderPills(labels: [localized("Создать", "Create", "Yaratish", "Яратиш"), localized("Найти бронь", "Find booking", "Bronni topish", "Бронни топиш"), localized("Сохранённое", "Saved", "Saqlangan", "Сақланган"), localized("История", "History", "Tarix", "Тарих")],
-                symbols: ["sparkles", "magnifyingglass", "bookmark", "clock.arrow.circlepath"], onSelect: { index in
-                    switch index {
-                    case 0: startNewTrip()
-                    case 1: discoveryDestination = .find
-                    case 2: discoveryDestination = .saved
-                    case 3: discoveryDestination = .history
-                    default: break
-                    }
-                }))
-        )
+    @ViewBuilder
+    private func bookingControls(hasActiveBooking: Bool) -> some View {
+        if hasActiveBooking {
+            IumrahHeaderPills(
+                labels: [
+                    localized("Статус брони", "Booking status", "Bron holati", "Брон ҳолати"),
+                    localized("Документы и оплата", "Documents & payment", "Hujjatlar va to‘lov", "Ҳужжатлар ва тўлов"),
+                    localized("Пакет Умры", "Umrah package", "Umra paketi", "Умра пакети"),
+                    localized("Расписание", "Schedule", "Jadval", "Жадвал")
+                ],
+                symbols: ["suitcase", "doc.text", "shippingbox", "calendar"],
+                selection: bookingPanel == .booking ? 0 : (bookingPanel == .status ? 1 : (bookingPanel == .package ? 2 : 3))
+            ) { index in
+                bookingPanel = index == 0 ? .booking : (index == 1 ? .status : (index == 2 ? .package : .schedule))
+            }
+        } else {
+            IumrahHeaderPills(
+                labels: [
+                    localized("Создать", "Create", "Yaratish", "Яратиш"),
+                    localized("Найти бронь", "Find booking", "Bronni topish", "Бронни топиш"),
+                    localized("Сохранённое", "Saved", "Saqlangan", "Сақланган"),
+                    localized("История", "History", "Tarix", "Тарих")
+                ],
+                symbols: ["sparkles", "magnifyingglass", "bookmark", "clock.arrow.circlepath"]
+            ) { index in
+                switch index {
+                case 0: startNewTrip()
+                case 1: discoveryDestination = .find
+                case 2: discoveryDestination = .saved
+                case 3: discoveryDestination = .history
+                default: break
+                }
+            }
+        }
     }
 
     @ViewBuilder
@@ -349,9 +350,8 @@ struct BookingsHomeView: View {
                 }
                 lifecycleTimerPanel(session, tint: IumrahBookingStatusVisual.color(for: session.effectiveStatus))
             }
-            .padding(18)
-            .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
-            .overlay { RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(Color.primary.opacity(0.06), lineWidth: 0.7) }
+            .padding(IumrahDesign.cardPadding)
+            .iumrahSurface()
         }
     }
 
@@ -474,7 +474,7 @@ struct BookingsHomeView: View {
                     VStack(alignment: .leading, spacing: 5) {
                         HStack(spacing: 6) {
                             Text(guide.displayName.isEmpty ? localized("Ваш гид", "Your guide", "Gidingiz", "Гидингиз") : guide.displayName)
-                                .font(.system(size: 21, weight: .bold, design: .default))
+                                .font(IumrahType.cardTitle)
                                 .foregroundStyle(.primary)
                             Image(systemName: "checkmark.seal.fill")
                                 .font(.system(size: 16, weight: .semibold))
@@ -504,13 +504,8 @@ struct BookingsHomeView: View {
                 .frame(height: 42)
                 .background(Color.iumrahRaisedBackground, in: RoundedRectangle(cornerRadius: 15, style: .continuous))
             }
-            .padding(17)
-            .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 26, style: .continuous)
-                    .strokeBorder(Color.primary.opacity(0.095), lineWidth: 0.75)
-            }
-            .shadow(color: .black.opacity(0.035), radius: 12, y: 5)
+            .padding(IumrahDesign.cardPadding)
+            .iumrahSurface()
         }
         .buttonStyle(.plain)
     }
@@ -585,7 +580,7 @@ struct BookingsHomeView: View {
                 )
                 VStack(alignment: .leading, spacing: 5) {
                     Text(title)
-                        .font(.system(size: 20, weight: .bold, design: .default))
+                        .font(IumrahType.cardTitle)
                         .foregroundStyle(enabled ? Color.primary : Color.secondary)
                     Text(body)
                         .font(.subheadline)
@@ -609,13 +604,8 @@ struct BookingsHomeView: View {
                 in: RoundedRectangle(cornerRadius: 17, style: .continuous)
             )
         }
-        .padding(17)
-        .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 26, style: .continuous)
-                .strokeBorder(Color.primary.opacity(enabled ? 0.095 : 0.055), lineWidth: 0.75)
-        }
-        .shadow(color: enabled ? .black.opacity(0.032) : .clear, radius: 11, y: 5)
+        .padding(IumrahDesign.cardPadding)
+        .iumrahSurface()
         .opacity(enabled ? 1 : 0.66)
     }
 
@@ -715,12 +705,8 @@ struct BookingsHomeView: View {
             }
             .buttonStyle(IumrahPrimaryButtonStyle())
         }
-        .padding(17)
-        .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 26, style: .continuous)
-                .strokeBorder(Color.primary.opacity(0.06), lineWidth: 0.7)
-        }
+        .padding(IumrahDesign.cardPadding)
+        .iumrahSurface()
     }
 
     private func bookingStatusFlightCard(_ offer: FlightOffer, label: String) -> some View {
@@ -975,7 +961,7 @@ struct BookingsHomeView: View {
                 Text(activeCardBody(session, fallback: stage.cardBody)).font(.subheadline).foregroundStyle(.secondary)
                 lifecycleTimerPanel(session, tint: tint)
             }.padding(16).frame(maxWidth: .infinity, alignment: .leading)
-             .background(tint.opacity(0.10), in: RoundedRectangle(cornerRadius: 24)).overlay(RoundedRectangle(cornerRadius: 24).strokeBorder(tint.opacity(0.22))))
+             .background(tint.opacity(0.10), in: RoundedRectangle(cornerRadius: IumrahDesign.cardRadius)).overlay(RoundedRectangle(cornerRadius: IumrahDesign.cardRadius).strokeBorder(tint.opacity(0.22))))
         }
         return AnyView(VStack(alignment: .leading, spacing: 18) {
             HStack(alignment: .top, spacing: 12) {
@@ -997,8 +983,8 @@ struct BookingsHomeView: View {
 
                 VStack(alignment: .leading, spacing: 4) {
                     Text(activeCardTitle(session, fallback: stage.cardTitle))
-                        .font(.system(size: 20, weight: .bold, design: .default))
-                        .tracking(-0.25)
+                        .font(IumrahType.cardTitle)
+
                         .fixedSize(horizontal: false, vertical: true)
                     Text(activeCardBody(session, fallback: stage.cardBody))
                         .font(.subheadline)
@@ -1075,7 +1061,7 @@ struct BookingsHomeView: View {
                                  : lifecycleCountdown(remaining))
                                 .font(.system(size: 31, weight: .bold, design: .default))
                                 .monospacedDigit()
-                                .tracking(-0.7)
+
                                 .contentTransition(.numericText())
                         }
                         Spacer(minLength: 12)
@@ -1380,11 +1366,7 @@ struct BookingsHomeView: View {
                 }
                 .buttonStyle(.plain)
             }
-            .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 25, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 25, style: .continuous)
-                    .strokeBorder(Color.primary.opacity(0.06), lineWidth: 0.7)
-            }
+            .iumrahSurface()
         }
     }
 
@@ -1494,11 +1476,7 @@ struct BookingsHomeView: View {
                 }
                 .buttonStyle(.plain)
             }
-            .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 25, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 25, style: .continuous)
-                    .strokeBorder(Color.primary.opacity(0.06), lineWidth: 0.7)
-            }
+            .iumrahSurface()
             if session.isCheckingAvailability && session.paymentReceivedAt == nil {
                 Button(role: .destructive) { pendingDeleteID = session.id } label: {
                     Label(localized("Удалить бронирование", "Delete booking", "Bronni o‘chirish", "Бронни ўчириш"), systemImage: "trash")
@@ -1634,8 +1612,7 @@ struct BookingsHomeView: View {
                 .padding(.top, 10)
             }
             .frame(maxWidth: .infinity)
-            .padding(.horizontal, 18)
-            .padding(.top, IumrahFoundation.Space.section)
+            .padding(.horizontal, IumrahDesign.pagePadding)
             .padding(.bottom, IumrahFoundation.Space.md)
 
             VStack(spacing: 0) {
@@ -1659,7 +1636,7 @@ struct BookingsHomeView: View {
                 }
                 .buttonStyle(.plain)
             }
-            .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: IumrahFoundation.Radius.card, style: .continuous))
+            .iumrahSurface()
             .padding(.bottom, IumrahFoundation.Space.section)
         }
         .padding(.horizontal, IumrahDesign.pagePadding)
@@ -1712,11 +1689,7 @@ struct BookingsHomeView: View {
         }
         .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 28, style: .continuous)
-                .strokeBorder(Color.primary.opacity(0.06), lineWidth: 0.7)
-        }
+        .iumrahSurface()
     }
 
 
@@ -1803,12 +1776,12 @@ struct BookingsHomeView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         Text(title)
                             .font(.system(size: 31, weight: .bold, design: .default))
-                            .tracking(-0.75)
+
                             .foregroundStyle(dark ? .white : .black)
                             .fixedSize(horizontal: false, vertical: true)
 
                         Text(body)
-                            .font(.system(size: 15, weight: .regular, design: .default))
+                            .font(.subheadline)
                             .foregroundStyle(dark ? Color.white.opacity(0.68) : Color.black.opacity(0.62))
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -1824,15 +1797,15 @@ struct BookingsHomeView: View {
                     .frame(height: 54)
                     .background(dark ? Color.white : Color.black, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                 }
-                .padding(20)
+                .padding(IumrahDesign.cardPadding)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 .background(dark ? Color.black : Color.white)
             }
             .frame(maxWidth: .infinity, minHeight: 458, alignment: .topLeading)
             .background(dark ? Color.black : Color.white)
-            .clipShape(RoundedRectangle(cornerRadius: 34, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: IumrahDesign.cardRadius, style: .continuous))
             .overlay {
-                RoundedRectangle(cornerRadius: 34, style: .continuous)
+                RoundedRectangle(cornerRadius: IumrahDesign.cardRadius, style: .continuous)
                     .strokeBorder((dark ? Color.white : Color.black).opacity(dark ? 0.06 : 0.055), lineWidth: 0.8)
             }
         }

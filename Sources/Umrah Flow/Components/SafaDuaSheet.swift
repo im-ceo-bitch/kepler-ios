@@ -6,9 +6,7 @@ struct SafaDuaSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
 
-    private var palette: UmrahFlowPalette {
-        colorScheme == .dark ? .dark : .light
-    }
+    private let palette = UmrahFlowPalette.standard
 
     private let arabic = """
 اللّٰهُ أَكْبَرُ، اللّٰهُ أَكْبَرُ، اللّٰهُ أَكْبَرُ
@@ -52,7 +50,7 @@ Allāhu akbar, Allāhu akbar, Allāhu akbar. Lā ilāha illallāhu waḥdahu lā
                         .padding(.horizontal, 18)
                         .padding(.vertical, 14)
                         .frame(maxWidth: .infinity)
-                        .iumrahGlass(in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                        .iumrahControlSurface(in: RoundedRectangle(cornerRadius: IumrahDesign.cardRadius, style: .continuous))
 
                     Button {
                         IumrahHaptics.selection()
@@ -62,8 +60,8 @@ Allāhu akbar, Allāhu akbar, Allāhu akbar. Lā ilāha illallāhu waḥdahu lā
                             .font(.system(size: 16, weight: .bold, design: .default))
                             .foregroundStyle(.white)
                             .frame(maxWidth: .infinity)
-                            .frame(height: 56)
-                            .iumrahGlass(in: Capsule(), interactive: true, tint: palette.accent.opacity(0.56))
+                            .frame(minHeight: IumrahDesign.controlHeight)
+                            .iumrahControlSurface(in: Capsule(), tint: Color.iumrahAccent)
                     }
                     .buttonStyle(.plain)
                 }
@@ -81,13 +79,13 @@ Allāhu akbar, Allāhu akbar, Allāhu akbar. Lā ilāha illallāhu waḥdahu lā
     private var header: some View {
         HStack(spacing: 14) {
             Text(store.text("overlay_safa_title", fallback: "Dua at Safa and Marwa"))
-                .font(.system(size: 23, weight: .bold, design: .default))
+                .font(IumrahType.sectionTitle)
                 .foregroundStyle(palette.textPrimary)
                 .lineLimit(2)
 
             Spacer(minLength: 12)
 
-            UmrahGlassIconButton(
+            UmrahIconButton(
                 systemName: "xmark",
                 foreground: palette.textPrimary,
                 accessibilityLabel: store.text("close_button", fallback: "Close")

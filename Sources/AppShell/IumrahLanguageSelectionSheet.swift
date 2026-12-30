@@ -57,22 +57,13 @@ struct IumrahLanguageSelectionSheet: View {
 
     private var heroSection: some View {
         VStack(alignment: .leading, spacing: 16) {
-            HStack {
-                Spacer(minLength: 0)
-                IumrahOrbitV5(services: [.init(id: "language", symbol: "globe")], diameter: 210, logo: Image("IumrahOrbitAccountLogo"), accessibilityTitle: "iumrah", pinnedSymbol: "globe")
-                Spacer(minLength: 0)
-            }
-            .frame(maxWidth: .infinity)
-            .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 26))
-
             VStack(alignment: .leading, spacing: 8) {
                 Text(pageTitle)
-                    .font(.system(size: 30, weight: .bold, design: .default))
-                    .tracking(-0.65)
+                    .font(IumrahType.sectionTitle)
                     .fixedSize(horizontal: false, vertical: true)
 
                 Text(pageSubtitle)
-                    .font(.system(size: 15, weight: .regular, design: .default))
+                    .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -81,11 +72,7 @@ struct IumrahLanguageSelectionSheet: View {
 
     private var languageSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(sectionTitle)
-                .font(.caption.weight(.bold))
-                .tracking(0.9)
-                .foregroundStyle(.secondary)
-                .textCase(.uppercase)
+            IumrahFoundationSectionTitle(title: sectionTitle)
 
             VStack(spacing: 0) {
                 ForEach(Array(availableLanguages.enumerated()), id: \.element.id) { index, option in
@@ -96,7 +83,7 @@ struct IumrahLanguageSelectionSheet: View {
                     }
                 }
             }
-            .iumrahCard()
+            .iumrahSurface()
         }
     }
 
@@ -119,7 +106,7 @@ struct IumrahLanguageSelectionSheet: View {
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(option.nativeName)
-                        .font(.system(size: 16, weight: .semibold, design: .default))
+                        .font(.headline)
                         .foregroundStyle(.primary)
                     Text(option.subtitle)
                         .font(.caption)
@@ -155,19 +142,6 @@ struct IumrahLanguageSelectionSheet: View {
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
-    private func languageColor(_ language: AppSettingsStore.Language) -> Color {
-        switch language {
-        case .english: return .indigo
-        case .arabic: return Color(red: 0.12, green: 0.48, blue: 0.35)
-        case .russian: return .blue
-        case .turkish: return .red
-        case .indonesian: return Color(red: 0.65, green: 0.18, blue: 0.23)
-        case .malay: return .purple
-        case .uzbek: return Color(red: 0.03, green: 0.48, blue: 0.65)
-        case .uzbekCyrillic: return Color(red: 0.04, green: 0.39, blue: 0.52)
-        }
-    }
-
     private var helperFootnote: some View {
         Label(footnoteTitle, systemImage: "globe")
             .font(.caption)
@@ -195,17 +169,9 @@ struct IumrahLanguageSelectionSheet: View {
             .padding(.horizontal, IumrahDesign.pagePadding)
             .padding(.top, 12)
             .padding(.bottom, 10)
-            
+
         }
-        .background(.ultraThinMaterial)
-    }
-
-    private var buttonBackground: Color {
-        Color.iumrahPrimaryButtonBackground
-    }
-
-    private var buttonForeground: Color {
-        Color.iumrahPrimaryButtonText
+        .background(Color.iumrahPageBackground)
     }
 
     private var navigationTitle: String {

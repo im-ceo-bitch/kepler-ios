@@ -65,7 +65,7 @@ func receipt(_ id: String = "B1", _ token: String? = "secret", _ tripID: String?
     require(initial.travelerName == "Test Person" && initial.hotelSelection?.hotelId == "H1", "canonical profile/hotel")
     require(initial.hasServerIdentity && initial.displayBookingNumber == "#0005" && initial.displayPilgrimID == "00000090", "canonical identity")
     require(store.sessions.count == 1 && store.writes == 1, "first persistence")
-    // Exact expression from BusinessOfferView.swift:61 in the archive failure.
+    require(initial.journeyCandidate.status.phase == .verification, "offer enters the verification phase")
     let offer = (packageID: "offer-123", title: "Example")
     let session = store.sessions.first(where: { $0.booking.offerPackageID == offer.packageID })
     require(session?.id == initial.id, "native offer lookup compiles and finds the booking")
@@ -101,5 +101,5 @@ func receipt(_ id: String = "B1", _ token: String? = "secret", _ tripID: String?
 try MainActor.assumeIsolated { try run() }
 ''')
 PY
-swiftc -swift-version 5 "$tmp/main.swift" -o "$tmp/offer-test"
+swiftc -swift-version 5 Sources/Core/IumrahJourneyState.swift "$tmp/main.swift" -o "$tmp/offer-test"
 "$tmp/offer-test"

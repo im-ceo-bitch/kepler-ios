@@ -261,7 +261,7 @@ struct IumrahPolicyDetailView: View {
             IumrahIconBadge(systemName: kind.icon, role: kind.role, size: 52, symbolSize: 21, cornerRadius: 17)
             VStack(alignment: .leading, spacing: 5) {
                 Text(kind.title(settings.language))
-                    .font(.system(size: 25, weight: .bold, design: .default))
+                    .font(IumrahType.sectionTitle)
                 Text(heroSubtitle)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
@@ -471,7 +471,7 @@ struct IumrahRefundPolicyCard: View {
         }
         .buttonStyle(.plain)
         .padding(compact ? 14 : 17)
-        .background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: compact ? 20 : 24, style: .continuous))
+        .iumrahSurface(radius: compact ? IumrahDesign.compactRadius : IumrahDesign.cardRadius)
         .overlay {
             RoundedRectangle(cornerRadius: compact ? 20 : 24, style: .continuous)
                 .strokeBorder(Color.primary.opacity(0.075), lineWidth: 0.7)

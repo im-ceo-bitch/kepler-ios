@@ -1,5 +1,13 @@
 import SwiftUI
 
+enum IumrahDisclosureCopy {
+    static func state(_ expanded: Bool, _ language: AppSettingsStore.Language) -> String {
+        expanded
+            ? IumrahNavigationCopy.text(language, "Развёрнуто", "Expanded", "Yoyilgan", "Ёйилган", "موسّع", "Genişletildi", "Diperluas", "Dikembangkan")
+            : IumrahNavigationCopy.text(language, "Свёрнуто", "Collapsed", "Yig‘ilgan", "Йиғилган", "مطوي", "Daraltıldı", "Diciutkan", "Dikecilkan")
+    }
+}
+
 /// A single disclosure surface for the selected journey, never a new quote.
 struct IumrahJourneyDisclosureCard<Details: View>: View {
     let title: String
@@ -8,6 +16,9 @@ struct IumrahJourneyDisclosureCard<Details: View>: View {
     let priceCaption: String
     let details: Details
     @State private var expanded = false
+    @EnvironmentObject private var settings: AppSettingsStore
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.iumrahSearchPullActive) private var pulling
 
     init(title: String, total: String, subtitle: String, priceCaption: String,
@@ -22,20 +33,23 @@ struct IumrahJourneyDisclosureCard<Details: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Button {
-                withAnimation(.easeInOut(duration: 0.22)) { expanded.toggle() }
+                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.22)) { expanded.toggle() }
                 IumrahHaptics.selection()
             } label: {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
-                        Text(title).font(.headline)
+                        Text(title).font(.title3.bold()).fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 8)
                         Image(systemName: expanded ? "chevron.up" : "chevron.down")
                             .font(.caption.weight(.semibold))
                     }
-                    HStack(alignment: .firstTextBaseline) {
-                        Text(total).font(.title2.bold()).monospacedDigit()
-                        Spacer(minLength: 8)
-                        Text(priceCaption).font(.caption).foregroundStyle(.secondary)
+                    let line = typeSize.isAccessibilitySize
+                        ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+                        : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8))
+                    line {
+                        Text(total).font(.headline).monospacedDigit().fixedSize(horizontal: false, vertical: true)
+                        if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
+                        Text(priceCaption).font(.caption).foregroundStyle(Color.iumrahMuted)
                     }
                     Text(subtitle).font(.caption).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -44,7 +58,7 @@ struct IumrahJourneyDisclosureCard<Details: View>: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityValue(expanded ? Text("Expanded") : Text("Collapsed"))
+            .accessibilityValue(IumrahDisclosureCopy.state(expanded, settings.language))
             if expanded {
                 Divider().padding(.vertical, 7)
                 details
@@ -53,9 +67,7 @@ struct IumrahJourneyDisclosureCard<Details: View>: View {
                     .transition(.opacity)
             }
         }
-        .padding(12)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .modifier(IumrahAnimatedSearchBorder(animate: false))
+        .iumrahCard()
         .onChange(of: pulling) { _, active in if active { expanded = false } }
     }
 }

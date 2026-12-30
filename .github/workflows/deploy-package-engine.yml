@@ -1,289 +1,190 @@
-name: Deploy iumrah backend (full)
-
-on:
+# Install at .github/workflows/deploy-package-engine.yml to retire the old backend action.
+name: iumrah — Repository cleanup
+'on':
   workflow_dispatch:
+    inputs:
+      mode:
+        description: 'preview — проверить без записи · move — перенести файлы в cleanup/ и сохранить коммит'
+        required: true
+        default: preview
+        type: choice
+        options:
+          - preview
+          - move
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
-  group: iumrah-backend-direct-deploy
+  group: iumrah-ios-repository-cleanup
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  cleanup:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
-    env:
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      HOTELS_DB_NAME: iumrah-hotels
-      BOOKINGS_DB_NAME: iumrah-core
-      FLIGHTS_DB_NAME: iumrah-flights
-      IUMRAH_ENABLE_ROUTE_CUTOVER: '0'
-      IUMRAH_ENABLE_SCHEDULED_JOBS: '1'
-      SYNC_MISSING_SECRETS: 'true'
-      IGNAV_API_KEY: ${{ secrets.IGNAV_API_KEY }}
-      TRAVELPAYOUTS_API_TOKEN: ${{ secrets.TRAVELPAYOUTS_API_TOKEN }}
-      DEVSMS_API_TOKEN: ${{ secrets.DEVSMS_API_TOKEN }}
-      AERODATABOX_RAPIDAPI_KEY: ${{ secrets.AERODATABOX_RAPIDAPI_KEY }}
-      AERODATABOX_RAPIDAPI_KEY_BACKUP: ${{ secrets.AERODATABOX_RAPIDAPI_KEY_BACKUP }}
-      WALLET_CERT_PEM: ${{ secrets.WALLET_CERT_PEM }}
-      WALLET_KEY_PEM: ${{ secrets.WALLET_KEY_PEM }}
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Checkout selected commit
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
-          node-version: '22'
-      - name: Extract complete unified backend source (Business V10)
-        shell: bash
+          fetch-depth: 1
+      - name: Validate release and process selected mode
+        env:
+          CLEANUP_MODE: ${{ inputs.mode }}
+          CLEANUP_WORKFLOW_REF: ${{ github.workflow_ref }}
+        shell: python3 -I {0}
         run: |
-          set -euo pipefail
-          cd Backend/UnifiedDeploySnapshot
-          sha256sum -c SHA256SUMS
-          mkdir -p "$RUNNER_TEMP/iumrah-unified-v10"
-          tar -xzf business-v10.tar.gz -C "$RUNNER_TEMP/iumrah-unified-v10"
-          echo "BACKEND_DIR=$RUNNER_TEMP/iumrah-unified-v10/Backend/IumrahBackend" >> "$GITHUB_ENV"
-          test -f "$RUNNER_TEMP/iumrah-unified-v10/Backend/IumrahBackend/src/index.js"
-      - name: Install dependencies and test complete unified backend
-        shell: bash
-        run: |
-          set -euo pipefail
-          cd "$BACKEND_DIR"
-          npm install --no-audit --no-fund
-          npm install --prefix ../HotelsWorker --no-audit --no-fund
-          npm run check
-      - name: Discover existing D1 and verify configuration
-        shell: bash
-        run: |
-          set -euo pipefail
-          cd "$BACKEND_DIR"
-          node scripts/discover-bindings.mjs >> "$GITHUB_ENV"
-      - name: Render and validate production config without resource changes
-        shell: bash
-        run: |
-          set -euo pipefail
-          cd "$BACKEND_DIR"
-          npm run preflight
-          npm run render
-          python3 "$GITHUB_WORKSPACE/Backend/UnifiedDeploySnapshot/prepare-existing-config.py" wrangler.generated.jsonc
-          npm run dry-run
-      - name: Apply additive D1 schema and deploy unified iumrah-backend
-        shell: bash
-        run: |
-          set -euo pipefail
-          cd "$BACKEND_DIR"
-          npx --no-install wrangler d1 execute HOTELS_DB --remote --file=../HotelsWorker/migrations/0044_business_intelligence.sql --config wrangler.generated.jsonc
-          npm run deploy
-      - name: Verify deployed backend and flight catalog
-        shell: bash
-        run: |
-          set -euo pipefail
-          cd "$BACKEND_DIR"
-          node scripts/check-deployed.mjs
-      - name: Verify and sync missing integration secrets on iumrah-backend
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 - <<'PYTHON'
+          from collections import Counter
+          from hashlib import sha256
+          from pathlib import Path
           import json
           import os
-          import re
           import subprocess
-          import tempfile
-          import time
-          from pathlib import Path
-          from urllib.request import Request, build_opener, HTTPRedirectHandler
-          from urllib.error import HTTPError, URLError
 
-          ORIGIN = 'https://iumrah-backend.helloiumrah.workers.dev'
-          API = 'https://api.cloudflare.com/client/v4'
-          WORKER = 'iumrah-backend'
-          REQUIRED = ('IGNAV_API_KEY', 'TRAVELPAYOUTS_API_TOKEN', 'DEVSMS_API_TOKEN')
-          AERO = ('AERODATABOX_RAPIDAPI_KEY', 'AERODATABOX_RAPIDAPI_KEY_BACKUP')
-          WALLET = ('WALLET_CERT_PEM', 'WALLET_KEY_PEM', 'WALLET_WWDR_CERT_PEM')
+          PLAN = 'iumrah-cleanup-plan.json'
+          PROJECT = 'project.yml'
+          DEPLOY = '.github/workflows/deploy-package-engine.yml'
+          PLAN_HASH = 'bdc2425e76fb50322449f6f60d940aab7cb5f30dd1c2de077b20bca75ad4543a'
+          PROJECT_HASH = '79603aab9709db8b388e808ee6b18eca9c7c7970b2c5ffea831c6e39663d6988'
+          DEPLOY_HASH = '7fa5b53f0f81275f27337fef53ee1d2d8fad22cb3def22568b271d115efe05e6'
+          ARCHIVE = Path('cleanup')
+          MODE = os.environ['CLEANUP_MODE']
+          SHA = os.environ['GITHUB_SHA']
 
-          class NoRedirect(HTTPRedirectHandler):
-              def redirect_request(self, req, fp, code, msg, headers, newurl):
-                  return None
 
-          opener = build_opener(NoRedirect())
+          def report(text):
+              print(text, flush=True)
+              with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as summary:
+                  summary.write(text + '\n\n')
 
-          def fetch_bytes(url, *, token=None, method='GET', payload=None):
-              headers = {'Accept': 'application/json', 'User-Agent': 'iumrah-integrations-ci/1.0'}
-              if token: headers['Authorization'] = 'Bearer ' + token
-              data = None
-              if payload is not None:
-                  headers['Content-Type'] = 'application/json'
-                  data = json.dumps(payload).encode()
-              try:
-                  with opener.open(Request(url, data=data, headers=headers, method=method), timeout=30) as r:
-                      return r.read(2_000_000)
-              except HTTPError as e:
-                  # Do not print provider bodies, headers, tokens or request payloads.
-                  raise RuntimeError(f'HTTP {e.code}: {url.split("?")[0]}') from None
-              except (URLError, TimeoutError):
-                  raise RuntimeError(f'Network error: {url.split("?")[0]}') from None
 
-          def get_json(url, **kwargs):
-              try: return json.loads(fetch_bytes(url, **kwargs))
-              except (ValueError, UnicodeError): raise RuntimeError('Invalid JSON: ' + url.split('?')[0]) from None
+          def ensure(ok, message):
+              if not ok:
+                  report('**Проверка остановлена.** ' + message)
+                  raise SystemExit(1)
 
-          def cloudflare(url, token, **kwargs):
-              data = get_json(url, token=token, **kwargs)
-              if not isinstance(data, dict) or data.get('success') is not True:
-                  raise RuntimeError('Cloudflare rejected request: ' + url.split('?')[0])
-              return data.get('result')
 
-          def select_credentials(env):
-              account, token = (env.get(x, '').strip() for x in ('CLOUDFLARE_ACCOUNT_ID','CLOUDFLARE_API_TOKEN'))
-              if not re.fullmatch(r'[a-fA-F0-9]{32}', account) or not token:
-                  raise RuntimeError('Existing Cloudflare credentials missing.')
-              return account, token
+          def git(*args, data=None):
+              return subprocess.check_output(['git', '--literal-pathspecs', *args], input=data)
 
-          def retry_health(path, predicate, get=get_json, sleep=time.sleep):
-              last = 'not ready'
-              for i in range(6):
-                  try:
-                      data = get(ORIGIN + path)
-                      if isinstance(data, dict) and predicate(data): return data
-                      last = 'unexpected health response or required flags missing'
-                  except RuntimeError as e: last = str(e)
-                  if i < 5: sleep(5)
-              raise RuntimeError(path + ': ' + last)
 
-          def unified_health(h):
-              return (h.get('ok') is True and h.get('service') == WORKER
-                      and all(h.get('bindings', {}).get(k) is True for k in ('HOTELS_DB','BOOKINGS_DB','FLIGHTS_DB'))
-                      and all(h.get('modules', {}).get(k) is True for k in ('packages','core','hotels','flights')))
+          def tracked():
+              result = {}
+              for record in git('ls-files', '--stage', '-z').split(b'\0'):
+                  if record:
+                      meta, path = record.split(b'\t', 1)
+                      mode, oid, stage = meta.split()
+                      ensure(stage == b'0', 'Конфликт в индексе Git.')
+                      result[os.fsdecode(path)] = (mode, oid)
+              return result
 
-          def package_health(h):
-              return (h.get('ok') is True and h.get('service') == 'iumrah-package-engine'
-                      and h.get('hotelsDbConfigured') is True and h.get('bookingsDbConfigured') is True)
 
-          def openssl(*args):
-              try:
-                  return subprocess.run(['openssl', *args], check=True, capture_output=True, timeout=20).stdout
-              except (subprocess.SubprocessError, OSError):
-                  raise RuntimeError('Apple Wallet certificate/key validation failed: ' + args[0]) from None
+          def digest(data):
+              return sha256(data).hexdigest()
 
-          def prepare_wallet(cert, key, download=fetch_bytes):
-              with tempfile.TemporaryDirectory() as folder:
-                  p = Path(folder)
-                  der = p/'wwdr.der'; pem = p/'wwdr.pem'
-                  der.write_bytes(download('https://www.apple.com/certificateauthority/AppleWWDRCAG4.cer'))
-                  pem.write_bytes(openssl('x509','-inform','DER','-in',str(der),'-outform','PEM'))
-                  subject = openssl('x509','-in',str(pem),'-noout','-subject','-nameopt','RFC2253').decode()
-                  if 'OU=G4' not in subject: raise RuntimeError('Apple WWDR G4 certificate mismatch')
-                  openssl('x509','-in',str(pem),'-checkend','0','-noout')
-                  if cert is not None and key is not None:
-                      c = p/'cert.pem'; k = p/'key.pem'
-                      c.write_text(cert); k.write_text(key)
-                      k.chmod(0o600)
-                      subject = openssl('x509','-in',str(c),'-noout','-subject','-nameopt','RFC2253').decode()
-                      issuer = openssl('x509','-in',str(c),'-noout','-issuer','-nameopt','RFC2253').decode()
-                      if not all(x in subject for x in ('UID=pass.com.iumrah.id','OU=2DQ678JTNG')) or 'OU=G4' not in issuer:
-                          raise RuntimeError('Apple Wallet certificate identity mismatch')
-                      openssl('x509','-in',str(c),'-checkend','0','-noout')
-                      openssl('pkey','-in',str(k),'-passin','pass:','-check','-noout')
-                      pub1 = openssl('x509','-in',str(c),'-pubkey','-noout')
-                      pub2 = openssl('pkey','-in',str(k),'-passin','pass:','-pubout')
-                      if pub1.strip() != pub2.strip(): raise RuntimeError('Apple Wallet certificate and key do not match')
-                      openssl('verify','-partial_chain','-trusted',str(pem),str(c))
-                  return pem.read_text()
 
-          def plan_missing(existing, env, wallet=prepare_wallet, get=get_json):
-              # Never rotate an existing secret or overwrite an existing non-secret binding.
-              pending = {}
-              for name in REQUIRED + AERO:
-                  value = env.get(name, '').strip()
-                  if name not in existing and value: pending[name] = value
-              missing = [n for n in REQUIRED if n not in existing and n not in pending]
-              if missing: raise RuntimeError('Missing in both Worker and GitHub Secrets: ' + ', '.join(missing))
-              if not any(n in existing or n in pending for n in AERO):
-                  raise RuntimeError('No AeroDataBox key configured in Worker or GitHub Secrets.')
-              if 'DEVSMS_API_TOKEN' in pending:
-                  data = get('https://devsms.uz/api/get_balance.php', token=pending['DEVSMS_API_TOKEN'])
-                  if data.get('success') is not True: raise RuntimeError('DevSMS token from GitHub did not pass balance check.')
-                  print('DevSMS: supplied token validated (balance not logged).')
-              cert, key, wwdr = WALLET
-              if (cert in existing) != (key in existing):
-                  raise RuntimeError('Apple Wallet pair partially installed; refusing to mix old and new keys. Restore the matching pair in Cloudflare first.')
-              if cert not in existing:
-                  c, k = (env.get(n, '').strip() for n in (cert,key))
-                  if not c or not k: raise RuntimeError('Missing Apple Wallet certificate/key in Worker and GitHub Secrets.')
-                  chain = wallet(c,k)
-                  pending.update({cert:c,key:k})
-                  if wwdr not in existing: pending[wwdr] = chain
-                  print('Apple Wallet: new certificate and key validated as a pair.')
-              elif wwdr not in existing:
-                  pending[wwdr] = wallet(None,None)
-                  print('Apple Wallet: adding missing WWDR G4 certificate; existing pair preserved.')
-              return pending
+          def checked(name, index):
+              path = Path(name)
+              ensure(str(path) == name and not path.is_absolute() and '..' not in path.parts
+                     and '.git' not in path.parts and '\\' not in name, 'Недопустимый путь.')
+              ensure(not any(p.is_symlink() for p in [path, *path.parents]), f'Символическая ссылка в пути `{name}`.')
+              ensure(name in index and index[name][0] in (b'100644', b'100755') and path.is_file(),
+                     f'Отсутствует обычный файл `{name}`.')
+              return path
 
-          def run(env=os.environ, cf=cloudflare, get=get_json, wallet=prepare_wallet, sleep=time.sleep):
-              account, token = select_credentials(env)
-              root = f'{API}/accounts/{account}/workers'
-              script = root + '/scripts/' + WORKER
-              subdomain = cf(root+'/subdomain', token)
-              if not isinstance(subdomain, dict) or subdomain.get('subdomain') != 'helloiumrah':
-                  raise RuntimeError('WRONG_CLOUDFLARE_ACCOUNT: use the existing updated CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN for helloiumrah. Nothing changed.')
-              health = retry_health('/__iumrah/health', unified_health, get, sleep)
-              retry_health('/api/package/health', package_health, get, sleep)
-              # Read-only identity checks are complete before any possible secret write.
-              listed = cf(script+'/secrets', token)
-              settings = cf(script+'/settings', token)
-              if not isinstance(listed, list) or not isinstance(settings, dict) or not isinstance(settings.get('bindings'), list):
-                  raise RuntimeError('Unable to inspect existing Worker bindings safely.')
-              existing = {r['name'] for r in listed + settings['bindings'] if isinstance(r,dict) and isinstance(r.get('name'),str)}
-              if env.get('SYNC_MISSING_SECRETS','true').lower() == 'true':
-                  pending = plan_missing(existing, env, wallet, get)
-                  if pending:
-                      # Re-read immediately before writing; refuse if another deployment added a planned name.
-                      latest = cf(script+'/secrets', token)
-                      latest_settings = cf(script+'/settings', token)
-                      if not isinstance(latest,list) or not isinstance(latest_settings,dict) or not isinstance(latest_settings.get('bindings'),list):
-                          raise RuntimeError('Cannot recheck bindings before update.')
-                      latest_names = {r['name'] for r in latest + latest_settings['bindings'] if isinstance(r,dict) and isinstance(r.get('name'),str)}
-                      if set(pending)&latest_names: raise RuntimeError('Bindings changed during preflight. Rerun after other deploys finish.')
-                      # Merge patch, missing names only. No null/deletions, no source upload, no route or schedule changes.
-                      payload = {'secrets': {n: {'name':n,'type':'secret_text','text':v} for n,v in pending.items()}}
-                      cf(script+'/secrets-bulk', token, method='PATCH', payload=payload)
-                      print('Added missing secrets: ' + ', '.join(sorted(pending)))
-                  else: print('All configured integration secrets preserved; no changes necessary.')
-              else: print('Verification-only mode. No Cloudflare writes.')
-              # Verify real, directly addressed unified module; do not trust the old public domain.
-              def providers_ready(h):
-                  return (package_health(h) and h.get('flightProvider')=='ignav' and h.get('flightProviderConfigured') is True
-                          and h.get('flightDiscoveryProvider')=='aviasales-data' and h.get('flightDiscoveryConfigured') is True
-                          and h.get('smsProvider')=='devsms' and h.get('smsProviderConfigured') is True
-                          and h.get('aerodataBoxConfigured') is True)
-              try:
-                  h = retry_health('/api/package/health', providers_ready, get, sleep)
-              except RuntimeError:
-                  h = retry_health('/api/package/health', package_health, get, sleep)
-                  missing = [n for n,k in [('Ignav','flightProviderConfigured'),('Aviasales','flightDiscoveryConfigured'),('DevSMS','smsProviderConfigured'),('AeroDataBox','aerodataBoxConfigured')] if h.get(k) is not True]
-                  raise RuntimeError('Unified integration health check failed: ' + (', '.join(missing) or 'provider contract mismatch')) from None
-              current = cf(script+'/secrets', token)
-              if not isinstance(current, list): raise RuntimeError('Cannot verify installed secret bindings.')
-              current_names = {r.get('name') for r in current if isinstance(r,dict)}
-              if not set(WALLET).issubset(current_names): raise RuntimeError('Apple Wallet secret bindings incomplete.')
-              health = retry_health('/__iumrah/health', unified_health, get, sleep)
-              retry_health('/health', lambda x:x.get('ok') is True and x.get('database_connected') is True, get, sleep)
-              retry_health('/v1/public/status', lambda x:x.get('ok') is True and x.get('ready') is True and isinstance(x.get('counts',{}).get('flights'),int), get, sleep)
-              print('Unified Worker: ' + ORIGIN)
-              print('Ignav, Aviasales, DevSMS, AeroDataBox: configured. Wallet: secret bindings present.')
-              print('AeroDataBox primary=' + str(h.get('aerodataBoxPrimaryConfigured') is True) + ', backup=' + str(h.get('aerodataBoxBackupConfigured') is True))
-              if not health.get('modules',{}).get('coreCutoverEnabled'):
-                  print('::warning::Core cutover pending. Existing accounts/bookings migration is not proven. Do not retire old data.')
-              if not health.get('fullyConfigured'):
-                  print('::warning::Some non-core bindings are missing; check R2 and unified backend health.')
-              print('Health flags verify configuration, not live supplier responses or Wallet signing. Full deployment and configuration checks completed.')
+
+          def verify(name, expected, index):
+              path = checked(name, index)
+              ensure(digest(path.read_bytes()) == expected, f'Содержимое `{name}` отличается от версии в плане.')
+              return path
+
+
+          def run():
+              report('## iumrah • Очистка iOS-репозитория')
+              ensure(os.environ['GITHUB_EVENT_NAME'] == 'workflow_dispatch' and MODE in ('preview', 'move'),
+                     'Допускается только ручной запуск с выбором режима.')
+              ensure(os.environ['GITHUB_REF'] == 'refs/heads/main', 'Выберите ветку main.')
+              expected = os.environ['GITHUB_REPOSITORY'] + '/' + DEPLOY + '@refs/heads/main'
+              ensure(os.environ['CLEANUP_WORKFLOW_REF'] == expected, 'Замените старый файл `' + DEPLOY + '` новым YAML.')
+              ensure(git('rev-parse', 'HEAD').decode().strip() == SHA and not git('status', '--porcelain', '-z'),
+                     'Проверяемая версия не соответствует чистому коммиту.')
+              before = tracked()
+              checked(DEPLOY, before)
+              current = checked(PROJECT, before)
+              if PLAN not in before:
+                  ensure(digest(current.read_bytes()) == PROJECT_HASH and not any(k.startswith('Backend/') for k in before),
+                         'Сначала загрузите накопительный ZIP в корень main и дождитесь успешного Apply iumrah Beta ZIP update.')
+                  report('Очистка уже выполнена. Коммит не требуется.')
+                  return
+
+              verify(PLAN, PLAN_HASH, before)
+              plan = json.loads(Path(PLAN).read_bytes())
+              ensure(plan['schema'] == 1, 'Неизвестная версия плана.')
+              ensure(not ARCHIVE.exists() and not ARCHIVE.is_symlink(),
+                     'Папка cleanup уже существует. Сохраните её содержимое отдельно перед переносом.')
+              project = plan['project_after'].encode()
+              backup = plan['deployment_backup'].encode()
+              ensure(digest(project) == PROJECT_HASH and digest(backup) == DEPLOY_HASH, 'Повреждены данные обновления.')
+              verify(PROJECT, plan['project_before'], before)
+              for name, expected_hash in plan['verify'].items():
+                  verify(name, expected_hash, before)
+              for name, expected_hash in plan['videos'].items():
+                  verify(name, expected_hash, before)
+
+              moves = {**plan['move'], PLAN: PLAN_HASH}
+              protected = {DEPLOY, PROJECT, '.gitignore', *plan['verify'], *plan['videos']}
+              for name, expected_hash in moves.items():
+                  ensure(name not in protected and not name.startswith(('.github/', 'Signing/', 'Resources/Animations/', 'cleanup/'))
+                         and Path(name).suffix.lower() not in {'.mp4', '.webm', '.mov', '.avi', '.mkv', '.m4v', '.mpg', '.mpeg'},
+                         f'План затронул защищённый путь `{name}`.')
+                  verify(name, expected_hash, before)
+              ensure(not any(k.startswith('Backend/') and k not in moves for k in before),
+                     'Обнаружены новые серверные файлы вне плана. Требуется новый аудит.')
+              ensure(not any(k.startswith('iumrah-beta-update-') and k.endswith('.zip') and '/' not in k for k in before),
+                     'В корне остался ZIP. Дождитесь применения всех обновлений.')
+              counts = Counter(k.partition('/')[0] if '/' in k else 'Корень' for k in plan['move'])
+              report(f"Проверено файлов клиента — {len(plan['verify'])}. Защищено видео — {len(plan['videos'])}.")
+              report(f"К переносу в `cleanup/` — {len(plan['move'])} исходных файлов, план переноса и резервная копия прежнего workflow.")
+              report('\n'.join(f'- {name} — {n}' for name, n in sorted(counts.items())))
+              report(f'Полный перечень доступен в `{PLAN}` в разделе `move` на коммите `{SHA[:12]}`.')
+              if MODE == 'preview':
+                  report('Проверка завершена без изменений. Для переноса выберите **move** в новом запуске.')
+                  return
+
+              for name in moves:
+                  target = ARCHIVE / name
+                  target.parent.mkdir(parents=True, exist_ok=True)
+                  Path(name).rename(target)
+              archived_deploy = ARCHIVE / DEPLOY
+              archived_deploy.parent.mkdir(parents=True, exist_ok=True)
+              archived_deploy.write_bytes(backup)
+              current.write_bytes(project)
+
+              allowed = {PROJECT, str(archived_deploy), *moves, *(str(ARCHIVE / name) for name in moves)}
+              pathspec = b''.join(os.fsencode(name) + b'\0' for name in sorted(allowed))
+              git('add', '-A', '--force', '--pathspec-from-file=-', '--pathspec-file-nul', data=pathspec)
+              after = tracked()
+              changed = {k for k in before.keys() | after.keys() if before.get(k) != after.get(k)}
+              ensure(changed == allowed, 'Состав коммита вышел за пределы плана.')
+              for name, expected_hash in moves.items():
+                  saved = str(ARCHIVE / name)
+                  ensure(name not in after and before[name] == after.get(saved), f'Не совпадает копия `{name}`.')
+                  verify(saved, expected_hash, after)
+              for name, expected_hash in plan['videos'].items():
+                  verify(name, expected_hash, after)
+              for name, expected_hash in [(PROJECT, PROJECT_HASH), (str(archived_deploy), DEPLOY_HASH)]:
+                  verify(name, expected_hash, after)
+                  ensure(digest(git('show', ':' + name)) == expected_hash, f'Не совпадает индекс Git для `{name}`.')
+              ensure(not git('diff', '--name-only', '-z'), 'Есть незапланированные изменения вне индекса Git.')
+
+              git('-c', 'user.name=github-actions[bot]', '-c', 'user.email=41898282+github-actions[bot]@users.noreply.github.com',
+                  'commit', '-q', '-m', 'Archive audited iOS files in cleanup and finalize app sources [skip ci]')
+              commit = git('rev-parse', 'HEAD').decode().strip()
+              remote = git('ls-remote', '--exit-code', 'origin', 'refs/heads/main').split()[0].decode()
+              ensure(remote == SHA, 'Ветка main изменилась. Повторите запуск на новой версии.')
+              git('push', 'origin', 'HEAD:refs/heads/main')
+              report(f'Коммит `{commit}` отправлен в main. Проверьте сборку и сохраните нужные серверные файлы перед удалением `cleanup/`.')
+
 
           if __name__ == '__main__':
-              try: run()
-              except Exception as exc:
-                  # Only our controlled errors are shown, never API responses or tracebacks with secret values.
-                  print('::error::' + (str(exc) if isinstance(exc,RuntimeError) else type(exc).__name__))
-                  raise SystemExit(1)
-          PYTHON
+              run()

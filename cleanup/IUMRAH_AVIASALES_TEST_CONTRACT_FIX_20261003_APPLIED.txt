@@ -1,3 +1,0 @@
-Updated PackageEngine contract tests after the Flights tab moved from legacy storefront filters to IumrahFlightDiscoveryView.
-Also aligned the existing Care chat composer contract with the current 36...92pt implementation.
-No production UI or backend logic is changed by this patch.

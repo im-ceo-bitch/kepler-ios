@@ -1,2 +1,0 @@
-Historical marker only. The temporary Google iOS disable workaround has been superseded by IUMRAH_GOOGLE_PRODUCTION_20260913_APPLIED.txt.
-Google Sign-In is enabled again for production com.iumrah.app with target-scoped TestFlight signing.

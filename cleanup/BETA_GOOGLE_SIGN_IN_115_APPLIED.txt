@@ -1,5 +1,0 @@
-iumrah Beta — Google Sign-In status
-
-Google Sign-In was integrated in update 115, but the iOS client integration is temporarily disabled for the current TestFlight build.
-The existing Sign in with Apple and iumrah ID flows remain unchanged.
-The Package Engine Google groundwork is intentionally retained for later re-enablement.

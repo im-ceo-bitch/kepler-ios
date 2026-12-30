@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(CoreGraphics)
+import CoreGraphics
+#endif
 
 /// A mounted feed may still be covered, offscreen or on a background tab.
 struct HomeStoryPlayback {

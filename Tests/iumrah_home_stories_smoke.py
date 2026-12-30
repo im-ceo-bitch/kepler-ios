@@ -26,7 +26,11 @@ settings = (root / 'Sources/AppShell/AppSettingsStore.swift').read_text()
 language = settings.split('enum Language:',1)[1].split('var id:',1)[0]
 cases = re.findall(r'case\s+(\w+)\s*=\s*"[^"]+"', language)
 assert len(cases) == 8
-stub = "import Foundation\nstruct AppSettingsStore { enum Language: CaseIterable { case " + ', '.join(cases) + " } }\n"
+stub = """import Foundation
+#if canImport(CoreGraphics)
+import CoreGraphics
+#endif
+""" + "struct AppSettingsStore { enum Language: CaseIterable { case " + ', '.join(cases) + " } }\n"
 main = r'''
 let all = HomeStory.all
 let names = CommandLine.arguments.dropFirst()

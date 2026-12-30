@@ -239,7 +239,8 @@ actor IumrahIntelligence {
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.httpBody = data
         do {
-            let (_, response) = try await session.data(for: request)
+            let redirects = IumrahClientRouting.prepare(&request)
+            let (_, response) = try await session.data(for: request, delegate: redirects)
             guard let http = response as? HTTPURLResponse, http.statusCode == 202, enabled else { return }
             let sentIds = Set(selected.map(\.event.id))
             pending.removeAll { sentIds.contains($0.event.id) }

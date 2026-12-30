@@ -81,6 +81,28 @@ enum AppConfig {
     }
 }
 
+/// Version marker for routing the initial request. It conveys no identity or privilege.
+enum IumrahClientRouting {
+    static let header = "X-Iumrah-Client"
+    private static let version = "ios-rust-2.1"
+    private static let redirects = IumrahAPIOriginDelegate()
+
+    /// Return a per-task delegate so injected sessions also guard redirects.
+    /// Image loaders share a session with public CDN traffic. Leave the default
+    /// redirect policy in place for those unrelated requests.
+    static func prepare(_ request: inout URLRequest) -> IumrahAPIOriginDelegate? {
+        guard let url = request.url, AppConfig.isUnifiedAPIOrigin(url),
+              AppConfig.apiURL(url.absoluteString) != nil else {
+            if request.value(forHTTPHeaderField: header) != nil {
+                request.setValue(nil, forHTTPHeaderField: header)
+            }
+            return nil
+        }
+        request.setValue(version, forHTTPHeaderField: header)
+        return redirects
+    }
+}
+
 /// Prevent a redirect from silently switching authenticated traffic back to a
 /// legacy Worker or to a third-party host.
 final class IumrahAPIOriginDelegate: NSObject, URLSessionTaskDelegate {
@@ -89,11 +111,13 @@ final class IumrahAPIOriginDelegate: NSObject, URLSessionTaskDelegate {
                     newRequest request: URLRequest,
                     completionHandler: @escaping (URLRequest?) -> Void) {
         guard let url = request.url, let original = response.url,
-              AppConfig.isAllowedAPIOrigin(url), url.host?.lowercased() == original.host?.lowercased() else {
+              AppConfig.isAllowedAPIOrigin(url), AppConfig.isAllowedAPIOrigin(original) else {
             completionHandler(nil)
             return
         }
-        completionHandler(request)
+        var redirected = request
+        redirected.setValue(nil, forHTTPHeaderField: IumrahClientRouting.header)
+        completionHandler(redirected)
     }
 }
 

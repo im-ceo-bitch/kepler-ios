@@ -53,6 +53,7 @@ enum APITransport {
         if let contentType { request.setValue(contentType, forHTTPHeaderField: "Content-Type") }
         request.setValue(userAgent, forHTTPHeaderField: "User-Agent")
         for (key, value) in headers { request.setValue(value, forHTTPHeaderField: key) }
+        guard IumrahClientRouting.prepare(&request) != nil else { throw APIError.invalidResponse }
         return request
     }
 

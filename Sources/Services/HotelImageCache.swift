@@ -142,8 +142,9 @@ actor HotelImageCache {
         }
 
         do {
-            let request = URLRequest(url: url, cachePolicy: .returnCacheDataElseLoad, timeoutInterval: 20)
-            let (data, response) = try await session.data(for: request)
+            var request = URLRequest(url: url, cachePolicy: .returnCacheDataElseLoad, timeoutInterval: 20)
+            let redirects = IumrahClientRouting.prepare(&request)
+            let (data, response) = try await session.data(for: request, delegate: redirects)
             guard !Task.isCancelled,
                   let http = response as? HTTPURLResponse,
                   (200..<300).contains(http.statusCode),

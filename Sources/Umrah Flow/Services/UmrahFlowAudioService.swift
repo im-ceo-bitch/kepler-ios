@@ -124,7 +124,8 @@ final class UmrahFlowAudioService: ObservableObject {
         var request = URLRequest(url: url)
         request.cachePolicy = .returnCacheDataElseLoad
         request.timeoutInterval = 25
-        let (data, response) = try await audioSession.data(for: request)
+        let redirects = IumrahClientRouting.prepare(&request)
+        let (data, response) = try await audioSession.data(for: request, delegate: redirects)
         if let http = response as? HTTPURLResponse,
            !(200...299).contains(http.statusCode) {
             throw URLError(.badServerResponse)

@@ -85,7 +85,8 @@ final class IgnavFlightInventoryProvider: FlightInventoryProviding {
         urlRequest.setValue("application/json", forHTTPHeaderField: "Accept")
         urlRequest.httpBody = try JSONEncoder().encode(ProxySearchBody(request: request, pair: pair))
 
-        let (data, response) = try await session.data(for: urlRequest)
+        let redirects = IumrahClientRouting.prepare(&urlRequest)
+        let (data, response) = try await session.data(for: urlRequest, delegate: redirects)
         guard let http = response as? HTTPURLResponse else { throw IgnavFlightProviderError.serverUnavailable }
         if http.statusCode == 503,
            let error = try? JSONDecoder().decode(ProxyErrorResponse.self, from: data),

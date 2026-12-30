@@ -445,7 +445,9 @@ private enum ZiyaratThumbnailLoader {
         } else {
             guard let url = URL(string: image.url), url.scheme?.lowercased() == "https" else { return nil }
             do {
-                let (file, response) = try await session.download(from: url)
+                var request = URLRequest(url: url)
+                let redirects = IumrahClientRouting.prepare(&request)
+                let (file, response) = try await session.download(for: request, delegate: redirects)
                 defer { try? FileManager.default.removeItem(at: file) }
                 guard !Task.isCancelled, (200...299).contains((response as? HTTPURLResponse)?.statusCode ?? 0),
                       response.expectedContentLength <= 8 * 1024 * 1024 else { return nil }

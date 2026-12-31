@@ -17,14 +17,17 @@ checks['Smart flow accessible'] = 'startNewSmart()' in h and 'SmartConfiguratorF
 checks['Included services open existing details'] = all(x in h for x in ['IumrahServicesView(initialService: kind)', 'IumrahServiceKind.visa, .flights, .hotels, .transfer, .guide, .ziyarat'])
 checks['Published offers only'] = 'HomeAvailablePackagesSection(' in h and 'struct HomeAvailablePackagesSection:' in p
 checks['Home no background endless polling'] = 'while !Task.isCancelled {' not in h.split('var body: some View',1)[1].split('private var marketingHome:',1)[0]
-main_account = a.split('var body: some View {',1)[1].split('private var seamlessGuestProfile:',1)[0]
-checks['Account is grouped'] = all(x in a for x in ['compactAccountContent(profile)', 'compactAccountGroup(', 'compactAccountRow(', 'compactGuestActions'])
-checks['Booking access for both auth states'] = a.count('NavigationLink { IumrahFindBookingView() }') >= 2
-checks['Preserves booking, saved, favorite and traveler pages'] = all(x in a for x in ['SavedJourneysView()', 'NuiteeHotelsCatalogView(refreshSignal: 0, favoritesOnly: true)', 'IumrahTravelCompanionsView()', 'chrome.navigate(to: .booking)'])
-checks['Identity and Wallet available'] = 'showIdentityFullscreen = true' in a and 'PKPassLibrary.isPassLibraryAvailable()' in a and 'await addIdentityToWallet()' in a
-checks['User can sign out/delete'] = 'signOutButton' in main_account and 'deleteAccountButton' in main_account
-checks['Recent history controls retained'] = all(x in a for x in ['homeHistory.setEnabled($0)', 'homeHistory.clear(owner: HomePersonalizationStore.owner(account))', 'showClearRecentConfirmation'])
-checks['Slogan on Profile'] = 'IumrahSloganCard()' in main_account
+prefs = (r/'AppShell/IumrahAccountPreferences.swift').read_text()
+identity = (r/'AppShell/IumrahIdentityRevealComponents.swift').read_text()
+session = (r/'AppShell/IumrahSessionActions.swift').read_text()
+checks['Account is grouped without duplicates'] = a.count('IumrahUserDataView()') == 1 and all(x in a for x in ['IumrahAccountCard(profile:', 'IumrahAccountPersonalLinks()', 'IumrahAccountPreferences(', 'IumrahGuestAccessForm()']) and 'IumrahHeaderPills' not in a
+trips=[(r/f).read_text() for f in ['AppShell/IumrahAdaptivePageView.swift','Views/Tabs/BookingsHomeView.swift']]
+checks['Lookup and saved on both Trips paths'] = all('IumrahFindBookingView()' in t and 'SavedJourneysView()' in t for t in trips) and 'IumrahFindBookingView()' not in a
+checks['Favorite hotels retained in Hotels, family in Account'] = 'favoritesOnly: true' in (r/'Views/Tabs/HotelsHomeView.swift').read_text() and 'IumrahTravelCompanionsView()' in a and 'IumrahFamilyCircleView()' in a
+checks['Identity and Wallet available'] = 'showIdentity = true' in a and 'PKPassLibrary.isPassLibraryAvailable()' in identity and 'await addIdentityToWallet()' in identity
+checks['Sign out and delete use common centered label'] = session.count('actionLabel(')==3 and '.frame(maxWidth: .infinity, minHeight: 56, alignment: .center)' in session and session.count('.confirmationDialog(')==2
+checks['Recent history controls retained'] = all(x in prefs for x in ['history.setEnabled($0)', 'history.clear(owner: HomePersonalizationStore.owner(account))', 'confirmationDialog'])
+checks['Profile free of advertising'] = 'IumrahSloganCard()' not in a
 for k,v in checks.items(): print(('PASS' if v else 'FAIL')+': '+k)
 assert all(checks.values())
 print(f'HOME + PROFILE static regression: {len(checks)}/{len(checks)}')

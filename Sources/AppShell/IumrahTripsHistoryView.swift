@@ -8,11 +8,14 @@ private enum IumrahTripsHistoryScope: String, CaseIterable, Identifiable {
 
 struct IumrahTripsHistoryView: View {
     @EnvironmentObject private var settings: AppSettingsStore
-    let sessions: [StoredBookingSession]
+    @EnvironmentObject private var account: IumrahAccountStore
+    @EnvironmentObject private var bookings: BookingStore
     @State private var scope: IumrahTripsHistoryScope
 
-    init(sessions: [StoredBookingSession], initialScopePast: Bool = false) {
-        self.sessions = sessions
+    private let openCompleted: ((StoredBookingSession) -> Void)?
+
+    init(initialScopePast: Bool = false, openCompleted: ((StoredBookingSession) -> Void)? = nil) {
+        self.openCompleted = openCompleted
         _scope = State(initialValue: initialScopePast ? .past : .active)
     }
 
@@ -31,12 +34,13 @@ struct IumrahTripsHistoryView: View {
                 } else {
                     LazyVStack(spacing: 12) {
                         ForEach(filteredSessions) { session in
-                            NavigationLink {
-                                BookingDetailView(bookingID: session.id)
-                            } label: {
-                                tripCard(session)
+                            if let openCompleted, session.journeyCandidate.status.phase == .completed {
+                                Button { openCompleted(session) } label: { tripCard(session) }
+                                    .buttonStyle(.plain)
+                            } else {
+                                NavigationLink { BookingDetailView(bookingID: session.id) } label: { tripCard(session) }
+                                    .buttonStyle(.plain)
                             }
-                            .buttonStyle(.plain)
                         }
                     }
                 }
@@ -53,13 +57,14 @@ struct IumrahTripsHistoryView: View {
     }
 
     private var filteredSessions: [StoredBookingSession] {
-        sessions.filter { session in
-            let status = session.effectiveStatus.uppercased()
+        guard !bookings.journeySnapshot.presentation.isPreview else { return [] }
+        return bookings.journeySessions(accountToken: account.bearerToken).filter { session in
+            let status = session.journeyCandidate.status
             switch scope {
             case .active:
-                return !["COMPLETED", "CANCELLED"].contains(status)
+                return status.isActive
             case .past:
-                return ["COMPLETED", "CANCELLED"].contains(status)
+                return status == .inactive || status.phase == .completed
             }
         }
         .sorted { lhs, rhs in

@@ -52,7 +52,7 @@ struct SidebarDrawerHost<Content: View>: View {
 }
 
 enum SidebarDestination: Identifiable {
-    case saved(String?), hotel(HomeHotelVisit), airport, family, advisor, activity, language, appearance, security, data, about
+    case saved(String?), hotel(HomeHotelVisit), airport, family, advisor, activity, language, appearance, security, data, about, flights, ziyarats
     var id: String {
         switch self {
         case .saved(let id): return "saved:" + (id ?? "all")
@@ -66,6 +66,8 @@ enum SidebarDestination: Identifiable {
         case .security: return "security"
         case .data: return "data"
         case .about: return "about"
+        case .flights: return "flights"
+        case .ziyarats: return "ziyarats"
         }
     }
 }
@@ -73,6 +75,7 @@ enum SidebarDestination: Identifiable {
 struct SidebarDestinationView: View {
     @EnvironmentObject private var settings: AppSettingsStore
     @EnvironmentObject private var account: IumrahAccountStore
+    @EnvironmentObject private var bookings: BookingStore
     let route: SidebarDestination
     @ViewBuilder var body: some View {
         switch route {
@@ -90,11 +93,14 @@ struct SidebarDestinationView: View {
         case .security: if account.isAuthenticated { IumrahAccountSecurityView() }
         case .data: if account.isAuthenticated { IumrahUserDataView() }
         case .about: WhyIumrahView()
+        case .flights: IumrahFlightsView(preferredBookingID: bookings.preferredServiceTripID(for: account.bearerToken))
+        case .ziyarats: ZiyaratJourneyView()
         }
     }
 }
 
 struct SidebarDrawerView: View {
+    @EnvironmentObject private var settings: AppSettingsStore
     @Environment(\.colorScheme) private var colorScheme
     @EnvironmentObject private var chrome: AppChromeStore
     @EnvironmentObject private var account: IumrahAccountStore
@@ -123,7 +129,20 @@ struct SidebarDrawerView: View {
                 IumrahFamilyTrackingIndicator()
                 OverlaySidebarRow("Гид по умре", systemImage: "headphones", style: .primary, primaryWeight: .bold) { open(.advisor) }
                 OverlaySidebarRow("Поддержка", systemImage: "bubble.left.and.bubble.right", style: .primary, primaryWeight: .bold) { navigate(.care) }
-                OverlaySidebarRow("Профиль", systemImage: "person.crop.circle", style: .primary, primaryWeight: .bold) { navigate(.account) }
+                OverlaySidebarRow(AppTab.account.title(for: settings.language), systemImage: "person.crop.circle", style: .primary, primaryWeight: .bold) { navigate(.account) }
+
+                OverlaySidebarHeading(IumrahNavigationCopy.services(settings.language), weight: .semibold)
+                OverlaySidebarRow(IumrahNavigationCopy.team(settings.language) + " iumrah", systemImage: "person.2") {
+                    bookings.returnToActualJourney()
+                    chrome.closeSidebar()
+                    chrome.openHotels(board: .guide)
+                }
+                OverlaySidebarRow("iumrah Flights", systemImage: "airplane") { open(.flights) }
+                OverlaySidebarRow("iumrah Ziyarats", systemImage: "map") { open(.ziyarats) }
+                OverlaySidebarRow("iumrah eSIM", systemImage: "simcard") {
+                    bookings.returnToActualJourney()
+                    chrome.presentESIM()
+                }
 
                 IumrahJourneySidebarSections()
 
@@ -161,10 +180,6 @@ struct SidebarDrawerView: View {
                     bookings.returnToActualJourney(); chrome.closeSidebar(); chrome.openHomeActivity()
                 }.foregroundStyle(.secondary)
                 if largeScreen {
-                    OverlaySidebarHeading("Сервисы", weight: .semibold)
-                    OverlaySidebarRow("iumrah eSIM", systemImage: "simcard.fill") {
-                        bookings.returnToActualJourney(); chrome.presentESIM()
-                    }
                     OverlaySidebarRow(clientNotifications.unreadCount > 0 ? "Уведомления · \(clientNotifications.unreadCount)" : "Уведомления", systemImage: "bell") {
                         bookings.returnToActualJourney(); chrome.openNotifications()
                     }

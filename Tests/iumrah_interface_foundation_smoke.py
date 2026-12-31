@@ -36,7 +36,7 @@ assert 'guard !demo, initialized, visible, scenePhase == .active else { return }
 catalog = read('Sources/Views/Hotels/NuiteeHotelsCatalogView.swift')
 assert '.focused($hotelSearchFocused)' in catalog and '.iumrahFieldSurface(.search, focused: hotelSearchFocused)' in catalog
 assert 'Button { saveRate(rate) }' in catalog and '.disabled(!rate.isUsable || ratesLoading)' in catalog
-account = read('Sources/AppShell/IumrahAccountView.swift')
+account = read('Sources/AppShell/IumrahGuestAccessForm.swift')
 security = read("Sources/AppShell/IumrahAccountContactSecurityView.swift")
 recovery = read("Sources/AppShell/IumrahPasswordRecoveryView.swift")
 assert 'SecureField(' in security and '.textContentType(.password)' in security

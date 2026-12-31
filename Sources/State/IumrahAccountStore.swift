@@ -12,6 +12,12 @@ final class IumrahAccountStore: ObservableObject {
     private var token: String? {
         didSet {
             guard oldValue != token else { return }
+            profileRequest?.task.cancel()
+            profileRequest = nil
+            identityRequest?.task.cancel()
+            identityRequest = nil
+            identityCache = nil
+            isRestoring = false
             IumrahFamilyLocationSession.shared.validateScope(token)
             #if IUMRAH_LOCATION_PUSH_ENABLED && os(iOS) && !targetEnvironment(macCatalyst)
             IumrahFamilyLocationPushEnrollment.shared.validateScope(token)
@@ -41,35 +47,59 @@ final class IumrahAccountStore: ObservableObject {
         return headers
     }
 
+    private var profileRequest: (id: UUID, task: Task<Void, Never>)?
+    private var identityRequest: (id: UUID, task: Task<IumrahPublicIdentityLinkResponse, Error>)?
+    private var identityCache: (value: IumrahPublicIdentityLinkResponse, date: Date)?
+
     func restore() async {
-        guard let token else { return }
-        isRestoring = true
-        defer { isRestoring = false }
-        do {
-            let profile = try await service.session(token: token)
-            guard self.token == token else { return }
-            if let previous = account?.iumrahID, !IumrahSeamlessBookingPolicy.sameIdentity(previous, profile.iumrahID) { IumrahTravelWalletVault.purgeAll() }
-            account = profile
-            IumrahAccountVault.save(.init(token: token, account: profile))
-            _ = try? await service.registerCurrentSession(token: token, locale: Locale.current.identifier)
-            lastError = nil
-        } catch {
-            guard self.token == token else { return }
-            // A transient network error must not erase the saved trip profile.
-            // Protected server requests still require a valid bearer session.
-            let rejected: Bool
-            switch error {
-            case APIError.status(let status): rejected = status == 401 || status == 403
-            case APIError.server(let status, _): rejected = status == 401 || status == 403
-            default: rejected = false
+        guard let owner = token else { return }
+        await refreshProfile()
+        guard token == owner, lastError == nil, !Task.isCancelled else { return }
+        _ = try? await service.registerCurrentSession(token: owner, locale: Locale.current.identifier)
+    }
+
+    /// A manual pull shares an in-flight startup read, and never registers the device.
+    func refreshProfile() async {
+        guard let owner = token else { return }
+        if let request = profileRequest { await request.task.value; return }
+        let id = UUID()
+        let original = account
+        let task = Task { @MainActor [weak self] in
+            guard let self else { return }
+            defer {
+                if self.profileRequest?.id == id {
+                    self.profileRequest = nil
+                    self.isRestoring = false
+                }
             }
-            if rejected {
-                self.token = nil
-                account = nil
-                IumrahAccountVault.clear()
+            do {
+                guard !Task.isCancelled, self.token == owner, self.profileRequest?.id == id else { return }
+                let profile = try await self.service.session(token: owner)
+                guard !Task.isCancelled, self.token == owner, self.profileRequest?.id == id,
+                      self.account == original else { return }
+                if let previous = original?.iumrahID, previous != profile.iumrahID,
+                   !IumrahSeamlessBookingPolicy.sameIdentity(previous, profile.iumrahID) {
+                    self.clearLocalSession()
+                    return
+                }
+                if self.account != profile {
+                    self.account = profile
+                    IumrahAccountVault.save(.init(token: owner, account: profile))
+                }
+                self.lastError = nil
+            } catch {
+                guard !Task.isCancelled, self.token == owner, self.profileRequest?.id == id, self.account == original else { return }
+                switch error {
+                case APIError.status(401), APIError.status(403), APIError.server(401, _), APIError.server(403, _):
+                    self.clearLocalSession()
+                default:
+                    self.lastError = error.localizedDescription
+                }
             }
-            lastError = rejected ? nil : error.localizedDescription
         }
+        isRestoring = true
+        profileRequest = (id, task)
+        await task.value
     }
 
     @discardableResult
@@ -233,6 +263,7 @@ final class IumrahAccountStore: ObservableObject {
             .init(firstName: firstName, lastName: lastName, phone: phone, email: email, telegram: telegram, whatsapp: whatsapp),
             token: token
         )
+        guard self.token == token else { throw CancellationError() }
         account = profile
         lastError = nil
         IumrahAccountVault.save(.init(token: token, account: profile))
@@ -263,7 +294,26 @@ final class IumrahAccountStore: ObservableObject {
 
     func publicIdentityLink() async throws -> IumrahPublicIdentityLinkResponse {
         guard let token else { throw APIError.status(401) }
-        return try await service.publicIdentityLink(token: token)
+        if let cache = identityCache, (0..<60).contains(Date().timeIntervalSince(cache.date)),
+           iumrahID == cache.value.iumrahID || IumrahSeamlessBookingPolicy.sameIdentity(iumrahID, cache.value.iumrahID) {
+            return cache.value
+        }
+        if let request = identityRequest { return try await request.task.value }
+        let id = UUID()
+        let task = Task { @MainActor [weak self] () throws -> IumrahPublicIdentityLinkResponse in
+            guard let self else { throw CancellationError() }
+            defer { if self.identityRequest?.id == id { self.identityRequest = nil } }
+            guard !Task.isCancelled, self.token == token, self.identityRequest?.id == id else { throw CancellationError() }
+            let value = try await self.service.publicIdentityLink(token: token)
+            guard !Task.isCancelled, self.token == token, self.identityRequest?.id == id,
+                  value.ok, !value.url.isEmpty,
+                  self.iumrahID == value.iumrahID || IumrahSeamlessBookingPolicy.sameIdentity(self.iumrahID, value.iumrahID)
+                else { throw CancellationError() }
+            self.identityCache = (value, Date())
+            return value
+        }
+        identityRequest = (id, task)
+        return try await task.value
     }
 
     func securityOverview(locale: String) async throws -> IumrahSecurityOverview {

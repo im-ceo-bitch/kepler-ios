@@ -10,14 +10,19 @@ l=(root/'App/IumrahLaunchExperience.swift').read_text()
 s=(root/'App/IumrahSignatureLaunchLayer.swift').read_text()
 r=(root/'Views/Booking/IumrahBookingAccessCard.swift').read_text()
 store=(root/'State/BookingStore.swift').read_text()
-e=b.split('private var emptyBookingHome: some View {',1)[1].split('private var bookingEmptyStatusCard',1)[0]
+e=b.split('private var emptyBookingHome: some View {',1)[1].split('// MARK: - Shared helpers',1)[0]
+controls=b.split('private func bookingControls(',1)[1].split('// MARK: - Booking progress',1)[0]
+active,empty=controls.split('        } else {\n            IumrahHeaderPills(',1)
 checks={
  'empty state skips obsolete promo modules':all(x not in e for x in ['emptyConfiguratorCard','emptyCareCard','IumrahTelegramEntryCard','explorePackagesButton']),
  'new trip CTA performs existing action':'startNewTrip()' in e,
- 'booking lookup available': 'IumrahFindBookingView()' in e and 'initiallyExpanded: true' in r,
- 'saved journey link retained':'SavedJourneysView()' in e,
- 'account entry for logged-in users': 'compactAccountContent(profile)' in a and 'NavigationLink { IumrahFindBookingView() }' in a,
- 'guest account lookup preserved':'compactGuestActions' in a and 'IumrahFindBookingView()' in a,
+ 'exactly one verified booking destination': b.count('IumrahFindBookingView()') == 1 and 'initiallyExpanded: true' in r,
+ 'one saved journeys destination': b.count('SavedJourneysView()') == 1,
+ 'guest actions in header only': all(x in empty for x in ['startNewTrip()', 'discoveryDestination = .find', 'discoveryDestination = .saved']) and all(x not in e for x in ['IumrahFindBookingView', 'SavedJourneysView', 'NavigationLink']),
+ 'signed-in active trips keep both actions': all(x in active for x in ['discoveryDestination = .find', 'discoveryDestination = .saved']),
+ 'archive contextual, never a shortcut capsule': 'clock.arrow.circlepath' not in controls and 'if trips.hasPastTrips {' in b and 'case .pastTrips: IumrahTripsHistoryView' in b,
+ 'account no longer duplicates Trips links': 'IumrahFindBookingView()' not in a and 'SavedJourneysView()' not in a,
+ 'native Trips with no tab-triggered global refresh': 'IumrahNativeTabPage(.trips' in b and '.task(id: activeTab' not in b and 'bookings.refreshAll()' not in b and b.count('await bookings.refreshTrips()') == 1,
  'existing OTP access preserved':'startEmailLogin(' in r and 'confirmPhoneLogin(' in r,
  'static splash':'TimelineView' not in s and 'IumrahSignatureLaunchLayer()' in l,
  'one cancellable splash interval':l.count('Task.sleep') == 1 and 'SplashTiming.minimumDuration' in l and 'if !reduceMotion' in l,

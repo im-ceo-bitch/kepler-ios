@@ -12,7 +12,6 @@ struct CareChatMessageRow: View {
     let groupStart: Bool
     let groupEnd: Bool
     let showDelivery: Bool
-    let profile: IumrahPublicProfile?
     let timestampText: String
 
     var body: some View {
@@ -20,7 +19,7 @@ struct CareChatMessageRow: View {
             if isMine {
                 Spacer(minLength: 58)
             } else if groupEnd {
-                CareProfileAvatar(profile: profile, size: 28)
+                CareProfileAvatar(size: 28)
                     .accessibilityHidden(true)
             } else {
                 Color.clear.frame(width: 28, height: 1)

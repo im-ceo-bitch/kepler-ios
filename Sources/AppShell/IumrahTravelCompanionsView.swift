@@ -56,7 +56,7 @@ struct IumrahTravelCompanionsView: View {
             .padding(.bottom, 48)
         }
         .background(Color.iumrahPageBackground.ignoresSafeArea())
-        .navigationTitle(tr("My pilgrims", "Мои паломники", "Ziyoratchilarim", "Зиёратчиларим"))
+        .navigationTitle(IumrahAccountCopy.family(settings.language))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .tabBar)
 

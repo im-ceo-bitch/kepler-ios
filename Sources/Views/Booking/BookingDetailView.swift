@@ -18,6 +18,7 @@ struct BookingDetailView: View {
         _selectedPrimaryPage = State(initialValue: initialPage)
     }
 
+    @State private var draftBookingID: String?
     @State private var outboundExpanded = false
     @State private var inboundExpanded = false
     @State private var makkahHotelExpanded = false
@@ -66,9 +67,12 @@ struct BookingDetailView: View {
             Button(L10n.text("cancel", settings.language), role: .cancel) { }
         } message: { Text(localizedDetail("Заявка будет удалена. Восстановить её невозможно.", "The request will be deleted permanently.", "Ariza butunlay o‘chiriladi.", "Ариза бутунлай ўчирилади.")) }
         .task(id: bookingID) {
+            if draftBookingID != bookingID, session != nil {
+                loadZiyaratDraft()
+                loadESIMDraft()
+                draftBookingID = bookingID
+            }
             await bookings.syncHotelSelectionIfNeeded(bookingID: bookingID)
-            loadZiyaratDraft()
-            loadESIMDraft()
         }
         .sheet(isPresented: $showMakkahHotelChange) {
             BookingHotelChangeView(bookingID: bookingID, role: .makkah)

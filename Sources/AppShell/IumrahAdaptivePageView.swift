@@ -84,7 +84,10 @@ struct IumrahAdaptivePageView: View {
     @Environment(\.iumrahTabIsActive) private var activeTab
     @Environment(\.scenePhase) private var scenePhase
     @ObservedObject private var notifications = ClientNotificationCenter.shared
+    @EnvironmentObject private var settings: AppSettingsStore
     @State private var destination: IumrahPageAction?
+    @State private var findBooking = false
+    @State private var refreshing = false
     @State private var itineraryError = false
     @State private var checkoutLoading = false
     @State private var checkoutError = false
@@ -110,7 +113,10 @@ struct IumrahAdaptivePageView: View {
     private var unread: [ClientSystemNotification] {
         notifications.homeNotifications.filter { !$0.isRead && $0.destinationBookingID == bookingID }
     }
-    private var events: [BookingItineraryItem] { session == nil ? [] : bookings.itineraries[bookingID] ?? [] }
+    private var events: [BookingItineraryItem] {
+        guard session != nil else { return [] }
+        return bookings.cachedItinerary(for: bookingID, language: settings.language) ?? []
+    }
     private var programmeCurrent: Bool {
         guard !bookings.itineraryOffline.contains(bookingID), let date = bookings.itineraryObservedAt[bookingID] else { return false }
         return (0...600).contains(travelNow.timeIntervalSince(date)) || abs(travelNow.timeIntervalSince(date)) < 60
@@ -165,17 +171,25 @@ struct IumrahAdaptivePageView: View {
             return true
         }
     }
+    @ViewBuilder private func rootPage<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        if !contextual, let section = IumrahNativeTab(page.tab) {
+            IumrahNativeTabPage(section, onRefresh: refresh,
+                                helpContext: section == .support ? "support.active" : "bookings.active") {
+                journeyActions
+                content()
+            }
+        } else {
+            IumrahRootScrollingPage(onRefresh: refresh, helpContext: "bookings.active",
+                scrollingRefresh: true, showsNavigationControls: !contextual) {
+                journeyActions
+            } content: { content() }
+        }
+    }
+
     var body: some View {
         Group {
             if let session {
-                IumrahRootScrollingPage(
-                    onRefresh: { await refresh() },
-                    helpContext: "bookings.active",
-                    scrollingRefresh: true,
-                    showsNavigationControls: !contextual
-                ) {
-                    journeyActions
-                } content: {
+                rootPage {
                     VStack(alignment: .leading, spacing: IumrahDesign.pagePadding) {
                         journeyFacts(session)
                         if let snap = bookings.journeySnapshot(accountToken: account.bearerToken), !snap.syncState.isCurrent {
@@ -228,7 +242,7 @@ struct IumrahAdaptivePageView: View {
                         if page.tab == .documents {
                             IumrahTravelWalletPanel(bookingID: session.id)
                         }
-                        if !contextual {
+                        if !contextual && IumrahNativeTab(page.tab) == nil {
                             Text(page.tab == .home ? "Актуально для вас" : IumrahAdaptivePages.title(page.tab, phase: page.phase))
                                 .font(.system(.title2, design: .default, weight: .bold)).accessibilityAddTraits(.isHeader)
                         }
@@ -240,11 +254,24 @@ struct IumrahAdaptivePageView: View {
                         } else if page.tab == .booking && page.phase != .completed {
                             BookingItineraryCalendarView(bookingID: session.id, startDate: session.booking.input.startDate, endDate: session.booking.input.endDate, booking: session.booking, presentation: .preview, onOpenFullSchedule: { open(.schedule) })
                         }
-                        if isPreparation && page.tab == .booking && activeTab && scenePhase == .active {
+                        if page.tab == .booking, page.phase != .completed,
+                           bookings.journeySessions(accountToken: account.bearerToken).contains(where: {
+                               $0.journeyCandidate.status == .inactive || $0.journeyCandidate.status.phase == .completed
+                           }) {
+                            Button { destination = .history } label: {
+                                IumrahTravelRow(title: IumrahNavigationCopy.pastTrips(settings.language), symbol: "clock.arrow.circlepath")
+                                    .padding(.horizontal, IumrahDesign.cardPadding).iumrahSurface()
+                            }
+                            .buttonStyle(.plain)
+                        }
+                        if isPreparation && page.tab == .booking {
                             Text("В Мекке и Медине").font(.system(.title2, design: .default, weight: .bold)).accessibilityAddTraits(.isHeader)
                             JourneyTravelInfoView(initialPage: .prayer, onOpenPrayer: { open(.prayer) }, onOpenWeather: { open(.weather) }, showsPageSelector: true)
                         }
                     }.padding(.horizontal, IumrahDesign.pagePadding).padding(.bottom, 28)
+                }
+                .navigationDestination(isPresented: $findBooking) {
+                    IumrahFindBookingView().toolbar(.hidden, for: .tabBar)
                 }
                 .navigationDestination(item: $destination) { action in
                     if let current = self.session { detail(action, session: current).toolbar(.visible, for: .navigationBar).toolbar(.hidden, for: .tabBar) }
@@ -254,35 +281,27 @@ struct IumrahAdaptivePageView: View {
                 ContentUnavailableView("Поездка недоступна", systemImage: "suitcase", description: Text("Обновите состояние или выберите поездку из меню."))
             }
         }
-        .task(id: "\(bookingID)|\(page.phase.rawValue)|\(activeTab)|\(scenePhase == .active)|\(session?.accessToken ?? "")|\(account.bearerToken ?? "")") {
-            guard activeTab, scenePhase == .active, session != nil else { return }
-            if isEarlyBooking || page.tab == .documents { await refreshCheckout(force: false) }
-            else if isPreparation { await refreshCheckout(force: false) }
-            if page.phase == .travel {
-                travelNow = .now
-                await refreshItinerary()
-                publishTravelPresentation()
-                while !Task.isCancelled {
-                    do { try await Task.sleep(for: .seconds(60)) } catch { break }
-                    guard !Task.isCancelled, activeTab, scenePhase == .active, session != nil else { break }
-                    travelNow = .now
-                    await refreshItinerary()
-                    publishTravelPresentation()
-                }
+        .task(id: detailTaskID) {
+            guard activeTab, scenePhase == .active, let current = session else { return }
+            if (isEarlyBooking || isPreparation || page.tab == .documents),
+               bookings.cachedCheckout(id: current.id, token: account.bearerToken) == nil {
+                await refreshCheckout(force: false)
             }
-            // Requirements may change without a lifecycle transition. Poll only the
-            // visible preparation tab; checkout cache coalesces concurrent requests.
-            if isPreparation {
-                while !Task.isCancelled {
-                    try? await Task.sleep(for: .seconds(60))
-                    guard !Task.isCancelled, activeTab, scenePhase == .active, session != nil else { break }
-                    await refreshCheckout(force: true)
-                }
+            guard !Task.isCancelled, page.phase == .travel else { return }
+            travelNow = .now
+            await refreshItinerary(force: false)
+            publishTravelPresentation()
+            // Local time advances the “next event” card without polling the server.
+            while !Task.isCancelled {
+                do { try await Task.sleep(for: .seconds(60)) } catch { return }
+                guard activeTab, scenePhase == .active, session != nil else { return }
+                travelNow = .now
+                publishTravelPresentation()
             }
         }
         .task(id: flightTaskID) {
             guard monitorsFlights, activeTab, scenePhase == .active, session != nil else { return }
-            await refreshFlights(automatic: true)
+            await refreshFlights(automatic: true, missingOnly: true)
             while !Task.isCancelled {
                 do { try await Task.sleep(for: .seconds(300)) } catch { break }
                 guard !Task.isCancelled, activeTab, scenePhase == .active, session != nil else { break }
@@ -294,18 +313,38 @@ struct IumrahAdaptivePageView: View {
             flightRequest = UUID(); flightResults = [:]; flightLoading = false
             destination = nil
             checkoutRefreshID = UUID(); checkoutLoading = false; checkoutError = false
-            if activeTab && scenePhase == .active && (isEarlyBooking || isPreparation || page.tab == .documents) {
-                Task { await refreshCheckout(force: true) }
-            }
+            findBooking = false
+            itineraryError = false
         }
         .accessibilityIdentifier("iumrah.adaptive.actual.\(page.phase.rawValue).\(page.tab.rawValue)")
     }
-    private func refresh() async {
-        await bookings.refreshJourneyStatuses()
-        if monitorsFlights { await refreshFlights(automatic: false) }
-        if page.phase == .travel { travelNow = .now; await refreshItinerary(); publishTravelPresentation() }
-        if isEarlyBooking || isPreparation || page.tab == .documents { await refreshCheckout(force: true) }
+    private var detailTaskID: String {
+        [bookingID, page.phase.rawValue, session?.effectiveStatus ?? "", session?.accessToken ?? "",
+         account.bearerToken ?? "", settings.language.rawValue, String(activeTab),
+         String(scenePhase == .active)].joined(separator: "|")
     }
+
+    @MainActor private func refresh() async {
+        guard !refreshing, let previous = session else { return }
+        refreshing = true
+        defer { refreshing = false }
+        let owner = account.bearerToken
+        switch page.tab {
+        case .booking: await bookings.refreshTrips()
+        case .care: await bookings.refreshJourneyStatuses(restoringAccount: true)
+        default: await bookings.refreshJourneyStatuses()
+        }
+        guard !Task.isCancelled, account.bearerToken == owner, session?.accessToken == previous.accessToken else { return }
+        if isEarlyBooking || isPreparation || page.tab == .documents { await refreshCheckout(force: true) }
+        guard !Task.isCancelled, account.bearerToken == owner, session?.accessToken == previous.accessToken else { return }
+        if page.phase == .travel || (page.tab == .booking && page.phase != .completed) {
+            travelNow = .now
+            await refreshItinerary(force: true)
+            publishTravelPresentation()
+        }
+        if monitorsFlights && !Task.isCancelled && account.bearerToken == owner { await refreshFlights(automatic: false) }
+    }
+
     private var flightTaskID: String {
         ([bookingID, session?.accessToken ?? "", account.bearerToken ?? "", page.phase.rawValue, page.tab.rawValue, String(activeTab), String(scenePhase == .active)] + flightItems.map(\.id)).joined(separator: "|")
     }
@@ -362,16 +401,18 @@ struct IumrahAdaptivePageView: View {
             Button("Открыть рейсы") { destination = .flights }.buttonStyle(IumrahSecondaryButtonStyle())
         }.iumrahLiveInformationCard()
     }
-    @MainActor private func refreshFlights(automatic: Bool) async {
+    @MainActor private func refreshFlights(automatic: Bool, missingOnly: Bool = false) async {
         guard let current = session, monitorsFlights, !flightLoading, activeTab, scenePhase == .active else { return }
-        let token = account.bearerToken, generation = UUID()
-        flightRequest = generation; flightLoading = true
-        defer { if flightRequest == generation { flightLoading = false } }
         let items = flightItems.filter { item in
             if !automatic { return true }
+            if missingOnly, flightResults[item.id] != nil { return false }
             guard let departure = item.departureDate else { return false }
             return IumrahFlightIntelligencePolicy.canPoll(departure: departure, arrival: item.arrivalDate, now: .now)
         }
+        guard !items.isEmpty, !Task.isCancelled else { return }
+        let token = account.bearerToken, generation = UUID()
+        flightRequest = generation; flightLoading = true
+        defer { if flightRequest == generation { flightLoading = false } }
         for item in items.prefix(8) {
             let value = await item.fetch(force: !automatic)
             guard !Task.isCancelled, flightRequest == generation, token == account.bearerToken, session?.accessToken == current.accessToken, flightItems.contains(item) else { return }
@@ -405,11 +446,16 @@ struct IumrahAdaptivePageView: View {
         guard page.phase == .travel, activeTab, scenePhase == .active, session != nil else { return }
         bookings.publishTravelContext(id: bookingID, value: travelPresentation)
     }
-    private func refreshItinerary() async {
+    private func refreshItinerary(force: Bool) async {
         guard let trip = session else { return }
         let token = account.bearerToken
         do {
-            _ = try await bookings.loadItinerary(for: bookingID, language: .russian)
+            let language = settings.language
+            if !force, bookings.cachedItinerary(for: bookingID, language: language) != nil {
+                itineraryError = false
+                return
+            }
+            _ = try await bookings.loadItinerary(for: bookingID, language: language, force: force)
             guard !Task.isCancelled, token == account.bearerToken, session?.accessToken == trip.accessToken else { return }
             itineraryError = false; travelNow = .now
             await IumrahJourneyReminderScheduler.synchronize(bookings.journeySessions(accountToken: account.bearerToken), itineraries: bookings.reminderItineraries, operationalResults: bookings.travelOperationalResults)
@@ -465,8 +511,19 @@ struct IumrahAdaptivePageView: View {
     @ViewBuilder
     private var journeyActions: some View {
         let travelQuick = travelPresentation.stage?.travelQuickActions ?? [.schedule, .prayer, .documents, .guide]
-        let quick = (page.phase == .travel && page.tab == .home ? travelQuick : page.quick).filter { available($0) }
-        if !quick.isEmpty {
+        let source = page.phase == .travel && page.tab == .home ? travelQuick : page.quick
+        let trips = page.tab == .booking && !contextual
+        let quick = source.filter { available($0) && (!trips || ($0 != .history && $0 != .saved)) }
+        if trips {
+            let lookup = IumrahNavigationCopy.text(settings.language, "Найти бронь", "Find booking", "Bronni topish",
+                "Бронни топиш", "البحث عن حجز", "Rezervasyon bul", "Cari pesanan", "Cari tempahan")
+            IumrahHeaderPills(labels: quick.map(\.title) + [lookup, IumrahNavigationCopy.saved(settings.language)],
+                              symbols: quick.map(\.symbol) + ["magnifyingglass", "bookmark"]) { index in
+                if quick.indices.contains(index) { open(quick[index]) }
+                else if index == quick.count { findBooking = true }
+                else { destination = .saved }
+            }
+        } else if !quick.isEmpty {
             IumrahHeaderPills(labels: quick.map(\.title), symbols: quick.map(\.symbol)) { index in
                 if quick.indices.contains(index) { open(quick[index]) }
             }
@@ -586,24 +643,9 @@ struct IumrahAdaptivePageView: View {
         case .terms: IumrahPolicyDetailView(kind: .refund)
         case .saved: SavedJourneysView()
         case .history:
-            ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
-                    let trips = bookings.journeySessions(accountToken: account.bearerToken)
-                        .filter { $0.journeyCandidate.status.phase == .completed }
-                        .sorted { $0.journeyCandidate.updatedAt > $1.journeyCandidate.updatedAt }
-                    if trips.isEmpty { Text("Нет завершённых поездок") }
-                    ForEach(trips) { trip in
-                        Button {
-                            if bookings.selectJourneyBooking(id: trip.id) { destination = nil; chrome.navigate(to: .home) }
-                        } label: {
-                            VStack(alignment: .leading, spacing: 6) {
-                                Text(trip.displayBookingNumber + " · " + trip.booking.route.originCode + " → " + trip.booking.route.outboundDestination).font(.headline)
-                                Text(trip.booking.input.startDate + " — " + trip.booking.input.endDate).font(.caption).foregroundStyle(.secondary)
-                            }.iumrahLiveInformationCard()
-                        }.buttonStyle(.plain)
-                    }
-                }.padding(IumrahDesign.cardPadding)
-            }.navigationTitle("Завершённые поездки")
+            IumrahTripsHistoryView(initialScopePast: true) { trip in
+                if bookings.selectJourneyBooking(id: trip.id) { destination = nil; chrome.navigate(to: .home) }
+            }
         case .wallet:
             IumrahTravelWalletScreen(bookingID: session.id)
         case .flights, .tracking, .baggage: IumrahAdaptiveFlightDetails(session: session)

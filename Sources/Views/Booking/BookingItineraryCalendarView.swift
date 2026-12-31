@@ -20,7 +20,24 @@ struct BookingItineraryCalendarView: View {
     @State private var selectedDay: String?
     @State private var loading = true
     @State private var errorText: String?
-    @State private var refreshRevision = 0
+    @State private var retryRequest: UUID?
+
+    private struct LoadKey: Equatable {
+        let bookingID: String
+        let accessToken: String?
+        let status: String?
+        let startDate: String
+        let endDate: String
+        let language: AppSettingsStore.Language
+        let retryRequest: UUID?
+    }
+
+    private var loadKey: LoadKey {
+        let session = bookings.booking(id: bookingID)
+        return LoadKey(bookingID: bookingID, accessToken: session?.accessToken, status: session?.effectiveStatus,
+            startDate: startDate, endDate: endDate, language: settings.language, retryRequest: retryRequest)
+    }
+    @State private var lastRetry: UUID?
     @ScaledMetric(relativeTo: .body) private var dayWidth: CGFloat = 58
     @ScaledMetric(relativeTo: .body) private var dayHeight: CGFloat = 64
 
@@ -50,7 +67,7 @@ struct BookingItineraryCalendarView: View {
     }
 
     private var serverItems: [BookingItineraryItem] {
-        (bookings.itineraries[bookingID] ?? []).map(localizedServerItem)
+        (bookings.cachedItinerary(for: bookingID, language: settings.language) ?? []).map(localizedServerItem)
     }
 
     /// A legacy operational itinerary can contain every event on a single day.
@@ -120,7 +137,7 @@ struct BookingItineraryCalendarView: View {
             }
             if let errorText, !items.isEmpty {
                 IumrahDiscoveryStatus(kind: .failed, title: tr("Could not refresh itinerary", "Не удалось обновить расписание", "Jadval yangilanmadi", "Жадвал янгиланмади"), detail: errorText,
-                    symbol: "arrow.clockwise", actionTitle: tr("Retry", "Повторить", "Qayta urinish", "Қайта уриниш"), action: { refreshRevision += 1 })
+                    symbol: "arrow.clockwise", actionTitle: tr("Retry", "Повторить", "Qayta urinish", "Қайта уриниш"), action: { retryRequest = UUID() })
             }
 
             if presentation == .fullScreen {
@@ -147,19 +164,24 @@ struct BookingItineraryCalendarView: View {
         }
         .padding(IumrahFoundation.Space.cardInset)
         .iumrahSurface()
-        .task(id: "\(bookingID)|\(settings.language.rawValue)|\(refreshRevision)") {
+        .task(id: loadKey) {
+            let key = loadKey
+            let force = key.retryRequest != lastRetry
+            lastRetry = key.retryRequest
             if selectedDay == nil { selectedDay = preferredInitialDay(in: days) }
-            loading = true
+            loading = bookings.cachedItinerary(for: bookingID, language: key.language) == nil
+            defer { if key == loadKey { loading = false } }
             do {
-                _ = try await bookings.loadItinerary(for: bookingID, language: settings.language)
-                errorText = nil
-                if selectedDay == nil || !(days.contains(selectedDay ?? "")) {
-                    selectedDay = preferredInitialDay(in: days)
-                }
+                _ = try await bookings.loadItinerary(for: bookingID, language: key.language, force: force)
+                guard !Task.isCancelled, key == loadKey else { return }
+                if !bookings.itineraryOffline.contains(bookingID) { errorText = nil }
             } catch {
-                errorText = L10n.error(error, settings.language)
+                guard !Task.isCancelled, key == loadKey, !(error is CancellationError) else { return }
+                errorText = L10n.error(error, key.language)
             }
-            loading = false
+        }
+        .onChange(of: bookings.itineraryObservedAt[bookingID]) { _, _ in
+            if !bookings.itineraryOffline.contains(bookingID) { errorText = nil }
         }
         .onChange(of: days) { _, newDays in
             if selectedDay == nil || !newDays.contains(selectedDay ?? "") {

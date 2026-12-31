@@ -127,6 +127,8 @@ final class JourneyTravelInfoModel: ObservableObject {
 }
 
 struct JourneyTravelInfoView: View {
+    @Environment(\.iumrahTabIsActive) private var active
+    @Environment(\.scenePhase) private var scenePhase
     @ScaledMetric(relativeTo: .body) private var panelHeight: CGFloat = 310
     @EnvironmentObject private var settings: AppSettingsStore
     @AppStorage("iumrah.booking.travelInfo.city") private var selectedCityRaw = IumrahHolyCity.makkah.rawValue
@@ -179,7 +181,8 @@ struct JourneyTravelInfoView: View {
             }
             .accessibilityHidden(true)
         }
-        .task(id: city.rawValue) {
+        .task(id: active && scenePhase == .active ? city.rawValue : nil) {
+            guard active, scenePhase == .active else { return }
             await model.refresh(city: city)
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(900))

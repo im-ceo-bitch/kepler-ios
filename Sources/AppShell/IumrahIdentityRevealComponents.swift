@@ -1,154 +1,189 @@
 import SwiftUI
+import CoreImage
+import CoreImage.CIFilterBuiltins
+import PassKit
 
-struct IumrahIdentityUnlockSheet: View {
-    let language: AppSettingsStore.Language
-    let onContinue: () -> Void
-
+/// Kept outside the root's view tree. A switch of account invalidates the
+/// presentation, its public link, generated QR and any in-flight Wallet pass.
+struct IumrahIdentityCardScreen: View {
+    let owner: String
+    @EnvironmentObject private var account: IumrahAccountStore
+    @EnvironmentObject private var settings: AppSettingsStore
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var back = false
+    @State private var qr: CGImage?
+    @State private var qrFailed = false
+    @State private var copied = false
+    @State private var pass: PKPass?
+    @State private var showPass = false
+    @State private var preparingPass = false
+    @State private var walletAlertMessage: String?
+
+    private var identifier: String {
+        let digits = owner.filter(\.isNumber)
+        guard !digits.isEmpty else { return owner }
+        return String(repeating: "0", count: max(0, 8 - digits.count)) + digits
+    }
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 22) {
-                Spacer(minLength: 10)
-
-                ZStack {
-                    RoundedRectangle(cornerRadius: 28, style: .continuous)
-                        .fill(Color.black)
-                        .frame(width: 106, height: 82)
-                    Image(systemName: "person.text.rectangle.fill")
-                        .font(.system(size: 36, weight: .semibold))
-                        .foregroundStyle(.white)
-                }
-
-                VStack(spacing: 9) {
-                    Text(title)
-                        .font(IumrahType.sectionTitle)
-
-                        .multilineTextAlignment(.center)
-
-                    Text(bodyText)
-                        .font(.system(size: 15.5, weight: .regular, design: .default))
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-
-                VStack(spacing: 10) {
-                    benefit(icon: "qrcode", text: benefitID)
-                    benefit(icon: "wallet.pass.fill", text: benefitWallet)
-                    benefit(icon: "suitcase.fill", text: benefitTrips)
-                }
-                .frame(maxWidth: .infinity)
-
-                Button {
-                    dismiss()
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.28) {
-                        onContinue()
+            ScrollView {
+                if let profile = account.account, profile.iumrahID == owner {
+                    VStack(spacing: 22) {
+                        Button {
+                            IumrahHaptics.selection()
+                            back.toggle()
+                        } label: {
+                            ZStack {
+                                front(profile).opacity(back ? 0 : 1).accessibilityHidden(back)
+                                reverse
+                                    .rotation3DEffect(.degrees(reduceMotion ? 0 : 180), axis: (x: 0, y: 1, z: 0))
+                                    .opacity(back ? 1 : 0).accessibilityHidden(!back)
+                            }
+                            .frame(maxWidth: .infinity, minHeight: 248)
+                            .padding(18)
+                            .iumrahSurface()
+                            .rotation3DEffect(.degrees(back && !reduceMotion ? 180 : 0), axis: (x: 0, y: 1, z: 0))
+                            .animation(reduceMotion ? nil : .spring(response: 0.52, dampingFraction: 0.82), value: back)
+                        }
+                        .buttonStyle(.plain)
+                        Text(copied ? tr("ID copied", "ID скопирован", "ID nusxalandi", "ID нусхаланди")
+                             : tr("Tap the card to flip it", "Нажмите на карту, чтобы перевернуть", "Kartani aylantirish uchun bosing", "Картани айлантириш учун босинг"))
+                            .font(.subheadline).foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
+                        if PKPassLibrary.isPassLibraryAvailable() && PKAddPassesViewController.canAddPasses() {
+                            IumrahAddToWalletButton { preparingPass = true }
+                                .frame(height: IumrahDesign.controlHeight)
+                                .fixedSize(horizontal: true, vertical: false)
+                                .disabled(preparingPass)
+                            if preparingPass { ProgressView() }
+                        }
                     }
-                } label: {
-                    HStack(spacing: 10) {
-
-                        Text(primaryCTA)
-
-
-                    }
+                    .frame(maxWidth: 480)
+                    .padding(IumrahDesign.pagePadding)
+                    .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(IumrahPrimaryButtonStyle())
-
-                Spacer(minLength: 0)
             }
-            .padding(.horizontal, 24)
-            .padding(.bottom, 20)
-            .background(Color.iumrahPageBackground.ignoresSafeArea())
+            .navigationTitle("iumrah ID")
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItem(placement: .topBarLeading) {
                     Button {
-                        dismiss()
-                    } label: {
-                        Image(systemName: "xmark")
-                    }
+                        UIPasteboard.general.string = identifier
+                        IumrahHaptics.success()
+                        copied = true
+                    } label: { Image(systemName: "doc.on.doc") }
+                    .accessibilityLabel(tr("Copy ID", "Скопировать ID", "ID ni nusxalash", "ID ни нусхалаш"))
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(IumrahNavigationCopy.close(settings.language)) { dismiss() }
                 }
             }
         }
-        .presentationDetents([.medium])
-        .presentationDragIndicator(.visible)
+        .task(id: account.bearerToken) { await prepareCode() }
+        .task(id: copied) {
+            guard copied else { return }
+            do { try await Task.sleep(for: .seconds(1.8)); copied = false } catch { return }
+        }
+        .task(id: preparingPass) { if preparingPass { await addIdentityToWallet() } }
+        .sheet(isPresented: $showPass, onDismiss: { pass = nil }) {
+            if let pass, account.iumrahID == owner {
+                IumrahAddPassesView(pass: pass, isPresented: $showPass).ignoresSafeArea()
+            }
+        }
+        .alert("Apple Wallet", isPresented: Binding(get: { walletAlertMessage != nil },
+                                                  set: { if !$0 { walletAlertMessage = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: { Text(walletAlertMessage ?? "") }
     }
 
-    private func benefit(icon: String, text: String) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: icon)
-                .font(.system(size: 15, weight: .semibold))
-                .frame(width: 36, height: 36)
-                .background(Color.primary.opacity(0.055), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            Text(text)
-                .font(.system(size: 14.5, weight: .semibold, design: .default))
-            Spacer(minLength: 0)
+    private func front(_ profile: IumrahAccountProfile) -> some View {
+        VStack(alignment: .leading, spacing: 18) {
+            Text("iumrah ID").font(.title2.bold())
+            Text(IumrahProfileSummary.name(profile) ?? "—").font(.title3.bold())
+            VStack(alignment: .leading, spacing: 4) {
+                Text("UMR ID").font(.caption).foregroundStyle(.secondary)
+                Text(verbatim: identifier).font(.title.monospacedDigit().bold())
+            }
+            Text("iumrah.app").font(.caption).foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder private var reverse: some View {
+        VStack(spacing: 12) {
+            if let qr {
+                Image(decorative: qr, scale: 1)
+                    .interpolation(.none).resizable().scaledToFit()
+                    .frame(width: 184, height: 184).padding(12)
+                    .background(.white, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            } else if qrFailed {
+                Text(tr("QR code unavailable", "QR-код недоступен", "QR kod mavjud emas", "QR код мавжуд эмас"))
+            } else { ProgressView() }
+            Text(verbatim: identifier).font(.headline.monospacedDigit())
         }
     }
 
-    private var title: String {
-        switch language {
-        case .russian: return "Откройте свою iumrah ID"
-        case .turkish: return TurkishLocalization.phrase("Unlock your iumrah ID")
-        case .arabic: return ArabicLocalization.phrase("Unlock your iumrah ID")
-        case .indonesian, .malay, .english: return "Unlock your iumrah ID"
-        case .uzbek: return "iumrah ID kartangizni oching"
-        case .uzbekCyrillic: return "iumrah ID картангизни очинг"
-        }
+    @MainActor private func prepareCode() async {
+        qr = nil
+        qrFailed = false
+        guard let token = account.bearerToken, account.iumrahID == owner else { dismiss(); return }
+        let signed = try? await account.publicIdentityLink()
+        guard !Task.isCancelled, account.bearerToken == token, account.iumrahID == owner else { return }
+        // Preserve the original public, non-privileged URL when offline.
+        let image = await IumrahIdentityQR.render(signed?.url ?? "https://iumrah.app/id/\(identifier)")
+        guard !Task.isCancelled, account.bearerToken == token, account.iumrahID == owner else { return }
+        qr = image
+        qrFailed = image == nil
     }
 
-    private var bodyText: String {
-        switch language {
-        case .russian: return "Чтобы активировать виртуальную ID-карту iumrah, войдите в существующий аккаунт или зарегистрируйтесь через Apple или Google."
-        case .turkish: return TurkishLocalization.phrase("To activate your virtual iumrah ID, sign in to your account or create one with Apple or Google.")
-        case .arabic: return ArabicLocalization.phrase("To activate your virtual iumrah ID, sign in to your account or create one with Apple or Google.")
-        case .indonesian, .malay, .english: return "To activate your virtual iumrah ID, sign in to your account or create one with Apple or Google."
-        case .uzbek: return "Virtual iumrah ID kartangizni faollashtirish uchun akkauntingizga kiring yoki Apple yoxud Google orqali ro‘yxatdan o‘ting."
-        case .uzbekCyrillic: return "Виртуал iumrah ID картангизни фаоллаштириш учун аккаунтингизга киринг ёки Apple ёхуд Google орқали рўйхатдан ўтинг."
+    @MainActor private func addIdentityToWallet() async {
+        guard let token = account.bearerToken, account.iumrahID == owner else { dismiss(); return }
+        defer { preparingPass = false }
+        do {
+            let data = try await account.walletPassData()
+            guard !Task.isCancelled, token == account.bearerToken, account.iumrahID == owner else { return }
+            pass = try PKPass(data: data)
+            showPass = true
+            IumrahHaptics.soft()
+        } catch {
+            guard !Task.isCancelled, token == account.bearerToken, account.iumrahID == owner else { return }
+            walletAlertMessage = walletErrorText(error)
+            IumrahHaptics.error()
         }
     }
-
-    private var benefitID: String {
-        switch language {
-        case .russian: return "Постоянный восьмизначный iumrah ID"
-        case .turkish: return TurkishLocalization.phrase("Permanent eight-digit iumrah ID")
-        case .arabic: return ArabicLocalization.phrase("Permanent eight-digit iumrah ID")
-        case .indonesian, .malay, .english: return "Permanent eight-digit iumrah ID"
-        case .uzbek: return "Doimiy sakkiz xonali iumrah ID"
-        case .uzbekCyrillic: return "Доимий саккиз хонали iumrah ID"
+    private func walletErrorText(_ error: Error) -> String {
+        if case APIError.server(_, let message) = error,
+           message == "WALLET_PASS_NOT_CONFIGURED" {
+            return tr(
+                "iumrah ID for Apple Wallet is being activated on the server. Please try again later.",
+                "iumrah ID для Apple Wallet ещё активируется на сервере. Попробуйте немного позже.",
+                "Apple Wallet uchun iumrah ID serverda faollashtirilmoqda. Birozdan keyin qayta urinib ko‘ring.",
+                "Apple Wallet учун iumrah ID серверда фаоллаштирилмоқда. Бироздан кейин қайта уриниб кўринг."
+            )
         }
+        return tr(
+            "We could not prepare the Wallet pass right now. Please try again.",
+            "Сейчас не удалось подготовить карту для Wallet. Попробуйте ещё раз.",
+            "Hozir Wallet kartasini tayyorlab bo‘lmadi. Qayta urinib ko‘ring.",
+            "Ҳозир Wallet картасини тайёрлаб бўлмади. Қайта уриниб кўринг."
+        )
     }
 
-    private var benefitWallet: String {
-        switch language {
-        case .russian: return "Добавление цифровой карты в Apple Wallet"
-        case .turkish: return TurkishLocalization.phrase("Add your digital card to Apple Wallet")
-        case .arabic: return ArabicLocalization.phrase("Add your digital card to Apple Wallet")
-        case .indonesian, .malay, .english: return "Add your digital card to Apple Wallet"
-        case .uzbek: return "Raqamli kartani Apple Wallet’ga qo‘shish"
-        case .uzbekCyrillic: return "Рақамли картани Apple Wallet’га қўшиш"
-        }
+    private func tr(_ en: String, _ ru: String, _ uz: String, _ cy: String) -> String {
+        IumrahServiceLabels.text(settings.language, ru, en, uz, cy)
     }
+}
 
-    private var benefitTrips: String {
-        switch language {
-        case .russian: return "Все Ваши поездки привязаны к одной ID"
-        case .turkish: return TurkishLocalization.phrase("All your trips stay linked to one ID")
-        case .arabic: return ArabicLocalization.phrase("All your trips stay linked to one ID")
-        case .indonesian, .malay, .english: return "All your trips stay linked to one ID"
-        case .uzbek: return "Barcha safarlaringiz bitta ID bilan bog‘lanadi"
-        case .uzbekCyrillic: return "Барча сафарларингиз битта ID билан боғланади"
-        }
-    }
+private enum IumrahIdentityQR {
+    private static let context = CIContext()
 
-    private var primaryCTA: String {
-        switch language {
-        case .russian: return "Войти или зарегистрироваться"
-        case .turkish: return TurkishLocalization.phrase("Sign in or register")
-        case .arabic: return ArabicLocalization.phrase("Sign in or register")
-        case .indonesian, .malay, .english: return "Sign in or register"
-        case .uzbek: return "Kirish yoki ro‘yxatdan o‘tish"
-        case .uzbekCyrillic: return "Кириш ёки рўйхатдан ўтиш"
-        }
+    static func render(_ text: String) async -> CGImage? {
+        let generator = CIFilter.qrCodeGenerator()
+        generator.message = Data(text.utf8)
+        generator.correctionLevel = "M"
+        guard let output = generator.outputImage else { return nil }
+        return context.createCGImage(output, from: output.extent)
     }
 }

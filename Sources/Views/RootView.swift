@@ -17,6 +17,24 @@ struct RootView: View {
     @ObservedObject private var quickActions = IumrahQuickActionCenter.shared
     @State private var hasBootstrappedAfterOnboarding = false
     @State private var journeyBootstrapFinished = false
+    @State private var needsForegroundReconciliation = false
+    @State private var lastRegistration: NotificationRegistration?
+    @State private var pendingLinks = Set<String>()
+
+    private struct NotificationRegistration: Equatable {
+        let scope: Int
+        let device: String?
+        let locale: String
+        let credentials: Set<BookingStore.SubscriptionCredential>
+    }
+
+    private struct AccountScope: Equatable {
+        let token: String?
+        let owner: String?
+    }
+    private var accountScope: AccountScope {
+        AccountScope(token: account.bearerToken, owner: account.iumrahID)
+    }
     @State private var isSupportQuickActionDialogPresented = false
     @State private var lastHandledLaunchLink: URL?
     @State private var handledPushRevision = 0
@@ -90,74 +108,32 @@ struct RootView: View {
                 guard !Task.isCancelled else { return }
 
                 await bootstrapAfterOnboardingIfNeeded()
-                #if os(iOS) && !targetEnvironment(macCatalyst) && canImport(ActivityKit)
-                await IumrahFlightActivityManager.shared.reconcile(bookings.journeySessions(accountToken: account.bearerToken))
-                #endif
-                clientNotifications.bindScope(accountToken: account.bearerToken, sessions: bookings.journeySessions(accountToken: account.bearerToken))
-                clientNotifications.syncBookingReceipts(bookings.journeySessions(accountToken: account.bearerToken), language: settings.language)
-                syncWidgets()
-                await push.ensureAuthorizationForClientNotifications()
-                await syncPushSubscriptions()
-                await syncClientNotifications()
-                handleOpenedPushIfNeeded()
-                resolveExternalBookingIfAuthorized()
             }
             .onChange(of: push.deviceToken) { _, _ in
-                guard hasCompletedOnboarding else { return }
-                Task {
-                    await syncPushSubscriptions()
-                    await syncClientNotifications()
-                }
+                guard journeyBootstrapFinished else { return }
+                Task { await synchronizeNotifications() }
             }
             .onChange(of: bookings.sessions) { _, _ in
-                #if os(iOS) && !targetEnvironment(macCatalyst) && canImport(ActivityKit)
-                if journeyBootstrapFinished { Task { await IumrahFlightActivityManager.shared.reconcile(bookings.journeySessions(accountToken: account.bearerToken)) } }
-                #endif
-                clientNotifications.bindScope(accountToken: account.bearerToken, sessions: bookings.journeySessions(accountToken: account.bearerToken))
-                clientNotifications.syncBookingReceipts(bookings.journeySessions(accountToken: account.bearerToken), language: settings.language)
-                handleOpenedPushIfNeeded()
-                resolveExternalBookingIfAuthorized()
-                syncWidgets()
-                quickActions.refreshShortcutItems(language: settings.language, activeBooking: currentJourneyForShortcut)
-                Task {
-                    await linkLocalBookingsToAccount()
-                    guard hasCompletedOnboarding else { return }
-                    await push.ensureAuthorizationForClientNotifications()
-                    await syncPushSubscriptions()
-                    await syncClientNotifications()
-                }
+                bookingSessionsChanged()
+            }
+            .onChange(of: bookings.accountTripsRestoreState) { _, state in
+                guard state == .loaded || state == .failed, journeyBootstrapFinished else { return }
+                if notificationRegistration == lastRegistration { scheduleJourneyNotifications() }
+                else { Task { await synchronizeNotifications() } }
             }
             .onChange(of: account.account) { oldAccount, newAccount in
                 #if os(iOS) && !targetEnvironment(macCatalyst) && canImport(ActivityKit)
                 if oldAccount?.iumrahID != newAccount?.iumrahID { Task { await IumrahFlightActivityManager.shared.stopAll() } }
                 #endif
-                bookings.setAccountToken(account.bearerToken, owner: account.iumrahID)
-                clientNotifications.bindScope(accountToken: account.bearerToken, sessions: bookings.journeySessions(accountToken: account.bearerToken))
-                syncLocalProfileFromAccount()
+                settings.syncAccountAutofill(from: oldAccount, to: newAccount)
                 syncWidgets()
-                Task { await syncClientNotifications() }
-                guard newAccount != nil, let token = account.bearerToken else {
-                    if let id = chrome.requestedBookingID, bookings.booking(id: id) == nil { chrome.requestedBookingID = nil }
-                    if let key = chrome.requestedChatBookingID, !bookings.canUseCareChat(for: key) { chrome.requestedChatBookingID = nil }
-                    return
-                }
-                Task {
-                    await bookings.restoreAccountTrips(token: token)
-                    await linkLocalBookingsToAccount()
-                    await syncPushSubscriptions()
-                    await syncClientNotifications()
-                }
             }
             .onChange(of: settings.language.rawValue) { _, _ in
                 syncWidgets()
-                clientNotifications.bindScope(accountToken: account.bearerToken, sessions: bookings.journeySessions(accountToken: account.bearerToken))
-                clientNotifications.syncBookingReceipts(bookings.journeySessions(accountToken: account.bearerToken), language: settings.language)
+                updateLocalNotifications()
                 quickActions.refreshShortcutItems(language: settings.language, activeBooking: currentJourneyForShortcut)
-                guard hasCompletedOnboarding else { return }
-                Task {
-                    await syncPushSubscriptions()
-                    await syncClientNotifications()
-                }
+                guard journeyBootstrapFinished else { return }
+                Task { await synchronizeNotifications() }
             }
             .onChange(of: hasCompletedOnboarding) { _, completed in
                 guard completed else { return }
@@ -166,20 +142,16 @@ struct RootView: View {
                     await IumrahIntelligence.shared.record("onboarding_completed", screen: "onboarding")
                     await IumrahIntelligence.shared.screenChanged(to: telemetryName(for: chrome.currentTab))
                 }
-                Task {
-                    await bootstrapAfterOnboardingIfNeeded()
-                    syncWidgets()
-                    await push.ensureAuthorizationForClientNotifications()
-                    await syncPushSubscriptions()
-                    await syncClientNotifications()
-                    handleOpenedPushIfNeeded()
-                }
+                Task { await bootstrapAfterOnboardingIfNeeded() }
             }
             .onChange(of: push.eventRevision) { _, _ in
                 guard hasCompletedOnboarding else { return }
                 Task {
                     if let event = push.lastEvent, event.type.hasPrefix("chat_") {
-                        if let key = bookings.careChatKey(for: event) { _ = try? await bookings.loadChat(for: key) }
+                        // An open conversation already owns this event and its sound.
+                        if let key = bookings.careChatKey(for: event), push.activeChatBookingID != key {
+                            _ = try? await bookings.loadChat(for: key)
+                        }
                     } else {
                         await bookings.refreshAll()
                         await clientNotifications.refresh(accountToken: account.bearerToken)
@@ -229,7 +201,11 @@ struct RootView: View {
                 handleDeepLink(url)
             }
             .onChange(of: scenePhase) { _, phase in
-                if phase == .background { bookings.returnToActualJourney() }
+                if phase == .background {
+                    bookings.returnToActualJourney()
+                    needsForegroundReconciliation = journeyBootstrapFinished
+                    lastRegistration = nil
+                }
                 let screen = telemetryScreen
                 Task {
                     switch phase {
@@ -244,14 +220,6 @@ struct RootView: View {
                 #endif
                 quickActions.refreshShortcutItems(language: settings.language, activeBooking: currentJourneyForShortcut)
                 syncWidgets()
-                Task {
-                    await push.refreshAndRegisterIfAllowed()
-                    // Retry booking-scoped chat push registration whenever the app
-                    // returns to foreground. Previously a transient registration
-                    // failure could remain silent until another unrelated state change.
-                    await syncPushSubscriptions()
-                    await syncClientNotifications()
-                }
             }
     }
 
@@ -304,6 +272,9 @@ struct RootView: View {
                                 .toolbarBackground(Color.iumrahPageBackground, for: .navigationBar)
                                 .toolbarBackground(.visible, for: .navigationBar)
                         }
+                    } else if IumrahNativeTab(route.tab) != nil {
+                        legacyTabScreen(for: route.tab)
+                            .environment(\.iumrahCloseTabCover, { legacyDestination = nil })
                     } else {
                         VStack(spacing: 0) {
                             HStack {
@@ -331,11 +302,8 @@ struct RootView: View {
                     bookings.selectJourneyBooking(id: id)
                 }
             }
-            .onChange(of: account.bearerToken) { _, token in
-                bookings.setAccountToken(token, owner: account.iumrahID)
-                if let token, hasCompletedOnboarding {
-                    Task { await bookings.restoreAccountTrips(token: token) }
-                }
+            .onChange(of: accountScope) { _, scope in
+                accountScopeChanged(scope)
             }
             .onChange(of: bookings.journeySnapshot.actualBookingID) { _, _ in
                 quickActions.refreshShortcutItems(language: settings.language, activeBooking: currentJourneyForShortcut)
@@ -343,20 +311,7 @@ struct RootView: View {
             }
             .task(id: journeyBootstrapFinished && scenePhase == .active) {
                 guard journeyBootstrapFinished, scenePhase == .active else { return }
-                // Restore the account list after returning to the foreground. Poll
-                // only real status GETs while active, independent of the open tab.
-                if let token = account.bearerToken { await bookings.restoreAccountTrips(token: token) }
-                while !Task.isCancelled {
-                    await bookings.refreshJourneyStatuses()
-                    if !bookings.journeySnapshot.presentation.isPreview {
-                        await IumrahJourneyNotificationSync.shared.synchronize(sessions: bookings.journeySessions(accountToken: account.bearerToken), token: push.deviceToken)
-                    }
-                    do { try await Task.sleep(for: .seconds(60)) } catch { break }
-                    guard !Task.isCancelled else { break }
-                    if bookings.accountTripsRestoreState == .failed, let token = account.bearerToken {
-                        await bookings.restoreAccountTrips(token: token)
-                    }
-                }
+                await maintainActiveJourneys()
             }
     }
 
@@ -557,52 +512,150 @@ struct RootView: View {
     private func bootstrapAfterOnboardingIfNeeded() async {
         guard !hasBootstrappedAfterOnboarding else { return }
         hasBootstrappedAfterOnboarding = true
-        defer { journeyBootstrapFinished = true }
 
         // Keep the cinematic first launch independent from account/network restoration.
         // This prevents stale sessions or slow network calls from competing with the intro.
         bookings.setAccountToken(account.bearerToken, owner: account.iumrahID)
         await account.restore()
-        syncLocalProfileFromAccount()
+        settings.syncAccountAutofill(to: account.account)
         bookings.setAccountToken(account.bearerToken, owner: account.iumrahID)
 
-        if let token = account.bearerToken {
-            await bookings.restoreAccountTrips(token: token)
-            await linkLocalBookingsToAccount()
+        let initialScope = accountScope
+        await bookings.refreshTrips()
+        if accountScope == initialScope { await linkLocalBookingsToAccount() }
+        #if os(iOS) && !targetEnvironment(macCatalyst) && canImport(ActivityKit)
+        await IumrahFlightActivityManager.shared.reconcile(bookings.journeySessions(accountToken: account.bearerToken))
+        #endif
+        syncWidgets()
+        await push.ensureAuthorizationForClientNotifications()
+        journeyBootstrapFinished = true
+        // Login may have completed while session restoration or the system
+        // authorization prompt was suspended.
+        if initialScope != accountScope { accountScopeChanged(accountScope) }
+        else { await synchronizeNotifications() }
+        handleOpenedPushIfNeeded()
+        resolveExternalBookingIfAuthorized()
+    }
+
+    @MainActor
+    private func accountScopeChanged(_ scope: AccountScope) {
+        lastRegistration = nil
+        pendingLinks.removeAll()
+        bookings.setAccountToken(scope.token, owner: scope.owner)
+        updateLocalNotifications()
+        if scope.token == nil {
+            if let id = chrome.requestedBookingID, bookings.booking(id: id) == nil { chrome.requestedBookingID = nil }
+            if let key = chrome.requestedChatBookingID, !bookings.canUseCareChat(for: key) { chrome.requestedChatBookingID = nil }
         }
-
-        await bookings.refreshAll()
+        guard journeyBootstrapFinished else { return }
+        Task {
+            guard accountScope == scope else { return }
+            if scope.token != nil {
+                if bookings.accountTripsRestoreState == .notRequested {
+                    await bookings.refreshTrips()
+                } else if bookings.accountTripsRestoreState == .loading, let token = scope.token {
+                    await bookings.restoreAccountTrips(token: token)
+                }
+                guard accountScope == scope else { return }
+                await linkLocalBookingsToAccount()
+            }
+            guard accountScope == scope else { return }
+            await synchronizeNotifications()
+        }
     }
 
     @MainActor
-    private func syncPushSubscriptions() async {
-        guard let token = push.deviceToken, !token.isEmpty else { return }
-        await syncClientNotifications()
-        await bookings.syncPushSubscriptions(deviceToken: token, locale: settings.language.rawValue)
+    private func bookingSessionsChanged() {
+        #if os(iOS) && !targetEnvironment(macCatalyst) && canImport(ActivityKit)
+        if journeyBootstrapFinished { Task { await IumrahFlightActivityManager.shared.reconcile(bookings.journeySessions(accountToken: account.bearerToken)) } }
+        #endif
+        updateLocalNotifications()
+        handleOpenedPushIfNeeded()
+        resolveExternalBookingIfAuthorized()
+        syncWidgets()
+        quickActions.refreshShortcutItems(language: settings.language, activeBooking: currentJourneyForShortcut)
+        guard journeyBootstrapFinished, bookings.accountTripsRestoreState != .loading else { return }
+        // Status-only changes update local reminders. Only changes in the
+        // authorization scope should trigger linking and push registration.
+        if notificationRegistration != lastRegistration {
+            Task {
+                await linkLocalBookingsToAccount()
+                await synchronizeNotifications()
+            }
+        } else {
+            scheduleJourneyNotifications()
+        }
     }
 
     @MainActor
-    private func syncClientNotifications() async {
+    private func maintainActiveJourneys() async {
+        // A system prompt can temporarily make the app inactive. Only a genuine
+        // background return needs a foreground retry, never a tab transition.
+        if needsForegroundReconciliation {
+            await push.refreshAndRegisterIfAllowed()
+            await bookings.refreshJourneyStatuses(restoringAccount: true)
+            guard !Task.isCancelled else { return }
+            needsForegroundReconciliation = false
+            await synchronizeNotifications()
+        }
+        while !Task.isCancelled {
+            do { try await Task.sleep(for: .seconds(60)) } catch { break }
+            guard !Task.isCancelled else { break }
+            await bookings.refreshJourneyStatuses(restoringAccount: bookings.accountTripsRestoreState == .failed)
+            guard !Task.isCancelled else { break }
+            if !bookings.journeySnapshot.presentation.isPreview {
+                await IumrahJourneyNotificationSync.shared.synchronize(sessions: bookings.journeySessions(accountToken: account.bearerToken), token: push.deviceToken)
+            }
+        }
+    }
+
+    @MainActor
+    private func updateLocalNotifications() {
         let scoped = bookings.journeySessions(accountToken: account.bearerToken)
         clientNotifications.bindScope(accountToken: account.bearerToken, sessions: scoped)
         clientNotifications.syncBookingReceipts(scoped, language: settings.language)
-        if !bookings.journeySnapshot.presentation.isPreview {
-            let scope = clientNotifications.scopeRevision
-            Task { @MainActor in
-                guard scope == clientNotifications.scopeRevision else { return }
-                await IumrahJourneyReminderScheduler.syncDelivered()
-                guard scope == clientNotifications.scopeRevision else { return }
-                await IumrahJourneyReminderScheduler.synchronize(scoped, itineraries: bookings.reminderItineraries, operationalResults: bookings.travelOperationalResults)
-                guard scope == clientNotifications.scopeRevision else { return }
-                await IumrahJourneyNotificationSync.shared.synchronize(sessions: scoped, token: push.deviceToken)
-            }
+    }
+
+    @MainActor
+    private func scheduleJourneyNotifications() {
+        guard !bookings.journeySnapshot.presentation.isPreview else { return }
+        let scope = clientNotifications.scopeRevision
+        Task { @MainActor in
+            guard scope == clientNotifications.scopeRevision else { return }
+            await IumrahJourneyReminderScheduler.syncDelivered()
+            guard scope == clientNotifications.scopeRevision else { return }
+            let scoped = bookings.journeySessions(accountToken: account.bearerToken)
+            await IumrahJourneyReminderScheduler.synchronize(scoped, itineraries: bookings.reminderItineraries, operationalResults: bookings.travelOperationalResults)
+            guard scope == clientNotifications.scopeRevision else { return }
+            await IumrahJourneyNotificationSync.shared.synchronize(sessions: scoped, token: push.deviceToken)
         }
+    }
+
+    private var notificationRegistration: NotificationRegistration {
+        NotificationRegistration(scope: clientNotifications.scopeRevision, device: push.deviceToken,
+                                 locale: settings.language.rawValue,
+                                 credentials: Set(bookings.sessions.map(BookingStore.SubscriptionCredential.init)))
+    }
+
+    @MainActor
+    private func synchronizeNotifications() async {
+        guard journeyBootstrapFinished, !needsForegroundReconciliation,
+              bookings.accountTripsRestoreState != .loading else { return }
+        updateLocalNotifications()
+        let inputs = notificationRegistration
+        guard inputs != lastRegistration else { return }
+        lastRegistration = inputs
+        scheduleJourneyNotifications()
+        let device = inputs.device
+        let locale = inputs.locale
         await clientNotifications.sync(
-            deviceToken: push.deviceToken,
+            deviceToken: device,
             accountToken: account.bearerToken,
-            hasTrip: !bookings.sessions.isEmpty,
-            locale: settings.language.rawValue
+            hasTrip: !bookings.journeyScopedSessions.isEmpty,
+            locale: locale
         )
+        guard inputs == notificationRegistration, let device, !device.isEmpty else { return }
+        await bookings.syncPushSubscriptions(deviceToken: device, locale: locale)
     }
 
     @MainActor
@@ -681,42 +734,25 @@ struct RootView: View {
     @MainActor
     private func linkLocalBookingsToAccount() async {
         guard account.isAuthenticated else { return }
+        let scope = accountScope
         for session in bookings.sessions {
+            guard accountScope == scope, !Task.isCancelled else { return }
+            guard !bookings.hasVerifiedAccountTrip(session.id) else { continue }
             // A restored profile may coexist with older guest bookings on this device.
             // Never attach those to a different person merely because they are local.
             guard let owner = session.displayPilgrimID, let current = account.iumrahID,
                   IumrahSeamlessBookingPolicy.sameIdentity(owner, current) else { continue }
             let bookingToken = session.accessToken.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !bookingToken.isEmpty else { continue }
-            if let linked = try? await account.linkBooking(bookingID: session.id, bookingToken: bookingToken) {
+            guard !bookingToken.isEmpty, pendingLinks.insert(session.id).inserted else { continue }
+            defer { if accountScope == scope { pendingLinks.remove(session.id) } }
+            if let linked = try? await account.linkBooking(bookingID: session.id, bookingToken: bookingToken),
+               linked.ok, accountScope == scope, !Task.isCancelled,
+               bookings.booking(id: session.id)?.accessToken == session.accessToken,
+               IumrahSeamlessBookingPolicy.sameIdentity(linked.pilgrimID, current) {
                 bookings.applyCanonicalLink(linked, to: session.id)
             }
         }
     }
-
-    @MainActor
-    private func syncLocalProfileFromAccount() {
-        guard let profile = account.account else { return }
-        if settings.firstName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            settings.firstName = profile.firstName
-        }
-        if settings.lastName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            settings.lastName = profile.lastName
-        }
-        if settings.phone.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            settings.phone = profile.phone
-        }
-        if settings.email.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            settings.email = profile.email
-        }
-        if settings.telegram.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            settings.telegram = profile.telegram
-        }
-        if settings.whatsapp.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            settings.whatsapp = profile.whatsapp.isEmpty ? profile.phone : profile.whatsapp
-        }
-    }
-
 
     private var telemetryScreen: String {
         hasCompletedOnboarding ? telemetryName(for: chrome.currentTab) : "onboarding"
@@ -850,8 +886,7 @@ struct RootView: View {
     }
 
     private func retryJourneyState() async {
-        if let token = account.bearerToken { await bookings.restoreAccountTrips(token: token) }
-        await bookings.refreshJourneyStatuses()
+        await bookings.refreshJourneyStatuses(restoringAccount: true)
     }
 
     @ViewBuilder

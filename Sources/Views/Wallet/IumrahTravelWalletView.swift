@@ -21,7 +21,7 @@ struct IumrahWalletTripsView: View {
                     }.buttonStyle(.plain)
                 }
             }.padding(IumrahDesign.pagePadding)
-        }.navigationTitle("Документы путешествий").navigationBarTitleDisplayMode(.inline).toolbar(.hidden, for: .tabBar)
+        }.navigationTitle(IumrahAccountCopy.documents(settings.language)).navigationBarTitleDisplayMode(.inline).toolbar(.hidden, for: .tabBar)
     }
 }
 

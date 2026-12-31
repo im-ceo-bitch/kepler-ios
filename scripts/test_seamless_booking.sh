@@ -20,9 +20,11 @@ status=(r/'Views/Booking/PilgrimCheckoutView.swift').read_text().split('private 
 assert 'if accountMatchesTrip' in status and 'IumrahBookingAccessCard' in status
 assert 'activationCard(checkout)' not in status and 'loginCard(checkout)' not in status
 profile=(r/'AppShell/IumrahAccountView.swift').read_text().split('var body: some View',1)[1].split('private var accountHeader',1)[0]
-assert 'seamlessGuestProfile' in profile and 'compactGuestActions' in profile and 'IumrahFindBookingView()' in (r/'AppShell/IumrahAccountView.swift').read_text()
-assert 'loginCard\n' not in profile
-root=(r/'Views/RootView.swift').read_text().split('private func linkLocalBookingsToAccount()',1)[1].split('private func syncLocalProfileFromAccount()',1)[0]
+assert 'IumrahGuestAccessForm()' in profile and 'IumrahFindBookingView()' not in profile
+assert 'IumrahFindBookingView()' in (r/'Views/Tabs/BookingsHomeView.swift').read_text()
+assert 'IumrahFindBookingView()' in (r/'AppShell/IumrahAdaptivePageView.swift').read_text()
+assert 'confirmPhoneLogin(' in (r/'AppShell/IumrahGuestAccessForm.swift').read_text()
+root=(r/'Views/RootView.swift').read_text().split('private func linkLocalBookingsToAccount()',1)[1].split('\n    }',1)[0]
 assert 'sameIdentity(owner, current)' in root
 access=(r/'Views/Booking/IumrahBookingAccessCard.swift').read_text()
 assert 'guard isMissingProfile(error), let target, !target.accessToken.isEmpty' in access

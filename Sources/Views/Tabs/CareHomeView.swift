@@ -1,29 +1,47 @@
 import SwiftUI
 
+extension IumrahCareContacts {
+    static let shared = IumrahCareContacts(supportPhone: IumrahQuickActionCenter.shared.supportPhoneNumber) {
+        guard let profile = try await ChatService().loadCareProfile() else { return nil }
+        return Channels(phone: profile.phoneUZ, telegram: profile.telegram, whatsApp: profile.whatsapp)
+    }
+}
+
 struct CareHomeView: View {
-    private let directCarePhone = "+998508898845"
+    @Environment(\.iumrahTabIsActive) private var activeTab
+    @Environment(\.iumrahObserverNavigation) private var observer
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.openURL) private var openURL
     @Environment(\.iumrahAdaptiveLayout) private var adaptiveLayout
     @EnvironmentObject private var bookings: BookingStore
     @EnvironmentObject private var chrome: AppChromeStore
     @EnvironmentObject private var settings: AppSettingsStore
+    @EnvironmentObject private var account: IumrahAccountStore
 
-    @State private var showHeaderChat = false
+    private var contacts: IumrahCareContacts { .shared }
     @State private var showDiscoveryCareRequest = false
     @State private var openedChatBookingID: String?
     @State private var lastHandledChatRoute: Int?
-    @State private var careProfile: IumrahPublicProfile?
-    @State private var isLoadingCareProfile = false
-    @AppStorage("iumrah.care.cachedPhoneSA") private var cachedPhoneSA = ""
-    @AppStorage("iumrah.care.cachedPhoneUZ") private var cachedPhoneUZ = "+998 50 889 88 45"
-    @AppStorage("iumrah.care.cachedTelegram") private var cachedTelegram = "@saudiclub966"
 
-    private var chatAvailable: Bool { bookings.defaultCareChatKey != nil }
+    private var chatAvailable: Bool { bookings.canUseCareChat }
 
     private func openDefaultChat() {
         guard let key = bookings.defaultCareChatKey else { return }
         openedChatBookingID = key
-        showHeaderChat = true
+    }
+
+    // An incoming route can arrive before its authorizing booking is restored.
+    // Compare only the route/access state, not every field of every booking.
+    private var requestedChatRevision: Int? {
+        guard activeTab, !observer, chrome.currentTab == .care,
+              lastHandledChatRoute != chrome.chatRouteRevision,
+              let id = chrome.requestedChatBookingID, bookings.canUseCareChat(for: id) else { return nil }
+        return chrome.chatRouteRevision
+    }
+
+    private var chatAccessRevoked: Bool {
+        guard let key = openedChatBookingID else { return false }
+        return !bookings.canUseCareChat(for: key)
     }
 
     private var careActions: some View {
@@ -36,8 +54,8 @@ struct CareHomeView: View {
         ]
         return IumrahHeaderPills(
             labels: labels,
-            symbols: ["phone.fill", "paperplane.fill", "message.fill", "person.crop.circle"],
-            enabled: [!preferredPhone.isEmpty, telegramURL != nil, chatAvailable, true]
+            symbols: ["phone", "paperplane", "message", "person.crop.circle"],
+            enabled: [contacts.phoneURL != nil, contacts.telegramURL != nil, chatAvailable, true]
         ) { index in
             switch index {
             case 0: openPhone()
@@ -50,11 +68,22 @@ struct CareHomeView: View {
     }
 
     var body: some View {
-        IumrahRootScrollingPage(onRefresh: { await refreshCare() }, helpContext: chatAvailable ? "support.active" : "support.no_booking", scrollingRefresh: true, header: {
+        IumrahNativeTabPage(.support, onRefresh: { await refreshCare() },
+                            helpContext: chatAvailable ? "support.active" : "support.no_booking") {
             careActions
-        }, content: {
             VStack(alignment: .leading, spacing: IumrahFoundation.Space.section) {
-                if adaptiveLayout.isWide {
+                if contacts.failed {
+                    IumrahDiscoveryStatus(
+                        kind: .failed, title: IumrahNavigationCopy.text(
+                            settings.language, "Не удалось обновить контакты", "Couldn’t update contact details",
+                            "Kontaktlar yangilanmadi", "Контактлар янгиланмади", "تعذر تحديث بيانات الاتصال",
+                            "İletişim bilgileri güncellenemedi", "Kontak gagal diperbarui", "Maklumat hubungan gagal dikemas kini"
+                        ), symbol: "arrow.clockwise", actionTitle: L10n.text("retry", settings.language)
+                    ) {
+                        Task { await contacts.load(refresh: true) }
+                    }
+                }
+                if adaptiveLayout.isWide && !typeSize.isAccessibilitySize {
                     HStack(alignment: .top, spacing: IumrahFoundation.Space.section) {
                         careHero.frame(maxWidth: 470)
                         VStack(alignment: .leading, spacing: IumrahFoundation.Space.section) {
@@ -73,38 +102,36 @@ struct CareHomeView: View {
             .padding(.horizontal, IumrahDesign.pagePadding)
             .padding(.bottom, IumrahFoundation.Space.section)
             .frame(maxWidth: .infinity, alignment: .topLeading)
-        })
-        .background(Color.iumrahPageBackground.ignoresSafeArea(edges: .bottom))
-        .navigationDestination(isPresented: $showDiscoveryCareRequest) { IumrahCareRequestView().toolbar(.hidden, for: .tabBar) }
-        .navigationDestination(isPresented: $showHeaderChat) {
-            if let key = openedChatBookingID, bookings.canUseCareChat(for: key) {
+        }
+        .navigationDestination(isPresented: $showDiscoveryCareRequest) {
+            IumrahCareRequestView().toolbar(.hidden, for: .tabBar)
+        }
+        .navigationDestination(item: $openedChatBookingID) { key in
+            if bookings.canUseCareChat(for: key) {
                 BookingChatView(bookingID: key).id(key).toolbar(.hidden, for: .tabBar)
             } else {
-                ContentUnavailableView("Чат будет доступен после бронирования", systemImage: "message")
+                ContentUnavailableView(
+                    tr("Chat available after booking", "Чат доступен после бронирования", "Chat brondan keyin", "Чат брондан кейин"),
+                    systemImage: "message"
+                )
             }
         }
-        .navigationTitle("")
-        .navigationBarTitleDisplayMode(.inline)
-        .onChange(of: chrome.chatRouteRevision) { _, _ in openRequestedChat() }
-        .onAppear { openRequestedChat() }
-        .onChange(of: bookings.defaultCareChatKey) { _, _ in openRequestedChat() }
-        .onChange(of: bookings.sessions) { _, _ in
-            if let key = openedChatBookingID, !bookings.canUseCareChat(for: key) {
-                showHeaderChat = false; openedChatBookingID = nil
-            }
-            openRequestedChat()
+        .onChange(of: account.iumrahID) { _, _ in
+            // An unsent request may contain the previous user's private contacts.
+            showDiscoveryCareRequest = false
         }
-        .onChange(of: showHeaderChat) { _, shown in if !shown { openedChatBookingID = nil } }
-        .task {
-            await refreshCare()
+        .onChange(of: chatAccessRevoked) { _, revoked in
+            if revoked { openedChatBookingID = nil }
         }
-    }
-
-    private func openRequestedChat() {
-        guard chrome.currentTab == .care, lastHandledChatRoute != chrome.chatRouteRevision, let id = chrome.requestedChatBookingID, bookings.canUseCareChat(for: id) else { return }
-        openedChatBookingID = bookings.careChatKey(for: id)
-        lastHandledChatRoute = chrome.chatRouteRevision
-        showHeaderChat = true
+        .onChange(of: requestedChatRevision, initial: true) { _, revision in
+            guard let revision, let id = chrome.requestedChatBookingID, bookings.canUseCareChat(for: id) else { return }
+            lastHandledChatRoute = revision
+            openedChatBookingID = bookings.careChatKey(for: id)
+        }
+        .task(id: activeTab) {
+            guard activeTab || observer else { return }
+            await contacts.load()
+        }
     }
 
     // MARK: - Care hero
@@ -118,10 +145,11 @@ struct CareHomeView: View {
                 }
                 .clipped()
 
-            VStack(alignment: .leading, spacing: 18) {
-                VStack(alignment: .leading, spacing: 7) {
+            VStack(alignment: .leading, spacing: IumrahFoundation.Space.section) {
+                VStack(alignment: .leading, spacing: IumrahFoundation.Space.xs) {
                     Text("iumrah Care")
                         .font(IumrahType.sectionTitle)
+                        .accessibilityAddTraits(.isHeader)
 
                     Text(tr(
                         "Help before, during and after your journey",
@@ -150,12 +178,11 @@ struct CareHomeView: View {
     }
 
     private var lockedChatNote: some View {
-        HStack(alignment: .top, spacing: 11) {
-            Image(systemName: "lock.fill")
-                .font(.system(size: 13, weight: .semibold))
+        HStack(alignment: .top, spacing: IumrahFoundation.Space.sm) {
+            Image(systemName: "lock")
+                .font(.body.weight(.medium))
                 .foregroundStyle(.secondary)
-                .frame(width: 30, height: 30)
-                .background(Color.iumrahPageBackground, in: Circle())
+                .accessibilityHidden(true)
 
             Text(tr(
                 "One-to-one Care chat opens automatically when you have an active booking. Until then, you can call us or write in Telegram.",
@@ -168,15 +195,14 @@ struct CareHomeView: View {
             .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 2)
     }
 
     // MARK: - Topics
 
     private var helpTopics: some View {
-        VStack(alignment: .leading, spacing: 15) {
-            sectionTitle(
-                tr("How we can help", "Чем мы можем помочь", "Nimada yordam bera olamiz", "Нимада ёрдам бера оламиз"),
+        VStack(alignment: .leading, spacing: IumrahFoundation.Space.sm) {
+            IumrahFoundationSectionTitle(
+                title: tr("How we can help", "Чем мы можем помочь", "Nimada yordam bera olamiz", "Нимада ёрдам бера оламиз"),
                 subtitle: tr(
                     "One place for the practical parts of your journey.",
                     "Один контакт для практических вопросов по вашей поездке.",
@@ -188,9 +214,9 @@ struct CareHomeView: View {
             VStack(spacing: 0) {
                 helpTopicRow(icon: "airplane", title: tr("Flights and route", "Перелёт и маршрут", "Parvoz va yo‘nalish", "Парвоз ва йўналиш"))
                 divider
-                helpTopicRow(icon: "building.2.fill", title: tr("Hotel and accommodation", "Отель и размещение", "Mehmonxona va joylashish", "Меҳмонхона ва жойлашиш"))
+                helpTopicRow(icon: "building.2", title: tr("Hotel and accommodation", "Отель и размещение", "Mehmonxona va joylashish", "Меҳмонхона ва жойлашиш"))
                 divider
-                helpTopicRow(icon: "car.fill", title: tr("Transfer and services", "Трансфер и услуги", "Transfer va xizmatlar", "Трансфер ва хизматлар"))
+                helpTopicRow(icon: "car", title: tr("Transfer and services", "Трансфер и услуги", "Transfer va xizmatlar", "Трансфер ва хизматлар"))
                 divider
                 helpTopicRow(icon: "arrow.triangle.2.circlepath", title: tr("Booking changes", "Изменения бронирования", "Bronni o‘zgartirish", "Бронни ўзгартириш"))
             }
@@ -208,9 +234,9 @@ struct CareHomeView: View {
     // MARK: - Quick answers
 
     private var quickAnswers: some View {
-        VStack(alignment: .leading, spacing: 15) {
-            sectionTitle(
-                tr("Quick answers", "Быстрые ответы", "Tezkor javoblar", "Тезкор жавоблар"),
+        VStack(alignment: .leading, spacing: IumrahFoundation.Space.sm) {
+            IumrahFoundationSectionTitle(
+                title: tr("Quick answers", "Быстрые ответы", "Tezkor javoblar", "Тезкор жавоблар"),
                 subtitle: tr(
                     "The essentials before you contact Care.",
                     "Самое важное до обращения в Care.",
@@ -221,7 +247,7 @@ struct CareHomeView: View {
 
             VStack(spacing: 0) {
                 answerRow(
-                    icon: "message.fill",
+                    icon: "message",
                     title: tr("When does personal chat open?", "Когда откроется личный чат?", "Shaxsiy chat qachon ochiladi?", "Шахсий чат қачон очилади?"),
                     body: tr(
                         "It opens automatically for an active booking, so the conversation stays linked to the correct trip.",
@@ -232,7 +258,7 @@ struct CareHomeView: View {
                 )
                 divider
                 answerRow(
-                    icon: "phone.fill",
+                    icon: "phone",
                     title: tr("Can I ask before booking?", "Можно обратиться до бронирования?", "Brondan oldin murojaat qilsa bo‘ladimi?", "Брондан олдин мурожаат қилса бўладими?"),
                     body: tr(
                         "Yes. Call us or write in Telegram and we will help you understand the options before you create a booking.",
@@ -243,7 +269,7 @@ struct CareHomeView: View {
                 )
                 divider
                 answerRow(
-                    icon: "checkmark.shield.fill",
+                    icon: "checkmark.shield",
                     title: tr("What can Care handle?", "С чем поможет Care?", "Care nimalarda yordam beradi?", "Care нималарда ёрдам беради?"),
                     body: tr(
                         "Route, hotel, transfer, services, booking questions and practical changes connected to your journey.",
@@ -262,72 +288,28 @@ struct CareHomeView: View {
         IumrahAccountRow(symbol: icon, title: title, detail: body, navigates: false)
     }
 
-    private func sectionTitle(_ title: String, subtitle: String) -> some View {
-        IumrahFoundationSectionTitle(title: title, subtitle: subtitle)
-    }
-
     // MARK: - Contact actions
 
-    private var preferredPhone: String {
-        directCarePhone
-    }
-
-    private var telegramURL: URL? {
-        let live = careProfile?.telegram.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        let cached = cachedTelegram.trimmingCharacters(in: .whitespacesAndNewlines)
-        let raw = live.isEmpty ? (cached.isEmpty ? "@saudiclub966" : cached) : live
-
-        if raw.lowercased().hasPrefix("http") {
-            return URL(string: raw)
-        }
-
-        let username = raw
-            .replacingOccurrences(of: "@", with: "")
-            .trimmingCharacters(in: CharacterSet(charactersIn: "/"))
-
-        guard !username.isEmpty else { return nil }
-        return URL(string: "https://t.me/\(username)")
-    }
-
     private func openPhone() {
-        let digits = preferredPhone.filter { $0.isNumber || $0 == "+" }
-        guard !digits.isEmpty, let url = URL(string: "tel:\(digits)") else { return }
-        openURL(url)
+        if let url = contacts.phoneURL { openURL(url) }
     }
 
     private func openTelegram() {
-        guard let telegramURL else { return }
-        openURL(telegramURL)
+        if let url = contacts.telegramURL { openURL(url) }
     }
 
     @MainActor
     private func refreshCare() async {
-        await bookings.refreshAll()
-
-        guard !isLoadingCareProfile else { return }
-        isLoadingCareProfile = true
-        defer { isLoadingCareProfile = false }
-
-        if let profile = try? await ChatService().loadCareProfile() {
-            careProfile = profile
-            if !profile.phoneSA.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                cachedPhoneSA = profile.phoneSA
-            }
-            if !profile.phoneUZ.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                cachedPhoneUZ = profile.phoneUZ
-            }
-            if !profile.telegram.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                cachedTelegram = profile.telegram
-            }
+        // Refresh chat eligibility only on pull. A full booking refresh would
+        // also refresh hotels, submit reports and sync unrelated profile data.
+        async let directory: Void = contacts.load(refresh: true)
+        if !observer && (bookings.hasCareAccount || !bookings.journeyScopedSessions.isEmpty) {
+            await bookings.refreshJourneyStatuses(restoringAccount: true)
         }
+        await directory
     }
 
     private func tr(_ en: String, _ ru: String, _ uz: String, _ cyrl: String) -> String {
-        switch settings.language {
-        case .english, .turkish, .indonesian, .malay, .arabic: return en
-        case .russian: return ru
-        case .uzbek: return uz
-        case .uzbekCyrillic: return cyrl
-        }
+        IumrahServiceLabels.text(settings.language, ru, en, uz, cyrl)
     }
 }

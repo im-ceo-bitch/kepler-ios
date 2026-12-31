@@ -159,7 +159,7 @@ enum IumrahAdaptivePages {
         case .hotels: return "Отели"
         case .booking: return "Поездки"
         case .care: return "Поддержка"
-        case .account: return "Профиль"
+        case .account: return "Аккаунт"
         case .flights: return "Рейсы"
         case .documents: return "Документы"
         }
@@ -263,7 +263,7 @@ enum IumrahAdaptivePages {
             c(.hotels, "Отели Мекки и Медины", "Каталог и карта", .standard),
             c(.discovery, "Собрать поездку", "Выберите проживание"),
             c(.saved, "Сохранённое", "Ваши предложения")]),
-        p(.discovery, .booking, "Ваши путешествия.", "Создавайте и сохраняйте индивидуальные поездки.", [.discovery, .saved, .history], [
+        p(.discovery, .booking, "Ваши путешествия.", "Создавайте и сохраняйте индивидуальные поездки.", [.discovery, .saved], [
             c(.discovery, "Создать поездку", "Индивидуальная умра", .standard),
             c(.saved, "Сохранённые предложения", "Ваши варианты"),
             c(.history, "История", "Все поездки")]),
@@ -467,7 +467,7 @@ enum IumrahAdaptivePages {
             c(.hotels, "Посещённые отели", "История проживания", .standard),
             c(.overview, "Детали поездки", "Состав пакета"),
             c(.discovery, "Новая умра", "По вашему желанию")]),
-        p(.completed, .booking, "История вашей умры.", "Все ваши путешествия в одном месте.", [.history, .documents, .schedule, .overview], [
+        p(.completed, .booking, "История вашей умры.", "Все ваши путешествия в одном месте.", [.documents, .schedule, .overview], [
             c(.history, "Завершённые поездки", "Архив бронирований", .standard),
             c(.documents, "Архив документов", "Документы поездки"),
             c(.schedule, "История маршрутов", "Программа"),

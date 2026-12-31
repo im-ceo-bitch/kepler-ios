@@ -109,3 +109,26 @@ final class AppSettingsStore: ObservableObject {
         return hasName && hasContact
     }
 }
+
+extension AppSettingsStore {
+    /// Fill blank fields and keep inherited values in sync across refresh and
+    /// sign-out. Keep any independently entered contact or travel details.
+    func syncAccountAutofill(from previous: IumrahAccountProfile? = nil, to profile: IumrahAccountProfile?) {
+        func update(_ field: ReferenceWritableKeyPath<AppSettingsStore, String>, _ old: String?, _ new: String?) {
+            let value = self[keyPath: field]
+            guard value == old || value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+            let replacement = new ?? ""
+            if value != replacement { self[keyPath: field] = replacement }
+        }
+        func preferredWhatsApp(_ owner: IumrahAccountProfile?) -> String? {
+            guard let owner else { return nil }
+            return owner.whatsapp.isEmpty ? owner.phone : owner.whatsapp
+        }
+        update(\.firstName, previous?.firstName, profile?.firstName)
+        update(\.lastName, previous?.lastName, profile?.lastName)
+        update(\.phone, previous?.phone, profile?.phone)
+        update(\.email, previous?.email, profile?.email)
+        update(\.telegram, previous?.telegram, profile?.telegram)
+        update(\.whatsapp, preferredWhatsApp(previous), preferredWhatsApp(profile))
+    }
+}

@@ -21,7 +21,7 @@ checks = {
     'Both hotel search routes preserved': all(x in destinations for x in ['city("makkah"', 'city("madinah"', 'chrome.findHotels(']),
     'Live Home content retained': all(x in layout for x in ['publishedFlightSection', 'activeBookingCard(session)', 'SmartConfiguratorHomeCard', 'HomeRecentActivitySection', 'SystemNotificationsCarouselView', 'HomeAvailablePackagesSection(refreshRevision: packageRefreshRevision', 'homeIncludedServicesSection', 'IumrahFamilyEntryCard()', 'WhyIumrahCarousel', 'IumrahHomeBrandFooter', 'HomeWhyAndPreferencesSection']),
     'Home starts expanded and removes redundant shortcuts': '@State private var journeySearchExpanded = true' in home and 'dashboardSavedJourneyLink' not in layout and 'IumrahTelegramIntegrationView' not in layout,
-    'Saved trips and Telegram retained in account': all(x in (root/'Sources/AppShell/IumrahAccountView.swift').read_text() for x in ['SavedJourneysView()', 'IumrahTelegramIntegrationView(']),
+    'Saved trips in Trips, Telegram integration in Account': 'SavedJourneysView()' in (root/'Sources/Views/Tabs/BookingsHomeView.swift').read_text() and 'IumrahTelegramIntegrationView(' in (root/'Sources/AppShell/IumrahAccountPreferences.swift').read_text(),
     'Service reference deep links retained': 'IumrahServicesView(initialService: kind)' in home and 'IumrahServiceKind.visa, .flights, .hotels, .transfer, .guide, .ziyarat' in home,
     'Photos exist in original asset catalogue': all((root / 'Resources/Assets.xcassets' / (name + '.imageset') / 'Contents.json').is_file() for name in set(re.findall(r'(?:image: |return )"([A-Za-z0-9]+)"', planning + service + destinations + services.split('var icon:',1)[0]))),
 }

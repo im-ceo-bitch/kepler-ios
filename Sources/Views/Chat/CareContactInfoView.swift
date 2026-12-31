@@ -7,14 +7,12 @@ struct CareContactInfoView: View {
         case background
     }
 
+    @Environment(\.openURL) private var openURL
+    private var contacts: IumrahCareContacts { .shared }
     @ObservedObject var appearance: CareChatAppearanceStore
 
-    let profile: IumrahPublicProfile?
     let language: AppSettingsStore.Language
     let bookingNumber: String?
-    let onCall: () -> Void
-    let onTelegram: () -> Void
-    let onWhatsApp: () -> Void
     let onClose: () -> Void
 
     @State private var section: Section = .info
@@ -47,6 +45,7 @@ struct CareContactInfoView: View {
                 .padding(.horizontal, IumrahDesign.pagePadding)
                 .padding(.bottom, 38)
             }
+            .refreshable { await contacts.load(refresh: true) }
         }
         .navigationTitle("iumrah Care")
         .navigationBarTitleDisplayMode(.inline)
@@ -61,6 +60,7 @@ struct CareContactInfoView: View {
                 }
             }
         }
+        .task { await contacts.load() }
         .onChange(of: selectedPhoto) { _, item in
             guard let item else { return }
             Task {
@@ -80,7 +80,7 @@ struct CareContactInfoView: View {
 
     private var profileHero: some View {
         VStack(spacing: 10) {
-            CareProfileAvatar(profile: nil, size: 104)
+            CareProfileAvatar(size: 104)
 
             Text("iumrah Care")
                 .font(IumrahType.screenTitle)
@@ -101,20 +101,17 @@ struct CareContactInfoView: View {
                 actionButton(
                     title: tr("Call", "Позвонить", "Qo‘ng‘iroq", "Қўнғироқ"),
                     icon: "phone.fill",
-                    enabled: !preferredPhone.isEmpty,
-                    action: onCall
+                    destination: contacts.phoneURL
                 )
                 actionButton(
                     title: "Telegram",
                     icon: "paperplane.fill",
-                    enabled: hasTelegram,
-                    action: onTelegram
+                    destination: contacts.telegramURL
                 )
                 actionButton(
                     title: "WhatsApp",
                     icon: "message.fill",
-                    enabled: hasWhatsApp,
-                    action: onWhatsApp
+                    destination: contacts.whatsAppURL
                 )
             }
             .padding(.top, 10)
@@ -125,14 +122,14 @@ struct CareContactInfoView: View {
     private func actionButton(
         title: String,
         icon: String,
-        enabled: Bool,
-        action: @escaping () -> Void
+        destination: URL?
     ) -> some View {
-        VStack(spacing: 6) {
+        let enabled = destination != nil
+        return VStack(spacing: 6) {
             Button {
-                guard enabled else { return }
+                guard let destination else { return }
                 if appearance.hapticsEnabled { IumrahHaptics.selection() }
-                action()
+                openURL(destination)
             } label: {
                 Group {
                     if icon == "paperplane.fill" { IumrahTelegramMark(size: 33) }
@@ -481,18 +478,6 @@ struct CareContactInfoView: View {
         .tint(.green)
     }
 
-    private var preferredPhone: String {
-        "+998508898845"
-    }
-
-    private var hasTelegram: Bool {
-        !(profile?.telegram.trimmingCharacters(in: .whitespacesAndNewlines) ?? "").isEmpty
-    }
-
-    private var hasWhatsApp: Bool {
-        !(profile?.whatsapp.trimmingCharacters(in: .whitespacesAndNewlines) ?? "").isEmpty
-    }
-
     private func tr(_ en: String, _ ru: String, _ uz: String, _ cyrl: String) -> String {
         switch language {
         case .turkish: return TurkishLocalization.phrase(en)
@@ -506,7 +491,6 @@ struct CareContactInfoView: View {
 }
 
 struct CareProfileAvatar: View {
-    let profile: IumrahPublicProfile?
     let size: CGFloat
 
     var body: some View {

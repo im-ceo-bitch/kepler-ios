@@ -49,15 +49,27 @@ struct PilgrimCheckoutView: View {
         let status: String?
         let accountToken: String?
         let accessToken: String?
-        let visible: Bool
     }
     private struct PaymeQRTaskKey: Equatable {
         let checkout: CheckoutTaskKey
         let url: String?
     }
     private var checkoutTaskKey: CheckoutTaskKey {
-        .init(bookingID: bookingID, status: session?.effectiveStatus, accountToken: account.bearerToken, accessToken: session?.accessToken, visible: activeTab && scenePhase == .active)
+        .init(bookingID: bookingID, status: session?.effectiveStatus, accountToken: account.bearerToken, accessToken: session?.accessToken)
     }
+    private var visibleCheckoutKey: CheckoutTaskKey? {
+        guard presentation == .bookingStatus, activeTab, scenePhase == .active else { return nil }
+        return checkoutTaskKey
+    }
+    // Review can change before the trip advances. Only an outstanding receipt
+    // justifies a second checkout read while this particular screen is open.
+    private var reviewKey: CheckoutTaskKey? {
+        guard isPaymentPending, let checkout, checkout.receipts.contains(where: {
+            !["approved", "rejected"].contains($0.reviewStatus.lowercased())
+        }) else { return nil }
+        return visibleCheckoutKey
+    }
+
     @State private var isLoading = true
     @State private var errorMessage: String?
     @State private var activationMethod: IumrahActivationMethod = .email
@@ -124,12 +136,20 @@ struct PilgrimCheckoutView: View {
                 embeddedStatusBody
             }
         }
-        .task(id: checkoutTaskKey) {
-            guard presentation == .bookingStatus, activeTab, scenePhase == .active else { return }
-            await loadCheckout()
+        .task(id: visibleCheckoutKey) {
+            guard visibleCheckoutKey != nil else { return }
+            if let checkout {
+                isLoading = false
+                selectAvailablePayment(in: checkout)
+            } else {
+                await loadCheckout()
+            }
+        }
+        .task(id: reviewKey) {
+            guard let key = reviewKey else { return }
             while !Task.isCancelled {
-                do { try await Task.sleep(for: .seconds(60)) } catch { break }
-                guard !Task.isCancelled else { break }
+                do { try await Task.sleep(for: .seconds(60)) } catch { return }
+                guard !Task.isCancelled, reviewKey == key else { return }
                 await loadCheckout()
             }
         }
@@ -145,7 +165,13 @@ struct PilgrimCheckoutView: View {
         .onChange(of: checkoutTaskKey) { _, _ in
             paymeQRImage = nil
         }
-        .onChange(of: checkout?.payment.paymeQRURL) { _, _ in paymeQRImage = nil }
+        .onChange(of: checkout?.payment) { previous, current in
+            if previous?.paymeQRURL != current?.paymeQRURL { paymeQRImage = nil }
+            if let checkout {
+                selectAvailablePayment(in: checkout)
+                errorMessage = nil
+            }
+        }
         .onChange(of: receiptPhoto) { _, item in
             guard let item else { return }
             Task { await uploadReceipt(item) }
@@ -663,7 +689,6 @@ struct PilgrimCheckoutView: View {
             }
 
             IumrahLocalizedAppleAuthButton(
-                title: tr("Continue with Apple", "Продолжить с Apple", "Apple bilan davom etish", "Apple билан давом этиш"),
                 isDisabled: isSubmittingAccount || isGoogleSigningIn || !isTravelerEditingAllowed,
                 onRequest: prepareActivationAppleSignIn,
                 onCompletion: completeActivationAppleSignIn
@@ -821,7 +846,7 @@ struct PilgrimCheckoutView: View {
             }
 
             IumrahLocalizedAppleAuthButton(
-                title: tr("Sign in with Apple", "Войти с Apple", "Apple orqali kirish", "Apple орқали кириш"),
+                isLogin: true,
                 isDisabled: isSubmittingAccount || isGoogleSigningIn || isAppleSigningIn,
                 onRequest: prepareActivationAppleSignIn,
                 onCompletion: completeActivationAppleSignIn
@@ -1214,8 +1239,8 @@ struct PilgrimCheckoutView: View {
                     .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
             }
             .frame(maxWidth: .infinity)
-            .task(id: PaymeQRTaskKey(checkout: checkoutTaskKey, url: value.payment.paymeQRURL)) {
-                if paymeQRImage == nil { await displayPaymeQR(value) }
+            .task(id: visibleCheckoutKey.map { PaymeQRTaskKey(checkout: $0, url: value.payment.paymeQRURL) }) {
+                if visibleCheckoutKey != nil, paymeQRImage == nil { await displayPaymeQR(value) }
             }
         case "humo":
             paymentNumberBlock(title: "Humo", number: value.payment.humoCardNumber, holder: value.payment.humoHolder)
@@ -1270,19 +1295,23 @@ struct PilgrimCheckoutView: View {
         .background(Color.iumrahRaisedBackground, in: Capsule())
     }
 
+    private func selectAvailablePayment(in value: IumrahCheckoutResponse) {
+        let options = paymentOptions(value)
+        if let first = options.first, !options.contains(paymentMethod) { paymentMethod = first }
+    }
+
     @MainActor
     private func loadCheckout(showLoader: Bool = true) async {
         guard session != nil else { isLoading = false; return }
         let token = account.bearerToken
         let key = checkoutTaskKey
         if showLoader && checkout == nil { isLoading = true }
-        defer { isLoading = false }
+        defer { if key == checkoutTaskKey { isLoading = false } }
         do {
             let loaded = try await bookings.loadCheckout(id: bookingID, token: token, force: !showLoader)
             guard checkoutTaskKey == key, !Task.isCancelled else { return }
             errorMessage = nil
-            let options = paymentOptions(loaded)
-            if let first = options.first, !options.contains(paymentMethod) { paymentMethod = first }
+            selectAvailablePayment(in: loaded)
         } catch {
             guard checkoutTaskKey == key, !Task.isCancelled, !(error is CancellationError) else { return }
             errorMessage = L10n.error(error, settings.language)
@@ -1562,7 +1591,10 @@ struct PilgrimCheckoutView: View {
             guard !Task.isCancelled, token == account.bearerToken, isPaymentPending, accountMatchesTrip,
                   checkout?.payment.paymeQRURL == path else { return }
             paymeQRImage = UIImage(data: data)
-        } catch { errorMessage = L10n.error(error, settings.language) }
+        } catch {
+            guard !Task.isCancelled, token == account.bearerToken, checkout?.payment.paymeQRURL == path else { return }
+            errorMessage = L10n.error(error, settings.language)
+        }
     }
 
     private func paymentOptions(_ value: IumrahCheckoutResponse) -> [String] {

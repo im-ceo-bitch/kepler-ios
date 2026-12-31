@@ -68,7 +68,7 @@ struct AppNavigationContainer<Content: View>: View {
                 // Do not insert a custom capsule or hide the system bar here:
                 // that combination caused duplicated navigation on iOS 26.
                 // Detail destinations can still hide the tab bar individually.
-                .toolbar(.hidden, for: .navigationBar)
+                .toolbar(IumrahNativeTab(tab) == nil ? .hidden : .visible, for: .navigationBar)
                 .background(Color.iumrahPageBackground.ignoresSafeArea(edges: .bottom))
                 .navigationDestination(isPresented: isESIMDestinationActive) {
                     ESIMView()

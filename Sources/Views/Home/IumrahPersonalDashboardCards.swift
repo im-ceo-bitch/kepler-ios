@@ -18,25 +18,6 @@ struct IumrahDashboardPressStyle: ButtonStyle {
     }
 }
 
-struct IumrahDashboardIdentityCard: View {
-    @EnvironmentObject private var settings: AppSettingsStore
-    let action: () -> Void
-
-    var body: some View {
-        let copy = IumrahDashboardCopy(language: settings.language)
-        Button(action: action) {
-            IumrahTravelRow(title: "iumrah ID",
-                subtitle: copy.t("Ваша персональная карта паломника", "Your personal pilgrim card",
-                                 "Shaxsiy ziyoratchi kartangiz", "Шахсий зиёратчи картангиз"),
-                symbol: "qrcode.viewfinder")
-                .padding(.horizontal, IumrahDesign.cardPadding)
-                .iumrahSurface()
-        }
-        .buttonStyle(IumrahDashboardPressStyle())
-        .accessibilityIdentifier("iumrah.dashboard.identity")
-    }
-}
-
 struct IumrahDashboardEntryMotion: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var appeared = false

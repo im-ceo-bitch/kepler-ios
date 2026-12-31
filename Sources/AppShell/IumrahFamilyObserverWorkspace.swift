@@ -4,7 +4,7 @@ enum IumrahFamilyObserverSection: String, CaseIterable, Identifiable {
     case overview, people, locator, support, profile
     var id: String { rawValue }
     var title: String {
-        switch self { case .overview: return "Главная"; case .people: return "Близкие"; case .locator: return "Локатор"; case .support: return "Поддержка"; case .profile: return "Профиль" }
+        switch self { case .overview: return "Главная"; case .people: return "Близкие"; case .locator: return "Локатор"; case .support: return "Поддержка"; case .profile: return "Аккаунт" }
     }
     var symbol: String {
         switch self { case .overview: return "house"; case .people: return "person.2"; case .locator: return "location.circle"; case .support: return "heart"; case .profile: return "person.crop.circle" }
@@ -39,6 +39,7 @@ struct IumrahFamilyObserverWorkspace: View {
                         }.tabItem { Label(section.title, systemImage: section.symbol) }.tag(section)
                     }
                 }.tint(.primary)
+                .environment(\.iumrahObserverNavigation, true)
             } else { Button("Вернуться") { dismiss() } }
         }
         .onChange(of: account.bearerToken) { _, _ in dismiss() }

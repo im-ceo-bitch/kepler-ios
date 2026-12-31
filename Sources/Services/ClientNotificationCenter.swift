@@ -70,6 +70,14 @@ final class ClientNotificationCenter: ObservableObject {
     @Published private(set) var pushProviderReady: Bool?
     @Published private(set) var registeredSoundMode: String?
 
+    private struct RegistrationKey: Equatable {
+        let scope: Int
+        let device: String?
+        let hasTrip: Bool
+        let locale: String
+        let sound: String
+    }
+    private var registering: RegistrationKey?
     private var registrationTask: Task<Void, Never>?
     private var registrationRevision = 0
     private let api = APIClient.shared
@@ -207,17 +215,27 @@ final class ClientNotificationCenter: ObservableObject {
 
     func sync(deviceToken: String?, accountToken: String?, hasTrip: Bool, locale: String) async {
         guard scopeBound, scopeToken == accountToken else { return }
+        let key = RegistrationKey(scope: scopeRevision, device: normalizedToken(deviceToken),
+                                  hasTrip: hasTrip, locale: locale, sound: IumrahNotificationSound.mode)
+        if registering == key, let running = registrationTask {
+            await running.value
+            return
+        }
+        registering = key
         registrationRevision &+= 1
         let revision = registrationRevision
         let previous = registrationTask
         let task = Task { @MainActor [weak self] in
             await previous?.value
-            guard let self, self.registrationRevision == revision else { return }
+            guard let self, self.registrationRevision == revision, self.scopeRevision == key.scope else { return }
             await self.performSync(deviceToken: deviceToken, accountToken: accountToken, hasTrip: hasTrip, locale: locale, revision: revision)
         }
         registrationTask = task
         await task.value
-        if registrationRevision == revision { registrationTask = nil }
+        if registrationRevision == revision {
+            registrationTask = nil
+            registering = nil
+        }
     }
 
     private func performSync(deviceToken: String?, accountToken: String?, hasTrip: Bool, locale: String, revision: Int) async {

@@ -3,9 +3,9 @@ import SwiftUI
 import UIKit
 
 struct BookingChatView: View {
-    private let directCarePhone = "+998508898845"
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.iumrahTabIsActive) private var activeTab
     @ObservedObject private var push = PushNotificationManager.shared
     @EnvironmentObject private var bookings: BookingStore
     @EnvironmentObject private var settings: AppSettingsStore
@@ -31,7 +31,7 @@ struct BookingChatView: View {
     @State private var composerEpoch = UUID()
     @State private var failedPhotoID: UUID?
     @State private var registeredImmersive = false
-    @State private var careProfile: IumrahPublicProfile?
+    @State private var synchronizedChatID: String?
     @State private var showCareProfile = false
     @State private var isAtBottom = true
     @State private var unseenIncomingCount = 0
@@ -67,14 +67,16 @@ struct BookingChatView: View {
             .toolbar(.hidden, for: .tabBar)
             .onAppear { if chatAvailable { chatDidAppear() } }
             .onChange(of: chatAvailable) { _, allowed in
-                if !allowed { resetComposerScope(); messages = []; draft = ""; failedDraft = nil; pendingOutgoing = nil; launchingOutgoing = nil; composerFocused = false; errorMessage = nil; chatDidDisappear() }
-                else { chatDidAppear() }
+                if allowed {
+                    chatDidAppear()
+                } else {
+                    resetComposerScope()
+                    chatDidDisappear()
+                }
             }
             .onChange(of: bookingID) { _, newValue in
                 resetComposerScope()
-                messages = []; draft = ""; failedDraft = nil; pendingOutgoing = nil; launchingOutgoing = nil
-                errorMessage = nil; composerFocused = false; isLoading = true
-                if chatAvailable { push.activeChatBookingID = newValue }
+                if registeredImmersive && chatAvailable { push.activeChatBookingID = newValue }
             }
             .onDisappear(perform: chatDidDisappear)
     }
@@ -82,12 +84,8 @@ struct BookingChatView: View {
     private var careProfileScreen: some View {
         CareContactInfoView(
             appearance: appearance,
-            profile: careProfile,
             language: settings.language,
             bookingNumber: session?.displayBookingNumber,
-            onCall: openPhone,
-            onTelegram: openTelegram,
-            onWhatsApp: openWhatsApp,
             onClose: { showCareProfile = false }
         )
     }
@@ -124,6 +122,18 @@ struct BookingChatView: View {
     }
 
     private func resetComposerScope() {
+        synchronizedChatID = nil
+        showCareProfile = false
+        messages = []
+        draft = ""
+        failedDraft = nil
+        pendingOutgoing = nil
+        launchingOutgoing = nil
+        errorMessage = nil
+        presentationByID = [:]
+        unseenIncomingCount = 0
+        isAtBottom = true
+        isLoading = true
         composerEpoch = UUID()
         composerAttachments = []
         failedPhotoID = nil
@@ -133,22 +143,20 @@ struct BookingChatView: View {
         composerFocused = false
     }
 
-    private func chatWithTasks(proxy: ScrollViewProxy) -> some View {
-        chatSurface(proxy: proxy)
-            .task(id: bookingID) { await synchronizeConversation(proxy: proxy) }
-            .task { await prepareConversation() }
-    }
-
     private func chatWithRefreshEvents(proxy: ScrollViewProxy) -> some View {
-        chatWithTasks(proxy: proxy)
+        chatSurface(proxy: proxy)
+            .task(id: liveChatID) {
+                guard let scope = liveChatID else { return }
+                await synchronizeConversation(scope: scope, proxy: proxy)
+            }
             .onChange(of: push.eventRevision) { _, _ in handlePushEvent(proxy: proxy) }
             .onChange(of: scenePhase) { _, phase in
-                guard phase == .active else { return }
+                guard phase == .active, conversationVisible, synchronizedChatID == bookingID else { return }
                 Task { await load(silent: true, proxy: proxy) }
             }
             .onChange(of: bookings.chats[bookingID]) { _, value in
-                messages = value ?? []
-                rebuildMessagePresentation()
+                let next = value ?? []
+                if next != messages { messages = next }
             }
             .onChange(of: messages) { _, _ in rebuildMessagePresentation() }
     }
@@ -173,35 +181,39 @@ struct BookingChatView: View {
             }
     }
 
-    @MainActor
-    private func synchronizeConversation(proxy: ScrollViewProxy) async {
-        messages = bookings.cachedChat(for: bookingID)
-        isLoading = messages.isEmpty
-        rebuildMessagePresentation()
-        await Task.yield()
-        guard !Task.isCancelled else { return }
-        scrollToLatest(proxy, animated: false)
-        await load(proxy: proxy)
-        await Task.yield()
-        guard !Task.isCancelled else { return }
-        scrollToLatest(proxy, animated: false)
-        while !Task.isCancelled {
-            do { try await Task.sleep(for: .seconds(15)) } catch { break }
-            if scenePhase == .active { await load(silent: true, proxy: proxy) }
-        }
+    private var conversationVisible: Bool {
+        registeredImmersive && activeTab && !showCareProfile && chatAvailable
+    }
+
+    private var liveChatID: String? {
+        conversationVisible && scenePhase == .active ? bookingID : nil
     }
 
     @MainActor
-    private func prepareConversation() async {
-        await loadCareProfile()
-        await PushNotificationManager.shared.ensureAuthorizationForBookedTrips(hasBookings: true)
-        if let token = push.deviceToken {
-            await bookings.syncPushSubscriptions(deviceToken: token, locale: settings.language.rawValue)
+    private func synchronizeConversation(scope: String, proxy: ScrollViewProxy) async {
+        if synchronizedChatID != scope {
+            messages = bookings.cachedChat(for: scope)
+            isLoading = messages.isEmpty
+            await Task.yield()
+            guard !Task.isCancelled, scope == bookingID, chatAvailable else { return }
+            scrollToLatest(proxy, animated: false)
+            await load(proxy: proxy)
+            await Task.yield()
+            guard !Task.isCancelled, scope == bookingID, chatAvailable else { return }
+            synchronizedChatID = scope
+            if isAtBottom { scrollToLatest(proxy, animated: false) }
+        }
+        // Reception remains live only in an open conversation. The root owns
+        // APNs registration. Returning from contact details keeps scroll and draft.
+        while !Task.isCancelled {
+            do { try await Task.sleep(for: .seconds(15)) } catch { break }
+            guard !Task.isCancelled, liveChatID == scope else { return }
+            await load(silent: true, proxy: proxy)
         }
     }
 
     private func handlePushEvent(proxy: ScrollViewProxy) {
-        guard let event = push.lastEvent, bookings.careChatKey(for: event) == bookingID else { return }
+        guard conversationVisible, let event = push.lastEvent, bookings.careChatKey(for: event) == bookingID else { return }
         Task { await load(silent: true, proxy: proxy) }
     }
 
@@ -267,6 +279,7 @@ struct BookingChatView: View {
                 .frame(minHeight: max(scrollViewportHeight - 32, 0), alignment: .bottom)
             }
             .defaultScrollAnchor(.bottom)
+            .refreshable { await load(proxy: proxy) }
             .scrollDismissesKeyboard(.interactively)
             .contentMargins(.bottom, 4, for: .scrollContent)
             .coordinateSpace(name: scrollCoordinateSpace)
@@ -343,7 +356,6 @@ struct BookingChatView: View {
                 groupStart: meta.groupStart,
                 groupEnd: meta.groupEnd,
                 showDelivery: meta.showDelivery,
-                profile: careProfile,
                 timestampText: meta.timeText
             )
             .id(message.id)
@@ -373,7 +385,7 @@ struct BookingChatView: View {
 
     private var emptyState: some View {
         VStack(spacing: 16) {
-            CareProfileAvatar(profile: careProfile, size: 92)
+            CareProfileAvatar(size: 92)
 
             VStack(spacing: 7) {
                 Text(L10n.text("chat_empty_title", settings.language))
@@ -467,7 +479,7 @@ struct BookingChatView: View {
                 }
             } label: {
                 HStack(spacing: 8) {
-                    CareProfileAvatar(profile: careProfile, size: 30)
+                    CareProfileAvatar(size: 30)
 
                     VStack(alignment: .leading, spacing: 1) {
                         HStack(spacing: 3) {
@@ -632,14 +644,16 @@ struct BookingChatView: View {
 
     @MainActor
     private func load(silent: Bool = false, proxy: ScrollViewProxy? = nil) async {
+        let scope = bookingID
+        let epoch = composerEpoch
+        guard !Task.isCancelled, chatAvailable else { return }
         if !silent && messages.isEmpty { isLoading = true }
-        defer { if !silent { isLoading = false } }
+        defer { if !silent && composerEpoch == epoch { isLoading = false } }
 
         do {
             let previousIDs = Set(messages.map(\.id))
-            let scope = bookingID
             let loaded = try await bookings.loadChat(for: scope)
-            guard !Task.isCancelled, scope == bookingID, chatAvailable else { return }
+            guard !Task.isCancelled, composerScopeIsCurrent(scope, epoch) else { return }
 
             let newIncoming = loaded.filter { message in
                 !previousIDs.contains(message.id) && !isMine(message)
@@ -666,6 +680,7 @@ struct BookingChatView: View {
                 unseenIncomingCount += newIncoming.count
             }
         } catch {
+            guard !Task.isCancelled, composerScopeIsCurrent(scope, epoch) else { return }
             if !silent && !(error is CancellationError) { errorMessage = chatErrorMessage(error) }
         }
     }
@@ -909,49 +924,6 @@ struct BookingChatView: View {
         } else {
             proxy.scrollTo(bottomAnchorID, anchor: .bottom)
         }
-    }
-
-    // MARK: - Care Profile Actions
-
-    @MainActor
-    private func loadCareProfile() async {
-        guard careProfile == nil else { return }
-        careProfile = try? await ChatService().loadCareProfile()
-    }
-
-    private var preferredPhone: String {
-        directCarePhone
-    }
-
-    private func openPhone() {
-        let digits = preferredPhone.filter { $0.isNumber || $0 == "+" }
-        guard !digits.isEmpty, let url = URL(string: "tel:\(digits)") else { return }
-        UIApplication.shared.open(url)
-    }
-
-    private func openTelegram() {
-        guard let raw = careProfile?.telegram.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty else { return }
-        let url: URL?
-        if raw.lowercased().hasPrefix("http") {
-            url = URL(string: raw)
-        } else {
-            let username = raw
-                .replacingOccurrences(of: "@", with: "")
-                .trimmingCharacters(in: CharacterSet(charactersIn: "/"))
-            url = URL(string: "https://t.me/\(username)")
-        }
-        if let url { UIApplication.shared.open(url) }
-    }
-
-    private func openWhatsApp() {
-        guard let raw = careProfile?.whatsapp.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty else { return }
-        if raw.lowercased().hasPrefix("http"), let url = URL(string: raw) {
-            UIApplication.shared.open(url)
-            return
-        }
-        let digits = raw.filter(\.isNumber)
-        guard !digits.isEmpty, let url = URL(string: "https://wa.me/\(digits)") else { return }
-        UIApplication.shared.open(url)
     }
 
     // MARK: - Presentation Helpers

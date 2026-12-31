@@ -56,12 +56,14 @@ struct IumrahTravelRow: View {
     let symbol: String
     var tint: Color = .primary
     var navigates = true
+    var uniformIcon = false
+    @ScaledMetric(relativeTo: .headline) private var iconSize: CGFloat = 22
 
     var body: some View {
         let hasDetail = subtitle?.isEmpty == false
         HStack(spacing: 14) {
             Image(systemName: symbol)
-                .font(.system(size: hasDetail ? 23 : 22, weight: .medium))
+                .font(.system(size: uniformIcon ? min(iconSize, 25) : (hasDetail ? 23 : 22), weight: .medium))
                 .foregroundStyle(tint)
                 .frame(width: 30)
                 .accessibilityHidden(true)

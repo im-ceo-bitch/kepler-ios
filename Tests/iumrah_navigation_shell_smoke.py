@@ -77,7 +77,7 @@ for src in (header, preview, scroll, adaptive):
     assert 'IumrahWorldDotsHeaderBackground' not in src and 'IumrahPrimaryTabHeader' not in src
     assert 'iumrahScrollingHeaderTop' not in src and '.ignoresSafeArea(.container, edges: .top)' not in src
 drawer = sidebar.split('struct SidebarDrawerView: View',1)[1].split('struct IumrahLargeScreenSidebar:',1)[0]
-order=['Мои поездки','Табло аэропорта','Близкие и локатор','Гид по умре','Поддержка','Профиль','IumrahJourneySidebarSections()', 'Сохранённые предложения','Недавнее']
+order=['Мои поездки','Табло аэропорта','Близкие и локатор','Гид по умре','Поддержка','AppTab.account.title','IumrahNavigationCopy.services','IumrahJourneySidebarSections()', 'Сохранённые предложения','Недавнее']
 assert [drawer.index(x) for x in order] == sorted(drawer.index(x) for x in order)
 assert 'history.snapshot(owner: HomePersonalizationStore.owner(account))' in drawer
 assert 'ForEach(IumrahJourneyPhase.bookingPhases' in sections
@@ -114,14 +114,26 @@ print('PASS: five fixed native tabs; scoped contextual routes; opaque scrollable
 
 # Cross-feature regressions caught during final integration.
 profile = read('Sources/AppShell/IumrahAccountView.swift')
-assert 'loginCard.id("account-login")' in profile and 'proxy.scrollTo("account-login"' in profile
-assert profile.count('.id("account-settings")') == 2 and 'proxy.scrollTo("account-settings"' in profile
-assert 'case .family: IumrahFamilyCircleView()' in profile and 'IumrahTravelCompanionsView()' in profile
+guest = read('Sources/AppShell/IumrahGuestAccessForm.swift')
+assert 'IumrahGuestAccessForm()' in profile and 'loginCard' in guest
+assert 'IumrahAccountPreferences(isSignedIn:' in profile and 'profileHeaderActions' not in profile
+assert 'IumrahFamilyCircleView()' in profile and 'IumrahTravelCompanionsView()' in profile
+native = read('Sources/Core/Components/IumrahNativeTabPage.swift')
+assert '.navigationTitle(section.tab.title(for: settings.language))' in native
+assert '.navigationBarTitleDisplayMode(.large)' in native and 'IumrahTabMap()' in native
+assert '.refreshable { await refresh() }' in native and 'await onRefresh()' in native
+assert 'IumrahNativeTabPage(section' in adaptive and 'IumrahNativeTab(page.tab)' in adaptive
+assert 'IumrahNativeTab(tab) == nil ? .hidden : .visible' in read('Sources/AppShell/AppNavigationContainer.swift')
+assert all(x not in native for x in ['.blur(', 'UIVisualEffectView', '.toolbarBackground(', 'UINavigationBar.appearance', '.scaleEffect('])
+assert all(x in drawer for x in ['open(.flights)', 'open(.ziyarats)', 'chrome.openHotels(board: .guide)', 'chrome.presentESIM()'])
 for path in ['Sources/AppShell/IumrahTravelCompanionsView.swift', 'Sources/Views/ESIM/ESIMView.swift', 'Sources/Views/Telegram/IumrahTelegramIntegrationView.swift']:
     assert 'bookings.journeySessions(accountToken: account.bearerToken)' in read(path), path
 for path in ['Sources/Views/Tabs/HotelsHomeView.swift', 'Sources/Views/Tabs/CareHomeView.swift', 'Sources/Views/Tabs/BookingsHomeView.swift', 'Sources/Views/Home/HomeDashboardView.swift', 'Sources/AppShell/IumrahAccountView.swift']:
     root_source = read(path)
-    assert 'scrollingRefresh: true' in root_source and 'IumrahRootScrollingPage(' in root_source, path
+    if path.endswith(('HomeDashboardView.swift','HotelsHomeView.swift')):
+        assert 'scrollingRefresh: true' in root_source and 'IumrahRootScrollingPage(' in root_source, path
+    else:
+        assert 'IumrahNativeTabPage(' in root_source and 'onRefresh:' in root_source, path
     for retired in ('IumrahPrimaryTabHeader', 'IumrahPrimaryTabScrollChrome', 'IumrahDiscoveryMasthead', 'IumrahDiscoveryLayout.searchOverlap'):
         assert retired not in root_source, path
 contact = read('Sources/Views/Tabs/CareHomeView.swift')
@@ -136,7 +148,7 @@ assert all(item in home for item in ('journey.trip.originCode', 'journey.trip.re
 care = read('Sources/Views/Home/IumrahCareRequestView.swift')
 assert care.index('try await service.submit(') < care.index('guard result.ok, !result.requestID') < care.index('response = result') < care.index('IumrahHaptics.success()')
 assert 'if response == nil' in care and '.safeAreaInset(edge: .bottom)' in care
-print('PASS: account anchors, scoped services, refresh, unavailable board, current search summary, confirmed Care request')
+print('PASS: native roots and account routes, scoped services, refresh, unavailable board, current search summary, confirmed Care request')
 
 # Exercise the real state machine and page model on machines with Swift.
 import shutil, subprocess, tempfile

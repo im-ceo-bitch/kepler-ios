@@ -40,10 +40,10 @@ struct IumrahCareRequestView: View {
     @State private var response: IumrahCarePackageRequestResponse?
     @State private var successRevealed = false
     @State private var errorMessage: String?
-    @State private var carePhone = ""
+    private var contacts: IumrahCareContacts { .shared }
+    @State private var didPrefill = false
 
     private let service = IumrahCareRequestService()
-    private let chatService = ChatService()
 
     var body: some View {
         ScrollView(showsIndicators: false) {
@@ -78,9 +78,11 @@ struct IumrahCareRequestView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .tabBar)
         .onAppear {
+            guard !didPrefill else { return }
+            didPrefill = true
             prefillContact()
-            Task { await loadCarePhone() }
         }
+        .task { await contacts.load() }
         .onChange(of: exactStartDate) { _, newValue in
             if exactEndDate <= newValue {
                 exactEndDate = Calendar.current.date(byAdding: .day, value: 7, to: newValue) ?? newValue
@@ -110,8 +112,8 @@ struct IumrahCareRequestView: View {
             }
 
             Text(introTitle)
-                .font(.system(size: 31, weight: .bold, design: .default))
-
+                .font(IumrahType.sectionTitle)
+                .accessibilityAddTraits(.isHeader)
                 .fixedSize(horizontal: false, vertical: true)
 
             Text(introBody)
@@ -120,25 +122,14 @@ struct IumrahCareRequestView: View {
                 .fixedSize(horizontal: false, vertical: true)
 
             Button {
-                callCare()
+                guard let url = contacts.consultantURL else { return }
+                IumrahHaptics.selection()
+                openURL(url)
             } label: {
-                HStack(spacing: 10) {
-                    Image(systemName: "phone.fill")
-                    Text(callCareTitle)
-                    Spacer(minLength: 8)
-                    Image(systemName: "arrow.up.right")
-                        .font(.system(size: 12, weight: .bold))
-                }
-                .font(.system(size: 17, weight: .bold, design: .default))
-                .foregroundStyle(.white)
-                .padding(.horizontal, 18)
-                .frame(maxWidth: .infinity)
-                .frame(height: 56)
-                .background(Color.black, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                Label(callCareTitle, systemImage: "phone")
             }
-            .buttonStyle(.plain)
-            .disabled(resolvedCarePhone.isEmpty)
-            .opacity(resolvedCarePhone.isEmpty ? 0.55 : 1)
+            .buttonStyle(IumrahPrimaryButtonStyle())
+            .disabled(contacts.consultantURL == nil)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .iumrahCard()
@@ -443,7 +434,8 @@ struct IumrahCareRequestView: View {
 
     @MainActor
     private func submit() async {
-        guard isValid, !isSubmitting else { return }
+        guard isValid, !isSubmitting, response == nil else { return }
+        let owner = account.bearerToken
         isSubmitting = true
         defer { isSubmitting = false }
 
@@ -479,13 +471,15 @@ struct IumrahCareRequestView: View {
         )
 
         do {
-            let result = try await service.submit(request, accountToken: account.bearerToken)
+            let result = try await service.submit(request, accountToken: owner)
+            guard !Task.isCancelled, owner == account.bearerToken else { return }
             guard result.ok, !result.requestID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
                 throw APIError.invalidResponse
             }
             response = result
             IumrahHaptics.success()
         } catch {
+            guard !Task.isCancelled, owner == account.bearerToken else { return }
             errorMessage = localizedSubmissionError(error)
             IumrahHaptics.error()
         }
@@ -516,26 +510,6 @@ struct IumrahCareRequestView: View {
         case .uzbek: return "So‘rovni iumrah Care’ga yuborib bo‘lmadi. Internetni tekshirib, qayta urinib ko‘ring.\n\n\(detail)"
         case .uzbekCyrillic: return "Сўровни iumrah Care’га юбориб бўлмади. Интернетни текшириб, қайта уриниб кўринг.\n\n\(detail)"
         }
-    }
-
-    @MainActor
-    private func loadCarePhone() async {
-        if let profile = try? await chatService.loadCareProfile() {
-            let preferred = profile.phoneUZ.trimmingCharacters(in: .whitespacesAndNewlines)
-            if !preferred.isEmpty { carePhone = preferred }
-        }
-    }
-
-    private var resolvedCarePhone: String {
-        let candidate = carePhone.isEmpty ? settings.whatsapp : carePhone
-        return candidate.filter { $0.isNumber || $0 == "+" }
-    }
-
-    private func callCare() {
-        let value = resolvedCarePhone
-        guard !value.isEmpty, let url = URL(string: "tel:\(value)") else { return }
-        IumrahHaptics.selection()
-        openURL(url)
     }
 
     private static let monthFormatter: DateFormatter = {

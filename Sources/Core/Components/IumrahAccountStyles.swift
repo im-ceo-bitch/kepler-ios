@@ -3,17 +3,17 @@ import SwiftUI
 /// Shared account/settings hierarchy. Rows use the same icon and type scale
 /// as travel details; the owner retains its navigation and authorization.
 struct IumrahAccountGroup<Content: View>: View {
-    let title: String
+    let title: String?
     let content: Content
 
-    init(title: String, @ViewBuilder content: () -> Content) {
+    init(title: String? = nil, @ViewBuilder content: () -> Content) {
         self.title = title
         self.content = content()
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: IumrahFoundation.Space.sm) {
-            IumrahFoundationSectionTitle(title: title)
+            if let title { IumrahFoundationSectionTitle(title: title) }
             VStack(alignment: .leading, spacing: 0) { content }
                 .padding(.horizontal, IumrahDesign.cardPadding)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -35,7 +35,7 @@ struct IumrahAccountRow: View {
     var navigates = true
 
     var body: some View {
-        IumrahTravelRow(title: title, subtitle: detail, symbol: symbol, tint: tint, navigates: navigates)
+        IumrahTravelRow(title: title, subtitle: detail, symbol: symbol, tint: tint, navigates: navigates, uniformIcon: true)
     }
 }
 

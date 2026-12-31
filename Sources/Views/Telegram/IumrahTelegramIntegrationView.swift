@@ -19,7 +19,17 @@ struct IumrahTelegramConnectCard: View {
     @State private var errorMessage: String?
     @State private var openedTelegram = false
     @State private var isLinked = false
-    @State private var isCheckingLink = false
+    private struct LinkScope: Equatable {
+        let bookingID: String
+        let headers: [String: String]
+    }
+
+    private var linkScope: LinkScope { .init(bookingID: session.id, headers: authorizationHeaders) }
+    @State private var lastChecked: LinkScope?
+    @State private var activeScope: LinkScope?
+    @State private var checkingScope: LinkScope?
+    @State private var waitingForReturn = false
+    private var isCheckingLink: Bool { checkingScope == linkScope }
 
     private let service = TelegramBookingIntegrationService()
 
@@ -28,9 +38,23 @@ struct IumrahTelegramConnectCard: View {
             if style == .confirmation { confirmationRow }
             else { standardCard }
         }
-        .task(id: session.id) { await refreshLinkedState() }
+        .task(id: linkScope) {
+            if activeScope != linkScope {
+                activeScope = linkScope
+                lastChecked = nil
+                errorMessage = nil
+                isLinked = false
+                openedTelegram = false
+                waitingForReturn = false
+                isConnecting = false
+            }
+            guard lastChecked != linkScope else { return }
+            await refreshLinkedState()
+        }
         .onChange(of: scenePhase) { _, phase in
-            guard phase == .active, openedTelegram else { return }
+            guard phase == .active, waitingForReturn else { return }
+            waitingForReturn = false
+            lastChecked = nil
             Task { await refreshLinkedState() }
         }
     }
@@ -152,18 +176,22 @@ struct IumrahTelegramConnectCard: View {
             return
         }
 
+        let scope = linkScope
         isConnecting = true
-        defer { isConnecting = false }
+        defer { if activeScope == scope { isConnecting = false } }
         do {
             let url = try await service.createLink(
                 bookingID: session.id,
                 authorizationHeaders: headers,
                 language: settings.language
             )
+            guard !Task.isCancelled, activeScope == scope else { return }
             openedTelegram = true
+            waitingForReturn = true
             IumrahHaptics.success()
             openURL(url)
         } catch {
+            guard !Task.isCancelled, activeScope == scope else { return }
             errorMessage = connectErrorText
             IumrahHaptics.error()
         }
@@ -171,15 +199,15 @@ struct IumrahTelegramConnectCard: View {
 
     @MainActor
     private func refreshLinkedState() async {
-        guard !isCheckingLink else { return }
-        let headers = authorizationHeaders
-        guard !headers.isEmpty else { return }
-        isCheckingLink = true
-        defer { isCheckingLink = false }
-        if let linked = try? await service.isLinked(bookingID: session.id, authorizationHeaders: headers) {
-            isLinked = linked
-            if linked { openedTelegram = false }
-        }
+        let scope = linkScope
+        guard activeScope == scope, !isCheckingLink, !scope.headers.isEmpty else { return }
+        checkingScope = scope
+        defer { if checkingScope == scope { checkingScope = nil } }
+        guard let linked = try? await service.isLinked(bookingID: scope.bookingID, authorizationHeaders: scope.headers),
+              !Task.isCancelled, activeScope == scope else { return }
+        lastChecked = scope
+        isLinked = linked
+        if linked { openedTelegram = false }
     }
 
     private var authorizationHeaders: [String: String] {

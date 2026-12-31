@@ -85,14 +85,7 @@ extension AppTab {
         case .flights: return IumrahNavigationCopy.flights(language)
         case .documents: return IumrahNavigationCopy.documents(language)
         case .account:
-            switch language {
-            case .russian: return "Профиль"
-            case .english: return "Profile"
-            case .turkish, .indonesian, .malay: return "Profil"
-            case .arabic: return "الملف الشخصي"
-            case .uzbek: return "Profil"
-            case .uzbekCyrillic: return "Профиль"
-            }
+            return IumrahNavigationCopy.text(language, "Аккаунт", "Account", "Hisob", "Ҳисоб", "الحساب", "Hesap", "Akun", "Akaun")
         }
     }
 }
@@ -110,6 +103,10 @@ enum IumrahNavigationCopy {
         case .indonesian: return id
         case .malay: return ms
         }
+    }
+    static func pastTrips(_ l: AppSettingsStore.Language) -> String {
+        text(l, "Прошлые поездки", "Past trips", "O‘tgan safarlar", "Ўтган сафарлар",
+             "الرحلات السابقة", "Geçmiş seyahatler", "Perjalanan sebelumnya", "Perjalanan lalu")
     }
     static func trips(_ l: AppSettingsStore.Language) -> String { text(l, "Поездки", "Trips", "Safarlar", "Сафарлар", "الرحلات", "Seyahatler", "Perjalanan", "Perjalanan") }
     static func close(_ l: AppSettingsStore.Language) -> String { text(l, "Закрыть", "Close", "Yopish", "Ёпиш", "إغلاق", "Kapat", "Tutup", "Tutup") }

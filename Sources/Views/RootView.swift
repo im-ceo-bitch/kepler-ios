@@ -255,9 +255,7 @@ struct RootView: View {
             .fullScreenCover(item: $legacyDestination, onDismiss: {
                 chrome.currentTab = IumrahAdaptivePages.normalized(legacyReturnTab, phase: actualPhase)
                 lastActualTab = chrome.currentTab
-                // A link into Trips may have dismissed this cover. Only the
-                // Trips root consumes that request, once its session is ready.
-                chrome.requestedChatBookingID = nil
+                // Trips and Care consume their own pending deep links.
             }) { route in
                 IumrahAdaptiveLayoutHost {
                     if route.tab == .flights || route.tab == .documents {
@@ -274,7 +272,7 @@ struct RootView: View {
                                 .toolbarBackground(.visible, for: .navigationBar)
                         }
                     } else if IumrahNativeTab(route.tab) != nil {
-                        legacyTabScreen(for: route.tab)
+                        selectedTabScreen(for: route.tab)
                             .environment(\.iumrahCloseTabCover, { legacyDestination = nil })
                     } else {
                         VStack(spacing: 0) {
@@ -285,7 +283,7 @@ struct RootView: View {
                             }
                             .padding(.horizontal, IumrahDesign.pagePadding).padding(.vertical, 6)
                             .background(Color.iumrahPageBackground.ignoresSafeArea(edges: .top))
-                            legacyTabScreen(for: route.tab)
+                            selectedTabScreen(for: route.tab)
                         }
                     }
                 }
@@ -813,8 +811,7 @@ struct RootView: View {
 
     private func handleAdaptiveRequest(_ tab: AppTab) {
         chrome.closeSidebar()
-        let explicitCare = tab == .care && chrome.requestedChatBookingID != nil
-        if IumrahAdaptivePages.usesLegacyDestination(tab, phase: actualPhase, explicit: explicitCare) {
+        if IumrahAdaptivePages.usesLegacyDestination(tab, phase: actualPhase) {
             openLegacyPage(tab)
         } else {
             if legacyDestination != nil { legacyReturnTab = tab; legacyDestination = nil }
@@ -825,8 +822,8 @@ struct RootView: View {
 
     private func openLegacyPage(_ tab: AppTab) {
         guard adaptiveSnapshot?.presentation.isPreview != true else { return }
-        if tab == .booking {
-            closeContextAndSelect(.booking)
+        if tab == .booking || tab == .care {
+            closeContextAndSelect(tab)
             return
         }
         if tab == .account, let route = legacyDestination, route.tab == .flights || route.tab == .documents {
@@ -859,22 +856,10 @@ struct RootView: View {
         .id(account.iumrahID)
     }
 
+    // Each primary tab keeps one navigation stack, even while the selected
+    // trip is being restored or changes phase. Care consumes its chat route.
     @ViewBuilder
     private func selectedTabScreen(for tab: AppTab) -> some View {
-        if tab == .care, let phase = actualPhase, phase != .discovery,
-           let id = adaptiveSnapshot?.operationalBookingID,
-           let page = IumrahAdaptivePages.definition(phase, tab) {
-            tabScreen(for: tab) { IumrahAdaptivePageView(page: page, bookingID: id, openLegacy: openLegacyPage) }
-                .id(id)
-        } else {
-            // Trips keeps the same navigation stack through all booking phases,
-            // including the transition from restoration to a verified trip.
-            legacyTabScreen(for: tab)
-        }
-    }
-
-    @ViewBuilder
-    private func legacyTabScreen(for tab: AppTab) -> some View {
         switch tab {
         case .home: tabScreen(for: .home) { HomeDashboardView(openLegacy: openLegacyPage) }
         case .hotels: tabScreen(for: .hotels) { HotelsHomeView() }

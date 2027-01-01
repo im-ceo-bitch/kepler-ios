@@ -27,3 +27,12 @@ assert 'composerEpoch = UUID()' in s and 'composerAttachments = []' in s
 assert 'chatAvailable && bookingID == scope && composerEpoch == epoch' in s
 assert 'if failedDraft == nil && failedPhotoID == nil' in s
 print('PASS: composer package wiring, single host, draft retention, existing API, scope checks, localized configuration')
+
+host = (root/'Packages/NativeComposerKit/Sources/NativeComposerKit/Presentation.swift').read_text()
+assert 'extendsScrollEdge: true' in s and 'safeAreaBar(edge: .bottom' in host
+assert '.scrollEdgeEffectStyle(.soft, for: [.top, .bottom])' in s
+assert '.navigationBarTitleDisplayMode(.inline)' in s and '.navigationSubtitle(Text(verbatim: subtitle))' in s
+assert 'Служба поддержки' in s and 'CareProfileAvatar(size: 38)' in s
+assert 'ToolbarItem(placement: .topBarTrailing) { profileButton }' in s
+assert 'State(initialValue: initialDraft)' in s and 'Button(action: openProfile)' in s
+print('PASS: native Care chat title, profile, edge effects and unsent draft wiring')

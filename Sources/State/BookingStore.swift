@@ -390,9 +390,10 @@ final class BookingStore: ObservableObject {
             accessToken: session.accessToken,
             generatorTrace: payload.booking.generatorTrace
         )
-        if let operational = generatorReportResult {
+        if let operational = generatorReportResult, operational.ok != false,
+           operational.trip.bookingID == session.id {
             session.mergeOperationalTrip(operational.trip, statusHistory: operational.statusHistory)
-            session.guide = operational.assignment?.guide
+            session.replaceTeam(operational.assignment)
         }
 
         if let profile = serverProfile, !profile.firstName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
@@ -402,9 +403,9 @@ final class BookingStore: ObservableObject {
                 accessToken: session.accessToken,
                 profile: profile,
                 generatorTrace: generatorReportResult == nil ? payload.booking.generatorTrace : nil
-            ) {
+            ), response.ok != false, response.trip.bookingID == session.id {
                 session.mergeOperationalTrip(response.trip, statusHistory: response.statusHistory)
-                session.guide = response.assignment?.guide
+                if let assignment = response.assignment { session.replaceTeam(assignment) }
             }
         }
 
@@ -485,7 +486,7 @@ final class BookingStore: ObservableObject {
             inboundFlight: existing?.inboundFlight,
             hotelSelection: remote.hotelSelection ?? existing?.hotelSelection,
             madinahHotelSelection: remote.madinahHotelSelection ?? existing?.madinahHotelSelection,
-            guide: existing?.guide
+            guide: existing?.guide, driver: existing?.driver, agency: existing?.agency
         )
         if let existing {
             session.transferVehicle = existing.transferVehicle
@@ -582,10 +583,10 @@ final class BookingStore: ObservableObject {
         let operational = try await bookingService.fetchOperationalTrip(
             id: session.id, headers: ["x-booking-token": session.accessToken]
         )
-        guard generation == bookingScopeGeneration else { throw CancellationError() }
-        guard operational.trip.bookingID == session.id else { throw BookingStoreError.identityPending }
+        guard canMergeJourneyResponse(session, generation: generation) else { throw CancellationError() }
+        guard operational.ok != false, operational.trip.bookingID == session.id else { throw BookingStoreError.identityPending }
         session.mergeOperationalTrip(operational.trip, statusHistory: operational.statusHistory)
-        session.guide = operational.assignment?.guide ?? session.guide
+        session.replaceTeam(operational.assignment)
         upsert(session)
         guard session.hasServerIdentity else { throw BookingStoreError.identityPending }
         return session
@@ -601,7 +602,7 @@ final class BookingStore: ObservableObject {
             canMergeJourneyResponse(initial, generation: generation),
             var current = booking(id: id) else { return }
         current.mergeOperationalTrip(response.trip, statusHistory: response.statusHistory)
-        current.guide = response.assignment?.guide ?? current.guide
+        current.replaceTeam(response.assignment)
         if current != booking(id: id) { upsert(current) }
         journeyVerifiedAt[id] = Date()
     }
@@ -689,6 +690,7 @@ final class BookingStore: ObservableObject {
         // restore has already updated the same booking's status snapshot.
         return current.booking == initial.booking && current.operationStatus == initial.operationStatus
             && current.statusHistory == initial.statusHistory
+            && current.guide == initial.guide && current.driver == initial.driver && current.agency == initial.agency
     }
 
     /// Account recovery and ongoing status checks use the same authorization and
@@ -739,7 +741,7 @@ final class BookingStore: ObservableObject {
                 guard canMergeJourneyResponse(initial, generation: generation), let index = sessions.firstIndex(where: { $0.id == initial.id }) else { failures += 1; continue }
                 var updated = sessions[index]
                 updated.mergeOperationalTrip(response.trip, statusHistory: response.statusHistory)
-                updated.guide = response.assignment?.guide ?? updated.guide
+                updated.replaceTeam(response.assignment)
                 if updated != sessions[index] { sessions[index] = updated }
                 journeyVerifiedAt[initial.id] = Date(); successes += 1
             } catch {
@@ -1015,7 +1017,7 @@ final class BookingStore: ObservableObject {
         }
         updated.booking = booking
         if let trip = operational?.trip { updated.mergeOperationalTrip(trip, statusHistory: operational?.statusHistory) }
-        updated.guide = operational?.assignment?.guide ?? updated.guide
+        if let operational { updated.replaceTeam(operational.assignment) }
         if let profile = booking.pilgrimProfile {
             if !profile.displayName.isEmpty { updated.travelerName = profile.displayName }
             updated.telegram = profile.telegram
@@ -1514,6 +1516,7 @@ final class BookingStore: ObservableObject {
     }
 
     func updateContacts(bookingID: String, telegram: String, whatsapp: String) async throws {
+        let generation = bookingScopeGeneration
         guard let session = booking(id: bookingID) else { throw APIError.missingBookingToken }
         let headers = clientHeaders(for: session)
         guard !headers.isEmpty else { throw APIError.missingBookingToken }
@@ -1526,7 +1529,8 @@ final class BookingStore: ObservableObject {
             whatsapp: cleanWhatsApp
         )
 
-        guard let index = sessions.firstIndex(where: { $0.id == bookingID }) else { return }
+        guard generation == bookingScopeGeneration,
+              let index = sessions.firstIndex(where: { $0.id == bookingID && $0.accessToken == session.accessToken }) else { return }
         sessions[index].telegram = cleanTelegram
         sessions[index].whatsapp = cleanWhatsApp
         sessions[index].pendingChangeConfirmation = true
@@ -1542,9 +1546,13 @@ final class BookingStore: ObservableObject {
                 id: bookingID,
                 accessToken: session.accessToken,
                 profile: updatedProfile
-            ) {
-                sessions[index].mergeOperationalTrip(response.trip, statusHistory: response.statusHistory)
-                sessions[index].guide = response.assignment?.guide ?? sessions[index].guide
+            ), response.ok != false, response.trip.bookingID == bookingID,
+               canMergeJourneyResponse(session, generation: generation),
+               let current = sessions.firstIndex(where: { $0.id == bookingID && $0.accessToken == session.accessToken }) {
+                var refreshed = sessions[current]
+                refreshed.mergeOperationalTrip(response.trip, statusHistory: response.statusHistory)
+                if let assignment = response.assignment { refreshed.replaceTeam(assignment) }
+                sessions[current] = refreshed
             }
         }
         persist()

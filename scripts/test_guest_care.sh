@@ -29,7 +29,7 @@ assert 'var canUseCareChat: Bool { defaultCareChatKey != nil }' in store
 assert 'careScope(for: session) == bookingID' in store and '["x-booking-token": session.accessToken]' in store
 assert 'guard !hasCareAccount else' not in store
 assert 'registerBookingPushes(token:' in store and 'pushHeaderCandidates(for: session)' in store
-assert 'BookingChatView(bookingID: key).id(key)' in care and 'BookingChatView(bookingID: "account")' not in care
+assert 'BookingChatView(bookingID: key, initialDraft: inquiry).id(key)' in care and 'BookingChatView(bookingID: "account")' not in care
 assert 'bookings.canUseCareChat(for: requestedBookingID)' in chat
 assert 'bookings.careChatKey(for: event) == bookingID' in chat
 assert 'bookings.careChatKey(for: event)' in root

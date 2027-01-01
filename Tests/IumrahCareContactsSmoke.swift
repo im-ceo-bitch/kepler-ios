@@ -14,8 +14,9 @@ struct IumrahCareContactsSmoke {
             phone: "+1 (202) 555-0123", telegram: "@example_support", whatsApp: "1 202 555 0124"
         )
         var failure = false
-        let contacts = IumrahCareContacts(supportPhone: "+12025550120", defaults: defaults) {
+        let contacts = IumrahCareContacts(supportPhone: "+12025550120", defaults: defaults) { refresh in
             reads += 1
+            precondition(refresh == (reads > 1))
             if reads == 1 { await withCheckedContinuation { pending = $0 } }
             if failure { throw URLError(.notConnectedToInternet) }
             return result
@@ -41,7 +42,7 @@ struct IumrahCareContactsSmoke {
         precondition(contacts.telegramURL?.absoluteString == "https://t.me/example_support")
         precondition(contacts.consultantURL?.absoluteString == "tel:+12025550123")
 
-        let offline = IumrahCareContacts(supportPhone: "+12025550120", defaults: defaults) { nil }
+        let offline = IumrahCareContacts(supportPhone: "+12025550120", defaults: defaults) { _ in nil }
         await offline.load()
         precondition(offline.failed && offline.telegramURL == contacts.telegramURL)
         precondition(offline.phoneURL == offline.consultantURL)

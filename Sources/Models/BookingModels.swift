@@ -321,7 +321,33 @@ struct ClientESIMListResponse: Decodable {
 }
 
 struct ClientBookingAssignment: Codable, Hashable {
+    // Only a trip assignment may provide these channels. The public directory,
+    // the traveler's profile and the selected car are not contact records.
+    struct Contact: Codable, Hashable {
+        let displayName: String?
+        let phone: String?
+        let telegram: String?
+        let whatsapp: String?
+    }
+
     let guide: BookingGuideSnapshot?
+    let driver: Contact?
+    let agency: Contact?
+
+    init(guide: BookingGuideSnapshot?, driver: Contact? = nil, agency: Contact? = nil) {
+        self.guide = guide
+        self.driver = driver
+        self.agency = agency
+    }
+
+    init(from decoder: Decoder) throws {
+        let fields = try decoder.container(keyedBy: CodingKeys.self)
+        guide = try fields.decodeIfPresent(BookingGuideSnapshot.self, forKey: .guide)
+        // New optional channels may be absent or represented by an opaque ID.
+        // Never lose the trip snapshot when the server cannot provide a contact.
+        driver = try? fields.decode(Contact.self, forKey: .driver)
+        agency = try? fields.decode(Contact.self, forKey: .agency)
+    }
 }
 
 struct BookingGuideSnapshot: Codable, Hashable {
@@ -371,6 +397,8 @@ struct StoredBookingSession: Codable, Identifiable, Hashable {
     var hotelSelection: BookingHotelSelectionSnapshot?
     var madinahHotelSelection: BookingHotelSelectionSnapshot? = nil
     var guide: BookingGuideSnapshot? = nil
+    var driver: ClientBookingAssignment.Contact? = nil
+    var agency: ClientBookingAssignment.Contact? = nil
     var transferVehicle: TransferVehicleKind? = nil
     var ziyaratMakkahOverride: Bool? = nil
     var ziyaratMadinahOverride: Bool? = nil
@@ -395,6 +423,14 @@ struct StoredBookingSession: Codable, Identifiable, Hashable {
     // Verified notification contact, persisted only in the existing Keychain booking vault.
     var verifiedBookingEmail: String? = nil
     var verifiedBookingPhone: String? = nil
+
+    // A complete detail response replaces all three roles together, including
+    // nulls. A reassignment must never leave the previous person's number.
+    mutating func replaceTeam(_ assignment: ClientBookingAssignment?) {
+        guide = assignment?.guide
+        driver = assignment?.driver
+        agency = assignment?.agency
+    }
 
     mutating func mergeOperationalTrip(_ trip: ClientTripSnapshot, statusHistory: [BookingStatusHistoryEntry]? = nil) {
         operationStatus = trip.status

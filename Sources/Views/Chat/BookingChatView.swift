@@ -1,3 +1,4 @@
+import ImageIO
 import NativeComposerKit
 import SwiftUI
 import UIKit
@@ -17,8 +18,8 @@ struct BookingChatView: View {
 
     @StateObject private var appearance: CareChatAppearanceStore
 
-    @State private var messages: [ChatMessage] = []
-    @State private var draft = ""
+    @State private var rows: [CareMessagePresentation] = []
+    @State private var draft: String
     @State private var failedDraft: String?
     @State private var failedMessageID: String?
     @State private var pendingOutgoing: PendingOutgoingMessage?
@@ -35,16 +36,16 @@ struct BookingChatView: View {
     @State private var showCareProfile = false
     @State private var isAtBottom = true
     @State private var unseenIncomingCount = 0
-    @State private var presentationByID: [String: CareMessagePresentation] = [:]
     @State private var composerFocused = false
-    @State private var scrollViewportHeight: CGFloat = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Namespace private var sendNamespace
 
     private let bottomAnchorID = "care-chat-bottom-anchor"
-    private let scrollCoordinateSpace = "care-chat-scroll-space"
 
-    init(bookingID: String) {
+    init(bookingID: String, initialDraft: String = "") {
         self.requestedBookingID = bookingID
+        _draft = State(initialValue: initialDraft)
         _appearance = StateObject(wrappedValue: CareChatAppearanceStore(bookingID: bookingID))
     }
 
@@ -58,8 +59,6 @@ struct BookingChatView: View {
             .navigationDestination(isPresented: $showCareProfile) { careProfileScreen }
             .navigationBarBackButtonHidden(false)
             .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(Color.iumrahPageBackground, for: .navigationBar)
-            .toolbarBackground(.visible, for: .navigationBar)
             .toolbarColorScheme(colorScheme, for: .navigationBar)
             .tint(.primary)
             .statusBarHidden(false)
@@ -97,7 +96,7 @@ struct BookingChatView: View {
     }
 
     private func chatSurface(proxy: ScrollViewProxy) -> some View {
-        NativeComposerHost(focused: composerFocused) {
+        NativeComposerHost(focused: composerFocused, extendsScrollEdge: true) {
             ZStack(alignment: .bottom) {
                 CareConversationBackground(
                     wallpaper: appearance.wallpaper,
@@ -107,30 +106,34 @@ struct BookingChatView: View {
                 conversation(proxy: proxy)
             }
         } composer: {
-            if !showCareProfile {
-                VStack(spacing: 6) {
-                    if let errorMessage { errorBar(errorMessage, proxy: proxy) }
-                    composer(proxy: proxy)
+            VStack(spacing: 6) {
+                if let errorMessage { errorBar(errorMessage, proxy: proxy) }
+                composer(proxy: proxy)
+            }
+            .padding(.vertical, 6)
+            .background {
+                if reduceTransparency {
+                    Color.iumrahPageBackground.ignoresSafeArea(.container, edges: .bottom)
+                } else if #unavailable(iOS 26.0, macCatalyst 26.0) {
+                    Rectangle().fill(.regularMaterial).ignoresSafeArea(.container, edges: .bottom)
                 }
-                .padding(.vertical, 6)
-                .background(Color.iumrahPageBackground)
             }
         } bottomBar: {
             EmptyView()
         }
         .id(composerEpoch)
+        .modifier(CareChatNavigation(subtitle: supportSubtitle, openProfile: openCareProfile))
     }
 
     private func resetComposerScope() {
         synchronizedChatID = nil
         showCareProfile = false
-        messages = []
+        rows = []
         draft = ""
         failedDraft = nil
         pendingOutgoing = nil
         launchingOutgoing = nil
         errorMessage = nil
-        presentationByID = [:]
         unseenIncomingCount = 0
         isAtBottom = true
         isLoading = true
@@ -155,10 +158,11 @@ struct BookingChatView: View {
                 Task { await load(silent: true, proxy: proxy) }
             }
             .onChange(of: bookings.chats[bookingID]) { _, value in
-                let next = value ?? []
-                if next != messages { messages = next }
+                updateRows(value ?? [])
             }
-            .onChange(of: messages) { _, _ in rebuildMessagePresentation() }
+            .onChange(of: settings.language) { _, _ in
+                updateRows(rows.map(\.message), reformat: true)
+            }
     }
 
     private func chatWithEvents(proxy: ScrollViewProxy) -> some View {
@@ -168,16 +172,6 @@ struct BookingChatView: View {
                     self.failedPhotoID = nil
                     if failedDraft == nil { errorMessage = nil }
                 }
-            }
-            .onChange(of: composerFocused) { _, focused in
-                guard focused else { return }
-                Task { @MainActor in
-                    try? await Task.sleep(for: .milliseconds(120))
-                    scrollToLatest(proxy)
-                }
-            }
-            .toolbar {
-                if !showCareProfile { chatToolbarContent }
             }
     }
 
@@ -192,11 +186,11 @@ struct BookingChatView: View {
     @MainActor
     private func synchronizeConversation(scope: String, proxy: ScrollViewProxy) async {
         if synchronizedChatID != scope {
-            messages = bookings.cachedChat(for: scope)
-            isLoading = messages.isEmpty
+            updateRows(bookings.cachedChat(for: scope))
+            isLoading = rows.isEmpty
             await Task.yield()
             guard !Task.isCancelled, scope == bookingID, chatAvailable else { return }
-            scrollToLatest(proxy, animated: false)
+            if isAtBottom { scrollToLatest(proxy, animated: false) }
             await load(proxy: proxy)
             await Task.yield()
             guard !Task.isCancelled, scope == bookingID, chatAvailable else { return }
@@ -237,75 +231,49 @@ struct BookingChatView: View {
     private func conversation(proxy: ScrollViewProxy) -> some View {
         ZStack(alignment: .bottomTrailing) {
             ScrollView {
-                LazyVStack(spacing: 0) {
-                    if isLoading && messages.isEmpty {
-                        loadingState
-                            .padding(.top, 88)
-                    } else if messages.isEmpty && pendingOutgoing == nil {
-                        emptyState
-                            .padding(.top, 78)
-                    } else {
-                        messageHistory
-                    }
+                // Keep the anchor mounted even when the history is much longer
+                // than the viewport and LazyVStack recycles the final row.
+                VStack(spacing: 0) {
+                    LazyVStack(spacing: 0) {
+                        if isLoading && rows.isEmpty {
+                            loadingState
+                        } else if rows.isEmpty && pendingOutgoing == nil {
+                            emptyState
+                        } else {
+                            messageHistory
+                        }
 
-                    if let pendingOutgoing {
-                        pendingBubble(pendingOutgoing)
-                            .id(pendingOutgoing.id)
-                            .padding(.top, 4)
-                            .transition(
-                                .asymmetric(
-                                    insertion: .move(edge: .bottom)
-                                        .combined(with: .scale(scale: 0.94, anchor: .bottomTrailing))
-                                        .combined(with: .opacity),
-                                    removal: .opacity
+                        if let pendingOutgoing {
+                            pendingBubble(pendingOutgoing)
+                                .id(pendingOutgoing.id)
+                                .padding(.top, 4)
+                                .transition(
+                                    .asymmetric(
+                                        insertion: .move(edge: .bottom)
+                                            .combined(with: .scale(scale: 0.94, anchor: .bottomTrailing))
+                                            .combined(with: .opacity),
+                                        removal: .opacity
+                                    )
                                 )
-                            )
+                        }
                     }
-
-                    GeometryReader { geometry in
-                        Color.clear
-                            .preference(
-                                key: CareChatBottomYPreferenceKey.self,
-                                value: geometry.frame(in: .named(scrollCoordinateSpace)).maxY
-                            )
-                    }
-                    .frame(height: 2)
-                    .id(bottomAnchorID)
+                    Color.clear.frame(height: 2).id(bottomAnchorID)
                 }
                 .padding(.horizontal, 14)
                 .padding(.top, 14)
-                .padding(.bottom, 16)
+                .padding(.bottom, 8)
                 .frame(maxWidth: .infinity)
-                .frame(minHeight: max(scrollViewportHeight - 32, 0), alignment: .bottom)
+                .modifier(CareLegacyBottomObserver(onChange: updateBottomVisibility))
             }
-            .defaultScrollAnchor(.bottom)
+            .modifier(CareChatScrollPolicy(
+                hasMessages: !rows.isEmpty || pendingOutgoing != nil,
+                atBottom: isAtBottom,
+                onChange: updateBottomVisibility
+            ))
             .refreshable { await load(proxy: proxy) }
             .scrollDismissesKeyboard(.interactively)
-            .contentMargins(.bottom, 4, for: .scrollContent)
-            .coordinateSpace(name: scrollCoordinateSpace)
-            .background {
-                GeometryReader { geometry in
-                    Color.clear
-                        .onAppear { scrollViewportHeight = geometry.size.height }
-                        .onChange(of: geometry.size.height) { _, newValue in
-                            scrollViewportHeight = newValue
-                        }
-                }
-            }
-            .onPreferenceChange(CareChatBottomYPreferenceKey.self) { bottomY in
-                guard scrollViewportHeight > 0 else { return }
-                let nearBottom = bottomY <= scrollViewportHeight + 84
-                if nearBottom != isAtBottom {
-                    withAnimation(.easeOut(duration: 0.16)) {
-                        isAtBottom = nearBottom
-                    }
-                }
-                if nearBottom {
-                    unseenIncomingCount = 0
-                }
-            }
 
-            if !isAtBottom && (!messages.isEmpty || pendingOutgoing != nil) {
+            if !isAtBottom && (!rows.isEmpty || pendingOutgoing != nil) {
                 Button {
                     if appearance.hapticsEnabled { IumrahHaptics.selection() }
                     unseenIncomingCount = 0
@@ -338,13 +306,19 @@ struct BookingChatView: View {
         }
     }
 
+    private func updateBottomVisibility(_ nearBottom: Bool) {
+        guard nearBottom != isAtBottom else { return }
+        isAtBottom = nearBottom
+        if nearBottom { unseenIncomingCount = 0 }
+    }
+
     @ViewBuilder
     private var messageHistory: some View {
-        ForEach(messages) { message in
-            let meta = presentationByID[message.id] ?? fallbackPresentation(for: message)
+        ForEach(rows) { meta in
+            let message = meta.message
 
-            if meta.showDateSeparator {
-                dateSeparator(meta.dateSeparatorText)
+            if let day = meta.dateSeparatorText {
+                dateSeparator(day)
                     .padding(.vertical, meta.isFirst ? 10 : 16)
             }
 
@@ -355,7 +329,7 @@ struct BookingChatView: View {
                 isMine: meta.isMine,
                 groupStart: meta.groupStart,
                 groupEnd: meta.groupEnd,
-                showDelivery: meta.showDelivery,
+                showDelivery: meta.isMine,
                 timestampText: meta.timeText
             )
             .id(message.id)
@@ -468,62 +442,17 @@ struct BookingChatView: View {
 
     // MARK: - Native Navigation Toolbar
 
-    @ToolbarContentBuilder
-    private var chatToolbarContent: some ToolbarContent {
-        ToolbarItem(placement: .principal) {
-            Button {
-                if appearance.hapticsEnabled { IumrahHaptics.selection() }
-                composerFocused = false
-                withAnimation(.spring(response: 0.42, dampingFraction: 0.92)) {
-                    showCareProfile = true
-                }
-            } label: {
-                HStack(spacing: 8) {
-                    CareProfileAvatar(size: 30)
+    private var supportSubtitle: String {
+        composerLabel(
+            "Customer support", "Служба поддержки", "Yordam xizmati", "Ёрдам хизмати",
+            "Destek ekibi", "خدمة الدعم", "Layanan bantuan", "Khidmat sokongan"
+        )
+    }
 
-                    VStack(alignment: .leading, spacing: 1) {
-                        HStack(spacing: 3) {
-                            Text("iumrah Care")
-                                .font(.headline)
-                                .lineLimit(1)
-                            Image(systemName: "chevron.forward")
-                                .font(.system(size: 7.5, weight: .bold))
-                        }
-                        Text(tr("Support", "Поддержка", "Yordam", "Ёрдам"))
-                            .font(.caption2.weight(.medium))
-                            .foregroundStyle(headerPrimary.opacity(0.62))
-                    }
-                }
-                .foregroundStyle(headerPrimary)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(tr(
-                "Open iumrah Care information",
-                "Открыть информацию iumrah Care",
-                "iumrah Care ma’lumotini ochish",
-                "iumrah Care маълумотини очиш"
-            ))
-        }
-
-        ToolbarItem(placement: .topBarTrailing) {
-            Button {
-                if appearance.hapticsEnabled { IumrahHaptics.selection() }
-                composerFocused = false
-                withAnimation(.spring(response: 0.42, dampingFraction: 0.92)) {
-                    showCareProfile = true
-                }
-            } label: {
-                Image(systemName: "info.circle")
-                    .font(.system(size: 18, weight: .medium))
-                    .foregroundStyle(headerPrimary)
-            }
-            .accessibilityLabel(tr(
-                "Care information",
-                "Информация iumrah Care",
-                "iumrah Care ma’lumoti",
-                "iumrah Care маълумоти"
-            ))
-        }
+    private func openCareProfile() {
+        if appearance.hapticsEnabled { IumrahHaptics.selection() }
+        composerFocused = false
+        showCareProfile = true
     }
 
     // MARK: - Composer
@@ -532,6 +461,7 @@ struct BookingChatView: View {
         var config = ComposerConfiguration()
         config.placeholder = L10n.text("chat_placeholder", settings.language)
         config.modelPrefix = ""
+        config.accent = .iumrahPrimaryButtonBackground
         config.showModel = false
         config.showPlugins = false
         config.showFiles = false
@@ -647,11 +577,11 @@ struct BookingChatView: View {
         let scope = bookingID
         let epoch = composerEpoch
         guard !Task.isCancelled, chatAvailable else { return }
-        if !silent && messages.isEmpty { isLoading = true }
+        if !silent && rows.isEmpty { isLoading = true }
         defer { if !silent && composerEpoch == epoch { isLoading = false } }
 
         do {
-            let previousIDs = Set(messages.map(\.id))
+            let previousIDs = Set(rows.map(\.id))
             let loaded = try await bookings.loadChat(for: scope)
             guard !Task.isCancelled, composerScopeIsCurrent(scope, epoch) else { return }
 
@@ -659,9 +589,7 @@ struct BookingChatView: View {
                 !previousIDs.contains(message.id) && !isMine(message)
             }
 
-            if loaded != messages {
-                messages = loaded
-            }
+            updateRows(loaded)
 
             if failedDraft == nil && failedPhotoID == nil { errorMessage = nil }
 
@@ -727,14 +655,14 @@ struct BookingChatView: View {
             var transaction = Transaction()
             transaction.animation = nil
             withTransaction(transaction) {
-                messages = (bookings.chats[scope] ?? messages).sorted(by: { $0.createdAt < $1.createdAt })
+                if let confirmed = bookings.chats[scope] { updateRows(confirmed) }
                 pendingOutgoing = nil
                 launchingOutgoing = nil
                 if draft == originalDraft { draft = "" }
             }
             if appearance.soundsEnabled { CareChatFeedback.shared.play(.send) }
             if appearance.hapticsEnabled { IumrahHaptics.selection() }
-            scrollToLatest(proxy)
+            if isAtBottom { scrollToLatest(proxy, animated: false) }
             return true
         } catch {
             guard composerScopeIsCurrent(scope, epoch) else { return false }
@@ -756,18 +684,22 @@ struct BookingChatView: View {
         isSendingPhoto = true
         defer { if composerEpoch == epoch { isSendingPhoto = false } }
         do {
-            guard let data = optimizedChatJPEG(attachment.data) else { throw APIError.invalidResponse }
+            let source = attachment.data
+            let encoded = await Task.detached(priority: .userInitiated) {
+                optimizedChatJPEG(source)
+            }.value
+            guard let data = encoded else { throw APIError.invalidResponse }
             guard composerScopeIsCurrent(scope, epoch) else { return false }
             _ = try await bookings.sendPhoto(data: data, for: scope)
             guard composerScopeIsCurrent(scope, epoch) else { return false }
             withAnimation(.spring(response: 0.36, dampingFraction: 0.88)) {
-                messages = (bookings.chats[scope] ?? messages).sorted(by: { $0.createdAt < $1.createdAt })
+                if let confirmed = bookings.chats[scope] { updateRows(confirmed) }
                 composerAttachments.removeAll { $0.id == attachment.id }
             }
             failedPhotoID = nil
             if appearance.soundsEnabled { CareChatFeedback.shared.play(.send) }
             if appearance.hapticsEnabled { IumrahHaptics.selection() }
-            scrollToLatest(proxy)
+            if isAtBottom { scrollToLatest(proxy, animated: false) }
             return true
         } catch {
             guard composerScopeIsCurrent(scope, epoch) else { return false }
@@ -809,62 +741,60 @@ struct BookingChatView: View {
         ["client", "pilgrim"].contains(message.senderType.lowercased())
     }
 
-    private func isGroupStart(at index: Int) -> Bool {
-        guard index > 0 else { return true }
-        let current = messages[index]
-        let previous = messages[index - 1]
-        guard isMine(current) == isMine(previous) else { return true }
-        guard let currentDate = parsedDate(current.createdAt), let previousDate = parsedDate(previous.createdAt) else { return true }
-        return currentDate.timeIntervalSince(previousDate) > 120 || shouldShowDateSeparator(at: index)
-    }
+    // Publish rows and separators in one state update. Appending a message
+    // should not first render ungrouped bubbles and then change their height.
+    private func updateRows(_ messages: [ChatMessage], reformat: Bool = false) {
+        var prefix = 0
+        if !reformat {
+            while prefix < rows.count, prefix < messages.count, rows[prefix].message == messages[prefix] {
+                prefix += 1
+            }
+            if prefix == rows.count && prefix == messages.count { return }
+        }
 
-    private func isGroupEnd(at index: Int) -> Bool {
-        guard index < messages.count - 1 else { return true }
-        let current = messages[index]
-        let next = messages[index + 1]
-        guard isMine(current) == isMine(next) else { return true }
-        guard let currentDate = parsedDate(current.createdAt), let nextDate = parsedDate(next.createdAt) else { return true }
-        return nextDate.timeIntervalSince(currentDate) > 120 || shouldShowDateSeparator(at: index + 1)
-    }
-
-    private func rowBottomSpacing(at index: Int) -> CGFloat {
-        isGroupEnd(at: index) ? 8 : 2
-    }
-
-    private func shouldShowDelivery(for index: Int) -> Bool {
-        isMine(messages[index])
-    }
-
-    private func shouldShowDateSeparator(at index: Int) -> Bool {
-        guard index > 0 else { return true }
-        guard let current = parsedDate(messages[index].createdAt),
-              let previous = parsedDate(messages[index - 1].createdAt) else { return false }
-
-        return !Calendar.current.isDate(current, inSameDayAs: previous)
-    }
-
-    private func dateSeparatorLabel(_ raw: String) -> String {
-        guard let date = parsedDate(raw) else { return "" }
+        var next = Array(rows.prefix(prefix))
+        next.reserveCapacity(messages.count)
+        if !next.isEmpty { next[next.count - 1].groupEnd = true }
         let calendar = Calendar.current
 
+        for index in prefix..<messages.count {
+            let message = messages[index]
+            let mine = isMine(message)
+            let date: Date?
+            let time: String
+            if !reformat, index < rows.count, rows[index].message.createdAt == message.createdAt {
+                date = rows[index].date
+                time = rows[index].timeText
+            } else {
+                date = parsedDate(message.createdAt)
+                time = date.map { messageTimeLabel($0) } ?? ""
+            }
+            var groupStart = true
+            var dayChanged = index == 0
+            if let previous = next.last, let date, let prior = previous.date {
+                dayChanged = !calendar.isDate(date, inSameDayAs: prior)
+                groupStart = dayChanged || mine != previous.isMine || date.timeIntervalSince(prior) > 120
+                next[index - 1].groupEnd = groupStart
+            }
+            next.append(CareMessagePresentation(
+                message: message, date: date, isMine: mine, groupStart: groupStart,
+                dateSeparatorText: dayChanged ? date.map { dateSeparatorLabel($0) } : nil,
+                timeText: time, isFirst: index == 0
+            ))
+        }
+        rows = next
+    }
+
+    private func dateSeparatorLabel(_ date: Date) -> String {
+        let calendar = Calendar.current
         if calendar.isDateInToday(date) {
             return tr("Today", "Сегодня", "Bugun", "Бугун")
         }
-
         if calendar.isDateInYesterday(date) {
             return tr("Yesterday", "Вчера", "Kecha", "Кеча")
         }
-
-        let output = DateFormatter()
-        output.locale = Locale(identifier: settings.language.localeIdentifier)
-        output.setLocalizedDateFormatFromTemplate("EEE d MMM")
-        return output.string(from: date)
-    }
-
-    private func messageTimeLabel(_ raw: String) -> String {
-        guard let date = parsedDate(raw) else { return "" }
-        let parts = Calendar.current.dateComponents([.hour, .minute], from: date)
-        return String(format: "%02d:%02d", parts.hour ?? 0, parts.minute ?? 0)
+        let locale = Locale(identifier: settings.language.localeIdentifier)
+        return date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated).locale(locale))
     }
 
     private func messageTimeLabel(_ date: Date) -> String {
@@ -872,52 +802,12 @@ struct BookingChatView: View {
         return String(format: "%02d:%02d", parts.hour ?? 0, parts.minute ?? 0)
     }
 
-    private func rebuildMessagePresentation() {
-        guard !messages.isEmpty else {
-            presentationByID = [:]
-            return
-        }
-
-        var next: [String: CareMessagePresentation] = [:]
-        next.reserveCapacity(messages.count)
-
-        for index in messages.indices {
-            let message = messages[index]
-            let showDate = shouldShowDateSeparator(at: index)
-            next[message.id] = CareMessagePresentation(
-                isMine: isMine(message),
-                groupStart: isGroupStart(at: index),
-                groupEnd: isGroupEnd(at: index),
-                showDelivery: shouldShowDelivery(for: index),
-                showDateSeparator: showDate,
-                dateSeparatorText: showDate ? dateSeparatorLabel(message.createdAt) : "",
-                timeText: messageTimeLabel(message.createdAt),
-                isFirst: index == messages.startIndex
-            )
-        }
-
-        presentationByID = next
-    }
-
-    private func fallbackPresentation(for message: ChatMessage) -> CareMessagePresentation {
-        CareMessagePresentation(
-            isMine: isMine(message),
-            groupStart: true,
-            groupEnd: true,
-            showDelivery: false,
-            showDateSeparator: false,
-            dateSeparatorText: "",
-            timeText: messageTimeLabel(message.createdAt),
-            isFirst: false
-        )
-    }
-
     private func parsedDate(_ raw: String) -> Date? {
         ISO8601DateFormatter.chatDefault.date(from: raw) ?? ISO8601DateFormatter.chatFractional.date(from: raw)
     }
 
     private func scrollToLatest(_ proxy: ScrollViewProxy, animated: Bool = true) {
-        if animated {
+        if animated && !reduceMotion {
             withAnimation(.interactiveSpring(response: 0.34, dampingFraction: 0.90)) {
                 proxy.scrollTo(bottomAnchorID, anchor: .bottom)
             }
@@ -945,8 +835,6 @@ struct BookingChatView: View {
         appearance.wallpaper.isVisual ? .white.opacity(0.92) : .secondary
     }
 
-    private var headerPrimary: Color { .iumrahInk }
-
     private func tr(_ en: String, _ ru: String, _ uz: String, _ cyrl: String) -> String {
         switch settings.language {
         case .turkish: return TurkishLocalization.phrase(en)
@@ -959,22 +847,112 @@ struct BookingChatView: View {
     }
 }
 
-private struct CareMessagePresentation {
+private struct CareMessagePresentation: Identifiable {
+    let message: ChatMessage
+    var id: String { message.id }
+    let date: Date?
     let isMine: Bool
     let groupStart: Bool
-    let groupEnd: Bool
-    let showDelivery: Bool
-    let showDateSeparator: Bool
-    let dateSeparatorText: String
+    var groupEnd = true
+    let dateSeparatorText: String?
     let timeText: String
     let isFirst: Bool
 }
 
-private struct CareChatBottomYPreferenceKey: PreferenceKey {
-    static var defaultValue: CGFloat = .greatestFiniteMagnitude
+private struct CareChatNavigation: ViewModifier {
+    let subtitle: String
+    let openProfile: () -> Void
 
-    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
-        value = nextValue()
+    private var profileButton: some View {
+        Button(action: openProfile) {
+            CareProfileAvatar(size: 38)
+                .frame(width: 44, height: 44)
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("iumrah Care, \(subtitle)")
+        .accessibilityIdentifier("iumrah.care.profile")
+    }
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if #available(iOS 26.0, macCatalyst 26.0, *) {
+            content
+                .navigationTitle("iumrah Care")
+                .navigationSubtitle(Text(verbatim: subtitle))
+                .toolbarBackground(.automatic, for: .navigationBar)
+                .toolbar {
+                    ToolbarItem(placement: .topBarTrailing) { profileButton }
+                        .sharedBackgroundVisibility(.hidden)
+                }
+        } else {
+            content
+                .toolbarBackground(.regularMaterial, for: .navigationBar)
+                .toolbarBackground(.visible, for: .navigationBar)
+                .toolbar {
+                    ToolbarItem(placement: .principal) {
+                        VStack(alignment: .center, spacing: 1) {
+                            Text("iumrah Care").font(.headline)
+                            Text(verbatim: subtitle).font(.caption).foregroundStyle(.secondary)
+                        }
+                        .multilineTextAlignment(.center)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                        .dynamicTypeSize(...DynamicTypeSize.xLarge)
+                        .accessibilityElement(children: .combine)
+                        .accessibilityAddTraits(.isHeader)
+                    }
+                    ToolbarItem(placement: .topBarTrailing) { profileButton }
+                }
+        }
+    }
+}
+
+private struct CareChatScrollPolicy: ViewModifier {
+    let hasMessages: Bool
+    let atBottom: Bool
+    let onChange: (Bool) -> Void
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if #available(iOS 26.0, macCatalyst 26.0, *) {
+            anchored(content).scrollEdgeEffectStyle(.soft, for: [.top, .bottom])
+        } else if #available(iOS 18.0, macCatalyst 18.0, *) {
+            anchored(content)
+        } else {
+            content.defaultScrollAnchor(hasMessages ? (atBottom ? .bottom : .top) : .center)
+        }
+    }
+
+    @available(iOS 18.0, macCatalyst 18.0, *)
+    private func anchored(_ content: Content) -> some View {
+        // Let SwiftUI track keyboard and composer height in its own transaction.
+        // Reading older messages keeps the top edge anchored instead.
+        content
+            .defaultScrollAnchor(.bottom, for: .initialOffset)
+            .defaultScrollAnchor(hasMessages ? .bottom : .center, for: .alignment)
+            .defaultScrollAnchor(atBottom ? .bottom : .top, for: .sizeChanges)
+            .onScrollGeometryChange(for: Bool.self) { geometry in
+                let bottom = geometry.contentSize.height + geometry.contentInsets.bottom
+                return bottom - geometry.contentOffset.y - geometry.containerSize.height <= 44
+            } action: { _, nearBottom in
+                onChange(nearBottom)
+            }
+    }
+}
+
+private struct CareLegacyBottomObserver: ViewModifier {
+    let onChange: (Bool) -> Void
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if #available(iOS 18.0, macCatalyst 18.0, *) {
+            content
+        } else {
+            content.onGeometryChange(for: Bool.self) { geometry in
+                guard let viewport = geometry.bounds(of: .scrollView) else { return true }
+                return geometry.size.height - viewport.maxY <= 44
+            } action: { nearBottom in
+                onChange(nearBottom)
+            }
+        }
     }
 }
 
@@ -984,21 +962,20 @@ private struct PendingOutgoingMessage: Identifiable, Equatable {
     let createdAt: Date
 }
 
+// Decode only the upload size, avoiding a full-resolution camera image
+// and a second bitmap on the main thread while the keyboard is animating.
 private func optimizedChatJPEG(_ data: Data) -> Data? {
-    guard let image = UIImage(data: data) else { return nil }
-    let maxSide: CGFloat = 1600
-    let sourceSize = image.size
-    let largest = max(sourceSize.width, sourceSize.height)
-    let scale = largest > maxSide ? maxSide / largest : 1
-    let target = CGSize(
-        width: max(1, sourceSize.width * scale),
-        height: max(1, sourceSize.height * scale)
-    )
-    let renderer = UIGraphicsImageRenderer(size: target)
-    let normalized = renderer.image { _ in
-        image.draw(in: CGRect(origin: .zero, size: target))
-    }
-    return normalized.jpegData(compressionQuality: 0.80)
+    guard let source = CGImageSourceCreateWithData(
+        data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary
+    ) else { return nil }
+    let options: [CFString: Any] = [
+        kCGImageSourceCreateThumbnailFromImageAlways: true,
+        kCGImageSourceCreateThumbnailWithTransform: true,
+        kCGImageSourceThumbnailMaxPixelSize: 1600,
+        kCGImageSourceShouldCacheImmediately: true
+    ]
+    guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
+    return UIImage(cgImage: image).jpegData(compressionQuality: 0.80)
 }
 
 private extension ISO8601DateFormatter {

@@ -171,15 +171,10 @@ struct IumrahAdaptivePageView: View {
         }
     }
     @ViewBuilder private func rootPage<Content: View>(@ViewBuilder content: () -> Content) -> some View {
-        if !contextual, page.tab == .care {
-            IumrahNativeTabPage(.support, onRefresh: refresh, helpContext: "support.active",
-                                header: { journeyActions }) { content() }
-        } else {
-            IumrahRootScrollingPage(onRefresh: refresh, helpContext: "bookings.active",
-                showsNavigationControls: !contextual) {
-                if page.tab != .booking { journeyActions }
-            } content: { content() }
-        }
+        IumrahRootScrollingPage(onRefresh: refresh, helpContext: "bookings.active",
+            showsNavigationControls: !contextual) {
+            if page.tab != .booking { journeyActions }
+        } content: { content() }
     }
 
     var body: some View {
@@ -217,17 +212,12 @@ struct IumrahAdaptivePageView: View {
                                 IumrahTravelWorshipPanel(city: city, open: { open($0) }).id(city)
                             }
                         }
-                        if monitorsFlights && (page.tab == .booking || page.tab == .care), let flight = preferredAirportFlight {
+                        if monitorsFlights && page.tab == .booking, let flight = preferredAirportFlight {
                             airportContextPanel(flight)
                         }
                         if monitorsFlights && page.tab == .booking && flightDisrupted {
                             flightImpactPanel
                         }
-                        if monitorsFlights && page.tab == .care && flightDisrupted {
-                            flightImpactPanel
-                            Button("Связаться с поддержкой") { open(.care) }.buttonStyle(IumrahPrimaryButtonStyle())
-                        }
-                        if page.phase == .travel && page.tab == .care { IumrahFamilyEntryCard() }
                         if page.phase == .completed && (page.tab == .home || page.tab == .booking) { IumrahPostTravelPanel(session: session) }
                         if isPreparation {
                             IumrahPreparationExperiencePanel(page: page, session: session,
@@ -323,7 +313,6 @@ struct IumrahAdaptivePageView: View {
         let owner = account.bearerToken
         switch page.tab {
         case .booking: await bookings.refreshTrips()
-        case .care: await bookings.refreshJourneyStatuses(restoringAccount: true)
         default: await bookings.refreshJourneyStatuses()
         }
         guard !Task.isCancelled, account.bearerToken == owner, session?.accessToken == previous.accessToken else { return }
@@ -463,7 +452,7 @@ struct IumrahAdaptivePageView: View {
     }
     @ViewBuilder
     private func journeyFacts(_ session: StoredBookingSession) -> some View {
-        if page.tab != .care && page.tab != .account {
+        if page.tab != .account {
             VStack(alignment: .leading, spacing: 8) {
                 if page.tab == .home && page.phase == .payment {
                     Text(session.booking.totalUsd.formatted(.currency(code: "USD").locale(Locale(identifier: "ru_RU"))))
@@ -522,12 +511,6 @@ struct IumrahAdaptivePageView: View {
     }
     private func open(_ action: IumrahPageAction) {
         guard available(action) else { return }
-        if action == .care && (isEarlyBooking || isPreparation) {
-            if page.tab == .care {
-                if bookings.canUseCareChat(for: bookingID) { destination = .care } else { chrome.requestedChatBookingID = nil; openLegacy(.care) }
-            } else { selectPrimary(.care) }
-            return
-        }
         // Hotel details in a booking belong to that booking, even when the
         // second root shows the public package catalogue.
         if action == .hotels {
@@ -555,10 +538,7 @@ struct IumrahAdaptivePageView: View {
         switch action {
         case .discovery: chrome.startNewTrip()
         case .profile: openLegacy(.account)
-        case .care where page.phase == .travel:
-            if bookings.canUseCareChat(for: bookingID) { destination = .care }
-            else { chrome.requestedChatBookingID = nil; openLegacy(.care) }
-        case .care, .feedback: chrome.requestedChatBookingID = nil; openLegacy(.care)
+        case .care, .feedback: selectPrimary(.care)
         case .history: destination = .history
         case .esim: destination = .esim
         default: destination = action

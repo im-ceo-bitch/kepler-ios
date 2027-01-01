@@ -194,10 +194,9 @@ enum IumrahAdaptivePages {
         return tab == .booking && phase == .travel ? "map" : symbol(tab, phase: phase)
     }
     static func normalized(_ tab: AppTab, phase: IumrahJourneyPhase?) -> AppTab { tabs(phase).contains(tab) ? tab : .booking }
-    /// Trips owns its booking links and builders. Only explicit support chat
-    /// and the two contextual destinations need a separate presentation.
-    static func usesLegacyDestination(_ tab: AppTab, phase: IumrahJourneyPhase?, explicit: Bool) -> Bool {
-        !tabs(phase).contains(tab) || (phase != .discovery && explicit && tab == .care)
+    /// Only auxiliary destinations are presented outside the primary tabs.
+    static func usesLegacyDestination(_ tab: AppTab, phase: IumrahJourneyPhase?) -> Bool {
+        !tabs(phase).contains(tab)
     }
     static func targetTab(for action: IumrahPageAction, phase: IumrahJourneyPhase, from: AppTab, preview: Bool = false) -> AppTab? {
         let target: AppTab?

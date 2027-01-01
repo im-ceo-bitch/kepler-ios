@@ -21,12 +21,12 @@ final class IumrahCareContacts {
     private static let telegramKey = "iumrah.care.cachedTelegram"
     private static let defaultTelegram = URL(string: "https://t.me/saudiclub966")
     private let defaults: UserDefaults
-    private let fetch: @MainActor () async throws -> Channels?
+    private let fetch: @MainActor (Bool) async throws -> Channels?
     @ObservationIgnored private var inFlight: Task<Void, Never>?
     @ObservationIgnored private var attempted = false
 
     init(supportPhone: String, defaults: UserDefaults = .standard,
-         fetch: @escaping @MainActor () async throws -> Channels?) {
+         fetch: @escaping @MainActor (Bool) async throws -> Channels?) {
         let direct = Self.telephone(supportPhone)
         self.phoneURL = direct
         self.consultantURL = direct
@@ -48,7 +48,7 @@ final class IumrahCareContacts {
         let task = Task { @MainActor in
             defer { self.inFlight = nil }
             do {
-                guard let next = try await self.fetch() else {
+                guard let next = try await self.fetch(refresh) else {
                     self.failed = true
                     return
                 }
@@ -65,25 +65,26 @@ final class IumrahCareContacts {
         await task.value
     }
 
-    private static func telephone(_ input: String) -> URL? {
+    static func telephone(_ input: String) -> URL? {
         let value = input.trimmingCharacters(in: .whitespacesAndNewlines)
-        let digits = value.filter { $0.isASCII && $0.isNumber }
+        let body = value.hasPrefix("+") ? value.dropFirst() : value[...]
+        guard body.allSatisfy({ ($0.isASCII && $0.isNumber) || "-() ".contains($0) }) else { return nil }
+        let digits = body.filter { $0.isNumber }
         guard (7...15).contains(digits.count) else { return nil }
         return URL(string: "tel:" + (value.hasPrefix("+") ? "+" : "") + digits)
     }
 
-    private static func whatsAppLink(_ input: String) -> URL? {
+    static func whatsAppLink(_ input: String) -> URL? {
         let value = input.trimmingCharacters(in: .whitespacesAndNewlines)
         if let url = webLink(value, hosts: ["wa.me", "whatsapp.com", "api.whatsapp.com", "chat.whatsapp.com"]) {
             return url
         }
-        guard value.allSatisfy({ $0.isNumber || "+-() ".contains($0) }) else { return nil }
+        guard telephone(value) != nil else { return nil }
         let digits = value.filter { $0.isASCII && $0.isNumber }
-        guard (7...15).contains(digits.count) else { return nil }
         return URL(string: "https://wa.me/" + digits)
     }
 
-    private static func telegramLink(_ input: String) -> URL? {
+    static func telegramLink(_ input: String) -> URL? {
         let value = input.trimmingCharacters(in: .whitespacesAndNewlines)
         if let url = webLink(value, hosts: ["t.me", "telegram.me"]) { return url }
         let name = value.trimmingCharacters(in: CharacterSet(charactersIn: "@/"))
@@ -96,6 +97,7 @@ final class IumrahCareContacts {
     private static func webLink(_ value: String, hosts: [String]) -> URL? {
         let address = value.contains("://") ? value : "https://" + value
         guard var link = URLComponents(string: address), let host = link.host?.lowercased(),
+              ["http", "https"].contains(link.scheme?.lowercased() ?? ""),
               hosts.contains(where: { host == $0 || host == "www." + $0 }),
               link.user == nil, link.password == nil, link.port == nil, link.path.count > 1 else { return nil }
         link.scheme = "https"

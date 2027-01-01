@@ -141,6 +141,28 @@ swift += r'''
             for _ in 0..<20 { group.addTask { await store.refreshTrips() } }
         }
         precondition(api.lists == 1 && api.details == 1 && store.sessions.count == 1)
+        // Handles both legacy guide-only assignments and explicit removal of trip contacts.
+        var session = store.sessions[0]
+        let team = try JSONDecoder().decode(ClientBookingAssignment.self, from: Data(#"""
+        {"guide":{"id":"g","displayName":"Guide","roleTitle":"","phoneUZ":"","phoneSA":"+12025550123",
+                  "telegram":"","whatsapp":"","bio":""},
+         "driver":{"displayName":"Driver","phone":"+12025550124"},"agency":{"telegram":"@agency"}}
+        """#.utf8))
+        session.replaceTeam(team)
+        session.mergeOperationalTrip(try api.snapshot("a"))
+        precondition(session.guide?.id == "g" && session.driver?.phone == "+12025550124" && session.agency?.telegram == "@agency")
+        let saved = try JSONEncoder().encode(session)
+        let restored = try JSONDecoder().decode(StoredBookingSession.self, from: saved)
+        precondition(restored.driver == session.driver && restored.agency == session.agency)
+        let partial = try JSONDecoder().decode(ClientBookingAssignment.self,
+            from: Data(#"{"driver":"pending","agency":{"phone":12345678}}"#.utf8))
+        precondition(partial.driver == nil && partial.agency == nil)
+        session.replaceTeam(.init(guide: team.guide))
+        precondition(session.guide != nil && session.driver == nil && session.agency == nil)
+        session.replaceTeam(nil)
+        precondition(session.guide == nil && session.driver == nil && session.agency == nil)
+        print("PASS legacy, partial, redacted and cleared team assignments")
+
         print("PASS 20 concurrent refresh callers share one account list and one detail")
         await store.refreshJourneyStatuses(restoringAccount:true)
         precondition(api.lists == 2 && api.details == 2 && api.writes == 0)
@@ -177,6 +199,16 @@ swift += r'''
         changed.accountService.onDetail = nil
         precondition(changed.sessions.isEmpty && changed.journeyVerifiedAt.isEmpty)
         print("PASS late responses cannot populate another account")
+        let reassigned = BookingStore()
+        await reassigned.refreshTrips()
+        precondition(reassigned.sessions.count == 1)
+        reassigned.accountService.onDetail = { reassigned.sessions[0].replaceTeam(team) }
+        await reassigned.refreshTrips()
+        reassigned.accountService.onDetail = nil
+        precondition(reassigned.sessions[0].driver == team.driver && reassigned.sessions[0].guide == team.guide)
+        await reassigned.refreshTrips()
+        precondition(reassigned.sessions[0].driver == nil && reassigned.sessions[0].guide == nil)
+        print("PASS stale response ignored during reassignment and next authorized removal applied")
     }
 }
 '''

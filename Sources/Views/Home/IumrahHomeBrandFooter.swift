@@ -14,6 +14,8 @@ final class IumrahHomeTeamDirectory {
     private let fetch: @MainActor () async throws -> [IumrahPublicProfile]
     private(set) var phase: Phase = .idle
     private(set) var members: [IumrahPublicProfile] = []
+    // Same public response, including guides outside the three-person Home preview.
+    private(set) var publicProfiles: [IumrahPublicProfile] = []
     @ObservationIgnored private var inFlight: Task<Void, Never>?
 
     init(fetch: @escaping @MainActor () async throws -> [IumrahPublicProfile]) {
@@ -37,8 +39,9 @@ final class IumrahHomeTeamDirectory {
             defer { self.inFlight = nil }
             do {
                 let profiles = try await self.fetch()
-                self.members = Array(profiles.lazy.filter {
-                    $0.active && $0.publicVisible && !$0.isOwner && $0.roleKind.lowercased() == "guide"
+                self.publicProfiles = profiles.filter { $0.active && $0.publicVisible }
+                self.members = Array(self.publicProfiles.lazy.filter {
+                    !$0.isOwner && $0.roleKind.lowercased() == "guide"
                 }.prefix(3))
                 self.phase = .ready
             } catch {

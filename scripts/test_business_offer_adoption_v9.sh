@@ -23,7 +23,7 @@ parts = [extract(models, 'struct '+n+':') for n in [
     'BookingCreateResponse', 'RemoteBooking', 'BookingPilgrimProfile',
     'BookingInputRecord', 'BookingTravelers', 'BookingRoute', 'BookingStay',
     'BookingHotelNames', 'BookingCustomization', 'ClientTripSnapshot',
-    'StoredBookingSession', 'BookingStatusHistoryEntry', 'BookingGuideSnapshot']]
+    'StoredBookingSession', 'BookingStatusHistoryEntry', 'BookingGuideSnapshot', 'ClientBookingAssignment']]
 method = extract(store, 'func adoptOfferBooking(')
 actual_upsert = extract(store, 'private func upsert(')
 actual_booking = extract(store, 'func booking(id:')

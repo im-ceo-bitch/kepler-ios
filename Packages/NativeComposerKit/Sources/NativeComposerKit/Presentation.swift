@@ -85,41 +85,61 @@
   public struct NativeComposerHost<Content: View, Composer: View, BottomBar: View>: View {
     @StateObject private var portal = ComposerPresentation()
     let focused: Bool
+    let extendsScrollEdge: Bool
     let content: Content
     let composer: Composer
     let bottomBar: BottomBar
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     public init(
-      focused: Bool, @ViewBuilder content: () -> Content, @ViewBuilder composer: () -> Composer,
+      focused: Bool, extendsScrollEdge: Bool = false,
+      @ViewBuilder content: () -> Content, @ViewBuilder composer: () -> Composer,
       @ViewBuilder bottomBar: () -> BottomBar
     ) {
       self.focused = focused
+      self.extendsScrollEdge = extendsScrollEdge
       self.content = content()
       self.composer = composer()
       self.bottomBar = bottomBar()
     }
-    public var body: some View {
+    private var dismissibleContent: some View {
       content.overlay {
         if portal.panel != .none {
           Color.clear.contentShape(Rectangle()).onTapGesture { portal.dismiss() }
             .accessibilityHidden(true)
         }
-      }.safeAreaInset(edge: .bottom, spacing: 0) {
-        VStack(spacing: focused ? 0 : 8) {
-          composer.environment(\.composerPortal, portal)
-          if !focused {
-            bottomBar.overlay {
-              if portal.panel != .none {
-                Color.clear.contentShape(Rectangle()).onTapGesture { portal.dismiss() }
-                  .accessibilityHidden(true)
-              }
-            }.transition(.opacity.combined(with: .offset(y: 12)))
-          }
+      }
+    }
+    private var bar: some View {
+      VStack(spacing: focused ? 0 : 8) {
+        composer.environment(\.composerPortal, portal)
+        if !focused {
+          bottomBar.overlay {
+            if portal.panel != .none {
+              Color.clear.contentShape(Rectangle()).onTapGesture { portal.dismiss() }
+                .accessibilityHidden(true)
+            }
+          }.transition(.opacity.combined(with: .offset(y: 12)))
         }
-        .animation(
-          reduceMotion ? .easeOut(duration: 0.12) : .spring(response: 0.36, dampingFraction: 0.86),
-          value: focused)
-      }.overlayPreferenceValue(PlusAnchor.self) { anchor in
+      }
+      .animation(
+        reduceMotion ? .easeOut(duration: 0.12) : .spring(response: 0.36, dampingFraction: 0.86),
+        value: focused)
+    }
+    // An inset alone does not extend the native scroll-edge effect to the
+    // top of a custom input bar. Keep one host and one keyboard safe area.
+    @ViewBuilder private var hostedContent: some View {
+      #if compiler(>=6.2)
+        if #available(iOS 26.0, macCatalyst 26.0, *), extendsScrollEdge {
+          dismissibleContent.safeAreaBar(edge: .bottom, spacing: 0) { bar }
+        } else {
+          dismissibleContent.safeAreaInset(edge: .bottom, spacing: 0) { bar }
+        }
+      #else
+        dismissibleContent.safeAreaInset(edge: .bottom, spacing: 0) { bar }
+      #endif
+    }
+    public var body: some View {
+      hostedContent.overlayPreferenceValue(PlusAnchor.self) { anchor in
         GeometryReader { proxy in
           if portal.panel == .menu, let anchor {
             let rect = proxy[anchor]

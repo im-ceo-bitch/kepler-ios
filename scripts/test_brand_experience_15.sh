@@ -87,7 +87,7 @@ checks={
 'brand slogan exact': 'Ближе к своим близким. Ближе к поклонению.' in b and 'struct IumrahSloganCard' in b and '.iumrahCard()' in b.split('struct IumrahSloganCard',1)[1].split('struct IumrahMissionCard',1)[0],
 'comparison and first-run onboarding': 'struct WhyIumrahView' in b and 'SmartConfiguratorFlow(firstLaunch: true)' in root,
 'booking CTA goes through normal validation': 'case .why: return AnyView(WhyIumrahCarousel' in (r/'Views/Package/FinalPackageView.swift').read_text() and 'onPrimary: { handleBookTap() }' in (r/'Views/Package/FinalPackageView.swift').read_text(),
-'slogan limited to care': 'IumrahSloganCard()' in (r/'Views/Tabs/CareHomeView.swift').read_text() and 'IumrahSloganCard()' not in (r/'AppShell/IumrahAccountView.swift').read_text(),
+'no marketing in Care or Account': 'IumrahSloganCard()' not in (r/'Views/Tabs/CareHomeView.swift').read_text() and 'IumrahSloganCard()' not in (r/'AppShell/IumrahAccountView.swift').read_text(),
 }
 for name,ok in checks.items():print(('PASS' if ok else 'FAIL')+': '+name)
 assert all(checks.values())

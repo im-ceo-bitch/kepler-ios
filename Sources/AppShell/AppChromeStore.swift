@@ -32,6 +32,19 @@ struct IumrahHotelTabSearch: Equatable {
 }
 
 final class AppChromeStore: ObservableObject {
+    // Shared pages can open an actual purchase from the observer workspace.
+    // That intent must not be confused with tapping its third tab (Locator).
+    private weak var pilgrimRoutes: AppChromeStore?
+    // Catalyst and hardware-keyboard commands follow the visible workspace.
+    // The observer holds only a weak return route to the pilgrim.
+    @Published var observerCommands: AppChromeStore?
+    var activeCommands: AppChromeStore { observerCommands ?? self }
+
+    init(initialTab: AppTab = .home, pilgrimRoutes: AppChromeStore? = nil) {
+        self.pilgrimRoutes = pilgrimRoutes
+        self.currentTab = initialTab
+    }
+
     @Published var requestedTab: AppTab?
     var requestedContextBookingID: String?
     @Published var currentTab: AppTab = .home
@@ -53,6 +66,7 @@ final class AppChromeStore: ObservableObject {
     @Published private(set) var guidedUmrahSearchRevision = 0
     @Published private(set) var isGuidedUmrahSearch = false
     @Published var requestedHotelTabSearch: IumrahHotelTabSearch?
+    @Published var showsFamilyPackages = false
     @Published var requestedPackageID: String?
     @Published var isImmersiveMode = false
     @Published var isSidebarOpen = false
@@ -65,6 +79,7 @@ final class AppChromeStore: ObservableObject {
     @Published private(set) var internalNavigationDepth = 0
 
     func navigate(to tab: AppTab) {
+        if let pilgrimRoutes, tab == .booking || tab == .flights || tab == .documents { pilgrimRoutes.navigate(to: tab); return }
         requestedContextBookingID = nil
         if tab == .hotels, requestedHotelsBoard == nil { requestedHotelsBoard = .hotels }
         requestedTab = tab
@@ -73,6 +88,7 @@ final class AppChromeStore: ObservableObject {
     }
 
     func openJourneyContext(_ tab: AppTab, bookingID: String) {
+        if let pilgrimRoutes { pilgrimRoutes.openJourneyContext(tab, bookingID: bookingID); return }
         guard tab == .flights || tab == .documents else { return }
         requestedContextBookingID = bookingID
         requestedTab = tab
@@ -80,6 +96,7 @@ final class AppChromeStore: ObservableObject {
     }
 
     func openBooking(id: String, panel: IumrahTripPanel = .status) {
+        if let pilgrimRoutes { pilgrimRoutes.openBooking(id: id, panel: panel); return }
         requestedTrip = IumrahTripRoute(id: id, panel: panel)
         isNotificationsPresented = false
         currentTab = .booking
@@ -175,6 +192,7 @@ final class AppChromeStore: ObservableObject {
     }
 
     func startFlightFirstTrip() {
+        if let pilgrimRoutes { pilgrimRoutes.startFlightFirstTrip(); return }
         shouldStartTripBuilder = false
         shouldStartFlightFirstBuilder = true
         currentTab = .booking
@@ -183,6 +201,7 @@ final class AppChromeStore: ObservableObject {
     }
 
     func openUmrahPlan() {
+        if let pilgrimRoutes { pilgrimRoutes.openUmrahPlan(); return }
         shouldOpenUmrahPlan = true
         currentTab = .home
         requestedTab = .home

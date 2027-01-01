@@ -7,6 +7,7 @@ import SwiftUI
 /// - booking details: passport-facing data used for travel services;
 /// - account details: the identity and contacts linked to the iumrah account.
 struct IumrahUserDataView: View {
+    @Environment(\.iumrahObserverNavigation) private var observer
     @EnvironmentObject private var account: IumrahAccountStore
     @EnvironmentObject private var settings: AppSettingsStore
 
@@ -160,12 +161,11 @@ struct IumrahUserDataView: View {
                     "Bu ma’lumotlar aviachiptalar, mehmonxonalar va Umra safari uchun qayta ishlatiladi. Ularni bir marta to‘ldiring.",
                     "Бу маълумотлар авиачипталар, меҳмонхоналар ва Умра сафари учун қайта ишлатилади. Уларни бир марта тўлдиринг."
                  )
-                 : tr(
-                    "This is the identity linked to your iumrah account: your name, iumrah ID, phone, email and contact channels.",
-                    "Здесь хранится именно то, что привязано к Вашему аккаунту iumrah: имя, iumrah ID, номер телефона, почта и каналы связи.",
-                    "Bu yerda iumrah akkauntingizga bog‘langan ma’lumotlar saqlanadi: ism, iumrah ID, telefon, email va aloqa kanallari.",
-                    "Бу ерда iumrah аккаунтингизга боғланган маълумотлар сақланади: исм, iumrah ID, телефон, email ва алоқа каналлари."
-                 ))
+                 : IumrahNavigationCopy.text(settings.language,
+                    "Здесь можно изменить имя и контактные данные.", "Edit your name and contact details here.",
+                    "Ismingiz va aloqa ma’lumotlaringizni tahrirlang.", "Исмингиз ва алоқа маълумотларингизни таҳрирланг.",
+                    "يمكنك تعديل اسمك وبيانات التواصل هنا.", "Adınızı ve iletişim bilgilerinizi düzenleyin.",
+                    "Edit nama dan informasi kontak Anda.", "Edit nama dan maklumat hubungan anda."))
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -225,9 +225,9 @@ struct IumrahUserDataView: View {
 
     private var accountContent: some View {
         VStack(spacing: 16) {
-            accountIdentityCard
+            if !observer { accountIdentityCard }
             accountNameCard
-            linkedContactsCard
+            if !observer || !phone.isEmpty || !email.isEmpty { linkedContactsCard }
             communicationChannelsCard
             accountSecurityCard
         }
@@ -386,7 +386,7 @@ struct IumrahUserDataView: View {
         VStack(alignment: .leading, spacing: 14) {
             sectionHeader(
                 icon: "checkmark.shield.fill",
-                title: tr("Linked account contacts", "Привязанные данные", "Bog‘langan akkaunt ma’lumotlari", "Боғланган аккаунт маълумотлари"),
+                title: tr("Contact details", "Контактные данные", "Aloqa ma’lumotlari", "Алоқа маълумотлари"),
                 subtitle: tr("Owner verification + new contact verification", "Подтверждение владельца + нового контакта", "Egani va yangi kontaktni tasdiqlash", "Эгани ва янги контактни тасдиқлаш")
             )
 
@@ -401,21 +401,17 @@ struct IumrahUserDataView: View {
             .fixedSize(horizontal: false, vertical: true)
 
             VStack(spacing: 0) {
-                linkedContactRow(
-                    kind: .phone,
-                    icon: "phone.fill",
-                    title: tr("Linked phone", "Привязанный номер", "Bog‘langan telefon", "Боғланган телефон"),
-                    value: phone
-                )
-
-                Divider().padding(.leading, 58)
-
-                linkedContactRow(
-                    kind: .email,
-                    icon: "envelope.fill",
-                    title: tr("Linked email", "Привязанная почта", "Bog‘langan email", "Боғланган email"),
-                    value: email
-                )
+                if !observer || !phone.isEmpty {
+                    linkedContactRow(kind: .phone, icon: "phone.fill",
+                        title: tr("Phone number", "Номер телефона", "Telefon raqami", "Телефон рақами"), value: phone)
+                }
+                if !observer || (!phone.isEmpty && !email.isEmpty) {
+                    Divider().padding(.leading, 58)
+                }
+                if !observer || !email.isEmpty {
+                    linkedContactRow(kind: .email, icon: "envelope.fill",
+                        title: tr("Email", "Почта", "Email", "Email"), value: email)
+                }
             }
             .background(Color.iumrahRaisedBackground, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         }

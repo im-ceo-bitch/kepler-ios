@@ -34,6 +34,7 @@ program += """
 enum IumrahHaptics { static func selection() {} }
 enum AppTab { case home, booking }
 final class Router {
+    weak var pilgrimRoutes: Router?
     var requestedTrip: IumrahTripRoute?
     var isNotificationsPresented = true
     var currentTab = AppTab.home
@@ -41,6 +42,12 @@ final class Router {
     var bookingRouteRevision = 0
 """ + declaration(chrome, "func openBooking(") + declaration(chrome, "func clearTripRequest(") + """
 }
+let owner = Router()
+let observer = Router()
+observer.pilgrimRoutes = owner
+observer.openBooking(id: "C", panel: .package)
+precondition(owner.requestedTrip?.panel(for: "C") == .package && owner.bookingRouteRevision == 1)
+precondition(observer.requestedTrip == nil && observer.bookingRouteRevision == 0 && observer.currentTab == .home)
 let router = Router()
 router.openBooking(id: "A")
 precondition(router.currentTab == .booking && router.requestedTab == .booking && !router.isNotificationsPresented)
@@ -117,7 +124,7 @@ destinations = trips.split(".navigationDestination(item: $destination)", 1)[1].s
 assert "case .airport:" in root_content and "IumrahAirportBoardScreen(" in root_content
 assert "case .lovedOnes:" in root_content and "IumrahFamilyCircleView(embedded: true)" in root_content
 assert "IumrahAirportBoardScreen(" not in destinations and "IumrahFamilyCircleView(" not in destinations
-assert "if !embedded { dismiss() }" in family
+assert "FamilySenderView()" in family and "refreshVisibleFamily" in family
 assert "draft: airportDraft" in trips and trips.count("airportDraft = IumrahAirportBoardDraft()") == 3
 assert "draft?.filters = .init(" in board and "if let stored = draft?.filters" in board
 for feature, panel in [(board, "airport"), (family, "lovedOnes")]:
@@ -136,7 +143,7 @@ assert "IumrahSmartItineraryView(" in adaptive and "case let .tools(id)" in trip
 assert "status.timelineIndex" in trips and "progressIndex(for" not in trips
 assert "requestedTrip" in trips and "chrome.clearTripRequest()" in trips
 assert "IumrahFamilyCircleView(embedded: true)" in trips and "IumrahTripShortcut" not in adaptive
-assert "panel: .lovedOnes" in (Path(__file__).resolve().parents[1] / "Sources/Views/Tabs/CareHomeView.swift").read_text()
+assert "if page.phase == .travel && page.tab == .care { IumrahFamilyEntryCard() }" in adaptive
 assert ".pickerStyle(.segmented)" in board and "IumrahPillSelector" not in board
 assert "guard IumrahClientReleasePolicy.airportBoardEnabled" in board
 assert "guard IumrahClientReleasePolicy.familyEnabled" in family

@@ -595,13 +595,14 @@ struct AccountNotificationsView: View {
             if notification.destination == "flights" { chrome.openJourneyContext(.flights, bookingID: id) }
             else { chrome.openJourneyContext(.documents, bookingID: id) }
         case "booking":
-            if let bookingID = notification.destinationBookingID,
-               bookings.canOpenBookingFromPush(id: bookingID) {
-                chrome.openBooking(id: bookingID)
-            }
+            guard let bookingID = notification.destinationBookingID,
+                  bookings.canOpenBookingFromPush(id: bookingID) else { return }
+            chrome.openBooking(id: bookingID)
         default:
             chrome.navigate(to: .home)
         }
+        // Dismiss at the source even if a booking is handled by the other workspace.
+        chrome.closeNotifications()
     }
 
     private func destinationIcon(_ notification: ClientSystemNotification) -> String {

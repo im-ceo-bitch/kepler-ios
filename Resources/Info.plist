@@ -32,8 +32,15 @@
 	<string>863185716777-8tec2kuch1qkra1f1coikpi20j6is65f.apps.googleusercontent.com</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>tel</string>
+		<string>sms</string>
+	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Камера нужна, чтобы отсканировать QR-код приглашения от близкого в iumrah.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Геопозиция помогает выбрать аэропорт для умры и, только по вашему разрешению, передать текущую позицию выбранному близкому или назначить место встречи.</string>
+	<string>Геопозиция помогает выбрать аэропорт и место встречи. Вы сами запускаете передачу близким, выбираете срок и решаете, продолжать ли её в фоне.</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>Bluetooth используется только по вашему запросу для поиска доверенного близкого поблизости.</string>
 	<key>NSNearbyInteractionUsageDescription</key>

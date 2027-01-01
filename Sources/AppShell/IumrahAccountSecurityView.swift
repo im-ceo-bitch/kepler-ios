@@ -3,6 +3,7 @@ import Foundation
 import SwiftUI
 
 struct IumrahAccountSecurityView: View {
+    @Environment(\.iumrahObserverNavigation) private var observer
     @EnvironmentObject private var account: IumrahAccountStore
     @EnvironmentObject private var settings: AppSettingsStore
     @Environment(\.colorScheme) private var colorScheme
@@ -31,9 +32,11 @@ struct IumrahAccountSecurityView: View {
 
                 if let overview {
                     primaryDeviceCard(overview)
-                    emailCard(overview)
-                    appleCard(overview)
-                    googleCard(overview)
+                    if !observer || overview.loginEmail != nil { emailCard(overview) }
+                    if !observer {
+                        appleCard(overview)
+                        googleCard(overview)
+                    }
                     sessionsCard(overview)
                 } else if isLoading {
                     IumrahDiscoveryStatus(kind: .loading, title: tr("Loading security settings", "Загружаем настройки безопасности", "Xavfsizlik sozlamalari yuklanmoqda", "Хавфсизлик созламалари юкланмоқда"), symbol: "lock.shield")
@@ -44,7 +47,7 @@ struct IumrahAccountSecurityView: View {
                         detail: errorMessage, symbol: "lock.shield", actionTitle: tr("Retry", "Повторить", "Qayta urinish", "Қайта уриниш"), action: { Task { await load() } })
                 }
 
-                privacyNote
+                if !observer { privacyNote }
             }
             .padding(.horizontal, IumrahDesign.pagePadding)
             .padding(.top, 12)
@@ -141,7 +144,7 @@ struct IumrahAccountSecurityView: View {
                         .foregroundStyle(Color.iumrahCareLight)
                         .shadow(color: Color.iumrahCareLight.opacity(0.18), radius: 8)
 
-                    if let overview {
+                    if !observer, let overview {
                         Text("ID \(overview.iumrahID)")
                             .font(.caption.monospaced().weight(.bold))
                             .foregroundStyle(.white.opacity(0.64))
@@ -580,12 +583,11 @@ struct IumrahAccountSecurityView: View {
                     .foregroundStyle(Color.iumrahCareLight)
                 Text(tr("Protect this iPhone", "Защитить этот iPhone", "Bu iPhone’ni himoyalash", "Бу iPhone’ни ҳимоялаш"))
                     .font(IumrahType.display)
-                Text(tr(
-                    "Enter the password for ID \(overview?.iumrahID ?? ""). It is checked only on the server and is not saved on this screen.",
-                    "Введите пароль от ID \(overview?.iumrahID ?? ""). Он проверяется только на сервере и не сохраняется на этом экране.",
-                    "\(overview?.iumrahID ?? "") ID parolini kiriting. U faqat serverda tekshiriladi va bu ekranda saqlanmaydi.",
-                    "\(overview?.iumrahID ?? "") ID паролини киритинг. У фақат серверда текширилади ва бу экранда сақланмайди."
-                ))
+                Text(IumrahNavigationCopy.text(settings.language,
+                    "Введите пароль от аккаунта iumrah.", "Enter your iumrah account password.",
+                    "iumrah akkauntingiz parolini kiriting.", "iumrah аккаунтингиз паролини киритинг.",
+                    "أدخل كلمة مرور حسابك في iumrah.", "iumrah hesabınızın şifresini girin.",
+                    "Masukkan kata sandi akun iumrah Anda.", "Masukkan kata laluan akaun iumrah anda."))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -905,10 +907,10 @@ enum IumrahAccountSecurityCopy {
         let cyrl: String
         switch code {
         case "APPLE_ACCOUNT_EMAIL_REQUIRED":
-            en = "Apple did not provide a verified email. Try Apple again or sign in with email or iumrah ID."
-            ru = "Apple не предоставил подтверждённую почту. Повторите вход через Apple или войдите по почте либо iumrah ID."
-            uz = "Apple tasdiqlangan email bermadi. Apple orqali qayta urinib ko‘ring yoki email yoxud iumrah ID bilan kiring."
-            cyrl = "Apple тасдиқланган email бермади. Apple орқали қайта уриниб кўринг ёки email ёхуд iumrah ID билан киринг."
+            en = "Apple did not provide a verified email. Try Apple again or sign in using email."
+            ru = "Apple не предоставил подтверждённую почту. Повторите вход через Apple или войдите по почте."
+            uz = "Apple tasdiqlangan email bermadi. Apple orqali qayta urinib ko‘ring yoki email bilan kiring."
+            cyrl = "Apple тасдиқланган email бермади. Apple орқали қайта уриниб кўринг ёки email билан киринг."
         case "PRIMARY_DEVICE_REQUIRED":
             en = "Only the protected primary device can do this."
             ru = "Это действие доступно только на защищённом основном устройстве."
@@ -920,40 +922,40 @@ enum IumrahAccountSecurityCopy {
             uz = "Bu akkaunt boshqa asosiy qurilma bilan himoyalangan."
             cyrl = "Бу аккаунт бошқа асосий қурилма билан ҳимояланган."
         case "INVALID_CREDENTIALS":
-            en = "The email, iumrah ID or password is incorrect."
-            ru = "Неверная почта, iumrah ID или пароль."
-            uz = "Email, iumrah ID yoki parol noto‘g‘ri."
-            cyrl = "Email, iumrah ID ёки парол нотўғри."
+            en = "Check your sign-in details."
+            ru = "Проверьте данные для входа."
+            uz = "Kirish ma’lumotlarini tekshiring."
+            cyrl = "Кириш маълумотларини текширинг."
         case "ACCOUNT_ALREADY_ACTIVE":
-            en = "This iumrah ID is already activated. Sign in or use password recovery."
-            ru = "Этот iumrah ID уже активирован. Войдите в аккаунт или восстановите пароль."
-            uz = "Bu iumrah ID allaqachon faollashtirilgan. Akkauntga kiring yoki parolni tiklang."
-            cyrl = "Бу iumrah ID аллақачон фаоллаштирилган. Аккаунтга киринг ёки паролни тикланг."
+            en = "This account already exists. Sign in or use password recovery."
+            ru = "Такой аккаунт уже существует. Войдите в аккаунт или восстановите пароль."
+            uz = "Bunday akkaunt allaqachon mavjud. Akkauntga kiring yoki parolni tiklang."
+            cyrl = "Бундай аккаунт аллақачон мавжуд. Аккаунтга киринг ёки паролни тикланг."
         case "BOOKING_PROOF_INVALID":
             en = "This booking could not be securely verified. Reopen it from Bookings and try again."
             ru = "Не удалось безопасно подтвердить эту бронь. Откройте её заново из раздела «Бронирование» и повторите."
             uz = "Bu bronni xavfsiz tasdiqlab bo‘lmadi. Uni Bronlar bo‘limidan qayta ochib, yana urinib ko‘ring."
             cyrl = "Бу бронни хавфсиз тасдиқлаб бўлмади. Уни Бронлар бўлимидан қайта очиб, яна уриниб кўринг."
         case "BOOKING_ACCOUNT_NOT_READY":
-            en = "Your iumrah ID is still being prepared. Refresh the booking in a moment and try again."
-            ru = "Ваш iumrah ID ещё подготавливается. Обновите бронь через несколько секунд и повторите."
-            uz = "iumrah ID hali tayyorlanmoqda. Bir necha soniyadan keyin bronni yangilab, qayta urinib ko‘ring."
-            cyrl = "iumrah ID ҳали тайёрланмоқда. Бир неча сониядан кейин бронни янгилаб, қайта уриниб кўринг."
+            en = "Your booking is being prepared. Refresh the booking in a moment and try again."
+            ru = "Бронирование ещё оформляется. Обновите бронь через несколько секунд и повторите."
+            uz = "Bron hali tayyorlanmoqda. Bir necha soniyadan keyin bronni yangilab, qayta urinib ko‘ring."
+            cyrl = "Брон ҳали тайёрланмоқда. Бир неча сониядан кейин бронни янгилаб, қайта уриниб кўринг."
         case "ACCOUNT_TEMPORARILY_LOCKED":
             en = "Too many attempts. Try again in 15 minutes."
             ru = "Слишком много попыток. Повторите через 15 минут."
             uz = "Urinishlar ko‘p. 15 daqiqadan keyin qayta urinib ko‘ring."
             cyrl = "Уринишлар кўп. 15 дақиқадан кейин қайта уриниб кўринг."
         case "APPLE_ID_CONNECTED_TO_ANOTHER_ACCOUNT":
-            en = "This Apple ID is already connected to another iumrah ID."
-            ru = "Этот Apple ID уже подключён к другому iumrah ID."
-            uz = "Bu Apple ID boshqa iumrah ID’ga ulangan."
-            cyrl = "Бу Apple ID бошқа iumrah ID’га уланган."
+            en = "This Apple account is already connected to another iumrah account."
+            ru = "Этот аккаунт Apple уже подключён к другому аккаунту iumrah."
+            uz = "Bu Apple akkaunti boshqa iumrah akkauntiga ulangan."
+            cyrl = "Бу Apple аккаунти бошқа iumrah аккаунтига уланган."
         case "APPLE_ID_ALREADY_CONNECTED":
-            en = "A different Apple ID is already connected to this account."
-            ru = "К этому аккаунту уже подключён другой Apple ID."
-            uz = "Bu akkauntga boshqa Apple ID ulangan."
-            cyrl = "Бу аккаунтга бошқа Apple ID уланган."
+            en = "A different Apple account is already connected to this account."
+            ru = "К этому аккаунту уже подключён другой аккаунт Apple."
+            uz = "Bu akkauntga boshqa Apple akkaunti ulangan."
+            cyrl = "Бу аккаунтга бошқа Apple аккаунти уланган."
         case "APPLE_EMAIL_CONNECTED_TO_ANOTHER_ACCOUNT":
             en = "The email verified by Apple already belongs to another iumrah account."
             ru = "Подтверждённая Apple почта уже принадлежит другому аккаунту iumrah."
@@ -965,15 +967,15 @@ enum IumrahAccountSecurityCopy {
             uz = "Apple tasdig‘i eskirgan. Qayta urinib ko‘ring."
             cyrl = "Apple тасдиғи эскирган. Қайта уриниб кўринг."
         case "GOOGLE_ACCOUNT_EMAIL_REQUIRED":
-            en = "Google did not provide a verified email. Try Google again or sign in with email or iumrah ID."
-            ru = "Google не предоставил подтверждённую почту. Повторите вход через Google или войдите по почте либо iumrah ID."
-            uz = "Google tasdiqlangan email bermadi. Google orqali qayta urinib ko‘ring yoki email yoxud iumrah ID bilan kiring."
-            cyrl = "Google тасдиқланган email бермади. Google орқали қайта уриниб кўринг ёки email ёхуд iumrah ID билан киринг."
+            en = "Google did not provide a verified email. Try Google again or sign in using email."
+            ru = "Google не предоставил подтверждённую почту. Повторите вход через Google или войдите по почте."
+            uz = "Google tasdiqlangan email bermadi. Google orqali qayta urinib ko‘ring yoki email bilan kiring."
+            cyrl = "Google тасдиқланган email бермади. Google орқали қайта уриниб кўринг ёки email билан киринг."
         case "GOOGLE_ID_CONNECTED_TO_ANOTHER_ACCOUNT":
-            en = "This Google account is already connected to another iumrah ID."
-            ru = "Этот Google-аккаунт уже подключён к другому iumrah ID."
-            uz = "Bu Google akkaunti boshqa iumrah ID’ga ulangan."
-            cyrl = "Бу Google аккаунти бошқа iumrah ID’га уланган."
+            en = "This Google account is already connected to another iumrah account."
+            ru = "Этот Google-аккаунт уже подключён к другому аккаунту iumrah."
+            uz = "Bu Google akkaunti boshqa iumrah akkauntiga ulangan."
+            cyrl = "Бу Google аккаунти бошқа iumrah аккаунтига уланган."
         case "GOOGLE_ID_ALREADY_CONNECTED":
             en = "A different Google account is already connected to this iumrah account."
             ru = "К этому аккаунту iumrah уже подключён другой Google-аккаунт."
@@ -1021,7 +1023,7 @@ enum IumrahAccountSecurityCopy {
             cyrl = "+998 форматида тўғри Ўзбекистон рақамини киритинг."
         case "PHONE_ALREADY_CONNECTED":
             en = "This phone number is already connected to another iumrah account."
-            ru = "Этот номер телефона уже привязан к другому аккаунту iumrah."
+            ru = "Этот номер используется в другом аккаунте iumrah."
             uz = "Bu telefon raqami boshqa iumrah akkauntiga bog‘langan."
             cyrl = "Бу телефон рақами бошқа iumrah аккаунтига боғланган."
         case "SMS_COUNTRY_UNSUPPORTED":

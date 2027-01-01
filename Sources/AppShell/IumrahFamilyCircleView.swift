@@ -62,6 +62,7 @@ struct IumrahFamilyEntryCard: View {
 }
 
 struct IumrahFamilyCircleView: View {
+    @EnvironmentObject private var familyAccess: FamilyAccessStore
     @EnvironmentObject private var settings: AppSettingsStore
     @EnvironmentObject private var chrome: AppChromeStore
     @Environment(\.dismiss) private var dismiss
@@ -93,7 +94,6 @@ struct IumrahFamilyCircleView: View {
     @State private var shareBattery = false
     @State private var arrivalAlerts = false
     @State private var meetingConsent: Double?
-    @State private var showObserver = false
     let observerSection: IumrahFamilyObserverSection?
     let embedded: Bool
     @State private var refreshID = UUID()
@@ -114,35 +114,15 @@ struct IumrahFamilyCircleView: View {
     private var scope: String? { account.isAuthenticated && !bookings.journeySnapshot.presentation.isPreview ? account.bearerToken : nil }
     private var language: AppSettingsStore.Language { settings.language }
 
-    @ViewBuilder private var accessPanel: some View {
-        if bookings.journeySnapshot.presentation.isPreview {
-            Text(IumrahNavigationCopy.text(language, "Выйдите из режима просмотра, чтобы открыть данные близких.",
-                "Leave preview to access your loved ones’ data.", "Yaqinlaringiz ma’lumotlarini ko‘rish uchun namoyishdan chiqing.",
-                "Яқинларингиз маълумотларини кўриш учун намойишдан чиқинг.", "غادر المعاينة لعرض بيانات أحبائك.",
-                "Yakınlarınızın bilgileri için önizlemeden çıkın.", "Keluar dari pratinjau untuk melihat data orang terdekat.",
-                "Keluar daripada pratonton untuk melihat data orang tersayang.")).iumrahLiveInformationCard()
-        } else if scope == nil {
-            VStack(alignment: .leading, spacing: 14) {
-                Text(IumrahNavigationCopy.text(language, "Чтобы принять приглашение, войдите в аккаунт. Бронирование не требуется.",
-                    "Sign in to accept an invitation. No booking is required.", "Taklifni qabul qilish uchun kiring. Bron shart emas.",
-                    "Таклифни қабул қилиш учун киринг. Брон шарт эмас.", "سجّل الدخول لقبول الدعوة. لا يلزم الحجز.",
-                    "Daveti kabul etmek için giriş yapın. Rezervasyon gerekmez.", "Masuk untuk menerima undangan. Tidak perlu pemesanan.",
-                    "Log masuk untuk menerima jemputan. Tempahan tidak diperlukan."))
-                Button(IumrahNavigationCopy.text(language, "Войти в аккаунт", "Sign in", "Hisobga kirish", "Ҳисобга кириш",
-                    "تسجيل الدخول", "Giriş yap", "Masuk", "Log masuk")) {
-                    if !embedded { dismiss() }
-                    chrome.navigate(to: .account)
-                }.buttonStyle(IumrahPrimaryButtonStyle())
-            }.iumrahLiveInformationCard()
+    @ViewBuilder private var invitationContent: some View {
+        if IumrahClientReleasePolicy.familyEnabled {
+            familyContent
+        } else {
+            FamilySenderView()
+                .padding(.horizontal, IumrahDesign.pagePadding)
+                .padding(.top, embedded ? 0 : IumrahDesign.pagePadding)
+                .padding(.bottom, IumrahDesign.pagePadding)
         }
-    }
-
-    private var unavailable: some View {
-        Text(IumrahNavigationCopy.text(language, "Приглашения и обмен геопозицией пока недоступны.",
-            "Invitations and location sharing are currently unavailable.", "Taklif va joylashuvni ulashish hozircha mavjud emas.",
-            "Таклиф ва жойлашувни улашиш ҳозирча мавжуд эмас.", "الدعوات ومشاركة الموقع غير متاحة حاليًا.",
-            "Davetler ve konum paylaşımı şu anda kullanılamıyor.", "Undangan dan berbagi lokasi belum tersedia.",
-            "Jemputan dan perkongsian lokasi belum tersedia.")).iumrahLiveInformationCard()
     }
 
     private var familyContent: some View {
@@ -151,19 +131,7 @@ struct IumrahFamilyCircleView: View {
                 "Ваши близкие", "Your loved ones", "Yaqinlaringiz", "Яқинларингиз", "أحباؤك", "Sevdikleriniz",
                 "Orang terdekat", "Orang tersayang")).font(IumrahType.sectionTitle)
             Text(IumrahFamilyEntryCard.invitationSummary(language)).foregroundStyle(.secondary)
-            if scope == nil {
-                accessPanel
-            } else {
-                if let id = account.iumrahID { Text(verbatim: "iumrah ID · " + id).font(.subheadline.monospacedDigit()) }
-                if observerSection == nil {
-                    Button(IumrahNavigationCopy.text(language, "Открыть режим наблюдателя", "Open observer mode",
-                        "Kuzatuvchi rejimini ochish", "Кузатувчи режимини очиш", "فتح وضع المتابعة", "İzleyici modunu aç",
-                        "Buka mode pengamat", "Buka mod pemerhati")) { showObserver = true }.buttonStyle(IumrahPrimaryButtonStyle())
-                }
-            }
-            if !IumrahClientReleasePolicy.familyEnabled {
-                unavailable
-            } else if scope != nil {
+            if IumrahClientReleasePolicy.familyEnabled && scope != nil {
                 if let message { Text(message).font(.footnote).foregroundStyle(.secondary).iumrahLiveInformationCard() }
                 if let warning = background.message { Text(warning).font(.caption).foregroundStyle(.secondary) }
                 if let error = locator.message { Text(error).font(.caption).foregroundStyle(.secondary) }
@@ -201,12 +169,12 @@ struct IumrahFamilyCircleView: View {
     var body: some View {
         Group {
             if embedded {
-                familyContent
+                invitationContent
                     .tripServiceRefresh(.lovedOnes, id: refreshID,
-                                        enabled: scope != nil && scenePhase == .active && IumrahClientReleasePolicy.familyEnabled,
-                                        action: refresh)
+                                        enabled: scope != nil && scenePhase == .active,
+                                        action: refreshVisibleFamily)
             } else {
-                ScrollView { familyContent }
+                ScrollView { invitationContent }
                     .background(Color.iumrahPageBackground)
                     .navigationTitle(IumrahNavigationCopy.family(language))
                     .navigationBarTitleDisplayMode(.inline)
@@ -237,7 +205,6 @@ struct IumrahFamilyCircleView: View {
             let isMeeting = meeting; publishID = nil; meeting = false
             Task { await command(.init(action: isMeeting ? "meeting" : "position", id: id, latitude: value.coordinate.latitude, longitude: value.coordinate.longitude, accuracy: value.horizontalAccuracy, observed: value.timestamp.timeIntervalSince1970 * 1000, battery: !isMeeting && shareBattery ? IumrahFamilyBatteryReading.percent() : nil, arrivalAlerts: !isMeeting && arrivalAlerts, meetingObserved: !isMeeting && arrivalAlerts ? meetingConsent : nil)) }
         }
-        .fullScreenCover(isPresented: $showObserver) { IumrahFamilyObserverWorkspace() }
         .sheet(isPresented: $showBluetooth) {
             #if os(iOS) && !targetEnvironment(macCatalyst) && canImport(CoreBluetooth)
             if let current, let token = scope { NavigationStack { IumrahFamilyBluetoothView(linkID: current.id, token: token) }.id(current.id) }
@@ -373,6 +340,10 @@ struct IumrahFamilyCircleView: View {
     }
     private func coord(_ p: IumrahFamilyPosition) -> CLLocationCoordinate2D { .init(latitude: p.latitude, longitude: p.longitude) }
     private func reset() { scopeGeneration = UUID(); busy = false; automaticID = nil; familyPushEnabled = false; links = []; loaded = false; selected = nil; issuedCode = nil; invite = ""; target = ""; bookingID = ""; adult = false; sound = false; duration = 3600; publishID = nil; meeting = false; locator.cancel(); player?.stop(); player = nil; soundRequest = nil; soundLink = nil; showNearby = false; showBluetooth = false; shareBattery = false; arrivalAlerts = false; meetingConsent = nil; message = nil }
+    @MainActor private func refreshVisibleFamily() async {
+        if IumrahClientReleasePolicy.familyEnabled { await refresh() }
+        else { await familyAccess.refresh() }
+    }
     @MainActor private func refresh() async {
         guard IumrahClientReleasePolicy.familyEnabled else { return }
         guard let token = scope, scenePhase == .active, !busy else { return }

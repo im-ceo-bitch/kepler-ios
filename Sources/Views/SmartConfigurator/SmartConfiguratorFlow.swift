@@ -3,6 +3,7 @@ import SwiftUI
 /// One flow for first launch and the Home Smart card. A private journey is
 /// deliberately isolated from any partially assembled manual configurator.
 struct SmartConfiguratorFlow: View {
+    @Environment(\.iumrahTabIsActive) private var activeTab
     @EnvironmentObject private var settings: AppSettingsStore
     @EnvironmentObject private var account: IumrahAccountStore
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -117,6 +118,9 @@ struct SmartConfiguratorFlow: View {
         .onChange(of: store.result != nil) { _, _ in saveActivity() }
         .onChange(of: store.reviewReady) { _, ready in
             if ready, step == .assembly, !showReview { openReview() }
+        }
+        .onChange(of: activeTab) { _, active in
+            if !active { airportPicker = false }
         }
         .sheet(isPresented: $airportPicker) {
             AirportPickerView(selection: $store.preferences.airport, fallbackCode: $store.preferences.origin)

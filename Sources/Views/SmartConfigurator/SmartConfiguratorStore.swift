@@ -79,7 +79,7 @@ final class SmartConfiguratorStore: ObservableObject {
               price.totalUsd == quote.totalPackagePrice else { return nil }
         return price.components.first { $0.code == (city == "madinah" ? "madinah_hotel" : "makkah_hotel") }?.amountUsd
     }
-    private static func validReview(_ journey: JourneyStore) -> Bool {
+    static func validReview(_ journey: JourneyStore) -> Bool {
         guard journey.hasFinalGeneratorQuote, let quote = journey.quote,
               quote.bookingAllowed == true, quote.tripSummary?.reconciles(with: quote.totalPackagePrice) == true, journey.trip.rooms > 0,
               journey.trip.adults > 0, journey.trip.travelerCount > 0,
@@ -334,7 +334,9 @@ final class SmartConfiguratorStore: ObservableObject {
         catch { if !Task.isCancelled { replacementError = error.localizedDescription } }
     }
 
-    private func selectRooms(city: String, window: TripStayWindow, p: SmartConfiguratorPreferences, count: Int, excluding: Set<String> = []) async throws -> [String: LocalJourneyRoom] {
+    func selectRooms(city: String, window: TripStayWindow, p: SmartConfiguratorPreferences,
+                     count: Int, excluding: Set<String> = [], preferredName: String? = nil,
+                     forceRefresh: Bool = false) async throws -> [String: LocalJourneyRoom] {
         guard count > 0, count <= p.adults, window.checkOut > window.checkIn else { throw Failure.room }
         let service = NuiteeHotelService()
         let adults = (0..<count).map { ConfiguratorRepricingPolicy.adultsInRoom(p.adults, rooms: count, index: $0) }
@@ -351,12 +353,23 @@ final class SmartConfiguratorStore: ObservableObject {
         // Use the complete city snapshot, then choose the commercial category locally.
         // Price only eligible candidates; never hide inventory behind a 12-item UI page.
         let catalog: NuiteeHotelListEnvelope
-        do { catalog = try await service.hotels(city: city, checkin: window.checkIn, checkout: window.checkOut, adults: adults[largestRoom], catalogOnly: true) }
+        do { catalog = try await service.hotels(city: city, checkin: window.checkIn, checkout: window.checkOut, adults: adults[largestRoom], catalogOnly: true, forceRefresh: forceRefresh) }
         catch { try Task.checkCancellation(); throw Failure.hotelNetwork }
         guard catalog.ok else { throw Failure.hotelNetwork }
-        let eligible = catalog.hotels.filter { hotel in
+        // The old offer and supplier identifiers are never carried over. An
+        // explicitly requested public name is tried against this city's fresh
+        // catalogue, then we fall back to the user's chosen hotel category.
+        let preferred = preferredName.map(FamilyRepeatPolicy.key)
+        func matches(_ hotel: NuiteeHotel) -> Bool {
+            guard let preferred, !preferred.isEmpty else { return false }
+            return FamilyRepeatPolicy.key(hotel.name) == preferred
+        }
+        var eligible = catalog.hotels.filter { hotel in
             let category = hotel.roundedStars == 0 ? 3 : hotel.roundedStars
-            return !excluding.contains(hotel.id) && p.tier.selectableHotelStars.contains(category)
+            return !excluding.contains(hotel.id) && (matches(hotel) || p.tier.selectableHotelStars.contains(category))
+        }
+        if preferred != nil {
+            eligible = eligible.filter(matches) + eligible.filter { !matches($0) }
         }
         for start in stride(from: 0, to: eligible.count, by: 40) {
             try Task.checkCancellation()
@@ -378,12 +391,13 @@ final class SmartConfiguratorStore: ObservableObject {
             // The Smart recommendation may stop at the first compatible positive
             // quote; the interactive hotel picker always exposes the full catalogue.
             candidates.sort { a,b in
+                if matches(a) != matches(b) { return matches(a) }
                 let pa=price(a), pb=price(b)
                 return pa == pb ? (a.rating ?? 0) > (b.rating ?? 0) : pa < pb
             }
             for hotel in candidates {
                 try Task.checkCancellation()
-                if hotel.rateStatus == "no_availability" { continue }
+                if hotel.rateStatus == "no_availability" && !(forceRefresh && matches(hotel)) { continue }
                 var rooms: [String: LocalJourneyRoom] = [:]
                 var ratesByOccupancy: [String: NuiteeRatesEnvelope] = [:]
                 do {
@@ -393,10 +407,14 @@ final class SmartConfiguratorStore: ObservableObject {
                         let response: NuiteeRatesEnvelope
                         if let cached = ratesByOccupancy[occupancy] { response = cached }
                         else {
-                            response = try await service.rates(hotelID: hotel.id, checkin: window.checkIn, checkout: window.checkOut, adults: adults[i], childrenAges: ages[i], smartTimeout: true)
+                            response = try await service.rates(hotelID: hotel.id, checkin: window.checkIn, checkout: window.checkOut, adults: adults[i], childrenAges: ages[i], smartTimeout: true, forceRefresh: forceRefresh)
                             ratesByOccupancy[occupancy] = response
                         }
-                        guard response.ok, response.checkin == NuiteeHotelService.dateText(window.checkIn),
+                        guard response.ok,
+                              !forceRefresh || (response.availabilityConfirmed != false &&
+                                (response.hotelId == nil || response.hotelId == hotel.id) &&
+                                (response.children == nil || response.children?.sorted() == ages[i].sorted())),
+                              response.checkin == NuiteeHotelService.dateText(window.checkIn),
                               response.checkout == NuiteeHotelService.dateText(window.checkOut), response.adults == adults[i],
                               let rate = response.rates.filter({ $0.currency.uppercased() == "USD" && $0.price.isFinite && $0.price > 0 && !$0.offerId.isEmpty }).min(by: { $0.price < $1.price }) else { break }
                         let key = "\(city):\(i)"

@@ -1,2 +1,4 @@
 "CFBundleDisplayName" = "iumrah";
 "CFBundleName" = "iumrah";
+"NSCameraUsageDescription" = "تُستخدم الكاميرا لمسح رمز الاستجابة السريعة لدعوة من أحد أحبائك في iumrah.";
+"NSLocationWhenInUseUsageDescription" = "يساعدك الموقع في اختيار المطار ومكان اللقاء. أنت من يبدأ مشاركة موقعك مع أحبائك ويحدّد مدتها وما إذا كانت تستمر في الخلفية.";

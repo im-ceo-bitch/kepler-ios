@@ -94,18 +94,16 @@ struct IumrahNativeTabPage<Actions: View, Content: View>: View {
                     Button(action: closeCover) { Image(systemName: "xmark") }
                         .accessibilityLabel(IumrahNavigationCopy.close(settings.language))
                 }
-            } else if !observer && chromeStyle == .drawer {
+            } else if chromeStyle == .drawer {
                 ToolbarItem(placement: .topBarLeading) {
                     Button { chrome.openSidebar() } label: { Image(systemName: "line.3.horizontal") }
                         .accessibilityLabel(IumrahNavigationCopy.text(settings.language,
                             "Меню", "Menu", "Menyu", "Меню", "القائمة", "Menü", "Menu", "Menu"))
                 }
             }
-            if !observer {
-                ToolbarItem(placement: .topBarTrailing) { IumrahTabNotificationsButton() }
-                if #available(iOS 26.0, macCatalyst 26.0, *) {
-                    ToolbarSpacer(.fixed, placement: .topBarTrailing)
-                }
+            ToolbarItem(placement: .topBarTrailing) { IumrahTabNotificationsButton() }
+            if #available(iOS 26.0, macCatalyst 26.0, *) {
+                ToolbarSpacer(.fixed, placement: .topBarTrailing)
             }
             ToolbarItem(placement: .topBarTrailing) {
                 IumrahPageHelpButton(inSystemToolbar: true)
@@ -113,7 +111,7 @@ struct IumrahNativeTabPage<Actions: View, Content: View>: View {
         }
         .environment(\.colorScheme, .dark)
         .modifier(IumrahHelpOverlayHost(enabled: true, explicitContext: IumrahHelpContext(key: helpContext),
-                                       autoOnContextChange: false, automaticallyPresent: section != .home,
+                                       autoOnContextChange: false, automaticallyPresent: section != .home && !observer,
                                        repeatOnReturn: false))
     }
 

@@ -110,6 +110,9 @@ struct HotelsHomeView: View {
                     }
                 }
         }
+        .sheet(isPresented: $chrome.showsFamilyPackages) {
+            FamilySavedPackagesView()
+        }
         .navigationDestination(isPresented: $showOfficialFlights) {
             IumrahGuidedFlightSelectionView().toolbar(.hidden, for: .tabBar)
         }
@@ -151,6 +154,8 @@ struct HotelsHomeView: View {
                 } else if mode == .packages {
                     // A hotel handoff must never start a package load on first appearance.
                     if chrome.requestedHotelsBoard == nil || chrome.requestedHotelsBoard == .packages {
+                        FamilyPackageCatalogButton()
+                            .padding(.horizontal, IumrahDesign.pagePadding)
                         IumrahPackageCatalog(model: packages, open: openOffer, startSmart: startSmart)
                             .padding(.horizontal, IumrahDesign.pagePadding)
                     }

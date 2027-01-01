@@ -18,7 +18,6 @@ struct IumrahPasswordRecoveryView: View {
     @State private var code = ""
     @State private var newPassword = ""
     @State private var confirmPassword = ""
-    @State private var restoredID = ""
     @State private var isWorking = false
     @State private var errorMessage: String?
 
@@ -238,12 +237,11 @@ struct IumrahPasswordRecoveryView: View {
         VStack(alignment: .leading, spacing: 16) {
             Text(tr("Password updated", "Пароль изменён", "Parol yangilandi", "Парол янгиланди"))
                 .font(IumrahType.display)
-            Text(tr(
-                "All previous sessions were securely ended. Sign in again with your email or iumrah ID \(restoredID).",
-                "Все предыдущие сеансы безопасно завершены. Войдите снова по почте или iumrah ID \(restoredID).",
-                "Barcha oldingi seanslar xavfsiz tugatildi. Email yoki \(restoredID) iumrah ID bilan qayta kiring.",
-                "Барча олдинги сеанслар хавфсиз тугатилди. Email ёки \(restoredID) iumrah ID билан қайта киринг."
-            ))
+            Text(IumrahNavigationCopy.text(settings.language,
+                "Все предыдущие сеансы завершены. Войдите снова по почте.", "Previous sessions ended. Sign in again with your email.",
+                "Avvalgi seanslar tugatildi. Email orqali qayta kiring.", "Аввалги сеанслар тугатилди. Email орқали қайта киринг.",
+                "انتهت الجلسات السابقة. سجّل الدخول مجددًا ببريدك الإلكتروني.", "Önceki oturumlar kapatıldı. E-postanızla tekrar giriş yapın.",
+                "Sesi sebelumnya berakhir. Masuk lagi dengan email Anda.", "Sesi terdahulu telah tamat. Log masuk semula dengan e-mel anda."))
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -306,12 +304,11 @@ struct IumrahPasswordRecoveryView: View {
         errorMessage = nil
         defer { isWorking = false }
         do {
-            let response = try await account.confirmPasswordRecovery(
+            _ = try await account.confirmPasswordRecovery(
                 challengeID: challengeID,
                 code: code,
                 newPassword: newPassword
             )
-            restoredID = response.iumrahID
             step = .success
             IumrahHaptics.success()
         } catch {

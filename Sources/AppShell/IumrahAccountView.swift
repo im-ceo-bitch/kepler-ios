@@ -5,11 +5,12 @@ import SwiftUI
 struct IumrahAccountView: View {
     @EnvironmentObject private var account: IumrahAccountStore
     @EnvironmentObject private var settings: AppSettingsStore
+    @Environment(\.iumrahObserverNavigation) private var observer
     @State private var refreshFailed = false
 
     var body: some View {
         IumrahNativeTabPage(.account, onRefresh: refresh,
-                            helpContext: account.isAuthenticated ? "account.signed_in" : "account.guest",
+                            helpContext: account.isAuthenticated ? "account.signed_in" : (observer ? "account.observer" : "account.guest"),
                             header: { Color.clear.frame(height: 0) }) {
             VStack(spacing: IumrahDesign.pagePadding) {
                 if let profile = account.account, account.isAuthenticated {
@@ -27,6 +28,8 @@ struct IumrahAccountView: View {
                             .font(.footnote).foregroundStyle(.secondary)
                     }
                     IumrahAccountPersonalLinks()
+                } else if observer {
+                    ObserverAccountActions()
                 } else {
                     IumrahGuestAccessForm()
                 }
@@ -52,6 +55,7 @@ private struct IumrahAccountCard: View {
     let profile: IumrahAccountProfile
     @EnvironmentObject private var settings: AppSettingsStore
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.iumrahObserverNavigation) private var observer
     @State private var showIdentity = false
 
     var body: some View {
@@ -90,24 +94,30 @@ private struct IumrahAccountCard: View {
             .accessibilityHint(IumrahServiceLabels.text(settings.language, "Изменить данные профиля", "Edit profile details", "Profilni tahrirlash", "Профилни таҳрирлаш"))
             .accessibilityIdentifier("iumrah.account.header.profile")
 
-            Divider()
-            Button { showIdentity = true } label: {
-                IumrahAccountRow(symbol: "qrcode.viewfinder", title: "iumrah ID")
+            if !observer {
+                Divider()
+                Button { showIdentity = true } label: {
+                    IumrahAccountRow(symbol: "qrcode.viewfinder", title: "iumrah ID")
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("iumrah.account.identity")
             }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("iumrah.account.identity")
         }
         .fullScreenCover(isPresented: $showIdentity) {
-            IumrahIdentityCardScreen(owner: profile.iumrahID)
+            if !observer { IumrahIdentityCardScreen(owner: profile.iumrahID) }
         }
     }
 
     private var name: String {
-        IumrahProfileSummary.name(profile) ?? AppTab.account.title(for: settings.language)
+        let fallback = AppTab.account.title(for: settings.language)
+        guard let display = IumrahProfileSummary.name(profile) else { return fallback }
+        if observer, !profile.iumrahID.isEmpty, display.contains(profile.iumrahID) { return fallback }
+        return display
     }
 }
 
 private struct IumrahAccountPersonalLinks: View {
+    @Environment(\.iumrahObserverNavigation) private var observer
     @EnvironmentObject private var settings: AppSettingsStore
     private var language: AppSettingsStore.Language { settings.language }
 
@@ -129,14 +139,16 @@ private struct IumrahAccountPersonalLinks: View {
                         "Мен билан кетувчилар", "المسافرون معي", "Birlikte seyahat ettiklerim", "Teman perjalanan", "Rakan perjalanan"))
             }
             .buttonStyle(.plain)
-            IumrahAccountDivider()
-            NavigationLink { IumrahFamilyCircleView() } label: {
-                IumrahAccountRow(symbol: "location.circle",
-                    title: IumrahNavigationCopy.family(language),
-                    detail: IumrahNavigationCopy.text(language, "Доступ по приглашению", "Access by invitation", "Taklif orqali",
-                        "Таклиф орқали", "الدخول بدعوة", "Davetle erişim", "Akses dengan undangan", "Akses melalui jemputan"))
+            if !observer {
+                IumrahAccountDivider()
+                NavigationLink { IumrahFamilyCircleView() } label: {
+                    IumrahAccountRow(symbol: "location.circle",
+                        title: IumrahNavigationCopy.family(language),
+                        detail: IumrahNavigationCopy.text(language, "Доступ по приглашению", "Access by invitation", "Taklif orqali",
+                            "Таклиф орқали", "الدخول بدعوة", "Davetle erişim", "Akses dengan undangan", "Akses melalui jemputan"))
+                }
+                .buttonStyle(.plain)
             }
-            .buttonStyle(.plain)
         }
     }
 }

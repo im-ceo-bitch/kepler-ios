@@ -79,6 +79,7 @@ final class IumrahAppDelegate: NSObject, UIApplicationDelegate, UNUserNotificati
         _ center: UNUserNotificationCenter,
         willPresent notification: UNNotification
     ) async -> UNNotificationPresentationOptions {
+        if notification.request.identifier.hasPrefix("iumrah.family04.") { return [.banner, .list, .sound] }
         if notification.request.identifier == "iumrah.sound.preview" { return [.banner, .list, .sound] }
         if !notification.request.identifier.hasPrefix("iumrah.prayer.") {
             let inCurrentChat = await MainActor.run {
@@ -97,6 +98,12 @@ final class IumrahAppDelegate: NSObject, UIApplicationDelegate, UNUserNotificati
         didReceive response: UNNotificationResponse
     ) async {
         let identifier = response.notification.request.identifier
+        if identifier.hasPrefix("iumrah.family04.") {
+            if response.actionIdentifier == UNNotificationDefaultActionIdentifier {
+                await MainActor.run { FamilyHomeAlerts.shared.open(identifier) }
+            }
+            return
+        }
         guard identifier != "iumrah.sound.preview", identifier != "iumrah.prayer.preview" else { return }
         if identifier.hasPrefix("iumrah.prayer.") {
             await MainActor.run {

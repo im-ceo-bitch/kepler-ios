@@ -3,7 +3,20 @@ import Foundation
 
 struct RootView: View {
     @Environment(\.scenePhase) private var scenePhase
-    @AppStorage("iumrah.hasCompletedOnboarding.cinematic.v4") private var hasCompletedOnboarding = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var modes: FamilyModeState
+    @StateObject private var observerChrome: AppChromeStore
+    @ObservedObject private var familyAlerts = FamilyHomeAlerts.shared
+    @StateObject private var familyAccess = FamilyAccessStore()
+    @State private var switchingTo: FamilyMode?
+    @State private var initialLogin = false
+    @State private var checkingTrips = false
+    private var sharedChrome: AppChromeStore { modes.visible == .observer ? observerChrome : chrome }
+    @State private var didRestoreSelection = false
+    @State private var askedForPilgrimNotifications = false
+    @State private var suspendedSmart = false
+    private var hasCompletedOnboarding: Bool { modes.hasWorkspace }
+    private let launchRevision: UUID?
     @StateObject private var settings = AppSettingsStore()
     @ObservedObject var chrome: AppChromeStore
     let launchLink: URL?
@@ -50,19 +63,35 @@ struct RootView: View {
     private var visibleTabs: [AppTab] { IumrahAdaptivePages.tabs(actualPhase) }
 
     init(chrome: AppChromeStore, launchLink: URL? = nil) {
+        self.init(chrome: chrome, url: launchLink, revision: nil)
+    }
+
+    private init(chrome: AppChromeStore, url: URL?, revision: UUID?) {
         self.chrome = chrome
-        self.launchLink = launchLink
+        launchLink = url
+        launchRevision = revision
+        let invitation = url.flatMap(FamilyInvitation.from)
+        let initial = FamilyModeState(incoming: invitation)
+        _modes = State(initialValue: initial)
+        _observerChrome = StateObject(wrappedValue: AppChromeStore(
+            initialTab: AppTab(rawValue: initial.tab(.observer)) ?? .home,
+            pilgrimRoutes: chrome
+        ))
+        _lastHandledLaunchLink = State(initialValue: invitation == nil ? nil : url)
     }
 
     // The current app shell hands off IumrahLaunchLink?, not URL?. Keep the
     // legacy URL initializer for other callers and normalize the envelope here.
     init<LaunchLink>(chrome: AppChromeStore, launchLink: LaunchLink?) {
-        self.init(chrome: chrome, launchLink: RootLaunchURLAdapter.resolve(launchLink))
+        self.init(chrome: chrome, url: RootLaunchURLAdapter.resolve(launchLink),
+                  revision: (launchLink as? IumrahLaunchLink)?.id)
     }
 
     var body: some View {
         journeyHost
+            .modifier(FamilySharingLifecycle(mode: modes.visible, preview: adaptiveSnapshot?.presentation.isPreview == true))
             .preferredColorScheme(settings.appearance.colorScheme)
+            .environment(\.familySwitch, requestMode)
             .environment(\.layoutDirection, settings.language.isRightToLeft ? .rightToLeft : .leftToRight)
             .environmentObject(settings)
             .environmentObject(chrome)
@@ -71,6 +100,14 @@ struct RootView: View {
             .environmentObject(bookings)
             .environmentObject(account)
             .environmentObject(hotelStorefront)
+            .environmentObject(familyAccess)
+            .task(id: accountScope) {
+                let scope = accountScope
+                if familyAccess.verifiedAt != nil && !familyAccess.matchesAccount(token: scope.token, owner: scope.owner) {
+                    familyAlerts.cancel()
+                }
+                await familyAccess.setAccount(token: scope.token, owner: scope.owner)
+            }
             .task {
                 await IumrahIntelligence.shared.start(initialScreen: telemetryScreen)
             }
@@ -83,17 +120,30 @@ struct RootView: View {
                 quickActions.refreshShortcutItems(language: settings.language, activeBooking: currentJourneyForShortcut)
                 handlePendingLaunchLink()
             }
-            .onChange(of: launchLink) { _, next in
-                if next == nil { lastHandledLaunchLink = nil }
+            .onChange(of: launchRevision) { _, _ in
+                // The same URL can be opened twice. The launch host emits a new
+                // receipt each time and is the sole scene-level URL receiver.
+                lastHandledLaunchLink = nil
                 handlePendingLaunchLink()
+            }
+            .onChange(of: launchLink) { _, _ in
+                if launchRevision == nil { lastHandledLaunchLink = nil; handlePendingLaunchLink() }
             }
             .onChange(of: chrome.currentTab) { _, next in
                 if legacyDestination == nil && chrome.requestedTab == nil && visibleTabs.contains(next) { lastActualTab = next }
+                modes.remember(next.rawValue, in: .pilgrim)
+                guard modes.visible == .pilgrim else { return }
                 let screen = telemetryName(for: next)
                 Task { await IumrahIntelligence.shared.screenChanged(to: screen) }
             }
             .onChange(of: chrome.requestedTab) { _, newValue in
                 guard let newValue else { return }
+                // A real booking handoff from shared pages always targets Trips.
+                if modes.visible == .observer {
+                    suspendedSmart = false
+                    switchingTo = nil
+                    modes.enter(.pilgrim)
+                }
                 bookings.returnToActualJourney()
                 handleAdaptiveRequest(newValue)
                 chrome.requestedTab = nil
@@ -140,7 +190,7 @@ struct RootView: View {
                 handlePendingLaunchLink()
                 Task {
                     await IumrahIntelligence.shared.record("onboarding_completed", screen: "onboarding")
-                    await IumrahIntelligence.shared.screenChanged(to: telemetryName(for: chrome.currentTab))
+                    await IumrahIntelligence.shared.screenChanged(to: telemetryScreen)
                 }
                 Task { await bootstrapAfterOnboardingIfNeeded() }
             }
@@ -165,6 +215,7 @@ struct RootView: View {
                 NavigationStack { IumrahFamilyCircleView().toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Закрыть") { familyFromPush = false } } } }
                     .environmentObject(account).environmentObject(bookings)
                     .environmentObject(settings).environmentObject(chrome)
+                    .environmentObject(familyAccess)
             }
             .onChange(of: account.bearerToken) { _, _ in familyFromPush = false }
             .onChange(of: adaptiveSnapshot?.presentation.isPreview) { _, preview in if preview == true {
@@ -193,13 +244,6 @@ struct RootView: View {
                 Button(L10n.text("cancel", settings.language), role: .cancel) {}
             } message: {
                 Text(quickActionSupportMessage)
-            }
-            .onOpenURL { url in
-                handleDeepLink(url)
-            }
-            .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
-                guard let url = activity.webpageURL else { return }
-                handleDeepLink(url)
             }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .background {
@@ -255,7 +299,9 @@ struct RootView: View {
             .fullScreenCover(item: $legacyDestination, onDismiss: {
                 chrome.currentTab = IumrahAdaptivePages.normalized(legacyReturnTab, phase: actualPhase)
                 lastActualTab = chrome.currentTab
-                // Trips and Care consume their own pending deep links.
+                // A link into Trips may have dismissed this cover. Only the
+                // Trips root consumes that request, once its session is ready.
+                chrome.requestedChatBookingID = nil
             }) { route in
                 IumrahAdaptiveLayoutHost {
                     if route.tab == .flights || route.tab == .documents {
@@ -272,7 +318,7 @@ struct RootView: View {
                                 .toolbarBackground(.visible, for: .navigationBar)
                         }
                     } else if IumrahNativeTab(route.tab) != nil {
-                        selectedTabScreen(for: route.tab)
+                        legacyTabScreen(for: route.tab)
                             .environment(\.iumrahCloseTabCover, { legacyDestination = nil })
                     } else {
                         VStack(spacing: 0) {
@@ -283,13 +329,13 @@ struct RootView: View {
                             }
                             .padding(.horizontal, IumrahDesign.pagePadding).padding(.vertical, 6)
                             .background(Color.iumrahPageBackground.ignoresSafeArea(edges: .top))
-                            selectedTabScreen(for: route.tab)
+                            legacyTabScreen(for: route.tab)
                         }
                     }
                 }
                 .environmentObject(settings).environmentObject(chrome).environmentObject(bookings)
                 .environmentObject(account).environmentObject(journey).environmentObject(manualJourney)
-                .environmentObject(hotelStorefront)
+                .environmentObject(hotelStorefront).environmentObject(familyAccess)
                 .environment(\.iumrahNavigationChromeStyle, .sidebar)
                 .environment(\.iumrahRootNavigationSuppressed, false)
                 .background(Color.iumrahPageBackground.ignoresSafeArea())
@@ -321,7 +367,7 @@ struct RootView: View {
                 chrome.navigate(to: .booking)
             }
         case .flights:
-            chrome.openHotels(board: .flights)
+            sharedChrome.openHotels(board: .flights)
         case .supportBeforeDelete:
             isSupportQuickActionDialogPresented = true
         }
@@ -368,7 +414,12 @@ struct RootView: View {
     @MainActor
     private func handlePendingLaunchLink() {
         guard let launchLink, launchLink != lastHandledLaunchLink else { return }
-        guard hasCompletedOnboarding else { return }
+        if let invitation = FamilyInvitation.from(launchLink) {
+            lastHandledLaunchLink = launchLink
+            openFamilyInvitation(invitation)
+            return
+        }
+        guard hasCompletedOnboarding, modes.entry == .workspace else { return }
         lastHandledLaunchLink = launchLink
         handleDeepLink(launchLink)
     }
@@ -392,7 +443,7 @@ struct RootView: View {
             case "planned":
                 chrome.openUmrahPlan()
             case "account":
-                chrome.navigate(to: .account)
+                sharedChrome.navigate(to: .account)
             default:
                 break
             }
@@ -408,7 +459,7 @@ struct RootView: View {
                components[0] == "flights",
                components[1] == "package",
                components[2].range(of: "^\\d{10}$", options: .regularExpression) != nil {
-                chrome.openPackage(id: components[2])
+                sharedChrome.openPackage(id: components[2])
                 return
             }
             guard components.count == 2 else { return }
@@ -477,7 +528,7 @@ struct RootView: View {
             configuratorDeepLink = nil
         }
 
-        chrome.openHotel(
+        sharedChrome.openHotel(
             id: hotelID,
             openConfigurator: openConfigurator,
             configuratorDeepLink: configuratorDeepLink
@@ -520,7 +571,11 @@ struct RootView: View {
         await IumrahFlightActivityManager.shared.reconcile(bookings.journeySessions(accountToken: account.bearerToken))
         #endif
         syncWidgets()
-        await push.ensureAuthorizationForClientNotifications()
+        if modes.visible == .pilgrim {
+            await requestPilgrimNotificationsOnce()
+        } else {
+            await push.refreshAndRegisterIfAllowed()
+        }
         journeyBootstrapFinished = true
         // Login may have completed while session restoration or the system
         // authorization prompt was suspended.
@@ -541,7 +596,11 @@ struct RootView: View {
                !bookings.journeySessions(accountToken: scope.token).contains(where: { $0.id == id }) {
                 chrome.clearTripRequest()
             }
-            if let key = chrome.requestedChatBookingID, !bookings.canUseCareChat(for: key) { chrome.requestedChatBookingID = nil }
+            for router in [chrome, observerChrome] {
+                if let key = router.requestedChatBookingID, !bookings.canUseCareChat(for: key) {
+                    router.requestedChatBookingID = nil
+                }
+            }
         }
         guard journeyBootstrapFinished else { return }
         Task {
@@ -656,18 +715,18 @@ struct RootView: View {
 
     @MainActor
     private func handleOpenedPushIfNeeded() {
-        guard hasCompletedOnboarding, handledPushRevision != push.openRevision, let event = push.lastOpenedEvent else { return }
+        guard modes.visible != nil, handledPushRevision != push.openRevision, let event = push.lastOpenedEvent else { return }
         // An actual incoming notification never routes inside a demo context.
         bookings.returnToActualJourney()
         if event.type == "family_event" {
             handledPushRevision = push.openRevision
-            if account.isAuthenticated { familyFromPush = true }
+            if IumrahClientReleasePolicy.familyEnabled && account.isAuthenticated { familyFromPush = true }
             return
         }
         if event.type.hasPrefix("chat_") {
             guard let key = bookings.careChatKey(for: event) else { return }
             handledPushRevision = push.openRevision
-            chrome.openChat(bookingID: key)
+            sharedChrome.openChat(bookingID: key)
             return
         }
         if let pilgrimID = event.pilgrimID, !IumrahSeamlessBookingPolicy.sameIdentity(pilgrimID, account.account?.iumrahID) {
@@ -707,13 +766,13 @@ struct RootView: View {
     @MainActor
     private func routeNotification(destination: String?, bookingID: String?) {
         switch destination {
-        case "hotels": chrome.navigate(to: .hotels)
+        case "hotels": sharedChrome.navigate(to: .hotels)
         case "bookings": chrome.navigate(to: .booking)
         case "care", "chat":
-            if let bookingID, bookings.canUseCareChat(for: bookingID) { chrome.openChat(bookingID: bookings.careChatKey(for: bookingID)) }
-            else if bookingID == nil { chrome.navigate(to: .care) }
-        case "account": chrome.navigate(to: .account)
-        case "prayer": chrome.openPrayerNotificationsDestination()
+            if let bookingID, bookings.canUseCareChat(for: bookingID) { sharedChrome.openChat(bookingID: bookings.careChatKey(for: bookingID)) }
+            else if bookingID == nil { sharedChrome.navigate(to: .care) }
+        case "account": sharedChrome.navigate(to: .account)
+        case "prayer": sharedChrome.openPrayerNotificationsDestination()
         case "route":
             guard let bookingID, bookings.canOpenBookingFromPush(id: bookingID) else { return }
             chrome.openBooking(id: bookingID, panel: .schedule)
@@ -725,7 +784,7 @@ struct RootView: View {
         case "booking":
             if let bookingID, bookings.canOpenBookingFromPush(id: bookingID) { chrome.openBooking(id: bookingID) }
             else { chrome.navigate(to: .booking) }
-        default: chrome.navigate(to: .home)
+        default: sharedChrome.navigate(to: .home)
         }
     }
 
@@ -753,7 +812,11 @@ struct RootView: View {
     }
 
     private var telemetryScreen: String {
-        hasCompletedOnboarding ? telemetryName(for: chrome.currentTab) : "onboarding"
+        guard let mode = modes.visible else { return "onboarding" }
+        if mode == .observer {
+            return observerChrome.currentTab == .booking ? "family_locator" : "family_" + telemetryName(for: observerChrome.currentTab)
+        }
+        return telemetryName(for: chrome.currentTab)
     }
 
     private func telemetryName(for tab: AppTab) -> String {
@@ -768,36 +831,230 @@ struct RootView: View {
         }
     }
 
+    // Mount each workspace on first visit. Hiding it keeps its NavigationStacks,
+    // scroll positions and forms alive; the inactive trees receive no input.
     private var rootContent: some View {
-        Group {
-            if hasCompletedOnboarding {
-                IumrahAdaptiveAppShell {
-                    if let phase = bookings.journeySnapshot(accountToken: account.bearerToken)?.previewPhase {
-                        IumrahJourneyPreviewView(phase: phase, openMenu: { chrome.openSidebar() }, returnToActual: { bookings.returnToActualJourney() })
-                            .id(phase)
-                    } else {
-                        tabs
-                    }
-                } detail: { tab in
-                    if let phase = bookings.journeySnapshot(accountToken: account.bearerToken)?.previewPhase {
-                        IumrahJourneyPreviewView(phase: phase, openMenu: nil, returnToActual: { bookings.returnToActualJourney() })
-                            .id(phase)
-                    } else {
-                        tabs
-                    }
-                }
-                .environment(\.iumrahRootNavigationSuppressed, legacyDestination != nil)
-                .transition(.opacity.combined(with: .scale(scale: 0.985)))
-            } else {
-                SmartConfiguratorFlow(firstLaunch: true) {
-                    withAnimation(.easeInOut(duration: 0.34)) {
-                        hasCompletedOnboarding = true
-                    }
-                }
-                .transition(.opacity.combined(with: .scale(scale: 1.015)))
+        ZStack {
+            familyWorkspaces
+                .allowsHitTesting(switchingTo == nil)
+                .accessibilityHidden(switchingTo != nil)
+            if let switchingTo {
+                FamilyModeTransition(destination: switchingTo)
+                    .transition(.opacity)
+                    .zIndex(4)
+                    .task(id: switchingTo) { await completeSwitch(to: switchingTo) }
             }
         }
-        .animation(.easeInOut(duration: 0.28), value: hasCompletedOnboarding)
+        .onAppear {
+            guard !didRestoreSelection else { return }
+            didRestoreSelection = true
+            if chrome.requestedTab == nil, chrome.currentTab == .home {
+                chrome.currentTab = AppTab(rawValue: modes.tab(.pilgrim)) ?? .home
+                lastActualTab = chrome.currentTab
+            }
+        }
+        .onChange(of: modes) { _, value in value.save() }
+        .task(id: checkingTrips) {
+            guard checkingTrips else { return }
+            defer { if !Task.isCancelled { checkingTrips = false } }
+            guard let token = account.bearerToken, modes.entry == .choice else { return }
+            bookings.setAccountToken(token, owner: account.iumrahID)
+            await bookings.restoreAccountTrips(token: token)
+            guard !Task.isCancelled, checkingTrips, modes.entry == .choice,
+                  account.bearerToken == token else { return }
+            // An unavailable server is not evidence of an empty account.
+            modes.select(.pilgrim, hasOwnJourney: hasOwnJourney || bookings.accountTripsRestoreState != .loaded)
+        }
+        .onChange(of: familyAlerts.pending, initial: true) { _, request in
+            guard request != nil else { return }
+            if modes.entry == .smart { suspendedSmart = true }
+            checkingTrips = false
+            openRecipientTab(.home)
+        }
+        .onChange(of: observerChrome.currentTab) { _, tab in
+            modes.remember(tab.rawValue, in: .observer)
+            guard modes.visible == .observer else { return }
+            let screen = telemetryScreen
+            Task { await IumrahIntelligence.shared.screenChanged(to: screen) }
+        }
+        .onChange(of: modes.visible, initial: true) { _, next in
+            chrome.observerCommands = next == .observer ? observerChrome : nil
+            guard let next else { return }
+            handlePendingLaunchLink()
+            if journeyBootstrapFinished { handleOpenedPushIfNeeded() }
+            let screen = telemetryScreen
+            Task {
+                if next == .pilgrim && journeyBootstrapFinished {
+                    await requestPilgrimNotificationsOnce()
+                }
+                await IumrahIntelligence.shared.screenChanged(to: screen)
+            }
+        }
+        .onChange(of: account.iumrahID) { old, new in
+            if new != nil { initialLogin = false }
+            // Purge private routes on identity change without changing modes.
+            if old != nil && old != new {
+                observerChrome.currentTab = .home
+                observerChrome.closeNotifications()
+                observerChrome.requestedChatBookingID = nil
+                observerChrome.isPrayerNotificationDestinationPresented = false
+                observerChrome.isESIMPresented = false
+            }
+        }
+        .sheet(isPresented: $initialLogin) {
+            FamilyEntrySignInView()
+                .environment(\.iumrahObserverNavigation, true)
+        }
+    }
+
+    @ViewBuilder private var familyWorkspaces: some View {
+        if modes.mounted.contains(.pilgrim) {
+            pilgrimSpace
+                .environment(\.iumrahRootNavigationSuppressed, legacyDestination != nil || modes.visible != .pilgrim)
+                .familyWorkspaceVisibility(modes.visible == .pilgrim)
+        }
+        if modes.mounted.contains(.observer) {
+            IumrahFamilyObserverWorkspace(openInvitation: { openFamilyInvitation(nil) })
+                .environmentObject(observerChrome)
+                .environment(\.iumrahRootNavigationSuppressed, modes.visible != .observer)
+                .familyWorkspaceVisibility(modes.visible == .observer)
+        }
+        if modes.entry == .choice {
+            FamilyModeEntry(choose: chooseMode, signIn: { initialLogin = true }, checkingTrips: checkingTrips)
+                .transition(.opacity)
+        }
+        if modes.entry == .smart || suspendedSmart {
+            SmartConfiguratorFlow(firstLaunch: true) {
+                withAnimation(reduceMotion ? nil : .easeOut(duration: 0.22)) {
+                    suspendedSmart = false
+                    modes.enter(.pilgrim)
+                }
+            }
+            .environment(\.iumrahTabIsActive, modes.entry == .smart)
+            .familyWorkspaceVisibility(modes.entry == .smart)
+        }
+        if modes.entry == .connect {
+            FamilyInvitationEntry(invitation: modes.invitation, onContinue: {
+                openRecipientTab(.home)
+            }, onBack: connectionBack, onDismiss: finishConnection, onAccount: {
+                openRecipientTab(.account)
+            })
+                .id(modes.invitation?.id)
+                .transition(.opacity)
+        }
+    }
+
+    private func openRecipientTab(_ tab: AppTab) {
+        observerChrome.closeSidebar()
+        observerChrome.closeNotifications()
+        observerChrome.isESIMPresented = false
+        observerChrome.isPrayerNotificationDestinationPresented = false
+        observerChrome.requestedTab = nil
+        observerChrome.currentTab = tab
+        modes.enter(.observer)
+        modes.remember(tab.rawValue, in: .observer)
+    }
+
+    private var connectionBack: (() -> Void)? {
+        if !suspendedSmart && modes.mode != .observer {
+            return { modes.back() }
+        }
+        return nil
+    }
+
+    private func finishConnection() {
+        if suspendedSmart && modes.mode != .observer {
+            suspendedSmart = false
+            modes.select(.pilgrim, hasOwnJourney: false)
+        } else if modes.invitation != nil {
+            modes.back()
+        } else {
+            modes.finishIntroduction()
+        }
+    }
+
+    private func openFamilyInvitation(_ link: FamilyInvitation?) {
+        initialLogin = false
+        checkingTrips = false
+        switchingTo = nil
+        chrome.closeSidebar()
+        observerChrome.closeSidebar()
+        familyFromPush = false
+        legacyDestination = nil
+        if modes.entry == .smart { suspendedSmart = true }
+        modes.open(link)
+    }
+
+    private var pilgrimSpace: some View {
+        IumrahAdaptiveAppShell {
+            pilgrimPages(compact: true)
+        } detail: { _ in
+            pilgrimPages(compact: false)
+        }
+    }
+
+    @ViewBuilder private func pilgrimPages(compact: Bool) -> some View {
+        if let phase = bookings.journeySnapshot(accountToken: account.bearerToken)?.previewPhase {
+            IumrahJourneyPreviewView(phase: phase, openMenu: compact ? { chrome.openSidebar() } : nil,
+                                     returnToActual: { bookings.returnToActualJourney() })
+                .id(phase)
+        } else {
+            tabs
+        }
+    }
+
+    private var hasOwnJourney: Bool {
+        let saved = HomePersonalizationStore.shared.snapshot(owner: HomePersonalizationStore.owner(account))
+        return !bookings.journeySessions(accountToken: account.bearerToken).isEmpty ||
+            saved.smart != nil || saved.flightSearch != nil
+    }
+
+    private func chooseMode(_ target: FamilyMode) {
+        checkingTrips = false
+        if target == .pilgrim && suspendedSmart {
+            suspendedSmart = false
+            modes.select(.pilgrim, hasOwnJourney: false)
+            return
+        }
+        // A returning customer may have signed in on the first screen of a
+        // clean installation. Join the existing restoration before offering Smart.
+        if target == .pilgrim, modes.needsPilgrimIntroduction, !hasOwnJourney,
+           account.isAuthenticated, bookings.accountTripsRestoreState != .loaded {
+            if modes.entry == .choice {
+                checkingTrips = true
+            } else {
+                // Never hold the Orbit transition open for a network request.
+                modes.enter(.pilgrim)
+            }
+            return
+        }
+        modes.select(target, hasOwnJourney: hasOwnJourney)
+    }
+
+    private func requestMode(_ target: FamilyMode) {
+        chrome.closeSidebar()
+        observerChrome.closeSidebar()
+        familyFromPush = false
+        guard switchingTo == nil, target != modes.visible else { return }
+        IumrahHaptics.selection()
+        withAnimation(.easeOut(duration: reduceMotion ? 0.08 : 0.16)) { switchingTo = target }
+    }
+
+    @MainActor private func completeSwitch(to target: FamilyMode) async {
+        do {
+            try await Task.sleep(for: .milliseconds(reduceMotion ? 80 : 175))
+            guard !Task.isCancelled, switchingTo == target else { return }
+            chooseMode(target)
+            if !reduceMotion { try await Task.sleep(for: .milliseconds(540)) }
+            guard !Task.isCancelled, switchingTo == target else { return }
+            withAnimation(.easeOut(duration: reduceMotion ? 0.10 : 0.20)) { switchingTo = nil }
+        } catch { /* An external route superseded this transition. */ }
+    }
+
+    @MainActor private func requestPilgrimNotificationsOnce() async {
+        guard !askedForPilgrimNotifications, modes.visible == .pilgrim else { return }
+        askedForPilgrimNotifications = true
+        await push.ensureAuthorizationForClientNotifications()
     }
 
     private var adaptiveTabSelection: Binding<AppTab> {
@@ -811,7 +1068,8 @@ struct RootView: View {
 
     private func handleAdaptiveRequest(_ tab: AppTab) {
         chrome.closeSidebar()
-        if IumrahAdaptivePages.usesLegacyDestination(tab, phase: actualPhase) {
+        let explicitCare = tab == .care && chrome.requestedChatBookingID != nil
+        if IumrahAdaptivePages.usesLegacyDestination(tab, phase: actualPhase, explicit: explicitCare) {
             openLegacyPage(tab)
         } else {
             if legacyDestination != nil { legacyReturnTab = tab; legacyDestination = nil }
@@ -822,8 +1080,8 @@ struct RootView: View {
 
     private func openLegacyPage(_ tab: AppTab) {
         guard adaptiveSnapshot?.presentation.isPreview != true else { return }
-        if tab == .booking || tab == .care {
-            closeContextAndSelect(tab)
+        if tab == .booking {
+            closeContextAndSelect(.booking)
             return
         }
         if tab == .account, let route = legacyDestination, route.tab == .flights || route.tab == .documents {
@@ -856,10 +1114,22 @@ struct RootView: View {
         .id(account.iumrahID)
     }
 
-    // Each primary tab keeps one navigation stack, even while the selected
-    // trip is being restored or changes phase. Care consumes its chat route.
     @ViewBuilder
     private func selectedTabScreen(for tab: AppTab) -> some View {
+        if tab == .care, let phase = actualPhase, phase != .discovery,
+           let id = adaptiveSnapshot?.operationalBookingID,
+           let page = IumrahAdaptivePages.definition(phase, tab) {
+            tabScreen(for: tab) { IumrahAdaptivePageView(page: page, bookingID: id, openLegacy: openLegacyPage) }
+                .id(id)
+        } else {
+            // Trips keeps the same navigation stack through all booking phases,
+            // including the transition from restoration to a verified trip.
+            legacyTabScreen(for: tab)
+        }
+    }
+
+    @ViewBuilder
+    private func legacyTabScreen(for tab: AppTab) -> some View {
         switch tab {
         case .home: tabScreen(for: .home) { HomeDashboardView(openLegacy: openLegacyPage) }
         case .hotels: tabScreen(for: .hotels) { HotelsHomeView() }
@@ -905,6 +1175,15 @@ struct RootView: View {
 
     private func tabScreen<Content: View>(for tab: AppTab, @ViewBuilder content: () -> Content) -> some View {
         AppNavigationContainer(tab: tab) { content() }
+    }
+}
+
+private extension View {
+    func familyWorkspaceVisibility(_ active: Bool) -> some View {
+        self.opacity(active ? 1 : 0)
+            .allowsHitTesting(active)
+            .accessibilityHidden(!active)
+            .disabled(!active)
     }
 }
 
@@ -961,6 +1240,7 @@ private enum RootLaunchURLAdapter {
     }
 
     private static func supported(_ url: URL) -> Bool {
+        if FamilyInvitation.from(url) != nil { return true }
         guard let scheme = url.scheme?.lowercased() else { return false }
         switch scheme {
         case "https": return url.host?.lowercased() == "iumrah.app"

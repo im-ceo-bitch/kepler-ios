@@ -1,3 +1,4 @@
 "CFBundleDisplayName" = "iumrah";
 "CFBundleName" = "iumrah";
-"NSLocationWhenInUseUsageDescription" = "iumrah Configurator, bulunduğunuz konuma ve şehrinizin havalimanına göre umre paketinizi oluşturmak için konum erişimi ister.";
+"NSCameraUsageDescription" = "Kamera, yakınınızın iumrah davetindeki QR kodunu taramak için kullanılır.";
+"NSLocationWhenInUseUsageDescription" = "Konum, havalimanı ve buluşma noktası seçmenize yardımcı olur. Yakınlarınızla ne zaman, ne kadar süreyle ve arka planda konum paylaşıp paylaşmayacağınıza siz karar verirsiniz.";

@@ -1,48 +1,95 @@
 import SwiftUI
 
-enum IumrahFamilyObserverSection: String, CaseIterable, Identifiable {
-    case overview, people, locator, support, profile
-    var id: String { rawValue }
-    var title: String {
-        switch self { case .overview: return "Главная"; case .people: return "Близкие"; case .locator: return "Локатор"; case .support: return "Поддержка"; case .profile: return "Аккаунт" }
+private struct FamilySwitchKey: EnvironmentKey {
+    static let defaultValue: ((FamilyMode) -> Void)? = nil
+}
+private struct FamilyOpenInvitationKey: EnvironmentKey {
+    static let defaultValue: (() -> Void)? = nil
+}
+extension EnvironmentValues {
+    var familyOpenInvitation: (() -> Void)? {
+        get { self[FamilyOpenInvitationKey.self] }
+        set { self[FamilyOpenInvitationKey.self] = newValue }
     }
-    var symbol: String {
-        switch self { case .overview: return "house"; case .people: return "person.2"; case .locator: return "location.circle"; case .support: return "heart"; case .profile: return "person.crop.circle" }
+
+    var familySwitch: ((FamilyMode) -> Void)? {
+        get { self[FamilySwitchKey.self] }
+        set { self[FamilySwitchKey.self] = newValue }
     }
 }
 
-/// Explicit separate navigation context; the original seven-state root and its
-/// five tabs remain untouched. Dismissal restores the user's own journey.
-struct IumrahFamilyObserverWorkspace: View {
-    @Environment(\.dismiss) private var dismiss
-    @EnvironmentObject private var account: IumrahAccountStore
-    @EnvironmentObject private var bookings: BookingStore
-    @State private var selected: IumrahFamilyObserverSection = .overview
-    private var authorized: Bool { account.isAuthenticated && account.bearerToken != nil && !bookings.journeySnapshot.presentation.isPreview }
-    var body: some View {
-        Group {
-            if authorized {
-                TabView(selection: $selected) {
-                    ForEach(IumrahFamilyObserverSection.allCases) { section in
-                        NavigationStack {
-                            // Only the selected tab performs private network work.
-                            Group {
-                                if selected == section {
-                                    switch section {
-                                    case .overview, .people, .locator: IumrahFamilyCircleView(observerSection: section)
-                                    case .support: CareHomeView()
-                                    case .profile: IumrahAccountView()
-                                    }
-                                } else { Color.clear }
-                            }
-                            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Выйти") { dismiss() } } }
-                        }.tabItem { Label(section.title, systemImage: section.symbol) }.tag(section)
-                    }
-                }.tint(.primary)
-                .environment(\.iumrahObserverNavigation, true)
-            } else { Button("Вернуться") { dismiss() } }
+enum IumrahFamilyObserverSection: String, CaseIterable, Identifiable {
+    case overview, packages, locator, support, profile
+    var id: String { rawValue }
+
+    // The observer has its own chrome. The third slot is an adapter for existing
+    // tab activity / toolbar APIs only; booking intents go to the pilgrim router.
+    var slot: AppTab {
+        switch self {
+        case .overview: return .home
+        case .packages: return .hotels
+        case .locator: return .booking
+        case .support: return .care
+        case .profile: return .account
         }
-        .onChange(of: account.bearerToken) { _, _ in dismiss() }
-        .onChange(of: authorized) { _, value in if !value { dismiss() } }
+    }
+
+    func label(_ language: AppSettingsStore.Language) -> String {
+        self == .locator ? FamilyModeCopy.locator(language) : slot.title(for: language)
+    }
+
+    var symbol: String { self == .locator ? "location.circle" : slot.systemImage }
+}
+
+struct IumrahFamilyObserverWorkspace: View {
+    @EnvironmentObject private var chrome: AppChromeStore
+    @EnvironmentObject private var account: IumrahAccountStore
+    @EnvironmentObject private var settings: AppSettingsStore
+    @StateObject private var home = FamilyHomeRoutes()
+    let openInvitation: () -> Void
+
+    var body: some View {
+        IumrahAdaptiveAppShell {
+            tabs
+        } detail: { _ in
+            tabs
+        }
+        .modifier(FamilyHomeLifecycle(home: home))
+        .environmentObject(home)
+        .environment(\.iumrahObserverNavigation, true)
+        .environment(\.familyOpenInvitation, openInvitation)
+        .onChange(of: chrome.requestedTab) { _, requested in
+            guard let requested else { return }
+            chrome.closeSidebar()
+            chrome.currentTab = requested
+            chrome.requestedTab = nil
+        }
+    }
+
+    private var tabs: some View {
+        TabView(selection: $chrome.currentTab) {
+            ForEach(IumrahFamilyObserverSection.allCases) { section in
+                AppNavigationContainer(tab: section.slot) {
+                    page(section)
+                }
+                .tabItem {
+                    Label(section.label(settings.language), systemImage: section.symbol)
+                }
+                .tag(section.slot)
+            }
+        }
+        .tint(.primary)
+        .toolbar((chrome.isImmersiveMode || chrome.isInternalNavigationActive) ? .hidden : .visible, for: .tabBar)
+        .id(account.iumrahID)
+    }
+
+    @ViewBuilder private func page(_ section: IumrahFamilyObserverSection) -> some View {
+        switch section {
+        case .overview: FamilyObserverLanding(openInvitation: openInvitation)
+        case .packages: HotelsHomeView()
+        case .locator: FamilyObserverLocator(openInvitation: openInvitation)
+        case .support: CareHomeView()
+        case .profile: IumrahAccountView()
+        }
     }
 }

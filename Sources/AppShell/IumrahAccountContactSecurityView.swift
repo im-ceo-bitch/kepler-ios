@@ -183,7 +183,7 @@ struct IumrahAccountContactSecurityView: View {
             )
 
             VStack(alignment: .leading, spacing: 3) {
-                Text(tr("Currently linked", "Сейчас привязано", "Hozir bog‘langan", "Ҳозир боғланган"))
+                Text(tr("Current contact", "Текущий контакт", "Joriy kontakt", "Жорий контакт"))
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
                 Text(currentDisplayValue)
@@ -199,7 +199,7 @@ struct IumrahAccountContactSecurityView: View {
                     ? tr("Verified", "Подтверждено", "Tasdiqlangan", "Тасдиқланган")
                     : (hasCurrentValue
                         ? tr("Needs verification", "Нужно подтвердить", "Tasdiqlash kerak", "Тасдиқлаш керак")
-                        : tr("Not linked", "Не привязано", "Bog‘lanmagan", "Боғланмаган")),
+                        : tr("Not provided", "Не указано", "Ko‘rsatilmagan", "Кўрсатилмаган")),
                 systemImage: currentIsVerified ? "checkmark.seal.fill" : (hasCurrentValue ? "exclamationmark.circle.fill" : "minus.circle.fill")
             )
             .font(.caption.weight(.bold))
@@ -215,7 +215,7 @@ struct IumrahAccountContactSecurityView: View {
                 title: tr("Confirm it’s you", "Подтвердите, что это Вы", "Bu siz ekaningizni tasdiqlang", "Бу сиз эканингизни тасдиқланг"),
                 subtitle: tr(
                     "We verify the account owner before changing a linked contact.",
-                    "Перед изменением привязанного контакта мы подтверждаем владельца аккаунта.",
+                    "Для смены контакта подтвердите, что аккаунт принадлежит Вам.",
                     "Bog‘langan kontaktni o‘zgartirishdan oldin akkaunt egasi tasdiqlanadi.",
                     "Боғланган контактни ўзгартиришдан олдин аккаунт эгаси тасдиқланади."
                 )
@@ -286,7 +286,7 @@ struct IumrahAccountContactSecurityView: View {
             }
 
             if overview?.apple.linked == true {
-                proofOption(.apple, icon: "apple.logo", title: "Sign in with Apple", subtitle: tr("Confirm with your connected Apple ID", "Подтвердить подключённым Apple ID", "Ulangan Apple ID bilan tasdiqlash", "Уланган Apple ID билан тасдиқлаш"), enabled: true)
+                proofOption(.apple, icon: "apple.logo", title: "Sign in with Apple", subtitle: tr("Confirm with Apple", "Подтвердить через Apple", "Apple bilan tasdiqlash", "Apple билан тасдиқлаш"), enabled: true)
             }
 
             if overview?.google?.linked == true {
@@ -872,13 +872,13 @@ struct IumrahAccountContactSecurityView: View {
     }
 
     private var currentDisplayValue: String {
-        hasCurrentValue ? currentDisplayRawValue : tr("Not linked", "Не привязано", "Bog‘lanmagan", "Боғланмаган")
+        hasCurrentValue ? currentDisplayRawValue : tr("Not provided", "Не указано", "Ko‘rsatilmagan", "Кўрсатилмаган")
     }
 
     private var title: String {
         kind == .phone
-            ? tr("Linked phone", "Привязанный номер", "Bog‘langan telefon", "Боғланган телефон")
-            : tr("Linked email", "Привязанная почта", "Bog‘langan email", "Боғланган email")
+            ? tr("Phone number", "Номер телефона", "Telefon raqami", "Телефон рақами")
+            : tr("Email", "Почта", "Email", "Email")
     }
 
     private var headerTitle: String {
@@ -928,8 +928,8 @@ struct IumrahAccountContactSecurityView: View {
 
     private var newContactSecurityText: String {
         kind == .phone
-            ? tr("A six-digit SMS code will be sent to the new number. The old number stays linked until the code is confirmed.", "На новый номер придёт 6-значный SMS-код. Старый номер останется привязанным до подтверждения кода.", "Yangi raqamga 6 xonali SMS kod yuboriladi. Kod tasdiqlanmaguncha eski raqam bog‘langan holda qoladi.", "Янги рақамга 6 хонали SMS код юборилади. Код тасдиқланмагунча эски рақам боғланган ҳолда қолади.")
-            : tr("A six-digit code will be sent to the new email. The old email stays linked until the code is confirmed.", "На новую почту придёт 6-значный код. Старая почта останется привязанной до подтверждения кода.", "Yangi emailga 6 xonali kod yuboriladi. Kod tasdiqlanmaguncha eski email bog‘langan holda qoladi.", "Янги emailга 6 хонали код юборилади. Код тасдиқланмагунча эски email боғланган ҳолда қолади.")
+            ? tr("A six-digit SMS code will be sent to the new number. The old number stays linked until the code is confirmed.", "На новый номер придёт 6-значный SMS-код. До подтверждения действует прежний номер.", "Yangi raqamga 6 xonali SMS kod yuboriladi. Kod tasdiqlanmaguncha eski raqam bog‘langan holda qoladi.", "Янги рақамга 6 хонали SMS код юборилади. Код тасдиқланмагунча эски рақам боғланган ҳолда қолади.")
+            : tr("A six-digit code will be sent to the new email. The old email stays linked until the code is confirmed.", "На новую почту придёт 6-значный код. До подтверждения действует прежний адрес.", "Yangi emailga 6 xonali kod yuboriladi. Kod tasdiqlanmaguncha eski email bog‘langan holda qoladi.", "Янги emailга 6 хонали код юборилади. Код тасдиқланмагунча эски email боғланган ҳолда қолади.")
     }
 
     private var successBody: String {
@@ -1036,7 +1036,7 @@ private struct IumrahAccountRecoveryHelpView: View {
 
                     VStack(alignment: .leading, spacing: 16) {
                         recoveryStep("1", icon: "person.text.rectangle.fill", title: tr("Confirm the account owner", "Подтвердить владельца", "Akkaunt egasini tasdiqlash", "Аккаунт эгасини тасдиқлаш"), body: tr("Support checks the account and linked trip information before any contact is changed.", "Поддержка проверяет аккаунт и связанные данные поездки до изменения контактов.", "Kontakt o‘zgartirilishidan oldin yordam xizmati akkaunt va bog‘langan safar ma’lumotlarini tekshiradi.", "Контакт ўзгартирилишидан олдин ёрдам хизмати аккаунт ва боғланган сафар маълумотларини текширади."))
-                        recoveryStep("2", icon: "lock.shield.fill", title: tr("Protect existing access", "Сохранить существующий доступ", "Mavjud kirishni himoyalash", "Мавжуд киришни ҳимоялаш"), body: tr("Active sessions and linked contacts are not silently replaced while recovery is being reviewed.", "Во время проверки активные сеансы и привязанные контакты не заменяются скрытно.", "Tiklash tekshirilayotgan paytda faol seanslar va bog‘langan kontaktlar yashirincha almashtirilmaydi.", "Тиклаш текширилаётган пайтда фаол сеанслар ва боғланган контактлар яширинча алмаштирилмайди."))
+                        recoveryStep("2", icon: "lock.shield.fill", title: tr("Protect existing access", "Сохранить существующий доступ", "Mavjud kirishni himoyalash", "Мавжуд киришни ҳимоялаш"), body: tr("Active sessions and linked contacts are not silently replaced while recovery is being reviewed.", "Во время проверки текущие сеансы и контакты сохраняются.", "Tiklash tekshirilayotgan paytda faol seanslar va bog‘langan kontaktlar yashirincha almashtirilmaydi.", "Тиклаш текширилаётган пайтда фаол сеанслар ва боғланган контактлар яширинча алмаштирилмайди."))
                         recoveryStep("3", icon: "checkmark.shield.fill", title: tr("Restore a trusted method", "Восстановить доверенный способ", "Ishonchli usulni tiklash", "Ишончли усулни тиклаш"), body: tr("After ownership is verified, support can guide you through restoring a verified sign-in method.", "После проверки владельца поддержка поможет восстановить подтверждённый способ входа.", "Ega tasdiqlangach, yordam xizmati tasdiqlangan kirish usulini tiklashga yordam beradi.", "Эга тасдиқлангач, ёрдам хизмати тасдиқланган кириш усулини тиклашга ёрдам беради."))
                     }
                     .iumrahCard()

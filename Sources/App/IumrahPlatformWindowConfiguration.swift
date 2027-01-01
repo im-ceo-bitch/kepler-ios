@@ -47,26 +47,33 @@ struct IumrahNavigationCommands: Commands {
     @ObservedObject var chrome: AppChromeStore
     @AppStorage("iumrah.language") private var languageRaw = "uz"
 
+    private var language: AppSettingsStore.Language {
+        AppSettingsStore.Language(rawValue: languageRaw) ?? .english
+    }
+
     private func localized(_ english: String) -> String {
         languageRaw == "tr" ? TurkishLocalization.phrase(english) : english
     }
 
     var body: some Commands {
         CommandMenu(localized("Navigate")) {
-            Button(localized("Home")) { chrome.navigate(to: .home) }
+            Button(localized("Home")) { chrome.activeCommands.navigate(to: .home) }
                 .keyboardShortcut("1", modifiers: .command)
-            Button(AppTab.hotels.title(for: AppSettingsStore.Language(rawValue: languageRaw) ?? .english)) { chrome.openPackages() }
+            Button(AppTab.hotels.title(for: AppSettingsStore.Language(rawValue: languageRaw) ?? .english)) { chrome.activeCommands.openPackages() }
                 .keyboardShortcut("2", modifiers: .command)
-            Button(localized("Trips")) { chrome.navigate(to: .booking) }
+            Button(chrome.observerCommands == nil ? localized("Trips") : FamilyModeCopy.locator(language)) {
+                if let observer = chrome.observerCommands { observer.currentTab = .booking }
+                else { chrome.navigate(to: .booking) }
+            }
                 .keyboardShortcut("3", modifiers: .command)
-            Button(localized("Care")) { chrome.navigate(to: .care) }
+            Button(localized("Care")) { chrome.activeCommands.navigate(to: .care) }
                 .keyboardShortcut("4", modifiers: .command)
-            Button(localized("Account")) { chrome.navigate(to: .account) }
+            Button(localized("Account")) { chrome.activeCommands.navigate(to: .account) }
                 .keyboardShortcut("5", modifiers: .command)
 
             Divider()
 
-            Button(localized("Notifications")) { chrome.openNotifications() }
+            Button(localized("Notifications")) { chrome.activeCommands.openNotifications() }
                 .keyboardShortcut("n", modifiers: [.command, .shift])
         }
     }

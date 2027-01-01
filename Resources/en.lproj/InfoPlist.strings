@@ -1,2 +1,4 @@
 "CFBundleDisplayName" = "iumrah";
 "CFBundleName" = "iumrah";
+"NSCameraUsageDescription" = "Use the camera to scan an invitation QR code from a loved one in iumrah.";
+"NSLocationWhenInUseUsageDescription" = "Location helps choose an airport and a meeting point. You decide when to share with loved ones, for how long and whether to continue in the background.";

@@ -1,2 +1,4 @@
 "CFBundleDisplayName" = "iumrah";
 "CFBundleName" = "iumrah";
+"NSCameraUsageDescription" = "Kamera iumrah’da yaqiningiz yuborgan taklifning QR-kodini skanerlash uchun kerak.";
+"NSLocationWhenInUseUsageDescription" = "Joylashuv aeroport va uchrashuv joyini tanlashga yordam beradi. Yaqinlaringiz bilan qachon va qancha vaqt ulashishni hamda fonda davom ettirishni o‘zingiz tanlaysiz.";

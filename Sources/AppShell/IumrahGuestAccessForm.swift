@@ -2,8 +2,79 @@ import AuthenticationServices
 import SwiftUI
 import UIKit
 
-private enum IumrahGuestAccountMode: Hashable {
+enum IumrahGuestAccountMode: String, Hashable, Identifiable {
     case register, signIn
+    var id: String { rawValue }
+
+    func actionTitle(_ language: AppSettingsStore.Language) -> String {
+        switch self {
+        case .signIn:
+            return IumrahNavigationCopy.text(language, "Войти", "Sign in", "Kirish", "Кириш",
+                "تسجيل الدخول", "Giriş yap", "Masuk", "Log masuk")
+        case .register:
+            return IumrahNavigationCopy.text(language, "Зарегистрироваться", "Sign up", "Ro‘yxatdan o‘tish", "Рўйхатдан ўтиш",
+                "إنشاء حساب", "Kayıt ol", "Daftar", "Daftar")
+        }
+    }
+}
+
+/// The same sheet serves the initial sign-in shortcut and both voluntary actions
+/// in Account. Dismissing it discards only this form's in-memory challenge.
+struct FamilyEntrySignInView: View {
+    @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject private var settings: AppSettingsStore
+    @EnvironmentObject private var account: IumrahAccountStore
+    @State private var submitting = false
+    private let mode: IumrahGuestAccountMode
+
+    init(mode: IumrahGuestAccountMode = .signIn) {
+        self.mode = mode
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                IumrahGuestAccessForm(initialMode: mode, onBusy: { submitting = $0 })
+                    .frame(maxWidth: 540)
+                    .padding(IumrahDesign.pagePadding)
+                    .frame(maxWidth: .infinity)
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .background(Color.iumrahPageBackground)
+            .navigationTitle(AppTab.account.title(for: settings.language))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button { dismiss() } label: { Image(systemName: "xmark") }
+                        .accessibilityLabel(IumrahNavigationCopy.close(settings.language))
+                        .disabled(submitting)
+                }
+            }
+        }
+        .interactiveDismissDisabled(submitting)
+        .onChange(of: account.isAuthenticated, initial: true) { _, active in
+            if active { dismiss() }
+        }
+    }
+}
+
+struct ObserverAccountActions: View {
+    @Environment(\.iumrahRootNavigationSuppressed) private var suppressed
+    @EnvironmentObject private var settings: AppSettingsStore
+    @State private var presentedMode: IumrahGuestAccountMode?
+
+    var body: some View {
+        VStack(spacing: IumrahFoundation.Space.sm) {
+            Button(IumrahGuestAccountMode.signIn.actionTitle(settings.language)) { presentedMode = .signIn }
+                .buttonStyle(IumrahPrimaryButtonStyle())
+                .accessibilityIdentifier("iumrah.observer.signIn")
+            Button(IumrahGuestAccountMode.register.actionTitle(settings.language)) { presentedMode = .register }
+                .buttonStyle(IumrahSecondaryButtonStyle())
+                .accessibilityIdentifier("iumrah.observer.register")
+        }
+        .onChange(of: suppressed) { _, hidden in if hidden { presentedMode = nil } }
+        .sheet(item: $presentedMode) { mode in FamilyEntrySignInView(mode: mode) }
+    }
 }
 
 private enum IumrahGuestAuthMethod: Hashable {
@@ -34,7 +105,16 @@ struct IumrahGuestAccessForm: View {
     @EnvironmentObject private var account: IumrahAccountStore
     @EnvironmentObject private var bookings: BookingStore
 
-    @State private var guestAccountMode: IumrahGuestAccountMode = .signIn
+    @State private var guestAccountMode: IumrahGuestAccountMode
+    private let contactOnly: Bool
+    private let onBusy: ((Bool) -> Void)?
+
+    init(initialMode: IumrahGuestAccountMode? = nil, onBusy: ((Bool) -> Void)? = nil) {
+        _guestAccountMode = State(initialValue: initialMode ?? .signIn)
+        contactOnly = initialMode != nil
+        self.onBusy = onBusy
+    }
+
     @State private var guestAuthMethod: IumrahGuestAuthMethod = .sms
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var email = ""
@@ -55,6 +135,7 @@ struct IumrahGuestAccessForm: View {
     var body: some View {
         loginCard
             .disabled(busy)
+            .onChange(of: busy) { _, value in onBusy?(value) }
             .onChange(of: guestAccountMode) { _, _ in resetChallenge() }
             .onChange(of: guestAuthMethod) { _, _ in resetChallenge() }
     }
@@ -70,15 +151,17 @@ struct IumrahGuestAccessForm: View {
 
     private var loginCard: some View {
         VStack(alignment: .leading, spacing: 16) {
-            sectionHeader(
-                icon: guestAccountMode == .signIn ? "key.fill" : "person.badge.plus",
-                title: guestAccountMode == .signIn
-                    ? tr("Sign in", "Вход", "Kirish", "Кириш")
-                    : tr("Create account", "Регистрация", "Ro‘yxatdan o‘tish", "Рўйхатдан ўтиш"),
-                subtitle: guestAccountMode == .signIn
-                    ? tr("Use the method linked to your permanent iumrah account", "Используйте способ, привязанный к Вашему постоянному аккаунту iumrah", "Doimiy iumrah akkauntingizga ulangan usuldan foydalaning", "Доимий iumrah аккаунтингизга уланган усулдан фойдаланинг")
-                    : tr("Create one permanent account for all future trips", "Создайте один постоянный аккаунт для всех будущих поездок", "Barcha keyingi safarlar uchun bitta doimiy akkaunt yarating", "Барча кейинги сафарлар учун битта доимий аккаунт яратинг")
-            )
+            if !contactOnly {
+                sectionHeader(
+                    icon: guestAccountMode == .signIn ? "key.fill" : "person.badge.plus",
+                    title: guestAccountMode == .signIn
+                        ? tr("Sign in", "Вход", "Kirish", "Кириш")
+                        : tr("Create account", "Регистрация", "Ro‘yxatdan o‘tish", "Рўйхатдан ўтиш"),
+                    subtitle: guestAccountMode == .signIn
+                        ? tr("Use the method linked to your permanent iumrah account", "Используйте способ, привязанный к Вашему постоянному аккаунту iumrah", "Doimiy iumrah akkauntingizga ulangan usuldan foydalaning", "Доимий iumrah аккаунтингизга уланган усулдан фойдаланинг")
+                        : tr("Create one permanent account for all future trips", "Создайте один постоянный аккаунт для всех будущих поездок", "Barcha keyingi safarlar uchun bitta doimiy akkaunt yarating", "Барча кейинги сафарлар учун битта доимий аккаунт яратинг")
+                )
+            }
 
             if typeSize.isAccessibilitySize {
                 modePicker.pickerStyle(.menu)
@@ -107,55 +190,63 @@ struct IumrahGuestAccessForm: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
 
-            HStack(spacing: 12) {
-                Rectangle().fill(Color.secondary.opacity(0.20)).frame(height: 1)
-                Text(tr("or", "или", "yoki", "ёки"))
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                Rectangle().fill(Color.secondary.opacity(0.20)).frame(height: 1)
-            }
-
-            IumrahLocalizedAppleAuthButton(
-                isLogin: guestAccountMode == .signIn,
-                isDisabled: busy,
-                onRequest: prepareAppleSignIn,
-                onCompletion: completeAppleSignIn
-            )
-
-            IumrahGoogleAuthButton(
-                title: guestAccountMode == .signIn
-                    ? tr("Sign in with Google", "Войти с Google", "Google orqali kirish", "Google орқали кириш")
-                    : tr("Continue with Google", "Продолжить с Google", "Google bilan davom etish", "Google билан давом этиш"),
-                isDisabled: busy
-            ) {
-                startGoogleSignIn()
-            }
-
-            Text(tr(
-                "Apple and Google use the same permanent iumrah account; they do not create a separate trip profile.",
-                "Apple и Google используют тот же постоянный аккаунт iumrah и не создают отдельный профиль поездки.",
-                "Apple va Google aynan shu doimiy iumrah akkauntidan foydalanadi va alohida safar profili yaratmaydi.",
-                "Apple ва Google айнан шу доимий iumrah аккаунтидан фойдаланади ва алоҳида сафар профили яратмайди."
-            ))
-            .font(.caption)
-            .foregroundStyle(.secondary)
-            .fixedSize(horizontal: false, vertical: true)
+            if !contactOnly { thirdPartyMethods }
         }
         .padding(IumrahDesign.cardPadding)
         .iumrahSurface()
     }
 
+    @ViewBuilder
+    private var thirdPartyMethods: some View {
+        HStack(spacing: 12) {
+            Rectangle().fill(Color.secondary.opacity(0.20)).frame(height: 1)
+            Text(tr("or", "или", "yoki", "ёки"))
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.secondary)
+            Rectangle().fill(Color.secondary.opacity(0.20)).frame(height: 1)
+        }
+
+        IumrahLocalizedAppleAuthButton(
+            isLogin: guestAccountMode == .signIn,
+            isDisabled: busy,
+            onRequest: prepareAppleSignIn,
+            onCompletion: completeAppleSignIn
+        )
+
+        IumrahGoogleAuthButton(
+            title: guestAccountMode == .signIn
+                ? tr("Sign in with Google", "Войти с Google", "Google orqali kirish", "Google орқали кириш")
+                : tr("Continue with Google", "Продолжить с Google", "Google bilan davom etish", "Google билан давом этиш"),
+            isDisabled: busy
+        ) {
+            startGoogleSignIn()
+        }
+
+        Text(tr(
+            "Apple and Google use the same permanent iumrah account; they do not create a separate trip profile.",
+            "Apple и Google используют тот же постоянный аккаунт iumrah и не создают отдельный профиль поездки.",
+            "Apple va Google aynan shu doimiy iumrah akkauntidan foydalanadi va alohida safar profili yaratmaydi.",
+            "Apple ва Google айнан шу доимий iumrah аккаунтидан фойдаланади ва алоҳида сафар профили яратмайди."
+        ))
+        .font(.caption)
+        .foregroundStyle(.secondary)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
     private var modePicker: some View {
         Picker(tr("Account action", "Действие с аккаунтом", "Akkaunt amali", "Аккаунт амали"), selection: $guestAccountMode) {
-            Text(tr("Sign in", "Вход", "Kirish", "Кириш")).tag(IumrahGuestAccountMode.signIn)
-            Text(tr("Create account", "Регистрация", "Ro‘yxatdan o‘tish", "Рўйхатдан ўтиш")).tag(IumrahGuestAccountMode.register)
+            Text(IumrahNavigationCopy.text(settings.language, "Вход", "Sign in", "Kirish", "Кириш", "الدخول", "Giriş", "Masuk", "Log masuk"))
+                .tag(IumrahGuestAccountMode.signIn)
+            Text(IumrahNavigationCopy.text(settings.language, "Регистрация", "Sign up", "Ro‘yxatdan o‘tish", "Рўйхатдан ўтиш", "التسجيل", "Kayıt", "Daftar", "Daftar"))
+                .tag(IumrahGuestAccountMode.register)
         }
     }
 
     private var methodPicker: some View {
         Picker(tr("Method", "Способ входа", "Kirish usuli", "Кириш усули"), selection: $guestAuthMethod) {
             Text("SMS").tag(IumrahGuestAuthMethod.sms)
-            Text(tr("Email", "Почта", "Email", "Email")).tag(IumrahGuestAuthMethod.email)
+            Text(IumrahNavigationCopy.text(settings.language, "Почта", "Email", "Email", "Email", "البريد", "E-posta", "Email", "E-mel"))
+                .tag(IumrahGuestAuthMethod.email)
         }
     }
 
@@ -262,6 +353,11 @@ struct IumrahGuestAccessForm: View {
     }
 
     private var submitTitle: String {
+        if contactOnly {
+            if challengeID != nil { return guestAccountMode.actionTitle(settings.language) }
+            return IumrahNavigationCopy.text(settings.language, "Отправить код", "Send code", "Kodni yuborish", "Кодни юбориш",
+                "إرسال الرمز", "Kodu gönder", "Kirim kode", "Hantar kod")
+        }
         if challengeID == nil {
             return guestAuthMethod == .sms
                 ? tr("Send SMS code", "Отправить SMS-код", "SMS kodni yuborish", "SMS кодни юбориш")
@@ -276,7 +372,11 @@ struct IumrahGuestAccessForm: View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: "exclamationmark.bubble.fill")
                 .foregroundStyle(.orange)
-            Text(tr(
+            Text(contactOnly ? IumrahNavigationCopy.text(settings.language,
+                "Для этого номера SMS недоступны. Выберите почту.", "SMS is unavailable for this number. Choose email.",
+                "Bu raqamga SMS yuborib bo‘lmaydi. Emailni tanlang.", "Бу рақамга SMS юбориб бўлмайди. Emailни танланг.",
+                "الرسائل النصية غير متاحة لهذا الرقم. اختر البريد الإلكتروني.", "Bu numara için SMS kullanılamıyor. E-postayı seçin.",
+                "SMS tidak tersedia untuk nomor ini. Pilih email.", "SMS tidak tersedia untuk nombor ini. Pilih e-mel.") : tr(
                 "SMS is temporarily unavailable for this country. Continue by Email or use Google or Apple. SMS currently supports Uzbekistan numbers beginning with +998.",
                 "SMS для этой страны временно недоступны. Продолжите по Email или используйте Google либо Apple. Сейчас SMS поддерживает номера Узбекистана, начинающиеся с +998.",
                 "Bu davlat uchun SMS vaqtincha mavjud emas. Email orqali davom eting yoki Google/Apple’dan foydalaning. Hozir SMS faqat +998 bilan boshlanuvchi O‘zbekiston raqamlarini qo‘llaydi.",
@@ -586,6 +686,11 @@ struct IumrahGuestAccessForm: View {
                     "To‘g‘ri O‘zbekiston telefon raqamini kiriting.",
                     "Тўғри Ўзбекистон телефон рақамини киритинг."
                 )
+            case "SMS_COUNTRY_UNSUPPORTED" where contactOnly:
+                return IumrahNavigationCopy.text(settings.language,
+                    "Выберите вход по почте.", "Choose email to continue.",
+                    "Emailni tanlang.", "Emailни танланг.", "اختر البريد الإلكتروني للمتابعة.",
+                    "Devam etmek için e-postayı seçin.", "Pilih email untuk melanjutkan.", "Pilih e-mel untuk meneruskan.")
             case "SMS_RATE_LIMITED":
                 return tr(
                     "Too many SMS attempts. Please wait a little and try again.",
@@ -595,21 +700,21 @@ struct IumrahGuestAccessForm: View {
                 )
             case "PHONE_ACCOUNT_NOT_FOUND":
                 return tr(
-                    "No iumrah account is linked to this phone yet. Switch to Register to create one.",
-                    "К этому номеру пока не привязан аккаунт iumrah. Переключитесь на «Регистрация», чтобы создать его.",
+                    "No account was found for this phone number. Choose Sign up to create one.",
+                    "Аккаунт с таким номером не найден. Выберите «Регистрация».",
                     "Bu raqamga hali iumrah akkaunti ulanmagan. Akkaunt yaratish uchun Ro‘yxatdan o‘tishga o‘ting.",
                     "Бу рақамга ҳали iumrah аккаунти уланмаган. Аккаунт яратиш учун Рўйхатдан ўтишга ўтинг."
                 )
             case "PHONE_ALREADY_CONNECTED", "ACCOUNT_ALREADY_ACTIVE":
                 if guestAuthMethod == .email {
-                    return tr("This email is already linked to another iumrah account.",
-                              "Этот адрес уже привязан к аккаунту iumrah. Войдите по почте.",
+                    return tr("An account already exists for this email. Sign in with your email.",
+                              "Аккаунт с такой почтой уже есть. Выберите «Вход».",
                               "Bu email iumrah akkauntiga ulangan. Email orqali kiring.",
                               "Бу email iumrah аккаунтига уланган. Email орқали киринг.")
                 }
                 return tr(
                     "This phone already belongs to an iumrah account. Switch to Sign in and use the SMS code.",
-                    "Этот номер уже привязан к аккаунту iumrah. Переключитесь на «Вход» и войдите по SMS-коду.",
+                    "Аккаунт с таким номером уже есть. Выберите «Вход» и введите код из SMS.",
                     "Bu raqam allaqachon iumrah akkauntiga ulangan. Kirish bo‘limiga o‘tib SMS kodi bilan kiring.",
                     "Бу рақам аллақачон iumrah аккаунтига уланган. Кириш бўлимига ўтиб SMS коди билан киринг."
                 )
@@ -644,8 +749,8 @@ struct IumrahGuestAccessForm: View {
         case "EMAIL_ALREADY_CONNECTED":
             return IumrahFieldIssue(
                 message: tr(
-                    "This email is already linked to another iumrah account.",
-                    "Этот email уже привязан к другому аккаунту iumrah.",
+                    "An account already exists for this email. Sign in with your email.",
+                    "Аккаунт с такой почтой уже есть. Выберите «Вход».",
                     "Bu email allaqachon boshqa iumrah akkauntiga ulangan.",
                     "Бу email аллақачон бошқа iumrah аккаунтига уланган."
                 ),

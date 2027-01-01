@@ -8,21 +8,22 @@ components = (root / 'Sources/Views/Home/HomeStorefrontCarousel.swift').read_tex
 personal = (root / 'Sources/Views/Home/HomePersonalizationSections.swift').read_text()
 services = (root / 'Sources/Views/Home/IumrahServicesView.swift').read_text()
 layout = home.split('private var marketingHome:', 1)[1].split('private var dashboardCopy:', 1)[0]
-planning = home.split('private var dashboardPlanningSection:', 1)[1].split('private var dashboardServicesSection:', 1)[0]
-service = home.split('private var dashboardServicesSection:', 1)[1].split('private var homeIncludedServicesSection:', 1)[0]
-destinations = personal.split('struct HomeDestinationsSection:', 1)[1].split('struct HomeAvailablePackagesSection:', 1)[0]
+sections = (root / 'Sources/Views/Home/HomeJourneySections.swift').read_text()
+service, planning = sections.split('struct HomeProductsSection:',1)
+catalog = (root / 'Sources/Views/Tabs/IumrahPackageCatalog.swift').read_text()
+destinations = personal.split('struct HomeDestinationsSection:', 1)[1].split('struct HomeActivityPreferences:', 1)[0]
 checks = {
     'Three editorial shelves': all('IumrahHomeStorefrontShelf {' in s for s in (planning, service, destinations)),
     'No small planning/services grids': 'LazyVGrid' not in planning + service,
     'Native horizontal snapping': all(x in components for x in ['ScrollView(.horizontal', 'LazyHStack', '.scrollTargetLayout()', '.viewAligned', '.containerRelativeFrame(.horizontal)']),
-    'Single rounded split card': all(x in components for x in ['spacing: 0', '.frame(height: IumrahHomeCardGeometry.mediaHeight * scale)', '.background(Color.iumrahCardBackground)', 'static let radius: CGFloat = IumrahFoundation.Radius.card', 'static let mediaHeight: CGFloat = 192', '.frame(minHeight: panelHeight * scale', '@ScaledMetric', '.accessibilityLabel(']),
-    'Existing planners preserved': all(x in planning for x in ['journeySearchExpanded = true', 'focusJourneySearchRevision += 1', 'chrome.openHotels(board: .flights)']),
-    'Direct service destinations preserved': all(x in service for x in ['board: .flights', 'board: .hotels', 'board: .transfer', 'board: .guide', 'showZiyarats = true', 'ESIMView()', 'IumrahServicesView(initialService: .visa)', 'IumrahServicesView(initialService: .haramain)']),
+    'Single rounded split card': all(x in components for x in ['spacing: 0', '.frame(height: IumrahHomeCardGeometry.mediaHeight * scale)', '.background(Color.iumrahCardBackground)', 'static let radius: CGFloat = IumrahFoundation.Radius.card', 'static let mediaHeight: CGFloat = 192', '.frame(height: height, alignment: .topLeading)', 'IumrahHomeCardGeometry.panelHeight', '@ScaledMetric', '.accessibilityLabel(']),
+    'Existing planners preserved': 'journeySearchExpanded = true' in home and 'focusJourneySearchRevision &+= 1' in home and 'chrome.openHotels(board: .flights)' in service and 'SmartConfiguratorHomeCard' in planning,
+    'Direct service destinations preserved': all(x in service for x in ['board: .flights', 'board: .hotels', 'board: .transfer', 'board: .guide', 'ZiyaratJourneyView()', 'ESIMView()', 'IumrahServicesView(initialService: kind)', 'case .visa, .haramain:']),
     'Both hotel search routes preserved': all(x in destinations for x in ['city("makkah"', 'city("madinah"', 'chrome.findHotels(']),
-    'Live Home content retained': all(x in layout for x in ['publishedFlightSection', 'activeBookingCard(session)', 'SmartConfiguratorHomeCard', 'HomeRecentActivitySection', 'SystemNotificationsCarouselView', 'HomeAvailablePackagesSection(refreshRevision: packageRefreshRevision', 'homeIncludedServicesSection', 'IumrahFamilyEntryCard()', 'WhyIumrahCarousel', 'IumrahHomeBrandFooter', 'HomeWhyAndPreferencesSection']),
-    'Home starts expanded and removes redundant shortcuts': '@State private var journeySearchExpanded = true' in home and 'dashboardSavedJourneyLink' not in layout and 'IumrahTelegramIntegrationView' not in layout,
+    'Live Home content retained': all(x in layout for x in ['publishedFlightSection', 'HomeProductsSection(', 'HomeRecentActivitySection', 'SystemNotificationsCarouselView', 'HomeJourneyServicesSection()', 'WhyIumrahCarousel', 'IumrahHomeBrandFooter']) and 'IumrahDiscoveryPolicy.ranked' in catalog and 'IumrahAdaptivePageView(page: page' in home,
+    'Only user-driven search on Home': '@State private var journeySearchExpanded = false' in home and all(x not in layout for x in ['IumrahFamilyEntryCard()', 'IumrahAirportBoardScreen', 'IumrahPackageCatalog(', 'dashboardSavedJourneyLink', 'IumrahTelegramIntegrationView']),
     'Saved trips in Trips, Telegram integration in Account': 'SavedJourneysView()' in (root/'Sources/Views/Tabs/BookingsHomeView.swift').read_text() and 'IumrahTelegramIntegrationView(' in (root/'Sources/AppShell/IumrahAccountPreferences.swift').read_text(),
-    'Service reference deep links retained': 'IumrahServicesView(initialService: kind)' in home and 'IumrahServiceKind.visa, .flights, .hotels, .transfer, .guide, .ziyarat' in home,
+    'Service order and three cities': '.visa, .flights, .hotels, .transfer, .haramain, .guide, .ziyarat, .digital' in service and re.findall(r'city\("([a-z]+)"',destinations)==['makkah','madinah','jeddah'],
     'Photos exist in original asset catalogue': all((root / 'Resources/Assets.xcassets' / (name + '.imageset') / 'Contents.json').is_file() for name in set(re.findall(r'(?:image: |return )"([A-Za-z0-9]+)"', planning + service + destinations + services.split('var icon:',1)[0]))),
 }
 for name, passed in checks.items():

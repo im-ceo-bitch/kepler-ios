@@ -16,7 +16,7 @@ service=(r/'Services/IumrahAccountService.swift').read_text()
 checks={
  'flight editor returns to Smart': 'if let smartConfirm { smartConfirm() } else { showHotelPicker = true }' in flight,
  'Smart keeps guest composition in flight search': 'lockParty: smartConfirm != nil' in flight and 'next.trip.adults == previous.trip.adults' in store,
- 'hotel editor targets only chosen city and filters by star selection': all(x in hotel for x in ['smartCity.map { [$0] }', 'IumrahHotelStarsSelector(stars: $stars)', 'catalog.visibleHotels(stars: stars']) and all(x in stars for x in ['@Binding var stars: Int', 'IumrahPillSelector<Int>(', '(0...5).map', 'selection: stars, onSelect: { stars = $0 }']),
+ 'hotel editor targets only chosen city and filters by star selection': all(x in hotel for x in ['smartCity.map { [$0] }', 'IumrahHotelStarsSelector(stars: $stars)', 'catalog.visibleHotels(stars: stars']) and all(x in stars for x in ['@Binding var stars: Int', 'Picker(label, selection: $stars)', 'Text(all).tag(0)', 'ForEach(1...5,', '.tag(count)', '.pickerStyle(.segmented)']),
  'hotel editor preserves child ages': '_ages = State(initialValue: smartChildAges)' in hotel and 'guard smartCity == nil, !showTransfer, !showFinalAfterHotels else { return }' in hotel and 'journey.tripSummaryChildAges != value' in hotel,
  'hotel confirmation returns to Smart': 'if let smartConfirm { smartConfirm(); return }' in hotel,
  'isolated edit journey': 'let next = previous.tripSummaryEditingCopy()' in store,

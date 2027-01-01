@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Block 03 presentation contracts; not a Swift compilation or screenshot test."""
+"""Discovery navigation and presentation contracts checked in source."""
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 def read(path): return (ROOT / 'Sources' / path).read_text()
@@ -10,8 +10,15 @@ assert all(k in design for k in ['IumrahDiscoveryFilterLabel', 'IumrahFoundation
   'IumrahDiscoveryFooter', 'iumrahFieldSurface(.standard)', 'Color.iumrahPageBackground'])
 assert 'iumrahGlass(' not in design
 home=read('Views/Home/HomeDashboardView.swift')
-assert home.index('.id("journey-search")') < home.index('IumrahFamilyEntryCard()') < home.index('HomeAvailablePackagesSection(')
-assert 'homeIncludedServicesSection' in home and 'HomeRecentActivitySection(' in home
+sections = ['HomeVideoCarousel(', '.id("journey-search")', 'WhyIumrahCarousel(', 'HomeJourneyServicesSection(',
+            'HomeDestinationsSection(', 'HomeProductsSection(', 'HomeRecentActivitySection(']
+assert [home.index(k) for k in sections] == sorted(home.index(k) for k in sections)
+assert 'IumrahFamilyEntryCard()' not in home and 'HomeAvailablePackagesSection(' not in home
+assert 'IumrahAirportBoardScreen(' not in home and 'chrome.openPackages()' in home
+shortcuts=read('AppShell/IumrahTripShortcuts.swift')
+assert 'case find, saved, lovedOnes, airport' in shortcuts and 'IumrahTripShortcut.allCases' in shortcuts
+for host in [read('Views/Tabs/BookingsHomeView.swift'), read('AppShell/IumrahAdaptivePageView.swift')]:
+    assert all(k in host for k in ['tripActions:', 'onShortcut:', '.lovedOnes', 'IumrahFamilyCircleView()', '.airport', 'IumrahAirportBoardScreen('])
 assert 'IumrahDiscoveryLayout.searchOverlap' not in home and 'IumrahDiscoveryLayout.sectionSpacing' in home
 assert 'journey.resetAfterTripChange()' in home and '.disabled(!isValidSearch)' in home
 search=read('Core/Components/IumrahSignatureChrome.swift')
@@ -20,22 +27,27 @@ assert 'AngularGradient' not in search and 'IumrahDecorativeTimeline' not in sea
 assert 'Text(summary)' in search and 'headlineOpacity' not in search and 'reduceMotion' in search
 assert 'isExpanded.toggle()' in search and 'Text(subtitle)' in search
 selector=read('Core/Components/IumrahFlightUXChrome.swift')
-assert 'IumrahHeaderPills(' in selector and '.accessibilityAddTraits(selection == option.value ? .isSelected : [])' in selector
+assert all(k in selector for k in ['Picker(selection: value)', '.tag(option.value)', '.disabled(!option.enabled)', '.pickerStyle(.segmented)', '.pickerStyle(.menu)'])
 assert 'glassEffect(' not in selector and 'IumrahJourneyNavigationRow' in selector
 assert 'fixedSize(horizontal: false, vertical: true)' in search
-packages=part(read('Views/Home/HomePersonalizationSections.swift'), 'struct HomeAvailablePackagesSection:', 'struct HomeWhyAndPreferencesSection:')
-assert all(k in packages for k in ['IumrahDiscoveryPolicy.eligible','IumrahDiscoveryPolicy.ranked','chrome.openPackage(id: item.id)','startSmart(requestedDuration ?? 7)','item.isEstimated','settings.language.localeIdentifier','IumrahDiscoveryFilterLabel','IumrahDiscoveryStatus'])
+packages=read('Views/Tabs/IumrahPackageCatalog.swift')
+assert all(k in packages for k in ['IumrahDiscoveryPolicy.eligible','IumrahDiscoveryPolicy.ranked',
+    'open(item)', 'startSmart(model.requestedDuration ?? 7)', 'item.isEstimated', 'settings.language.localeIdentifier',
+    'selection: $model.requestedDuration', '.pickerStyle(.segmented)', 'IumrahDiscoveryStatus'])
 hotels=read('Views/Hotels/NuiteeHotelsCatalogView.swift')
 card=part(hotels,'struct NuiteeHotelListingCard:', 'private struct NuiteeHotelCollage:')
 assert 'Button(action: onOpen)' in card and 'onTapGesture' not in card
 assert 'IumrahDiscoveryLayout.imageHeight' in card and '.frame(height: 232)' not in card
-assert 'IumrahIconButton' in card and 'ShareLink(item: hotel.name' in card
+assert '.iumrahCircularGlassButton()' in card and 'ShareLink(item: hotel.name' in card
+assert '.overlay(alignment: .leading)' in card and 'NuiteeHotelCollage(images: photos)' in card
 assert 'action: onFavorite' in card and '.accessibilityAddTraits(favorite ? .isSelected : [])' in card
 assert all(k in card for k in ['rate.currency.uppercased() == "USD"','rate.price.isFinite','rate.price > 0','rateStatus == "cached"', 'rate.verifiedAt', 'reviewCount > 0', 'rateStatus == "no_availability"', 'rateStatus == "not_returned"', 'IumrahDistinctHotelPhotos.shared.select'])
 assert 'guard loadedRatesKey == reloadID, !ratesLoading, ratesError == nil, rates.contains(rate), rate.isUsable' in hotels
 assert 'Button { saveRate(rate) }' in hotels and '.disabled(!rate.isUsable || ratesLoading)' in hotels
 assert 'IumrahDiscoveryFooter' in hotels and 'IumrahDiscoveryStatus' in hotels
 tabs=read('Views/Tabs/HotelsHomeView.swift')
+assert all(k in tabs for k in ['IumrahPackageCatalog(model: packages, open: openOffer', 'storefront.ingestPackageSnapshot(offer)',
+                              'IumrahHotelCitySelector(city: $hotelCity)', 'favoritesOnly: true', 'showFavorites = true'])
 assert 'summary: searchSummary' in tabs and 'subtitle: searchSubtitle' in tabs
 assert 'iumrahField(.search)' in tabs and tabs.count('iumrahDiscoveryFormRow()')>=10
 assert 'IumrahDiscoveryFooter' in tabs and 'manual.select(room)' in tabs

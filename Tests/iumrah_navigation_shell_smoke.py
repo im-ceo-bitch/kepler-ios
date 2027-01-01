@@ -17,7 +17,19 @@ assert 'if tab == .hotels {' in model and 'if tab == .account {' in model
 assert 'TabView(selection: adaptiveTabSelection)' in app
 assert 'ForEach(visibleTabs, id: \\.self)' in app
 assert 'Label(tab.title(for: settings.language), systemImage: tab.systemImage)' in app
-assert 'IumrahAdaptiveRootIdentity(bookingID: adaptiveSnapshot?.actualBookingID, owner: account.iumrahID)' in app
+# The public Home and Packages tabs must remain present while trips are restored.
+tab_bar = app.split('private var tabs: some View',1)[1].split('private func selectedTabScreen(',1)[0]
+selected = app.split('private func selectedTabScreen(',1)[1].split('private func legacyTabScreen(',1)[0]
+assert '.id(account.iumrahID)' in tab_bar and 'actualBookingID' not in tab_bar
+assert 'if (tab == .booking || tab == .care)' in selected and 'phase != .discovery' in selected
+assert 'let id = adaptiveSnapshot?.operationalBookingID' in selected and '.id(id)' in selected
+assert 'legacyTabScreen(for: tab)' in selected and 'ContentUnavailableView' not in selected
+assert 'Данные поездки ещё не подтверждены' not in app and 'Обновить состояние' not in app
+assert 'case .home: tabScreen(for: .home) { HomeDashboardView(' in app
+assert 'case .hotels: tabScreen(for: .hotels) { HotelsHomeView() }' in app
+assert 'if tab == .hotels { chrome.selectPackages() }' in app
+assert 'case .hotels: return "Пакеты"' in model and 'case .hotels: return "shippingbox"' in model
+assert 'func openPackages()' in chrome and 'requestedHotelsBoard = .packages' in chrome
 assert '.onChange(of: actualPhase)' not in app
 assert 'func openJourneyContext(_ tab: AppTab, bookingID: String)' in chrome
 assert 'guard tab == .flights || tab == .documents else { return }' in chrome
@@ -50,27 +62,53 @@ assert all('chrome.openHotels(board: .'+name+')' in header for name in ['hotels'
 home = read('Sources/Views/Home/HomeDashboardView.swift')
 layout = home.split('private var marketingHome:',1)[1].split('private var dashboardCopy:',1)[0]
 assert 'IumrahHomeHeaderActions(' in layout
-assert 'onFlightsSelect: openOfficialFlights' in layout and 'onPackagesSelect:' in layout
-assert layout.index('.id("journey-search")') < layout.index('IumrahFamilyEntryCard()')
-assert 'HomeRecentActivitySection(' in layout and 'homeIncludedServicesSection' in layout
+assert 'onFlightsSelect: openOfficialFlights' in layout and 'onPackagesSelect: { chrome.openPackages() }' in layout
+assert 'onJourneySelect: tripID.map' in layout and 'if id == tripID' in home
+assert '.navigationDestination(item: $summaryID)' in home and '.onChange(of: tripID)' in home
+assert 'IumrahFamilyEntryCard()' not in home and 'IumrahAirportBoardScreen(' not in home
+assert 'HomeAvailablePackagesSection(' not in layout
+home_order = ['HomeVideoCarousel(', 'IumrahHomeHeaderActions(', '.id("journey-search")',
+              'WhyIumrahCarousel(', 'HomeJourneyServicesSection(', 'HomeDestinationsSection(',
+              'HomeProductsSection(', 'HomeRecentActivitySection(', 'IumrahHomeBrandFooter(']
+assert [layout.index(x) for x in home_order] == sorted(layout.index(x) for x in home_order)
+assert 'if journeySearchExpanded {' in layout
 assert '.background(Color.iumrahPageBackground.ignoresSafeArea())' not in layout
 scroll = read('Sources/Core/Components/IumrahRootScrollingPage.swift')
 actions = header.split('struct IumrahHomeHeaderActions:',1)[1].split('struct IumrahDiscoveryControls:',1)[0]
 assert 'IumrahHeaderPills(' in actions and 'LazyVGrid' not in actions
-assert actions.index('"sparkles"') < actions.index('"airplane"') < actions.index('"suitcase"') < actions.index('"bed.double"')
+# Having a current trip inserts an optional first action. Its presence must
+# never shift the callbacks associated with the following four labels.
+action_order = ['"suitcase", onJourneySelect', '"sparkles", onHomeSelect', '"airplane", onFlightsSelect',
+                'AppTab.hotels.title(for: l), AppTab.hotels.systemImage, onPackagesSelect',
+                'L10n.text("tab_hotels", l), "bed.double", { chrome.openHotels(board: .hotels) }']
+assert [actions.index(x) for x in action_order] == sorted(actions.index(x) for x in action_order)
+assert 'if let onJourneySelect' in actions and 'actions[index].open()' in actions
+assert 'guard actions.indices.contains(index)' in actions
 adaptive = read('Sources/AppShell/IumrahAdaptivePageView.swift')
 assert 'IumrahHeaderPills(labels: page.quick.map' in read('Sources/AppShell/IumrahJourneyPreviewView.swift')
 assert 'IumrahHeaderPills(labels: quick.map' in adaptive and 'showsNavigationControls: !contextual' in adaptive
 assert 'journeyFacts(session)' in adaptive and 'IumrahJourneyProgress(' in adaptive
 assert 'chrome.openSidebar()' in header and 'chrome.openNotifications()' in header and 'IumrahSignatureHelpButton()' in header
-assert all(f'case {i}: {action}' in header for i,action in enumerate(('onHomeSelect()', 'onFlightsSelect()', 'onPackagesSelect()', 'chrome.openHotels(board: .hotels)')))
+assert 'IumrahFamilyCircleView()' in adaptive and 'airportBoard(for: current, keepsTabBar: true)' in adaptive
+assert 'if action == .hotels {' in adaptive and 'destination = .hotels' in adaptive
+brand = header.split('struct IumrahPrimaryHeaderBrandRow:',1)[1].split('private var notificationAction:',1)[0]
+assert brand.index('if let openFavorites') < brand.index('IumrahHeaderButton(systemName: "heart"')
+assert brand.index('action: openFavorites') < brand.index('} else {') < brand.index('notificationAction')
+assert 'IumrahHeaderButton(systemName: "questionmark"' in header
+button = read('Sources/Core/Components/IumrahFlightUXChrome.swift').split(
+    'struct IumrahHeaderButton:',1)[1].split('struct IumrahNativeHeaderActionGroup',1)[0]
+glass = read('Sources/Core/Components/IumrahCircularGlassButton.swift')
+assert '.iumrahCircularGlassButton()' in button and '.accessibilityLabel(accessibilityLabel)' in button
+assert '#available(iOS 26.0' in glass and '.buttonStyle(.glass)' in glass and '.buttonBorderShape(.circle)' in glass
+assert '.buttonStyle(.bordered)' in glass and 'IumrahFoundation.Size.minimumTapTarget' in glass
+assert all(x not in button + glass for x in ['UIVisualEffectView', '.blur(', 'Material', '.background(', '.overlay('])
 sidebar = read('Sources/AppShell/SidebarDrawerView.swift')
 sections = read('Sources/AppShell/IumrahJourneySidebarSections.swift')
 preview = read('Sources/AppShell/IumrahJourneyPreviewView.swift')
 for src in (scroll,header,preview,sidebar,read('Sources/AppShell/AppNavigationContainer.swift')):
     assert 'Color.iumrahSignatureBlack.ignoresSafeArea(edges: .top)' not in src
     assert 'Color.iumrahSignatureBlack.frame(height: 1)' not in src
-assert scroll.index('ScrollView(showsIndicators: false)') < scroll.index('IumrahPrimaryHeaderBrandRow()') < scroll.index('page.environment')
+assert scroll.index('ScrollView(showsIndicators: false)') < scroll.index('IumrahPrimaryHeaderBrandRow(openFavorites: openFavorites)') < scroll.index('page.environment')
 assert '.refreshable { await onRefresh() }' in scroll
 assert '.padding(.top, fullBleedHeader ? 0 : 10)' in scroll and '.padding(.horizontal, IumrahDesign.pagePadding)' in header
 for src in (header, preview, scroll, adaptive):
@@ -80,6 +118,7 @@ drawer = sidebar.split('struct SidebarDrawerView: View',1)[1].split('struct Iumr
 order=['Мои поездки','Табло аэропорта','Близкие и локатор','Гид по умре','Поддержка','AppTab.account.title','IumrahNavigationCopy.services','IumrahJourneySidebarSections()', 'Сохранённые предложения','Недавнее']
 assert [drawer.index(x) for x in order] == sorted(drawer.index(x) for x in order)
 assert 'history.snapshot(owner: HomePersonalizationStore.owner(account))' in drawer
+assert 'chrome.openPackages()' in drawer and 'AppTab.hotels.title(for: settings.language)' in drawer
 assert 'ForEach(IumrahJourneyPhase.bookingPhases' in sections
 assert 'bookings.showJourneyPreview(phase)' in sections and 'bookings.returnToActualJourney()' in sections
 assert 'bookings.journeySessions(accountToken: account.bearerToken)' in sections
@@ -104,13 +143,14 @@ airport = read('Sources/AppShell/IumrahAirportBoardView.swift')
 hero = airport.split('private var hero: some View',1)[1].split('private var controls:',1)[0]
 assert 'HeaderWordmark' not in hero and 'Табло аэропорта' not in hero
 assert 'toggleFavorite(airport)' in hero and 'Button(tr("Выбрать аэропорт", "Choose airport", "Aeroportni tanlash", "Аэропортни танлаш")) { showAirports = true }' in hero
-assert '.toolbar(.hidden, for: .tabBar)' in airport and '.toolbarColorScheme(.dark, for: .navigationBar)' not in airport
+assert '.toolbar(keepsTabBar ? .visible : .hidden, for: .tabBar)' in airport and '.toolbarColorScheme(.dark, for: .navigationBar)' not in airport
 for path in ['Sources/Views/Components/IumrahInternalHeader.swift','Sources/AppShell/IumrahAdaptivePageView.swift','Sources/Views/Wallet/IumrahTravelWalletView.swift','Sources/AppShell/IumrahFlightIntelligencePanel.swift']:
     assert '.toolbar(.hidden, for: .tabBar)' in read(path), path
 copy = read('Sources/AppShell/IumrahAdaptiveAppShell.swift')
+assert 'case .hotels: return "shippingbox"' in copy and '"Пакеты", "Packages"' in copy
 for language in ['russian','english','uzbek','uzbekCyrillic','arabic','turkish','indonesian','malay']:
     assert 'case .'+language+':' in copy
-print('PASS: five fixed native tabs; scoped contextual routes; opaque scrollable capsules; compact navigation; original menu and six phase previews; compact airport and detail chrome')
+print('PASS: five stable tabs, scoped routes, package and hotel actions, native circles, Trips shortcuts and six phase previews')
 
 # Cross-feature regressions caught during final integration.
 profile = read('Sources/AppShell/IumrahAccountView.swift')
@@ -140,7 +180,25 @@ contact = read('Sources/Views/Tabs/CareHomeView.swift')
 assert 'IumrahHeaderPills(' in contact and 'chatAvailable, true]' in contact
 assert all(f'case {i}: {action}' in contact for i,action in enumerate(('openPhone()', 'openTelegram()', 'openDefaultChat()', 'showDiscoveryCareRequest = true')))
 assert 'selection: bookingPanel' in read('Sources/Views/Tabs/BookingsHomeView.swift')
-assert 'IumrahDiscoveryControls(selection: mode' in read('Sources/Views/Tabs/HotelsHomeView.swift')
+catalogue = read('Sources/Views/Tabs/HotelsHomeView.swift')
+assert 'IumrahDiscoveryControls(selection: activeControl)' in catalogue
+assert 'private var mode: Discovery = .packages' in catalogue
+assert 'case .packages: return nil' in catalogue and 'case .hotels: return 1' in catalogue
+assert 'case .packages:' in catalogue and 'mode = .packages' in catalogue
+assert 'chrome.requestedHotelsBoard == nil || chrome.requestedHotelsBoard == .packages' in catalogue
+assert 'IumrahPackageCatalog(' in catalogue and 'await packages.load(origin:' in catalogue
+assert 'openFavorites: favoriteAction' in catalogue and 'showFavorites = false' in catalogue
+favorite = catalogue.split('private var favoriteAction:',1)[1].split('var body:',1)[0]
+assert 'guard mode == .hotels else { return nil }' in favorite and 'showFavorites = true' in favorite
+assert '.navigationDestination(isPresented: $showFavorites)' in catalogue
+assert 'model: savedHotelCatalog, favoritesOnly: true' in catalogue
+assert 'IumrahHotelCitySelector(city: $hotelCity)' in catalogue
+hotel_picker = read('Sources/Views/Hotels/NuiteeHotelsCatalogView.swift')
+for picker in ['IumrahHotelCitySelector', 'IumrahHotelStarsSelector']:
+    source = hotel_picker.split('struct '+picker+': View',1)[1].split('\n}',1)[0]
+    assert 'Picker(' in source and '.pickerStyle(.segmented)' in source and 'IumrahHeaderPills' not in source
+family_push = app.split('.sheet(isPresented: $familyFromPush)',1)[1].split('.onChange(',1)[0]
+assert all('.environmentObject('+x+')' in family_push for x in ['account','bookings','settings','chrome'])
 assert 'if board != nil { controls }' in airport and 'if !favorites.isEmpty { favoriteAirports }' in airport
 assert 'if hasFilters' in airport and 'onlyMine = false' in airport
 assert 'subtitle: tripSummary' in home and 'headlineOptions' not in home and 'summaryVariants' not in home
@@ -155,11 +213,60 @@ import shutil, subprocess, tempfile
 if shutil.which('swiftc'):
     with tempfile.TemporaryDirectory() as tmp:
         main = Path(tmp) / 'main.swift'
-        main.write_text(r'''
-import Foundation
+        # Exercise the actual route setters with a small state holder in lieu
+        # of the SwiftUI runtime. No supplier calls are involved.
+        def method(name):
+            start = chrome.index("    func " + name + "(")
+            return chrome[start:chrome.index("\n    }", start) + 6] + "\n"
+        boarding = read("Sources/Models/HotelStorefrontModels.swift").split("struct StorefrontFlightLeg", 1)[0]
+        search = chrome[chrome.index("struct IumrahHotelTabSearch:"):chrome.index("final class AppChromeStore:")]
+        routes = "".join(method(name) for name in ("navigate", "findHotels", "selectPackages", "openPackages", "openHotels", "openPackage"))
+        main.write_text(boarding + search + r'''
+enum IumrahHaptics { static func selection() {} }
+final class Routes {
+    var currentTab: AppTab = .home
+    var requestedTab: AppTab?
+    var requestedContextBookingID: String?
+    var isGuidedUmrahSearch = false
+    var requestedHotelTabSearch: IumrahHotelTabSearch?
+    var requestedManualFlightDirection: Int?
+    var requestedManualHotelCity: String?
+    var requestedHotelsBoard: HotelsShowcaseBoard?
+    var requestedPackageID: String?
+    var manualBoardRevision = 0
+''' + routes + r'''
+}
+let router = Routes()
+let search = IumrahHotelTabSearch(city: "madinah", checkin: .now, nights: 3, adults: 2)
+router.findHotels(search)
+precondition(router.requestedHotelsBoard == .hotels && router.requestedHotelTabSearch == search)
+router.isGuidedUmrahSearch = true
+router.requestedManualFlightDirection = 1
+router.requestedManualHotelCity = "makkah"
+router.openPackages()
+precondition(router.requestedTab == .hotels && router.currentTab == .hotels)
+precondition(router.requestedHotelsBoard == .packages && router.requestedHotelTabSearch == nil)
+precondition(!router.isGuidedUmrahSearch && router.requestedManualFlightDirection == nil && router.requestedManualHotelCity == nil)
+router.openHotels(board: .hotels)
+precondition(router.requestedHotelsBoard == .hotels && router.currentTab == .hotels)
+router.selectPackages()
+precondition(router.requestedHotelsBoard == .packages && router.currentTab == .hotels)
+router.openPackage(id: "1234567890")
+precondition(router.requestedHotelsBoard == .packages && router.requestedPackageID == "1234567890")
 var machine = IumrahJourneyStateMachine()
 let trip = IumrahJourneyCandidate(id: "local", status: .phase(.payment), startDate: "2027-02-11", updatedAt: "2026-12-19")
 let normal: [AppTab] = [.home, .hotels, .booking, .care, .account]
+for phase in [nil, IumrahJourneyPhase.discovery] + IumrahJourneyPhase.bookingPhases.map(Optional.some) {
+    precondition(IumrahAdaptivePages.tabs(phase) == normal)
+    precondition(IumrahAdaptivePages.title(.hotels, phase: phase) == "Пакеты")
+    precondition(IumrahAdaptivePages.symbol(.hotels, phase: phase) == "shippingbox")
+    for root in [AppTab.home, .hotels, .account] {
+        precondition(!IumrahAdaptivePages.usesLegacyDestination(root, phase: phase, explicit: true))
+    }
+    for auxiliary in [AppTab.flights, .documents] {
+        precondition(IumrahAdaptivePages.usesLegacyDestination(auxiliary, phase: phase, explicit: false))
+    }
+}
 for candidates in [[IumrahJourneyCandidate](), [trip]] {
     if !candidates.isEmpty { precondition(machine.selectBooking(trip.id, candidates: candidates)) }
     let before = machine.snapshot(candidates: candidates, sync: .current, emptyIsKnown: true)
@@ -184,6 +291,6 @@ for candidates in [[IumrahJourneyCandidate](), [trip]] {
         subprocess.run(['swiftc', str(root/'Sources/Core/IumrahJourneyState.swift'),
                         str(root/'Sources/Core/IumrahAdaptivePageModel.swift'), str(main), '-o', str(binary)], check=True)
         subprocess.run([str(binary)], check=True)
-        print('PASS: Swift guest and selected booking preview round trips')
+        print('PASS: Swift hotel and package routing, guest and selected booking preview round trips')
 else:
     print('SKIP: Swift state machine execution needs swiftc')

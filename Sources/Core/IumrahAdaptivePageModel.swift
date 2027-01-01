@@ -156,7 +156,7 @@ enum IumrahAdaptivePages {
     static func title(_ tab: AppTab, phase: IumrahJourneyPhase?) -> String {
         switch tab {
         case .home: return "Главная"
-        case .hotels: return "Отели"
+        case .hotels: return "Пакеты"
         case .booking: return "Поездки"
         case .care: return "Поддержка"
         case .account: return "Аккаунт"
@@ -167,7 +167,7 @@ enum IumrahAdaptivePages {
     static func symbol(_ tab: AppTab, phase: IumrahJourneyPhase?) -> String {
         switch tab {
         case .home: return "house"
-        case .hotels: return "building.2"
+        case .hotels: return "shippingbox"
         case .booking: return "suitcase"
         case .care: return "heart.fill"
         case .account: return "person.crop.circle"
@@ -182,6 +182,7 @@ enum IumrahAdaptivePages {
     }
     static func previewTitle(_ tab: AppTab, phase: IumrahJourneyPhase) -> String {
         switch (tab, phase) {
+        case (.hotels, _): return "Отели"
         case (.home, .travel): return "Сегодня"
         case (.booking, .travel): return "Маршрут"
         case (.booking, .payment), (.booking, .preparation), (.booking, .ready): return "Поездка"
@@ -189,12 +190,13 @@ enum IumrahAdaptivePages {
         }
     }
     static func previewSymbol(_ tab: AppTab, phase: IumrahJourneyPhase) -> String {
-        tab == .booking && phase == .travel ? "map" : symbol(tab, phase: phase)
+        if tab == .hotels { return "building.2" }
+        return tab == .booking && phase == .travel ? "map" : symbol(tab, phase: phase)
     }
     static func normalized(_ tab: AppTab, phase: IumrahJourneyPhase?) -> AppTab { tabs(phase).contains(tab) ? tab : .booking }
     /// Explicit pre-existing workflows are presented separately without changing the five-tab matrix.
     static func usesLegacyDestination(_ tab: AppTab, phase: IumrahJourneyPhase?, explicit: Bool) -> Bool {
-        !tabs(phase).contains(tab) || (phase != .discovery && explicit)
+        !tabs(phase).contains(tab) || (phase != .discovery && explicit && (tab == .booking || tab == .care))
     }
     static func targetTab(for action: IumrahPageAction, phase: IumrahJourneyPhase, from: AppTab, preview: Bool = false) -> AppTab? {
         let target: AppTab?

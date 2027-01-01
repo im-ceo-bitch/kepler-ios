@@ -19,7 +19,8 @@ assert 'IumrahAdaptivePages.tabs(actualPhase)' in app
 assert 'ForEach(visibleTabs, id: \\.self)' in app and '.tag(tab)' in app
 assert 'EmptyView() // Existing native TabView' in menu
 assert 'chrome.isInternalNavigationActive' in menu and 'chrome.isImmersiveMode' in menu
-assert all('navigate(.'+tab+')' in menu for tab in ['home','hotels','booking','care','account'])
+assert all('navigate(.'+tab+')' in menu for tab in ['home','booking','care','account'])
+assert 'chrome.openPackages()' in menu and 'func openPackages()' in chrome
 assert 'open(.saved(nil))' in menu and 'SavedJourneysView(initialPackageID: id)' in menu
 assert 'TripSummaryOwnerCredential.all()' in menu and 'saved.prefix(3)' in menu and '!= "converted"' in menu
 assert all(s in menu for s in ['snapshot(owner: HomePersonalizationStore.owner(account))','chrome.resumeSidebarActivity(.flight(trip))','chrome.resumeSidebarActivity(.smart(draft))','HomeRecentHotelDestination(visit: visit)','chrome.startNewTrip()', 'chrome.navigate(to: tab)', 'open(.advisor)'])

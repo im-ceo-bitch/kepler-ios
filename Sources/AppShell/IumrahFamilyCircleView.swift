@@ -9,11 +9,18 @@ import NearbyInteraction
 
 // Coordinates live in memory only; never persist another person's position.
 private final class IumrahFamilyLocation: NSObject, ObservableObject, CLLocationManagerDelegate {
-    private let manager = CLLocationManager()
+    private var manager: CLLocationManager?
     @Published private(set) var location: CLLocation?
     @Published private(set) var message: String?
-    override init() { super.init(); manager.delegate = self; manager.desiredAccuracy = kCLLocationAccuracyNearestTenMeters }
     func request() {
+        // Opening the invitation page alone never needs a location manager.
+        if manager == nil {
+            let service = CLLocationManager()
+            service.desiredAccuracy = kCLLocationAccuracyNearestTenMeters
+            service.delegate = self
+            manager = service
+        }
+        guard let manager else { return }
         location = nil; message = nil
         switch manager.authorizationStatus {
         case .notDetermined: manager.requestWhenInUseAuthorization()
@@ -21,13 +28,17 @@ private final class IumrahFamilyLocation: NSObject, ObservableObject, CLLocation
         default: message = "Разрешите геопозицию в настройках iOS."
         }
     }
-    func cancel() { manager.stopUpdatingLocation(); location = nil }
+    func cancel() { manager?.stopUpdatingLocation(); location = nil }
     func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) { if manager.authorizationStatus == .denied || manager.authorizationStatus == .restricted { location = nil; message = "Доступ к геопозиции отключён." } }
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) { location = locations.last(where: { $0.horizontalAccuracy >= 0 && abs($0.timestamp.timeIntervalSinceNow) <= 120 }) }
     func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) { message = "Не удалось определить позицию."; location = nil }
 }
 
 struct IumrahFamilyEntryCard: View {
+    static func invitationSummary(_ language: AppSettingsStore.Language) -> String {
+        IumrahNavigationCopy.text(language, "Путешествие, местоположение и помощь — по приглашению.", "Travel, location and help by invitation.", "Taklif orqali safar, joylashuv va yordam.", "Таклиф орқали сафар, жойлашув ва ёрдам.", "السفر والموقع والمساعدة عبر الدعوة.", "Davetle seyahat, konum ve yardım.", "Perjalanan, lokasi, dan bantuan melalui undangan.", "Perjalanan, lokasi dan bantuan melalui jemputan.")
+    }
+
     @EnvironmentObject private var settings: AppSettingsStore
     var body: some View {
         NavigationLink { IumrahFamilyCircleView().toolbar(.hidden, for: .tabBar) } label: {
@@ -38,11 +49,11 @@ struct IumrahFamilyEntryCard: View {
                 VStack(alignment: .leading, spacing: IumrahFoundation.Space.xs) {
                     Text(IumrahNavigationCopy.text(settings.language, "Ваши близкие", "Your loved ones", "Yaqinlaringiz", "Яқинларингиз", "أحباؤك", "Sevdikleriniz", "Orang terdekat", "Orang tersayang"))
                         .font(IumrahType.cardTitle)
-                    Text(IumrahNavigationCopy.text(settings.language, "Путешествие, местоположение и помощь — по приглашению.", "Travel, location and help by invitation.", "Taklif orqali safar, joylashuv va yordam.", "Таклиф орқали сафар, жойлашув ва ёрдам.", "السفر والموقع والمساعدة عبر الدعوة.", "Davetle seyahat, konum ve yardım.", "Perjalanan, lokasi, dan bantuan melalui undangan.", "Perjalanan, lokasi dan bantuan melalui jemputan."))
+                    Text(IumrahFamilyEntryCard.invitationSummary(settings.language))
                         .font(IumrahType.secondary).foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 0)
-                Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.secondary).accessibilityHidden(true)
+                Image(systemName: "chevron.forward").font(.caption.weight(.semibold)).foregroundStyle(.secondary).accessibilityHidden(true)
             }
             .foregroundStyle(Color.primary)
             .iumrahLiveInformationCard()
@@ -51,6 +62,9 @@ struct IumrahFamilyEntryCard: View {
 }
 
 struct IumrahFamilyCircleView: View {
+    @EnvironmentObject private var settings: AppSettingsStore
+    @EnvironmentObject private var chrome: AppChromeStore
+    @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var account: IumrahAccountStore
     @EnvironmentObject private var bookings: BookingStore
     @Environment(\.scenePhase) private var scenePhase
@@ -92,23 +106,59 @@ struct IumrahFamilyCircleView: View {
     private var trips: [StoredBookingSession] { bookings.journeySessions(accountToken: account.bearerToken).filter { IumrahFamilyPolicy.active($0.effectiveStatus.uppercased()) } }
     private var current: IumrahFamilyLink? { links.first { $0.id == selected } }
     private var scope: String? { account.isAuthenticated && !bookings.journeySnapshot.presentation.isPreview ? account.bearerToken : nil }
+    private var language: AppSettingsStore.Language { settings.language }
+
+    @ViewBuilder private var accessPanel: some View {
+        if bookings.journeySnapshot.presentation.isPreview {
+            Text(IumrahNavigationCopy.text(language, "Выйдите из режима просмотра, чтобы открыть данные близких.",
+                "Leave preview to access your loved ones’ data.", "Yaqinlaringiz ma’lumotlarini ko‘rish uchun namoyishdan chiqing.",
+                "Яқинларингиз маълумотларини кўриш учун намойишдан чиқинг.", "غادر المعاينة لعرض بيانات أحبائك.",
+                "Yakınlarınızın bilgileri için önizlemeden çıkın.", "Keluar dari pratinjau untuk melihat data orang terdekat.",
+                "Keluar daripada pratonton untuk melihat data orang tersayang.")).iumrahLiveInformationCard()
+        } else if scope == nil {
+            VStack(alignment: .leading, spacing: 14) {
+                Text(IumrahNavigationCopy.text(language, "Чтобы принять приглашение, войдите в аккаунт. Бронирование не требуется.",
+                    "Sign in to accept an invitation. No booking is required.", "Taklifni qabul qilish uchun kiring. Bron shart emas.",
+                    "Таклифни қабул қилиш учун киринг. Брон шарт эмас.", "سجّل الدخول لقبول الدعوة. لا يلزم الحجز.",
+                    "Daveti kabul etmek için giriş yapın. Rezervasyon gerekmez.", "Masuk untuk menerima undangan. Tidak perlu pemesanan.",
+                    "Log masuk untuk menerima jemputan. Tempahan tidak diperlukan."))
+                Button(IumrahNavigationCopy.text(language, "Войти в аккаунт", "Sign in", "Hisobga kirish", "Ҳисобга кириш",
+                    "تسجيل الدخول", "Giriş yap", "Masuk", "Log masuk")) {
+                    dismiss()
+                    chrome.navigate(to: .account)
+                }.buttonStyle(IumrahPrimaryButtonStyle())
+            }.iumrahLiveInformationCard()
+        }
+    }
+
+    private var unavailable: some View {
+        Text(IumrahNavigationCopy.text(language, "Приглашения и обмен геопозицией пока недоступны.",
+            "Invitations and location sharing are currently unavailable.", "Taklif va joylashuvni ulashish hozircha mavjud emas.",
+            "Таклиф ва жойлашувни улашиш ҳозирча мавжуд эмас.", "الدعوات ومشاركة الموقع غير متاحة حاليًا.",
+            "Davetler ve konum paylaşımı şu anda kullanılamıyor.", "Undangan dan berbagi lokasi belum tersedia.",
+            "Jemputan dan perkongsian lokasi belum tersedia.")).iumrahLiveInformationCard()
+    }
+
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                Text(observerSection == .locator ? "Локатор." : "Ваши близкие.").font(IumrahType.sectionTitle)
-                Text("Следите за разрешёнными событиями поездки, даже оставаясь дома.").foregroundStyle(.secondary)
-                if let id = account.iumrahID { Text("Ваш iumrah ID: " + id).font(.subheadline.monospacedDigit()) }
-                if scope == nil { Text(bookings.journeySnapshot.presentation.isPreview ? "Выйдите из демонстрационного режима для доступа к реальным семейным событиям." : "Войдите или создайте аккаунт в профиле. Покупать поездку не требуется.").iumrahLiveInformationCard() }
-                else if !IumrahClientReleasePolicy.familyEnabled {
-                    Text("Семейный сервис пока не подключён к серверу. Обмен местоположением недоступен.").iumrahLiveInformationCard()
+            VStack(alignment: .leading, spacing: IumrahDesign.pagePadding) {
+                Text(observerSection == .locator ? "Локатор" : IumrahNavigationCopy.text(language,
+                    "Ваши близкие", "Your loved ones", "Yaqinlaringiz", "Яқинларингиз", "أحباؤك", "Sevdikleriniz",
+                    "Orang terdekat", "Orang tersayang")).font(IumrahType.sectionTitle)
+                Text(IumrahFamilyEntryCard.invitationSummary(language)).foregroundStyle(.secondary)
+                if scope == nil {
+                    accessPanel
+                } else {
+                    if let id = account.iumrahID { Text(verbatim: "iumrah ID · " + id).font(.subheadline.monospacedDigit()) }
                     if observerSection == nil {
-                        Button("Открыть режим наблюдателя") { showObserver = true }.buttonStyle(IumrahPrimaryButtonStyle())
+                        Button(IumrahNavigationCopy.text(language, "Открыть режим наблюдателя", "Open observer mode",
+                            "Kuzatuvchi rejimini ochish", "Кузатувчи режимини очиш", "فتح وضع المتابعة", "İzleyici modunu aç",
+                            "Buka mode pengamat", "Buka mod pemerhati")) { showObserver = true }.buttonStyle(IumrahPrimaryButtonStyle())
                     }
                 }
-                else {
-                    if observerSection == nil {
-                        Button("Открыть режим наблюдателя") { showObserver = true }.buttonStyle(IumrahPrimaryButtonStyle())
-                    }
+                if !IumrahClientReleasePolicy.familyEnabled {
+                    unavailable
+                } else if scope != nil {
                     if let message { Text(message).font(.footnote).foregroundStyle(.secondary).iumrahLiveInformationCard() }
                     if let warning = background.message { Text(warning).font(.caption).foregroundStyle(.secondary) }
                     if let error = locator.message { Text(error).font(.caption).foregroundStyle(.secondary) }
@@ -137,7 +187,7 @@ struct IumrahFamilyCircleView: View {
                     Text("Сервис не заменяет экстренные службы. Позиция может быть недоступна, особенно в помещении или при отсутствии сети.").font(.caption).foregroundStyle(.secondary)
                 }
             }.padding(IumrahDesign.pagePadding)
-        }.background(Color.iumrahPageBackground).navigationTitle("Близкие и локатор").navigationBarTitleDisplayMode(.inline)
+        }.background(Color.iumrahPageBackground).navigationTitle(IumrahNavigationCopy.family(language)).navigationBarTitleDisplayMode(.inline)
         .task(id: "\(scope ?? "")|\(scenePhase == .active)") {
             reset(); guard IumrahClientReleasePolicy.familyEnabled, scope != nil, scenePhase == .active else { return }
             while !Task.isCancelled { await refresh(); try? await Task.sleep(for: .seconds(15)) }

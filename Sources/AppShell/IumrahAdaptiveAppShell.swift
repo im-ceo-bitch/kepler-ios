@@ -63,7 +63,7 @@ extension AppTab {
     var systemImage: String {
         switch self {
         case .home: return "house"
-        case .hotels: return "building.2"
+        case .hotels: return "shippingbox"
         case .booking: return "suitcase"
         case .care: return "heart.fill"
         case .account: return "person.crop.circle"
@@ -77,7 +77,7 @@ extension AppTab {
         case .home:
             return L10n.text("tab_home", language)
         case .hotels:
-            return L10n.text("tab_hotels", language)
+            return IumrahNavigationCopy.text(language, "Пакеты", "Packages", "Paketlar", "Пакетлар", "الباقات", "Paketler", "Paket", "Pakej")
         case .booking:
             return IumrahNavigationCopy.trips(language)
         case .care:

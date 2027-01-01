@@ -17,7 +17,7 @@ private struct BrandText {
 private struct BrandReason: Identifiable {
     let id: Int
     let label: BrandText, title: BrandText, detail: BrandText
-    let icon: String
+    let image: String
 }
 private enum BrandContent {
     static let slogan = BrandText("Ближе к своим близким. Ближе к поклонению.","Closer to your loved ones. Closer to worship.","Yaqinlaringizga yaqinroq. Ibodatga yaqinroq.")
@@ -25,17 +25,17 @@ private enum BrandContent {
     static let missionTitle = BrandText("Мы создали не просто туристическую платформу.","We built more than a travel platform.","Biz shunchaki sayohat platformasini yaratmadik.")
     static let mission = BrandText("Мы хотели дать каждой семье возможность отправиться на умру вместе. Самостоятельно выбрать своё путешествие, понимать его стоимость и не зависеть от расписания больших групп.","We wanted every family to be able to go on Umrah together. To choose their own journey, understand its cost and travel without depending on the schedule of a large group.","Har bir oilaga birga umra safariga borish imkonini bermoqchi edik. Safarini mustaqil tanlash, narxini tushunish va katta guruhlar jadvaliga bog‘liq bo‘lmaslik uchun.")
     static let missionEnd = BrandText("Потому что умра — это прежде всего поклонение, а не туристическая поездка.","Because Umrah is first and foremost an act of worship, not a tourist trip.","Chunki umra — avvalo ibodat, sayyohlik safari emas.")
-    static let why = BrandText("Почему iumrah?","Why iumrah?","Nega iumrah?")
+    static let why = BrandText("Почему iUmrah?","Why iumrah?","Nega iumrah?")
     static let compare = BrandText("Сравнить с групповым туром","Compare with group travel","Guruhli safar bilan taqqoslash")
     static let reasons: [BrandReason] = [
-        .init(id:0,label:.init("Наша миссия","Our mission","Missiyamiz"),title:.init("Умра должна быть доступна каждой семье.","Umrah should be accessible to every family.","Umra har bir oila uchun imkonli bo‘lishi kerak."),detail:.init("Самостоятельно организуйте индивидуальную умру для своих близких. С понятной стоимостью и без необходимости обращаться в традиционную турфирму.","Organize an individual Umrah for your loved ones, with clear pricing and without relying on a traditional travel agency.","Yaqinlaringiz uchun individual umrani mustaqil tashkil qiling. Tushunarli narx bilan va an’anaviy turfirmaga murojaat qilmasdan."),icon:"heart"),
-        .init(id:1,label:.init("Свобода путешествия","Freedom to travel","Safar erkinligi"),title:.init("Ваше путешествие. Ваш темп.","Your journey. Your pace.","Safaringiz. O‘z sur’atingiz."),detail:.init("Без ожидания большой группы и необходимости подстраиваться под чужое расписание.","No waiting for a large group or adapting to someone else’s schedule.","Katta guruhni kutmasdan va boshqalarning jadvaliga moslashmasdan."),icon:"clock"),
-        .init(id:2,label:.init("Персональное сопровождение","Personal guidance","Shaxsiy hamrohlik"),title:.init("Один гид. Для вашей семьи.","One guide. For your family.","Bir gid. Oilangiz uchun."),detail:.init("Задавайте вопросы, получайте объяснения и совершайте умру без спешки.","Ask questions, receive explanations and perform Umrah without rushing.","Savollar bering, tushuntirishlar oling va umrani shoshilmasdan bajaring."),icon:"person.2"),
-        .init(id:3,label:.init("Индивидуальный транспорт","Private transport","Shaxsiy transport"),title:.init("Ваш личный автомобиль.","Your private car.","Shaxsiy avtomobilingiz."),detail:.init("Путешествуйте вместе с близкими, не ожидая остальных пассажиров.","Travel with your loved ones without waiting for other passengers.","Boshqa yo‘lovchilarni kutmasdan yaqinlaringiz bilan sayohat qiling."),icon:"car.side"),
-        .init(id:4,label:.init("Прозрачность","Transparency","Shaffoflik"),title:.init("Знайте, за что платите.","Know what you pay for.","Nima uchun to‘layotganingizni biling."),detail:.init("Стоимость каждой услуги вашего путешествия доступна ещё до бронирования.","See the price of each service before booking.","Safaringizdagi har bir xizmat narxini bron qilishdan oldin ko‘ring."),icon:"receipt"),
-        .init(id:5,label:.init("Свобода выбора","Freedom of choice","Tanlov erkinligi"),title:.init("Создайте свою умру.","Create your own Umrah.","O‘z umrangizni tuzing."),detail:.init("Ваши даты, авиабилеты, отели, номера и дополнительные услуги.","Your dates, flights, hotels, rooms and additional services.","Sizning sanalaringiz, aviachiptalaringiz, mehmonxonalaringiz, xonalaringiz va qo‘shimcha xizmatlaringiz."),icon:"slider.horizontal.3"),
-        .init(id:6,label:.init("Наша ответственность","Our responsibility","Mas’uliyatimiz"),title:.init("Вы поклоняетесь. Мы заботимся.","You worship. We take care.","Siz ibodat qiling. Biz g‘amxo‘rlik qilamiz."),detail:.init("Наша команда помогает вам на каждом этапе путешествия.","Our team supports you at every stage of your journey.","Jamoamiz safaringizning har bir bosqichida sizga yordam beradi."),icon:"checkmark.shield"),
-        .init(id:7,label:.init("Почувствуйте разницу","Experience the difference","Farqni his qiling"),title:.init("Два формата. Совершенно разный опыт.","Two formats. A completely different experience.","Ikki format. Butunlay boshqa tajriba."),detail:.init("Узнайте, чем индивидуальная умра с iumrah отличается от традиционного группового путешествия.","Discover how individual Umrah with iumrah differs from traditional group travel.","iumrah bilan individual umra an’anaviy guruhli safardan qanday farq qilishini biling."),icon:"arrow.left.arrow.right")
+        .init(id:0,label:.init("Наша миссия","Our mission","Missiyamiz"),title:.init("Умра для каждой семьи.","Umrah for every family.","Har bir oila uchun umra."),detail:.init("Соберите поездку для близких и узнайте стоимость до бронирования.","Plan a family Umrah and see the cost before you book.","Oilangiz uchun umra safarini tuzing va narxini bron qilishdan oldin biling."),image:"MakkahBackground"),
+        .init(id:1,label:.init("Свобода путешествия","Freedom to travel","Safar erkinligi"),title:.init("Ваше путешествие. Ваш темп.","Your journey. Your pace.","Safaringiz. O‘z sur’atingiz."),detail:.init("Без ожидания большой группы и необходимости подстраиваться под чужое расписание.","No waiting for a large group or adapting to someone else’s schedule.","Katta guruhni kutmasdan va boshqalarning jadvaliga moslashmasdan."),image:"AboutIumrahPilgrims"),
+        .init(id:2,label:.init("Персональное сопровождение","Personal guidance","Shaxsiy hamrohlik"),title:.init("Один гид. Для вашей семьи.","One guide. For your family.","Bir gid. Oilangiz uchun."),detail:.init("Задавайте вопросы, получайте объяснения и совершайте умру без спешки.","Ask questions, receive explanations and perform Umrah without rushing.","Savollar bering, tushuntirishlar oling va umrani shoshilmasdan bajaring."),image:"IumrahCareTeamHero"),
+        .init(id:3,label:.init("Индивидуальный транспорт","Private transport","Shaxsiy transport"),title:.init("Ваш личный автомобиль.","Your private car.","Shaxsiy avtomobilingiz."),detail:.init("Путешествуйте вместе с близкими, не ожидая остальных пассажиров.","Travel with your loved ones without waiting for other passengers.","Boshqa yo‘lovchilarni kutmasdan yaqinlaringiz bilan sayohat qiling."),image:"TransferCarnival"),
+        .init(id:4,label:.init("Прозрачность","Transparency","Shaffoflik"),title:.init("Знайте, за что платите.","Know what you pay for.","Nima uchun to‘layotganingizni biling."),detail:.init("Стоимость каждой услуги вашего путешествия доступна ещё до бронирования.","See the price of each service before booking.","Safaringizdagi har bir xizmat narxini bron qilishdan oldin ko‘ring."),image:"IumrahConfiguratorHero"),
+        .init(id:5,label:.init("Свобода выбора","Freedom of choice","Tanlov erkinligi"),title:.init("Создайте свою умру.","Create your own Umrah.","O‘z umrangizni tuzing."),detail:.init("Ваши даты, авиабилеты, отели, номера и дополнительные услуги.","Your dates, flights, hotels, rooms and additional services.","Sizning sanalaringiz, aviachiptalaringiz, mehmonxonalaringiz, xonalaringiz va qo‘shimcha xizmatlaringiz."),image:"IumrahFlightsHomeCard"),
+        .init(id:6,label:.init("Наша ответственность","Our responsibility","Mas’uliyatimiz"),title:.init("Вы поклоняетесь. Мы заботимся.","You worship. We take care.","Siz ibodat qiling. Biz g‘amxo‘rlik qilamiz."),detail:.init("Наша команда помогает вам на каждом этапе путешествия.","Our team supports you at every stage of your journey.","Jamoamiz safaringizning har bir bosqichida sizga yordam beradi."),image:"AboutIumrahKaabaTouch"),
+        .init(id:7,label:.init("Почувствуйте разницу","Experience the difference","Farqni his qiling"),title:.init("Два формата. Совершенно разный опыт.","Two formats. A completely different experience.","Ikki format. Butunlay boshqa tajriba."),detail:.init("Узнайте, чем индивидуальная умра с iumrah отличается от традиционного группового путешествия.","Discover how individual Umrah with iumrah differs from traditional group travel.","iumrah bilan individual umra an’anaviy guruhli safardan qanday farq qilishini biling."),image:"TravelCompanionsCover")
     ]
 }
 struct IumrahSloganCard: View {
@@ -66,7 +66,6 @@ struct IumrahMissionCard: View {
 }
 struct WhyIumrahCarousel: View {
     @EnvironmentObject private var settings: AppSettingsStore
-    @State private var selected: Int? = 0
     @State private var showing = false
     @State private var performAfterDismiss = false
     var primaryTitle: String? = nil
@@ -77,7 +76,7 @@ struct WhyIumrahCarousel: View {
             IumrahHomeStorefrontShelf {
                 ForEach(BrandContent.reasons) { reason in
                     Button { showing = true } label: {
-                        IumrahHomeStorefrontCard(image: ["MakkahBackground", "AboutIumrahPilgrims", "IumrahCareTeamHero", "TransferCarnival", "IumrahConfiguratorHero", "IumrahFlightsHomeCard", "AboutIumrahKaabaTouch", "TravelCompanionsCover"][reason.id], eyebrow: reason.label.value(settings.language), title: reason.title.value(settings.language), subtitle: reason.detail.value(settings.language), symbol: reason.icon)
+                        IumrahHomeStorefrontCard(image: reason.image, eyebrow: reason.label.value(settings.language), title: reason.title.value(settings.language), subtitle: reason.detail.value(settings.language))
                     }.buttonStyle(.plain)
                 }
             }

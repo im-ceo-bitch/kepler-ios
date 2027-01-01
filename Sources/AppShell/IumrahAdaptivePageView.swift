@@ -86,7 +86,7 @@ struct IumrahAdaptivePageView: View {
     @ObservedObject private var notifications = ClientNotificationCenter.shared
     @EnvironmentObject private var settings: AppSettingsStore
     @State private var destination: IumrahPageAction?
-    @State private var findBooking = false
+    @State private var tripShortcut: IumrahTripShortcut?
     @State private var refreshing = false
     @State private var itineraryError = false
     @State private var checkoutLoading = false
@@ -158,6 +158,7 @@ struct IumrahAdaptivePageView: View {
         IumrahAdaptivePages.cards(for: page, context: context).filter { card in
             // No inert operational CTA for a not-yet-connected provider.
             if card.action.requiresFutureIntegration { return false }
+            if !contextual && page.tab == .booking && card.action == .airport { return false }
             if monitorsFlights && card.action == .flights && (page.tab == .home || page.tab == .flights) && preferredJourneyFlight != nil { return false }
             if page.tab == .documents && [.documents, .wallet].contains(card.action) { return false }
             if card.action == .nextEvent { return page.phase != .travel && (nextEvent != nil || itineraryError) }
@@ -231,7 +232,7 @@ struct IumrahAdaptivePageView: View {
                             flightImpactPanel
                             Button("Связаться с поддержкой") { open(.care) }.buttonStyle(IumrahPrimaryButtonStyle())
                         }
-                        if page.phase == .travel && (page.tab == .home || page.tab == .care || page.tab == .booking) { IumrahFamilyEntryCard() }
+                        if page.phase == .travel && page.tab == .care { IumrahFamilyEntryCard() }
                         if page.phase == .completed && (page.tab == .home || page.tab == .booking) { IumrahPostTravelPanel(session: session) }
                         if isPreparation {
                             IumrahPreparationExperiencePanel(page: page, session: session,
@@ -270,8 +271,15 @@ struct IumrahAdaptivePageView: View {
                         }
                     }.padding(.horizontal, IumrahDesign.pagePadding).padding(.bottom, 28)
                 }
-                .navigationDestination(isPresented: $findBooking) {
-                    IumrahFindBookingView().toolbar(.hidden, for: .tabBar)
+                .navigationDestination(item: $tripShortcut) { shortcut in
+                    if let current = self.session {
+                        switch shortcut {
+                        case .find: IumrahFindBookingView().toolbar(.hidden, for: .tabBar)
+                        case .saved: detail(.saved, session: current).toolbar(.hidden, for: .tabBar)
+                        case .lovedOnes: IumrahFamilyCircleView()
+                        case .airport: airportBoard(for: current, keepsTabBar: true)
+                        }
+                    }
                 }
                 .navigationDestination(item: $destination) { action in
                     if let current = self.session { detail(action, session: current).toolbar(.visible, for: .navigationBar).toolbar(.hidden, for: .tabBar) }
@@ -313,7 +321,7 @@ struct IumrahAdaptivePageView: View {
             flightRequest = UUID(); flightResults = [:]; flightLoading = false
             destination = nil
             checkoutRefreshID = UUID(); checkoutLoading = false; checkoutError = false
-            findBooking = false
+            tripShortcut = nil
             itineraryError = false
         }
         .accessibilityIdentifier("iumrah.adaptive.actual.\(page.phase.rawValue).\(page.tab.rawValue)")
@@ -385,7 +393,10 @@ struct IumrahAdaptivePageView: View {
                 if let desk = detail?.checkInDesk { Text("Стойки регистрации: " + desk).font(.subheadline) }
             } else if let belt = detail?.baggageBelt { Text("Багажная лента: " + belt).font(.subheadline) }
             if !fresh { Text("Оперативные данные не подтверждены.").font(.caption).foregroundStyle(.secondary) }
-            Button("Открыть табло аэропорта") { destination = .airport }.buttonStyle(IumrahSecondaryButtonStyle())
+            if page.tab != .booking {
+                Button(IumrahNavigationCopy.airport(settings.language)) { destination = .airport }
+                    .buttonStyle(IumrahSecondaryButtonStyle())
+            }
         }.iumrahLiveInformationCard()
     }
     private var flightImpactPanel: some View {
@@ -513,16 +524,12 @@ struct IumrahAdaptivePageView: View {
         let travelQuick = travelPresentation.stage?.travelQuickActions ?? [.schedule, .prayer, .documents, .guide]
         let source = page.phase == .travel && page.tab == .home ? travelQuick : page.quick
         let trips = page.tab == .booking && !contextual
-        let quick = source.filter { available($0) && (!trips || ($0 != .history && $0 != .saved)) }
+        let quick = source.filter { available($0) && (!trips || ![.history, .saved, .airport].contains($0)) }
         if trips {
-            let lookup = IumrahNavigationCopy.text(settings.language, "Найти бронь", "Find booking", "Bronni topish",
-                "Бронни топиш", "البحث عن حجز", "Rezervasyon bul", "Cari pesanan", "Cari tempahan")
-            IumrahHeaderPills(labels: quick.map(\.title) + [lookup, IumrahNavigationCopy.saved(settings.language)],
-                              symbols: quick.map(\.symbol) + ["magnifyingglass", "bookmark"]) { index in
-                if quick.indices.contains(index) { open(quick[index]) }
-                else if index == quick.count { findBooking = true }
-                else { destination = .saved }
-            }
+            IumrahHeaderPills(
+                tripActions: quick.map { ($0.title, $0.symbol) }, language: settings.language,
+                onPrimary: { open(quick[$0]) }, onShortcut: { tripShortcut = $0 }
+            )
         } else if !quick.isEmpty {
             IumrahHeaderPills(labels: quick.map(\.title), symbols: quick.map(\.symbol)) { index in
                 if quick.indices.contains(index) { open(quick[index]) }
@@ -541,6 +548,12 @@ struct IumrahAdaptivePageView: View {
             if page.tab == .care {
                 if bookings.canUseCareChat(for: bookingID) { destination = .care } else { chrome.requestedChatBookingID = nil; openLegacy(.care) }
             } else { selectPrimary(.care) }
+            return
+        }
+        // Hotel details in a booking belong to that booking, even when the
+        // second root shows the public package catalogue.
+        if action == .hotels {
+            destination = .hotels
             return
         }
         if let target = IumrahAdaptivePages.targetTab(for: action, phase: page.phase, from: page.tab) {
@@ -611,6 +624,21 @@ struct IumrahAdaptivePageView: View {
         default: return card.subtitle
         }
     }
+    @ViewBuilder private func airportBoard(for session: StoredBookingSession, keepsTabBar: Bool) -> some View {
+        if let flight = preferredAirportFlight {
+            let result = flightResults[flight.id]
+            let direction: IumrahAirportBoardDirection = page.phase == .completed ? .arrival :
+                IumrahAirportBoardPolicy.suggestedDirection(
+                    status: result?.detail?.status, fresh: result.map { IumrahFlightIntelligencePolicy.isFresh($0) } ?? false,
+                    arrivalStage: context.stage == .arrival, departure: flight.departureDate, arrival: flight.arrivalDate, now: .now)
+            IumrahAirportBoardScreen(bookingID: session.id,
+                                     initialAirport: direction == .departure ? flight.leg.origin : flight.leg.destination,
+                                     initialDirection: direction, keepsTabBar: keepsTabBar)
+        } else {
+            IumrahAirportBoardScreen(bookingID: session.id, keepsTabBar: keepsTabBar)
+        }
+    }
+
     @ViewBuilder private func detail(_ action: IumrahPageAction, session: StoredBookingSession) -> some View {
         switch action {
         case .status, .payment: BookingStatusView(bookingID: session.id)
@@ -662,12 +690,7 @@ struct IumrahAdaptivePageView: View {
                 }.padding(IumrahDesign.cardPadding)
             }.navigationTitle("История статусов")
         case .care: BookingChatView(bookingID: session.id)
-        case .airport:
-            if let flight = preferredAirportFlight {
-                let result = flightResults[flight.id]
-                let direction: IumrahAirportBoardDirection = page.phase == .completed ? .arrival : IumrahAirportBoardPolicy.suggestedDirection(status: result?.detail?.status, fresh: result.map { IumrahFlightIntelligencePolicy.isFresh($0) } ?? false, arrivalStage: context.stage == .arrival, departure: flight.departureDate, arrival: flight.arrivalDate, now: .now)
-                IumrahAirportBoardScreen(bookingID: session.id, initialAirport: direction == .departure ? flight.leg.origin : flight.leg.destination, initialDirection: direction)
-            } else { IumrahAirportBoardScreen(bookingID: session.id) }
+        case .airport: airportBoard(for: session, keepsTabBar: false)
         case .profile, .discovery, .feedback: EmptyView() // handled before navigation; unavailable actions never create a destination
         }
     }

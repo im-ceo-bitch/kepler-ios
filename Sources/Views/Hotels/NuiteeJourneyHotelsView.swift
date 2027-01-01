@@ -24,7 +24,6 @@ struct NuiteeJourneyHotelsView: View {
     @State private var roomIndex = 0
     @State private var stars = 0
     @State private var hotelQuery = ""
-    @State private var favorites: Set<String> = []
     @StateObject private var catalog = NuiteeCatalogModel()
     @State private var opened: NuiteeHotel?
     @State private var showTransfer = false
@@ -99,21 +98,20 @@ struct NuiteeJourneyHotelsView: View {
                 Group {
                     IumrahPageHelpCard(!ready ? "hotels.child_ages" : journey.localRoomsComplete ? "hotels.complete" : journey.trip.rooms > 1 ? "hotels.multiple_rooms" : city == "madinah" ? "hotels.madinah" : "hotels.makkah")
                     if smartCity == nil && journey.trip.scope == .makkahAndMadinah {
-                        IumrahPillSelector<String>(
-                            options: NuiteeCity.allCases.map { .init($0.rawValue, $0.title(settings.language)) },
-                            selection: city, onSelect: { city = $0 }
-                        )
-                        .accessibilityElement(children: .contain)
-                        .accessibilityLabel(NuiteeCopy.text("Город", "Shahar", "City", settings.language))
+                        IumrahHotelCitySelector(city: $city)
                     }
                     if journey.trip.rooms > 1 {
                         let room = NuiteeCopy.text("Номер", "Xona", "Room", settings.language)
-                        IumrahPillSelector<Int>(
-                            options: (0..<journey.trip.rooms).map { .init($0, "\(room) \($0 + 1)") },
-                            selection: roomIndex, onSelect: { roomIndex = $0 }
-                        )
-                        .accessibilityElement(children: .contain)
-                        .accessibilityLabel(room)
+                        HStack {
+                            Text(room).font(.subheadline)
+                            Picker(room, selection: $roomIndex) {
+                                ForEach(0..<journey.trip.rooms, id: \.self) { index in
+                                    Text("\(index + 1)").tag(index)
+                                }
+                            }
+                            .labelsHidden()
+                            .pickerStyle(.segmented)
+                        }
                     }
                     HStack(spacing: 8) {
                         Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
@@ -140,10 +138,10 @@ struct NuiteeJourneyHotelsView: View {
                             .font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
                     }
                     ForEach(results) { hotel in
-                        NuiteeHotelListingCard(hotel: hotel, nights: stay.nights, adults: adults, childrenCount: roomChildren.count, sandbox: sandbox,
-                            favorite: favorites.contains(hotel.id), onOpen: { if ready { opened = hotel } }, onFavorite: {
-                                if favorites.contains(hotel.id) { favorites.remove(hotel.id) } else { favorites.insert(hotel.id) }
-                            })
+                        NuiteeHotelListingCard(hotel: hotel, nights: stay.nights, adults: adults, childrenCount: roomChildren.count,
+                            favorite: IumrahHotelFavorites.shared.ids.contains(hotel.id),
+                            onOpen: { if ready { opened = hotel } },
+                            onFavorite: { IumrahHotelFavorites.shared.toggle(hotel.id) })
                             .task(id: searchID + "|" + hotel.id) {
                                 await catalog.requestVisiblePrice(hotelID: hotel.id, city: catalogCity, checkin: window.checkIn, checkout: window.checkOut, adults: roomAdults, childrenAges: roomChildren)
                             }
@@ -260,10 +258,5 @@ struct NuiteeJourneyHotelsView: View {
         defer { IumrahPerformanceTrace.end("Journey hotel load", trace) }
         await catalog.reload(city: catalogCity, checkin: window.checkIn, checkout: window.checkOut,
                              adults: max(1, roomAdults), childrenAges: roomChildren, stars: stars, forceRefresh: forceRefresh, language: settings.language.hotelContentCode)
-    }
-    @MainActor private func loadMore() async {
-        guard ready else { return }
-        await catalog.loadMore(city: catalogCity, checkin: window.checkIn, checkout: window.checkOut,
-                               adults: max(1, roomAdults), childrenAges: roomChildren, stars: stars)
     }
 }

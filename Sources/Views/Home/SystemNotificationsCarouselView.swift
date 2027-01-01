@@ -6,8 +6,10 @@ struct SystemNotificationsCarouselView: View {
     let onDismiss: (ClientSystemNotification) -> Void
 
     @State private var selectedID: String?
+    @ScaledMetric(relativeTo: .body) private var scaledHeight: CGFloat = 216
 
     var body: some View {
+        let cardHeight = max(scaledHeight, 210)
         VStack(spacing: 11) {
             GeometryReader { proxy in
                 let cardWidth = min(max(proxy.size.width * 0.93, 286), proxy.size.width)
@@ -20,11 +22,10 @@ struct SystemNotificationsCarouselView: View {
                                 onOpen: { onOpen(notification) },
                                 onDismiss: { onDismiss(notification) }
                             )
-                            .frame(width: cardWidth, height: 184)
+                            .frame(width: cardWidth, height: cardHeight)
                             .id(notification.id)
                             .scrollTransition(.interactive, axis: .horizontal) { content, phase in
                                 content
-                                    .scaleEffect(phase.isIdentity ? 1 : 0.975)
                                     .opacity(phase.isIdentity ? 1 : 0.90)
                             }
                         }
@@ -36,7 +37,7 @@ struct SystemNotificationsCarouselView: View {
                 .scrollPosition(id: $selectedID, anchor: .center)
                 .scrollClipDisabled()
             }
-            .frame(height: 188)
+            .frame(height: cardHeight + 4)
 
             if notifications.count > 1 {
                 HStack(spacing: 7) {

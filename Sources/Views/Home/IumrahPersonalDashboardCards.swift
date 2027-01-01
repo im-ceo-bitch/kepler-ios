@@ -17,13 +17,3 @@ struct IumrahDashboardPressStyle: ButtonStyle {
             .onChange(of: configuration.isPressed) { _, pressed in if pressed { IumrahHaptics.soft() } }
     }
 }
-
-struct IumrahDashboardEntryMotion: ViewModifier {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var appeared = false
-    func body(content: Content) -> some View {
-        content.opacity(appeared || reduceMotion ? 1 : 0.86)
-            .offset(y: appeared || reduceMotion ? 0 : 7)
-            .onAppear { withAnimation(reduceMotion ? nil : .easeOut(duration: 0.36)) { appeared = true } }
-    }
-}

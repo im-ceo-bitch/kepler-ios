@@ -1,10 +1,9 @@
 import SwiftUI
 
-/// A fresh public discovery surface. Legacy hotel storefront/package helper
-/// components remain available below for existing deep links, never displayed
-/// as an alternative supplier catalogue on this root tab.
+/// The second tab keeps its original route so existing search and booking
+/// links reach the right catalogue. Its public landing page is Packages.
 struct HotelsHomeView: View {
-    private enum Discovery: Int { case hotels, flights, weekends, transfer, summary, guide }
+    private enum Discovery: Int { case hotels, flights, weekends, transfer, summary, guide, packages }
 
     @EnvironmentObject private var settings: AppSettingsStore
     @EnvironmentObject private var chrome: AppChromeStore
@@ -20,7 +19,14 @@ struct HotelsHomeView: View {
     @State private var flightSearchRevision = 0
     @EnvironmentObject private var storefront: HotelStorefrontStore
 
-    @State private var mode: Discovery = .hotels
+    @EnvironmentObject private var journey: JourneyStore
+    @StateObject private var packages = IumrahPackageCatalogModel()
+    @StateObject private var savedHotelCatalog = NuiteeCatalogModel()
+    @State private var mode: Discovery = .packages
+    @State private var showFavorites = false
+    @State private var showSmart = false
+    @State private var smartPreferences: SmartConfiguratorPreferences?
+    @State private var pendingPackage: String?
     @State private var hotelCity = "makkah"
     @State private var hotelName = ""
     @State private var hotelCheckin = Calendar.current.date(byAdding: .day, value: 14, to: Date()) ?? Date()
@@ -53,128 +59,166 @@ struct HotelsHomeView: View {
     @State private var weekendNights = 3
     @State private var selectedLegacyPackage: StorefrontFlightPackagePreview?
 
-    private var modes: [String] {
-        [copy("Отели", "Hotels", "Mehmonxonalar", "Меҳмонхоналар"),
-         copy("Авиабилеты", "Flights", "Aviachiptalar", "Авиачипталар"),
-         copy("Выходные", "Weekends", "Dam olish", "Дам олиш"),
-         copy("Трансфер", "Transfer", "Transfer", "Трансфер"),
-         copy("Мой пакет", "My package", "Mening paketim", "Менинг пакетим"),
-         copy("Гиды и команда", "Guides & team", "Gidlar va jamoa", "Гидлар ва жамоа")]
-    }
-
     private var matchingPairID: String? {
         let other = flightDirection == 0 ? manual.inbound : manual.outbound
         return other?.publishedIsPair == true ? other?.publishedID : nil
     }
 
-    private var discoveryControls: some View {
-        IumrahDiscoveryControls(selection: mode == .hotels ? 1 : mode == .transfer ? 3 : mode == .guide ? 4 : mode == .summary ? 5 : 2)
+    private var activeControl: Int? {
+        switch mode {
+        case .packages: return nil
+        case .hotels: return 1
+        case .flights, .weekends: return 2
+        case .transfer: return 3
+        case .guide: return 4
+        case .summary: return 5
+        }
+    }
+
+    private var helpContext: String {
+        switch mode {
+        case .packages: return "discovery.packages"
+        case .guide, .summary: return "review.local"
+        case .transfer: return "transfer.default"
+        case .hotels: return manualQuoteRequired ? "discovery.family" : "discovery.hotels"
+        case .weekends: return "discovery.weekends"
+        case .flights: return "discovery.flights"
+        }
+    }
+
+    private var favoriteAction: (() -> Void)? {
+        guard mode == .hotels else { return nil }
+        return { showFavorites = true }
     }
 
     var body: some View {
-        IumrahRootScrollingPage(onRefresh: { await refreshSearch() }, helpContext: mode == .guide ? "review.local" : mode == .transfer ? "transfer.default" : mode == .summary ? "review.local" : mode == .hotels ? (manualQuoteRequired ? "discovery.family" : "discovery.hotels") : mode == .weekends ? "discovery.weekends" : "discovery.flights", scrollingRefresh: true, header: {
-            discoveryControls
+        catalogue
+            .navigationDestination(isPresented: $showFavorites) {
+                ScrollView {
+                    NuiteeHotelsCatalogView(refreshSignal: 0, searchOverride: hotelRequest,
+                                            model: savedHotelCatalog, favoritesOnly: true)
+                        .padding(.horizontal, IumrahDesign.pagePadding)
+                }
+                .navigationTitle(copy("Избранные отели", "Saved hotels", "Saqlangan mehmonxonalar", "Сақланган меҳмонхоналар"))
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar(.visible, for: .navigationBar)
+                .toolbar(.hidden, for: .tabBar)
+            }
+            .navigationDestination(isPresented: $showSmart) {
+                SmartConfiguratorFlow(initialPreferences: smartPreferences) { showSmart = false }
+            }
+            .task(id: pendingPackage) {
+                guard let id = pendingPackage else { return }
+                let preview = await storefront.packagePreview(id: id)
+                guard !Task.isCancelled, pendingPackage == id, mode == .packages else { return }
+                pendingPackage = nil
+                if let preview { selectedLegacyPackage = preview } else { packageUnavailable() }
+            }
+    }
+
+    private var catalogue: some View {
+        IumrahRootScrollingPage(onRefresh: refreshSearch, helpContext: helpContext, scrollingRefresh: true,
+                                openFavorites: favoriteAction, header: {
+            IumrahDiscoveryControls(selection: activeControl)
         }, content: {
             LazyVStack(alignment: .leading, spacing: 0) {
-                if mode == .guide {
+                if mode == .packages {
+                    // A hotel handoff must never start a package load on first appearance.
+                    if chrome.requestedHotelsBoard == nil || chrome.requestedHotelsBoard == .packages {
+                        IumrahPackageCatalog(model: packages, open: openOffer, startSmart: startSmart)
+                            .padding(.horizontal, IumrahDesign.pagePadding)
+                    }
+                } else if mode == .guide {
                     IumrahManualGuideCatalog().id(guideRefreshRevision)
                 } else if mode == .transfer {
                     IumrahManualTransferCatalog()
                 } else if mode == .summary {
                     IumrahManualPackageView()
                 } else {
-                IumrahGraphiteSearchSurface(
-                    isExpanded: $searchExpanded,
-                    summary: searchSummary,
-                    subtitle: searchSubtitle
-                ) {
-                    VStack(alignment: .leading, spacing: 8) {
-                        switch mode {
-                        case .hotels: hotelFields
-                        case .flights: flightFields
-                        case .weekends: weekendFields
-                        case .transfer, .summary, .guide: EmptyView()
+                    IumrahGraphiteSearchSurface(
+                        isExpanded: $searchExpanded,
+                        summary: searchSummary,
+                        subtitle: searchSubtitle
+                    ) {
+                        VStack(alignment: .leading, spacing: 8) {
+                            switch mode {
+                            case .hotels: hotelFields
+                            case .flights: flightFields
+                            case .weekends: weekendFields
+                            case .transfer, .summary, .guide, .packages: EmptyView()
+                            }
+                            searchAction
                         }
-                        searchAction
-                    }
-                }
-                .padding(.horizontal, IumrahDesign.pagePadding)
-                .padding(.bottom, 20)
-
-                if mode == .hotels && (!manual.routeConfigured || manual.scope == .makkahAndMadinah) {
-                    IumrahHeaderPills(
-                        labels: [copy("Мекка", "Makkah", "Makka", "Макка"), copy("Медина", "Madinah", "Madina", "Мадина")],
-                        symbols: [], selection: hotelCity == "makkah" ? 0 : 1, textOnly: true
-                    ) { index in hotelCity = index == 0 ? "makkah" : "madinah" }
-                    .padding(.bottom, 16)
-                }
-                if mode == .hotels && !manualQuoteRequired && !chrome.isGuidedUmrahSearch {
-                    NavigationLink {
-                        ScrollView {
-                            NuiteeHotelsCatalogView(refreshSignal: 0, favoritesOnly: true)
-                                .padding(.horizontal, IumrahDesign.pagePadding)
-                        }.navigationTitle(copy("Избранные отели", "Saved hotels", "Saqlangan mehmonxonalar", "Сақланган меҳмонхоналар")).navigationBarTitleDisplayMode(.inline).toolbar(.visible, for: .navigationBar).toolbar(.hidden, for: .tabBar)
-                    } label: { Label(copy("Избранные отели", "Saved hotels", "Saqlangan mehmonxonalar", "Сақланган меҳмонхоналар"), systemImage: "heart") }
-                        .buttonStyle(IumrahSecondaryButtonStyle())
-                        .padding(.horizontal, IumrahDesign.pagePadding).padding(.bottom, 16)
-                }
-                if mode != .hotels {
-                    IumrahHeaderPills(
-                        labels: [copy("Туда", "Outbound", "Borish", "Бориш"), copy("Обратно", "Return", "Qaytish", "Қайтиш")],
-                        symbols: [], selection: flightDirection, textOnly: true
-                    ) { index in flightDirection = index }
-                    .padding(.bottom, 16)
-                }
-
-                if mode == .hotels && showHotelResults {
-                    if manualQuoteRequired { manualHotelQuote }
-                    NuiteeHotelsCatalogView(
-                        refreshSignal: hotelSearchRevision,
-                        initialHotelQuery: appliedHotelName,
-                        searchOverride: hotelRequest,
-                        showsSearchControls: false, model: hotelCatalog, onManualRoom: manualQuoteRequired ? nil : { room in
-                            guard manual.select(room) else { return }
-                            showNotice(copy("Отель добавлен в ваш пакет", "Hotel added to your package", "Mehmonxona paketingizga qo‘shildi", "Меҳмонхона пакетингизга қўшилди"))
-                            IumrahHaptics.success()
-                        }
-                    ).padding(.horizontal, IumrahDesign.pagePadding)
-                } else if mode == .hotels {
-                    discoveryPrompt(
-                        icon: "building.2.crop.circle",
-                        title: copy("Ваш отель в Саудовской Аравии", "Find your Saudi stay", "Saudiya mehmonxonangiz", "Саудия меҳмонхонангиз"),
-                        detail: copy("Выберите город, даты, состав гостей и нажмите «Найти отели».",
-                                     "Choose a city, dates and guests.",
-                                     "Shahar, sana va mehmonlarni tanlang.",
-                                     "Шаҳар, сана ва меҳмонларни танланг.")
-                    )
-                } else {
-                    if mode == .flights {
-                        IumrahPublishedFlightCarousel(trip: browseTrip, direction: flightDirection,
-                            selected: flightDirection == 0 ? manual.outbound : manual.inbound,
-                            other: flightDirection == 0 ? manual.inbound : manual.outbound,
-                            onSelect: { flight in
-                                _ = addManualFlight(flight)
-                            }, onOpen: { openedManualFlight = $0 })
-                            .padding(.horizontal, IumrahDesign.pagePadding)
-                            .padding(.bottom, 20)
-                    }
-                    IumrahFlightBrowseCatalog(direction: flightDirection, refreshSignal: flightSearchRevision, model: flightCatalog,
-                        tripOverride: browseTrip, requestedDay: requestedFlightDay, requestedSaudiAirport: requestedSaudiAirport,
-                        selectedID: pendingFlight?.id ?? (flightDirection == 0 ? manual.outbound?.id : manual.inbound?.id),
-                        pairedContextID: matchingPairID,
-                        onAdd: { flight in
-                            IumrahHaptics.selection()
-                            withAnimation(.easeInOut(duration: 0.2)) { pendingFlight = pendingFlight?.id == flight.id ? nil : flight }
-                        }, onSelectionContextChange: { pendingFlight = nil }) { flight in
-                        openedManualFlight = flight
                     }
                     .padding(.horizontal, IumrahDesign.pagePadding)
-                    .tint(Color.primary)
-                }
+                    .padding(.bottom, 20)
+
+                    if mode == .hotels && (!manual.routeConfigured || manual.scope == .makkahAndMadinah) {
+                        IumrahHotelCitySelector(city: $hotelCity)
+                            .padding(.horizontal, IumrahDesign.pagePadding)
+                            .padding(.bottom, 16)
+                    }
+                    if mode == .flights || mode == .weekends {
+                        Picker(copy("Направление", "Direction", "Yo‘nalish", "Йўналиш"), selection: $flightDirection) {
+                            Text(copy("Туда", "Outbound", "Borish", "Бориш")).tag(0)
+                            Text(copy("Обратно", "Return", "Qaytish", "Қайтиш")).tag(1)
+                        }
+                        .pickerStyle(.segmented)
+                        .padding(.horizontal, IumrahDesign.pagePadding)
+                        .padding(.bottom, 16)
+                    }
+
+                    if mode == .hotels && showHotelResults {
+                        if manualQuoteRequired { manualHotelQuote }
+                        NuiteeHotelsCatalogView(
+                            refreshSignal: hotelSearchRevision,
+                            initialHotelQuery: appliedHotelName,
+                            searchOverride: hotelRequest,
+                            showsSearchControls: false, model: hotelCatalog, onManualRoom: manualQuoteRequired ? nil : { room in
+                                guard manual.select(room) else { return }
+                                showNotice(copy("Отель добавлен в ваш пакет", "Hotel added to your package", "Mehmonxona paketingizga qo‘shildi", "Меҳмонхона пакетингизга қўшилди"))
+                                IumrahHaptics.success()
+                            }
+                        ).padding(.horizontal, IumrahDesign.pagePadding)
+                    } else if mode == .hotels {
+                        discoveryPrompt(
+                            icon: "building.2.crop.circle",
+                            title: copy("Ваш отель в Саудовской Аравии", "Find your Saudi stay", "Saudiya mehmonxonangiz", "Саудия меҳмонхонангиз"),
+                            detail: copy("Выберите город, даты, состав гостей и нажмите «Найти отели».",
+                                         "Choose a city, dates and guests.",
+                                         "Shahar, sana va mehmonlarni tanlang.",
+                                         "Шаҳар, сана ва меҳмонларни танланг.")
+                        )
+                    } else {
+                        if mode == .flights {
+                            IumrahPublishedFlightCarousel(trip: browseTrip, direction: flightDirection,
+                                selected: flightDirection == 0 ? manual.outbound : manual.inbound,
+                                other: flightDirection == 0 ? manual.inbound : manual.outbound,
+                                onSelect: { flight in
+                                    _ = addManualFlight(flight)
+                                }, onOpen: { openedManualFlight = $0 })
+                                .padding(.horizontal, IumrahDesign.pagePadding)
+                                .padding(.bottom, 20)
+                        }
+                        IumrahFlightBrowseCatalog(direction: flightDirection, refreshSignal: flightSearchRevision, model: flightCatalog,
+                            tripOverride: browseTrip, requestedDay: requestedFlightDay, requestedSaudiAirport: requestedSaudiAirport,
+                            selectedID: pendingFlight?.id ?? (flightDirection == 0 ? manual.outbound?.id : manual.inbound?.id),
+                            pairedContextID: matchingPairID,
+                            onAdd: { flight in
+                                IumrahHaptics.selection()
+                                withAnimation(.easeInOut(duration: 0.2)) { pendingFlight = pendingFlight?.id == flight.id ? nil : flight }
+                            }, onSelectionContextChange: { pendingFlight = nil }) { flight in
+                            openedManualFlight = flight
+                        }
+                        .padding(.horizontal, IumrahDesign.pagePadding)
+                        .tint(Color.primary)
+                    }
                 }
             }
             .padding(.bottom, 24)
         })
+        // Reset the scroll offset on page changes, keeping the catalogue models above it.
+        .id(mode)
         .background(Color.iumrahPageBackground.ignoresSafeArea(edges: .bottom))
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if (mode == .flights || mode == .weekends) && openedManualFlight == nil {
@@ -377,7 +421,7 @@ struct HotelsHomeView: View {
     // The legacy manual basket supports one adult-only room per city. Families
     // use the same full catalogue and the existing multi-room journey, not a second list.
     private func roomSearch(city: String, checkin: Date, nights: Int) -> IumrahHotelTabSearch {
-        let count = min(hotelAdults, max(hotelRooms, ConfiguratorRepricingPolicy.minimumRooms(hotelAdults)))
+        let count = max(1, min(hotelAdults, max(hotelRooms, ConfiguratorRepricingPolicy.minimumRooms(hotelAdults))))
         let adults = (hotelAdults + count - 1) / count
         let children = childAges.enumerated().filter { $0.offset % count == 0 }.map(\.element)
         return IumrahHotelTabSearch(city: city, checkin: checkin, nights: nights, adults: adults, childrenAges: children)
@@ -513,6 +557,10 @@ struct HotelsHomeView: View {
 
     private func refreshSearch() async {
         searchExpanded = false
+        if mode == .packages {
+            await packages.load(origin: journey.trip.originCode, force: true)
+            return
+        }
         if mode == .guide { guideRefreshRevision += 1; return }
         if mode == .flights || mode == .weekends { flightSearchRevision += 1; return }
         guard mode == .hotels else { return }
@@ -529,7 +577,21 @@ struct HotelsHomeView: View {
     private func applyRequestedBoard() {
         guard let requested = chrome.requestedHotelsBoard else { return }
         noticeTask?.cancel(); selectionMessage = nil; pendingFlight = nil
+        if mode != .packages || requested != .packages {
+            showFavorites = false
+            openedManualFlight = nil
+            showFamilyJourney = false
+            showSmart = false
+            selectedLegacyPackage = nil
+        }
+        if requested != .packages || chrome.requestedPackageID == nil { pendingPackage = nil }
         switch requested {
+        case .packages:
+            mode = .packages
+            if chrome.requestedPackageID == nil {
+                showSmart = false
+                selectedLegacyPackage = nil
+            }
         case .flights:
             mode = .flights
             if let direction = chrome.requestedManualFlightDirection {
@@ -564,12 +626,14 @@ struct HotelsHomeView: View {
         hotelCity = request.city == "madinah" && (!manual.routeConfigured || manual.scope == .makkahAndMadinah) ? "madinah" : "makkah"
         hotelCheckin = request.checkin
         hotelNights = request.nights
-        hotelAdults = request.adults
+        hotelAdults = max(1, request.adults)
         hotelRooms = 1
-        hotelChildren = 0
-        childAges = []
-        manualQuoteRequired = request.adults > 6
-        if !manualQuoteRequired { manual.adults = request.adults }
+        childAges = request.childrenAges
+        hotelChildren = childAges.count
+        hotelName = ""
+        appliedHotelName = ""
+        manualQuoteRequired = request.adults > 6 || hotelChildren > 0
+        if !manualQuoteRequired { manual.adults = hotelAdults }
         hotelRequest = roomSearch(city: hotelCity, checkin: request.checkin, nights: request.nights)
         hotelSearchRevision += 1
         showHotelResults = true
@@ -577,12 +641,38 @@ struct HotelsHomeView: View {
     }
 
     private func openRequestedPackage(_ id: String?) {
-        guard let id, id.range(of: "^\\d{10}$", options: .regularExpression) != nil else { return }
-        Task { @MainActor in
-            await storefront.prepareIfNeeded()
-            selectedLegacyPackage = await storefront.packagePreview(id: id)
-            chrome.requestedPackageID = nil
+        guard let id else { return }
+        chrome.requestedPackageID = nil
+        guard id.range(of: "^\\d{10}$", options: .regularExpression) != nil else {
+            packageUnavailable()
+            return
         }
+        pendingPackage = id
+    }
+
+    private func openOffer(_ offer: StorefrontServerPackageSnapshot) {
+        guard let preview = storefront.ingestPackageSnapshot(offer) else {
+            packageUnavailable()
+            return
+        }
+        selectedLegacyPackage = preview
+    }
+
+    private func packageUnavailable() {
+        showNotice(copy("Этот пакет больше недоступен", "This package is unavailable",
+                        "Bu paket endi mavjud emas", "Бу пакет энди мавжуд эмас"))
+    }
+
+    private func startSmart(_ days: Int) {
+        guard IumrahDiscoveryPolicy.durations.contains(days) else { return }
+        var preferences = SmartConfiguratorPreferences()
+        preferences.origin = journey.trip.originCode
+        preferences.airport = journey.trip.originAirport
+        preferences.duration = days
+        preferences.scope = journey.trip.scope
+        preferences.firstCity = journey.trip.arrivalAirport
+        smartPreferences = preferences
+        showSmart = true
     }
 
     private func copy(_ ru: String, _ en: String, _ uz: String, _ cyrl: String) -> String {

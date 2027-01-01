@@ -1,14 +1,67 @@
 import SwiftUI
+import Observation
+
+/// Shared public, non-booking data. A lazy footer can disappear and reappear
+/// many times. Only an explicit refresh or retry repeats its initial read.
+@MainActor
+@Observable
+final class IumrahHomeTeamDirectory {
+    enum Phase { case idle, loading, ready, failed }
+    static let shared = IumrahHomeTeamDirectory {
+        try await ChatService().loadTeamProfiles()
+    }
+
+    private let fetch: @MainActor () async throws -> [IumrahPublicProfile]
+    private(set) var phase: Phase = .idle
+    private(set) var members: [IumrahPublicProfile] = []
+    @ObservationIgnored private var inFlight: Task<Void, Never>?
+
+    init(fetch: @escaping @MainActor () async throws -> [IumrahPublicProfile]) {
+        self.fetch = fetch
+    }
+
+    func refreshIfLoaded() async {
+        guard phase != .idle else { return }
+        await load(refresh: true)
+    }
+
+    func load(refresh: Bool = false) async {
+        guard !Task.isCancelled else { return }
+        if let inFlight {
+            await inFlight.value
+            return
+        }
+        guard phase == .idle || refresh else { return }
+        phase = .loading
+        let task = Task { @MainActor in
+            defer { self.inFlight = nil }
+            do {
+                let profiles = try await self.fetch()
+                self.members = Array(profiles.lazy.filter {
+                    $0.active && $0.publicVisible && !$0.isOwner && $0.roleKind.lowercased() == "guide"
+                }.prefix(3))
+                self.phase = .ready
+            } catch {
+                self.phase = .failed
+            }
+        }
+        inFlight = task
+        await task.value
+    }
+}
 
 /// Public profiles are loaded from the existing directory; no synthetic team or office addresses.
 struct IumrahHomeBrandFooter: View {
     @EnvironmentObject private var settings: AppSettingsStore
     @EnvironmentObject private var chrome: AppChromeStore
-    @State private var members: [IumrahPublicProfile] = []
+    @Environment(\.iumrahTabIsActive) private var activeTab
+    @Environment(\.scenePhase) private var scenePhase
+    private var directory: IumrahHomeTeamDirectory { .shared }
+    private var isActive: Bool { activeTab && scenePhase == .active }
     @State private var selected: IumrahPublicProfile?
-    @State private var loaded = false
     private func t(_ r: String, _ e: String, _ u: String, _ c: String) -> String { IumrahServiceLabels.text(settings.language, r, e, u, c) }
     var body: some View {
+        let members = directory.members
         VStack(alignment: .leading, spacing: 18) {
             Image("HeaderWordmarkLight")
                 .resizable().renderingMode(.template).scaledToFit()
@@ -29,8 +82,15 @@ struct IumrahHomeBrandFooter: View {
                             }.buttonStyle(.plain).accessibilityLabel(member.displayName)
                         }
                     }
-                } else if !loaded { ProgressView().tint(Color.iumrahInk) }
-                else { Button { chrome.openHotels(board: .guide) } label: { Text(t("Познакомиться с гидами", "Meet the guides", "Gidlar bilan tanishing", "Гидлар билан танишинг")) }.buttonStyle(IumrahSecondaryButtonStyle()) }
+                } else if directory.phase == .failed {
+                    Button(L10n.text("retry", settings.language)) {
+                        guard isActive else { return }
+                        Task { await directory.refreshIfLoaded() }
+                    }
+                    .buttonStyle(IumrahSecondaryButtonStyle())
+                } else if directory.phase != .ready {
+                    ProgressView().tint(Color.iumrahInk)
+                } else { Button { chrome.openHotels(board: .guide) } label: { Text(t("Познакомиться с гидами", "Meet the guides", "Gidlar bilan tanishing", "Гидлар билан танишинг")) }.buttonStyle(IumrahSecondaryButtonStyle()) }
                 Text(t("3–5 лет служим паломникам", "Serving pilgrims for 3–5 years", "3–5 yildan beri ziyoratchilarga xizmat qilamiz", "3–5 йилдан бери зиёратчиларга хизмат қиламиз")).font(.subheadline).foregroundStyle(Color.iumrahMuted).multilineTextAlignment(.center)
             }.frame(maxWidth: .infinity)
             Color.iumrahLine.frame(height: 1)
@@ -56,14 +116,9 @@ struct IumrahHomeBrandFooter: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .foregroundStyle(Color.iumrahInk).background(Color.iumrahPageBackground)
         .accessibilityIdentifier("iumrah.home.brandFooter")
-        .task {
-            guard !loaded else { return }
-            do {
-                let values = try await ChatService().loadTeamProfiles()
-                guard !Task.isCancelled else { return }
-                members = Array(values.filter { !$0.isOwner && $0.roleKind.lowercased() == "guide" }.prefix(3))
-                loaded = true
-            } catch { if !Task.isCancelled { loaded = true } }
+        .task(id: isActive) {
+            guard isActive else { return }
+            await directory.load()
         }
         .sheet(item: $selected) { member in
             IumrahTeamProfileSheet(member: member) { selected = nil; chrome.navigate(to: .care) }

@@ -7,56 +7,39 @@ struct HomeDashboardView: View {
     @EnvironmentObject private var account: IumrahAccountStore
     @EnvironmentObject private var journey: JourneyStore
     @ObservedObject private var clientNotifications = ClientNotificationCenter.shared
-    @State private var showZiyarats = false
+    let openLegacy: (AppTab) -> Void
+    @State private var summaryID: String?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private struct SmartPresentation: Identifiable {
         let id = UUID()
         let draft: HomeSmartDraft?
-        var initialPreferences: SmartConfiguratorPreferences? = nil
     }
     @State private var smartPresentation: SmartPresentation?
-    @State private var showFlightsService = false
-    @State private var showTransferService = false
-    @State private var showAboutProject = false
     @State private var showGuidedFlightSelection = false
     @State private var focusJourneySearchRevision = 0
-    @State private var journeySearchExpanded = true
+    @State private var journeySearchExpanded = false
     @StateObject private var publishedSelection = IumrahHomePublishedSelection()
     @State private var publishedSelectionError = false
     @State private var publishedDetail: LocalJourneyFlight?
     @State private var showPublishedHotels = false
-    @State private var packageRefreshRevision = 0
-    @State private var focusPackagesRevision = 0
-
-    private var activeSession: StoredBookingSession? {
-        guard let session = bookings.journeyOperationalSession,
-              session.journeyCandidate.status.isActive,
-              bookings.journeySessions(accountToken: account.bearerToken).contains(where: { $0.id == session.id }) else { return nil }
-        return session
+    private var tripID: String? {
+        bookings.journeySnapshot(accountToken: account.bearerToken)?.operationalBookingID
     }
 
     var body: some View {
         marketingHome
-            .task(id: activeSession?.id) {
-                // Do not compete with the first app frame. Booking refresh begins only
-                // after Home is visibly mounted.
-                try? await Task.sleep(for: .milliseconds(650))
-                guard !Task.isCancelled else { return }
-                guard activeSession != nil else { return }
-                await bookings.refreshAll()
+            .navigationDestination(item: $summaryID) { id in
+                if id == tripID, let phase = bookings.journeySnapshot(accountToken: account.bearerToken)?.actualPhase,
+                   let page = IumrahAdaptivePages.definition(phase, .home) {
+                    IumrahAdaptivePageView(page: page, bookingID: id, openLegacy: openLegacy, contextual: true)
+                        .navigationTitle(IumrahNavigationCopy.trips(settings.language))
+                        .navigationBarTitleDisplayMode(.inline)
+                        .toolbar(.visible, for: .navigationBar)
+                }
             }
+            .onChange(of: tripID) { _, id in if summaryID != id { summaryID = nil } }
             .navigationDestination(isPresented: Binding(get: { smartPresentation != nil }, set: { if !$0 { smartPresentation = nil } })) {
-                SmartConfiguratorFlow(resumeDraft: smartPresentation?.draft, initialPreferences: smartPresentation?.initialPreferences) { smartPresentation = nil }
-            }
-            .navigationDestination(isPresented: $showZiyarats) {
-                ZiyaratJourneyView()
-                    .environmentObject(settings)
-                    .environmentObject(chrome)
-            }
-            .navigationDestination(isPresented: $showFlightsService) {
-                IumrahFlightsView()
-            }
-            .navigationDestination(isPresented: $showTransferService) {
-                IumrahTransferServiceView().toolbar(.hidden, for: .tabBar)
+                SmartConfiguratorFlow(resumeDraft: smartPresentation?.draft, initialPreferences: nil) { smartPresentation = nil }
             }
             .navigationDestination(isPresented: $showGuidedFlightSelection) {
                 IumrahGuidedFlightSelectionView().toolbar(.hidden, for: .tabBar)
@@ -74,10 +57,6 @@ struct HomeDashboardView: View {
             .onAppear { consumeSidebarActivity() }
             .onChange(of: chrome.sidebarActivityRoute) { _, _ in consumeSidebarActivity() }
             .onChange(of: chrome.currentTab) { _, _ in consumeSidebarActivity() }
-            .navigationDestination(isPresented: $showAboutProject) {
-                WhyIumrahView(onPrimary: { showAboutProject = false; journeySearchExpanded = true; focusJourneySearchRevision += 1 })
-            }
-
     }
 
     private var marketingHome: some View {
@@ -104,54 +83,42 @@ struct HomeDashboardView: View {
     private func homeFeed(height: CGFloat, topInset: CGFloat) -> some View {
         ScrollViewReader { scrollProxy in
             IumrahRootScrollingPage(onRefresh: {
-                packageRefreshRevision &+= 1
-                await IumrahAllPublishedFlightStore.shared.load(force: true)
-                await bookings.refreshAll()
+                if journeySearchExpanded { await IumrahAllPublishedFlightStore.shared.load(force: true) }
                 await clientNotifications.refresh(accountToken: account.bearerToken)
+                await IumrahHomeTeamDirectory.shared.refreshIfLoaded()
             }, helpContext: "home.default", scrollingRefresh: true,
                showsNavigationControls: false, fullBleedHeader: true, header: {
                 HomeVideoCarousel(viewportHeight: height, topInset: topInset)
                 IumrahHomeHeaderActions(
-                    onHomeSelect: { journeySearchExpanded = true; focusJourneySearchRevision &+= 1 },
+                    onHomeSelect: revealSearch,
                     onFlightsSelect: openOfficialFlights,
-                    onPackagesSelect: { focusPackagesRevision &+= 1 })
+                    onPackagesSelect: { chrome.openPackages() },
+                    onJourneySelect: tripID.map { id in { summaryID = id } })
+                    .id("journey-search")
             }, content: {
-                LazyVStack(spacing: IumrahDiscoveryLayout.sectionSpacing) {
-                    IumrahHomeSearchForm(onSearch: { publishedSelection.clear(); showGuidedFlightSelection = true }, searchExpanded: $journeySearchExpanded, flightsSelected: publishedSelection.canContinue(journey.trip), onContinue: continuePublishedFlights)
-                        .id("journey-search")
-                    IumrahFamilyEntryCard()
-                    HomeAvailablePackagesSection(refreshRevision: packageRefreshRevision, changeOrigin: {
-                        journeySearchExpanded = true; focusJourneySearchRevision &+= 1
-                    }, startSmart: startSmartForDuration).id("discovery-packages")
-                    publishedFlightSection
-                    IumrahHomeSectionHeader(title: IumrahServiceLabels.smart(settings.language), symbol: "sparkles")
-                    IumrahHomeStorefrontShelf { SmartConfiguratorHomeCard(onOpen: startNewSmart) }
-                    if let session = activeSession { activeBookingCard(session) }
+                LazyVStack(alignment: .leading, spacing: IumrahDiscoveryLayout.sectionSpacing) {
+                    if journeySearchExpanded {
+                        IumrahHomeSearchForm(onSearch: {
+                            publishedSelection.clear()
+                            showGuidedFlightSelection = true
+                        }, searchExpanded: $journeySearchExpanded,
+                           flightsSelected: publishedSelection.canContinue(journey.trip),
+                           onContinue: continuePublishedFlights)
+                        publishedFlightSection
+                    }
+                    WhyIumrahCarousel(onPrimary: revealSearch)
+                    HomeJourneyServicesSection()
+                    HomeDestinationsSection(onFlight: repeatFlight)
                     if !clientNotifications.homeNotifications.isEmpty {
                         SystemNotificationsCarouselView(
                             notifications: Array(clientNotifications.homeNotifications.prefix(5)),
-                            onOpen: { openSystemNotification($0) },
-                            onDismiss: { dismissSystemNotification($0) }
+                            onOpen: openSystemNotification, onDismiss: dismissSystemNotification
                         )
                     }
-                    dashboardPlanningSection.modifier(IumrahDashboardEntryMotion())
-                    dashboardServicesSection.modifier(IumrahDashboardEntryMotion())
-                    NavigationLink { IumrahAirportBoardScreen(initialAirport: journey.trip.originCode, initialDirection: .departure) } label: { Label(IumrahNavigationCopy.airport(settings.language), systemImage: "list.bullet.rectangle") }.buttonStyle(IumrahSecondaryButtonStyle())
-                    HomeDestinationsSection()
-                    homeIncludedServicesSection
-                    HomeWhyAndPreferencesSection(showsWhy: false)
-                    HomeRecentActivitySection(resumeSmart: { draft in
-                        smartPresentation = SmartPresentation(draft: draft)
-                    }, repeatFlight: { trip in
-                        publishedSelection.clear()
-                        journey.resetAfterTripChange()
-                        journey.clearStagedUmrahFlights()
-                        journey.trip = trip
-                        journey.trip.saudiArrivalDate = nil
-                        journey.packageFlightPath = .publishedDirect
-                        showGuidedFlightSelection = true
-                    }).id("home-recent-activity")
-                    WhyIumrahCarousel(onPrimary: { focusJourneySearchRevision += 1; journeySearchExpanded = true })
+                    HomeProductsSection(onOpenSmart: startNewSmart)
+                    HomeRecentActivitySection(resumeSmart: { smartPresentation = SmartPresentation(draft: $0) },
+                                              repeatFlight: repeatFlight)
+                        .id("home-recent-activity")
                     IumrahHomeBrandFooter()
                         .padding(.horizontal, -IumrahDesign.pagePadding)
                 }
@@ -163,14 +130,11 @@ struct HomeDashboardView: View {
             .onAppear { consumeHeaderBuildRequest(); if chrome.homeActivityRequested { chrome.homeActivityRequested = false; scrollProxy.scrollTo("home-recent-activity", anchor: .top) } }
             .onChange(of: chrome.homeActivityRequested) { _, requested in
                 guard requested else { return }; chrome.homeActivityRequested = false
-                withAnimation(.easeInOut(duration: 0.28)) { scrollProxy.scrollTo("home-recent-activity", anchor: .top) }
+                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.28)) { scrollProxy.scrollTo("home-recent-activity", anchor: .top) }
             }
             .onChange(of: chrome.shouldOpenUmrahPlan) { _, _ in consumeHeaderBuildRequest() }
-            .onChange(of: focusPackagesRevision) { _, _ in
-                withAnimation(.easeInOut(duration: 0.28)) { scrollProxy.scrollTo("discovery-packages", anchor: .top) }
-            }
             .onChange(of: focusJourneySearchRevision) { _, _ in
-                withAnimation(.easeInOut(duration: 0.28)) {
+                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.28)) {
                     scrollProxy.scrollTo("journey-search", anchor: .top)
                 }
             }
@@ -180,122 +144,6 @@ struct HomeDashboardView: View {
 
 
     private var dashboardCopy: IumrahDashboardCopy { .init(language: settings.language) }
-    private var dashboardPlanningSection: some View {
-        let c = dashboardCopy
-        let category = c.t("Планирование", "Planning", "Rejalashtirish", "Режалаштириш")
-        return VStack(alignment: .leading, spacing: 14) {
-            IumrahHomeSectionHeader(title: c.t("Организуйте свою умру", "Plan your Umrah", "Umrangizni rejalashtiring", "Умрангизни режалаштиринг"), symbol: "calendar")
-            IumrahHomeStorefrontShelf {
-                Button {
-                    journeySearchExpanded = true
-                    focusJourneySearchRevision += 1
-                } label: {
-                    IumrahHomeStorefrontCard(image: "MakkahBackground", eyebrow: category, title: c.t("Ваша умра. Ваш выбор.", "Your Umrah. Your choice.", "Umrangiz. Tanlovingiz.", "Умрангиз. Танловингиз."), subtitle: c.t("Соберите индивидуальное путешествие для своей семьи.", "Build a private journey for your family.", "Oilangiz uchun individual safar tuzing.", "Оилангиз учун индивидуал сафар тузинг."))
-                }.buttonStyle(IumrahDashboardPressStyle())
-                    .accessibilityIdentifier("iumrah.home.planner.official")
-                Button { chrome.openHotels(board: .flights) } label: {
-                    IumrahHomeStorefrontCard(image: "IumrahConfiguratorHero", eyebrow: category, title: c.t("Ручной подбор", "Manual planner", "Qo‘lda tanlash", "Қўлда танлаш"), subtitle: c.t("Полная свобода выбора рейсов, отелей и услуг.", "Full control of flights, hotels and services.", "Reyslar, mehmonxonalar va xizmatlarni erkin tanlang.", "Рейслар, меҳмонхоналар ва хизматларни эркин танланг."))
-                }.buttonStyle(IumrahDashboardPressStyle())
-                    .accessibilityIdentifier("iumrah.home.planner.manual")
-            }
-        }.accessibilityIdentifier("iumrah.home.dashboard.planners")
-    }
-
-    private var dashboardServicesSection: some View {
-        let c = dashboardCopy
-        return VStack(alignment: .leading, spacing: 14) {
-            IumrahHomeSectionHeader(title: c.t("Всё для вашего путешествия", "Everything for your journey", "Safaringiz uchun hamma narsa", "Сафарингиз учун ҳамма нарса"), symbol: "suitcase")
-            IumrahHomeStorefrontShelf {
-                Button { chrome.openHotels(board: .flights) } label: { storefrontService(.flights) }
-                    .buttonStyle(IumrahDashboardPressStyle())
-                Button { chrome.openHotels(board: .hotels) } label: { storefrontService(.hotels, image: "IumrahHotelsShowcaseHero") }
-                    .buttonStyle(IumrahDashboardPressStyle())
-                Button { chrome.openHotels(board: .transfer) } label: { storefrontService(.transfer) }
-                    .buttonStyle(IumrahDashboardPressStyle())
-                Button { chrome.openHotels(board: .guide) } label: { storefrontService(.guide, image: "IumrahCareTeamHero") }
-                    .buttonStyle(IumrahDashboardPressStyle())
-                Button { showZiyarats = true } label: { storefrontService(.ziyarat) }
-                    .buttonStyle(IumrahDashboardPressStyle())
-                NavigationLink { ESIMView() } label: {
-                    IumrahHomeStorefrontCard(image: "IumrahESIMHomeCard", eyebrow: c.t("Связь", "Connectivity", "Aloqa", "Алоқа"), title: c.t("Мобильный интернет", "Mobile internet", "Mobil internet", "Мобил интернет"), subtitle: c.t("Оставайтесь на связи во время путешествия.", "Stay connected throughout your journey.", "Safar davomida aloqada qoling.", "Сафар давомида алоқада қолинг."))
-                }.buttonStyle(IumrahDashboardPressStyle())
-                NavigationLink { IumrahServicesView(initialService: .visa) } label: { storefrontService(.visa) }
-                    .buttonStyle(IumrahDashboardPressStyle())
-                NavigationLink { IumrahServicesView(initialService: .haramain) } label: { storefrontService(.haramain) }
-                    .buttonStyle(IumrahDashboardPressStyle())
-            }
-        }.accessibilityIdentifier("iumrah.home.dashboard.services")
-    }
-
-    private func storefrontService(_ kind: IumrahServiceKind, image: String? = nil) -> some View {
-        let copy = IumrahServicesCopy.content(kind, language: settings.language)
-        return IumrahHomeStorefrontCard(image: image ?? kind.imageName, eyebrow: copy.category, title: copy.name, subtitle: copy.short, symbol: kind.icon)
-            .accessibilityIdentifier("iumrah.home.service.\(kind.rawValue)")
-    }
-    // The list stays factual: each selected package defines its actual included
-    // services. This block shows the service categories, not a fixed promise.
-    private var homeIncludedServicesSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            IumrahHomeSectionHeader(
-                title: IumrahFlightCopy.text(settings.language,
-                    "Что входит в пакет?", "What's in your package?",
-                    "Paketda nimalar bor?", "Пакетда нималар бор?")
-            )
-            VStack(alignment: .leading, spacing: 13) {
-                Text(IumrahFlightCopy.text(settings.language,
-                    "Выбирайте услуги самостоятельно — итоговый состав и стоимость видны перед бронированием.",
-                    "Choose your services. See the final inclusions and prices before booking.",
-                    "Xizmatlarni o‘zingiz tanlang. Tarkib va narx bron qilishdan oldin ko‘rsatiladi.",
-                    "Хизматларни ўзингиз танланг. Таркиб ва нарх брон қилишдан олдин кўрсатилади."))
-                    .font(.subheadline).foregroundStyle(.secondary)
-                ScrollView(.horizontal, showsIndicators: false) {
-                    LazyHStack(spacing: 10) {
-                        ForEach([IumrahServiceKind.visa, .flights, .hotels, .transfer, .guide, .ziyarat], id: \.self) { kind in
-                            NavigationLink {
-                                IumrahServicesView(initialService: kind)
-                            } label: {
-                                HStack(spacing: 10) {
-                                    Image(systemName: kind.icon)
-                                        .font(.system(size: 17, weight: .medium))
-                                        .frame(width: 25)
-                                    Text(homeServiceName(kind))
-                                        .font(.system(size: 13, weight: .semibold, design: .default))
-                                        .fixedSize(horizontal: false, vertical: true)
-                                }
-                                .foregroundStyle(.primary)
-                                .frame(minHeight: 54, alignment: .leading)
-                                .padding(.horizontal, 10)
-                                .background(Color.iumrahRaisedBackground,
-                                            in: RoundedRectangle(cornerRadius: 15, style: .continuous))
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
-                }
-                NavigationLink {
-                    IumrahServicesView()
-                } label: {
-                    Text(IumrahServicesCopy.seeAll(settings.language))
-                }
-                .buttonStyle(IumrahSecondaryButtonStyle())
-            }
-            .iumrahCard()
-        }
-        .accessibilityIdentifier("iumrah.home.package.inclusions")
-    }
-
-    private func homeServiceName(_ service: IumrahServiceKind) -> String {
-        switch service {
-        case .visa: return IumrahFlightCopy.text(settings.language, "Виза", "Visa", "Viza", "Виза")
-        case .flights: return IumrahFlightCopy.text(settings.language, "Авиабилеты", "Flights", "Aviachiptalar", "Авиачипталар")
-        case .hotels: return IumrahFlightCopy.text(settings.language, "Отели", "Hotels", "Mehmonxonalar", "Меҳмонхоналар")
-        case .transfer: return IumrahFlightCopy.text(settings.language, "Трансфер", "Transfer", "Transfer", "Трансфер")
-        case .guide: return IumrahFlightCopy.text(settings.language, "Личный гид", "Private guide", "Shaxsiy gid", "Шахсий гид")
-        case .ziyarat: return IumrahFlightCopy.text(settings.language, "Зияраты", "Ziyarats", "Ziyoratlar", "Зиёратлар")
-        default: return "iumrah"
-        }
-    }
-
     private var publishedFlightSection: some View {
         VStack(alignment: .leading, spacing: 20) {
             IumrahAllPublishedFlightBoard(selection: publishedSelection, horizontal: true, direction: 0, onAllFlights: openOfficialFlights, onOpen: { publishedDetail = $0 })
@@ -335,37 +183,34 @@ struct HomeDashboardView: View {
             smartPresentation = SmartPresentation(draft: draft)
         case .flight(let trip):
             guard activity.flightSearch == trip else { return }
-            publishedSelection.clear()
-            journey.resetAfterTripChange()
-            journey.clearStagedUmrahFlights()
-            journey.trip = trip
-            journey.trip.saudiArrivalDate = nil
-            journey.packageFlightPath = .publishedDirect
-            showGuidedFlightSelection = true
+            repeatFlight(trip)
         }
+    }
+
+    private func repeatFlight(_ trip: TripDraft) {
+        publishedSelection.clear()
+        journey.resetAfterTripChange()
+        journey.clearStagedUmrahFlights()
+        journey.trip = trip
+        journey.trip.saudiArrivalDate = nil
+        journey.packageFlightPath = .publishedDirect
+        showGuidedFlightSelection = true
     }
 
     private func startNewSmart() {
         smartPresentation = SmartPresentation(draft: nil)
     }
 
-    private func startSmartForDuration(_ duration: Int) {
-        guard IumrahDiscoveryPolicy.durations.contains(duration) else { return }
-        var preferences = SmartConfiguratorPreferences()
-        preferences.origin = journey.trip.originCode
-        preferences.airport = journey.trip.originAirport
-        preferences.duration = duration
-        preferences.scope = journey.trip.scope
-        preferences.firstCity = journey.trip.arrivalAirport
-        // Party and child ages are confirmed by the existing wizard; never infer ages.
-        smartPresentation = SmartPresentation(draft: nil, initialPreferences: preferences)
+    private func revealSearch() {
+        summaryID = nil
+        journeySearchExpanded = true
+        focusJourneySearchRevision &+= 1
     }
 
     private func consumeHeaderBuildRequest() {
         guard chrome.shouldOpenUmrahPlan, chrome.currentTab == .home else { return }
         chrome.shouldOpenUmrahPlan = false
-        withAnimation(.easeInOut(duration: 0.28)) { journeySearchExpanded = true }
-        focusJourneySearchRevision += 1
+        revealSearch()
     }
 
     private func dismissSystemNotification(_ notification: ClientSystemNotification) {
@@ -399,114 +244,6 @@ struct HomeDashboardView: View {
         }
     }
 
-    private func activeBookingCard(_ session: StoredBookingSession) -> some View {
-        VStack(alignment: .leading, spacing: 17) {
-            HStack(alignment: .center) {
-                Label(L10n.text("home_hero_kicker", settings.language), systemImage: "moon.stars.fill")
-                    .font(.caption.weight(.bold))
-                    .tracking(0.7)
-                    .foregroundStyle(Color.iumrahMuted)
-
-                Spacer()
-
-                IumrahIconBadge(
-                    systemName: statusIcon(session.effectiveStatus),
-                    role: IumrahBookingStatusVisual.role(for: session.effectiveStatus),
-                    size: 36,
-                    symbolSize: 15,
-                    shape: .circle
-                )
-            }
-
-            VStack(alignment: .leading, spacing: 5) {
-                Text(L10n.status(session.effectiveStatus, settings.language))
-                    .font(IumrahType.display)
-
-                    .foregroundStyle(Color.iumrahInk)
-
-                if let travelerName = session.travelerName, !travelerName.isEmpty {
-                    Text(travelerName)
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(Color.iumrahMuted)
-                }
-            }
-
-            Rectangle()
-                .fill(Color.iumrahLine)
-                .frame(height: 1)
-
-            VStack(spacing: 12) {
-                journeySummaryRow(
-                    icon: "airplane",
-                    title: L10n.text("route_label", settings.language),
-                    value: "\(session.booking.route.originCode) → \(session.booking.route.outboundDestination)"
-                )
-                journeySummaryRow(
-                    icon: "calendar",
-                    title: L10n.text("detail_dates", settings.language),
-                    value: "\(L10n.date(session.booking.input.startDate, settings.language)) – \(L10n.date(session.booking.input.endDate, settings.language))"
-                )
-                if !session.booking.hotelNames.makkah.isEmpty {
-                    journeySummaryRow(
-                        icon: "building.2.fill",
-                        title: L10n.text("detail_hotel", settings.language),
-                        value: session.booking.hotelNames.makkah
-                    )
-                }
-            }
-
-            HStack(alignment: .firstTextBaseline) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(L10n.text("final_price", settings.language))
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(Color.iumrahMuted)
-                    Text(money(session.booking.perPilgrimUsd))
-                        .font(IumrahType.sectionTitle)
-                        .foregroundStyle(Color.iumrahInk)
-                }
-                Spacer()
-                if let pilgrimID = session.displayPilgrimID {
-                    Text("ID \(pilgrimID)")
-                        .font(.caption2.monospaced().weight(.semibold))
-                        .foregroundStyle(Color.iumrahMuted)
-                }
-            }
-
-            Button(L10n.text("open_booking", settings.language)) {
-                chrome.openBooking(id: session.id)
-            }
-            .buttonStyle(IumrahPrimaryButtonStyle())
-        }
-        .iumrahCard()
-    }
-
-    private func journeySummaryRow(icon: String, title: String, value: String) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            IumrahIconBadge(systemName: icon, size: 34, symbolSize: 14, shape: .circle)
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(.caption)
-                    .foregroundStyle(Color.iumrahMuted)
-                Text(value)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Color.iumrahInk)
-                    .lineLimit(2)
-            }
-            Spacer(minLength: 0)
-        }
-    }
-
-    private enum HomeESIMCopyKey { case left, ready, assigned, activate, open, packageOnly, details }
-
-    private func money(_ amount: Double) -> String {
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .currency
-        formatter.currencyCode = "USD"
-        formatter.locale = Locale(identifier: settings.language.localeIdentifier)
-        formatter.maximumFractionDigits = 0
-        return formatter.string(from: NSNumber(value: amount)) ?? "$\(Int(amount.rounded()))"
-    }
 }
 
 private struct IumrahHomeSearchForm: View {

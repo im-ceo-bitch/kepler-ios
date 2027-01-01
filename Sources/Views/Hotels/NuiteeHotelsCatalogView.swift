@@ -29,8 +29,24 @@ enum NuiteeCopy {
 enum NuiteeCity: String, CaseIterable {
     case makkah, madinah
     func title(_ lang: AppSettingsStore.Language) -> String {
-        self == .makkah ? NuiteeCopy.text("Мекка", "Makka", "Makkah", lang)
-            : NuiteeCopy.text("Медина", "Madina", "Madinah", lang)
+        L10n.city(rawValue, lang)
+    }
+}
+
+struct IumrahHotelCitySelector: View {
+    @Binding var city: String
+    @EnvironmentObject private var settings: AppSettingsStore
+
+    var body: some View {
+        let label = IumrahNavigationCopy.text(settings.language, "Город", "City", "Shahar", "Шаҳар",
+                                               "المدينة", "Şehir", "Kota", "Bandar")
+        Picker(label, selection: $city) {
+            ForEach(NuiteeCity.allCases, id: \.self) { option in
+                Text(option.title(settings.language)).tag(option.rawValue)
+            }
+        }
+        .pickerStyle(.segmented)
+        .accessibilityIdentifier("iumrah.hotels.city")
     }
 }
 
@@ -39,20 +55,24 @@ struct IumrahHotelStarsSelector: View {
     @EnvironmentObject private var settings: AppSettingsStore
 
     var body: some View {
-        let all = NuiteeCopy.text("Все", "Barchasi", "All", settings.language)
-        IumrahPillSelector<Int>(
-            options: (0...5).map { .init($0, $0 == 0 ? all : "\($0) ★") },
-            selection: stars, onSelect: { stars = $0 }
-        )
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(NuiteeCopy.text("Звёзды", "Yulduzlar", "Stars", settings.language))
+        let all = IumrahNavigationCopy.text(settings.language, "Все", "All", "Bari", "Бари",
+                                             "الكل", "Tümü", "Semua", "Semua")
+        let label = IumrahNavigationCopy.text(settings.language, "Звёзды", "Stars", "Yulduzlar", "Юлдузлар",
+                                                "النجوم", "Yıldızlar", "Bintang", "Bintang")
+        Picker(label, selection: $stars) {
+            Text(all).tag(0)
+            ForEach(1...5, id: \.self) { count in
+                Text("\(count)★").tag(count)
+            }
+        }
+        .pickerStyle(.segmented)
+        .accessibilityIdentifier("iumrah.hotels.stars")
     }
 }
 
 @MainActor
 final class NuiteeCatalogModel: ObservableObject {
-    @Published var hotels: [NuiteeHotel] = [] { didSet { revision &+= 1 } }
-    private(set) var revision = 0
+    @Published var hotels: [NuiteeHotel] = []
     @Published var sandbox = true
     @Published var catalogStale = false
     @Published var rateError: String?
@@ -62,9 +82,6 @@ final class NuiteeCatalogModel: ObservableObject {
     private var generation = UUID()
 
     @Published private(set) var nextOffset: Int?
-    @Published private(set) var total = 0
-    @Published private(set) var loadingMore = false
-    @Published private(set) var pageError = false
     private var activeKey = ""
     private var hasLoadedPage = false
 
@@ -74,7 +91,6 @@ final class NuiteeCatalogModel: ObservableObject {
     private var priceCache: [String: (Date, [String: NuiteeHotelService.PriceRow])] = [:]
     private var priceKey = ""
     @Published private(set) var pricesLoading = false
-    private var priceWorkGeneration: UUID?
 
 
     // Search identity is only dates, city and occupancy. Visual filters never own network work.
@@ -107,6 +123,7 @@ final class NuiteeCatalogModel: ObservableObject {
 
     func reload(city: NuiteeCity, checkin: Date, checkout: Date, adults: Int, childrenAges: [Int] = [], stars: Int = 0,
                 query: String = "", favorites: Set<String>? = nil, forceRefresh: Bool = false, language: String = "en") async {
+        guard favorites?.isEmpty != true else { return }
         rateLanguage = language
         let requestedKey = priceScope(city: city.rawValue, checkin: checkin, checkout: checkout, adults: adults, childrenAges: childrenAges)
         if activeKey == requestedKey, let work { await work.value; return }
@@ -129,13 +146,12 @@ final class NuiteeCatalogModel: ObservableObject {
                 hotels = Self.uniqueHotels(snapshot.1.hotels).map { hotel in
                     var row = hotel; row.minimumRate = nil; row.rateStatus = "not_requested"; return row
                 }
-                total = hotels.count; hasLoadedPage = true; busy = false
+                hasLoadedPage = true; busy = false
                 if let cached = priceCache[requestedKey], Date().timeIntervalSince(cached.0) < 300 {
                     merge(cached.1, requested: Set(hotels.map(\.id)), missingStatus: "not_requested")
                 }
-            } else { hotels = []; total = 0 }
+            } else { hotels = [] }
         }
-        nextOffset = nil; loadingMore = false; pageError = false
         pricesLoading = false
         let task = Task { [weak self] in
             guard let self else { return }
@@ -156,7 +172,7 @@ final class NuiteeCatalogModel: ObservableObject {
                     self.hotels = Self.uniqueHotels(saved.hotels).map { hotel in
                         var row = hotel; row.minimumRate = nil; row.rateStatus = "not_requested"; return row
                     }
-                    self.total = self.hotels.count; self.hasLoadedPage = true; self.busy = false
+                    self.hasLoadedPage = true; self.busy = false
                     self.sandbox = saved.sandbox; self.catalogStale = true
                 }
                 await self.restoreDisplayPrices(checkin: checkin, checkout: checkout, adults: adults, childrenAges: childrenAges, version: version)
@@ -188,17 +204,17 @@ final class NuiteeCatalogModel: ObservableObject {
                         row.rateStatus = old[hotel.id]?.rateStatus ?? "not_requested"
                         return row
                     }
-                    self.total = self.hotels.count; self.hasLoadedPage = true
+                    self.hasLoadedPage = true
                     if let cached = self.priceCache[requestedKey], Date().timeIntervalSince(cached.0) < 300 {
                         self.merge(cached.1, requested: Set(self.hotels.map(\.id)), missingStatus: "not_requested")
                     }
                 }
                 self.busy = false
                 await self.restoreDisplayPrices(checkin: checkin, checkout: checkout, adults: adults, childrenAges: childrenAges, version: version)
-                await self.hydrate(city: city, checkin: checkin, checkout: checkout, adults: adults, childrenAges: childrenAges, rows: Array(self.hotels.prefix(12)) + self.hotels.filter { self.visiblePriceIDs.contains($0.id) }, version: version, forceRefresh: forceRefresh)
+                await self.hydrate(city: city, checkin: checkin, checkout: checkout, adults: adults, childrenAges: childrenAges, rows: self.initialRateRows(favorites: favorites), version: version, forceRefresh: forceRefresh)
             } catch {
                 guard self.generation == version, !Task.isCancelled else { return }
-                if self.hasLoadedPage && !self.hotels.isEmpty { self.catalogStale = true; self.rateError = "HOTEL_CATALOG_UNAVAILABLE"; await self.hydrate(city: city, checkin: checkin, checkout: checkout, adults: adults, childrenAges: childrenAges, rows: Array(self.hotels.prefix(12)), version: version) }
+                if self.hasLoadedPage && !self.hotels.isEmpty { self.catalogStale = true; self.rateError = "HOTEL_CATALOG_UNAVAILABLE"; await self.hydrate(city: city, checkin: checkin, checkout: checkout, adults: adults, childrenAges: childrenAges, rows: self.initialRateRows(favorites: favorites), version: version) }
                 else { self.errorMessage = "HOTEL_CATALOG_UNAVAILABLE" }; self.hasLoadedPage = true
             }
         }
@@ -206,11 +222,21 @@ final class NuiteeCatalogModel: ObservableObject {
         await task.value
     }
 
-    func retryMissingPrices(city: NuiteeCity, checkin: Date, checkout: Date, adults: Int, childrenAges: [Int] = []) async {
+    /// The favorites screen uses city metadata but should never request
+    /// availability for unrelated hotels in the first supplier page.
+    private func initialRateRows(favorites: Set<String>?) -> [NuiteeHotel] {
+        let visible = Set(visiblePriceIDs)
+        let candidates = favorites.map { ids in hotels.filter { ids.contains($0.id) } } ?? hotels
+        return Array(candidates.prefix(12)) + candidates.dropFirst(12).filter { visible.contains($0.id) }
+    }
+
+    func retryMissingPrices(city: NuiteeCity, checkin: Date, checkout: Date, adults: Int,
+                            childrenAges: [Int] = [], favorites: Set<String>? = nil) async {
         guard !busy, work == nil, priceKey == priceScope(city: city.rawValue, checkin: checkin, checkout: checkout, adults: adults, childrenAges: childrenAges) else { return }
         let version = generation
-        let requested = Set(visiblePriceIDs + hotels.prefix(12).map(\.id))
-        let rows = hotels.filter { requested.contains($0.id) && ($0.minimumRate == nil || $0.rateStatus == "cached") && $0.rateStatus != "no_availability" }
+        let rows = initialRateRows(favorites: favorites).filter {
+            ($0.minimumRate == nil || $0.rateStatus == "cached") && $0.rateStatus != "no_availability"
+        }
         rateError = nil
         let task = Task { [weak self] in
             guard let self else { return }
@@ -349,9 +375,7 @@ final class NuiteeCatalogModel: ObservableObject {
     private func priceScope(city: String, checkin: Date, checkout: Date, adults: Int, childrenAges: [Int] = []) -> String {
         return "\(city)|\(NuiteeHotelService.dateText(checkin))|\(NuiteeHotelService.dateText(checkout))|\(adults)|\(childrenAges)"
     }
-    private func key(city: NuiteeCity, checkin: Date, checkout: Date, adults: Int, childrenAges: [Int] = [], stars: Int, query: String, favorites: Set<String>?) -> String {
-        "\(priceScope(city: city.rawValue, checkin: checkin, checkout: checkout, adults: adults, childrenAges: childrenAges))|\(stars)|\(query)|\(favorites?.sorted().joined(separator: ",") ?? "*")"
-    }
+
 
 }
 
@@ -384,7 +408,8 @@ struct NuiteeHotelsCatalogView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var lastLoadedDay: Date?
     @State private var opened: NuiteeHotel?
-    @State private var favorites: Set<String> = Set(UserDefaults.standard.stringArray(forKey: "iumrah.nuitee.favorites.v1") ?? [])
+    private var favorites: Set<String> { IumrahHotelFavorites.shared.ids }
+    private var emptyFavorites: Bool { favoritesOnly && favorites.isEmpty }
 
     init(refreshSignal: Int, initialHotelQuery: String = "", searchOverride: IumrahHotelTabSearch? = nil,
          showsSearchControls: Bool = true, model: NuiteeCatalogModel? = nil, favoritesOnly: Bool = false, onManualRoom: ((LocalJourneyRoom) -> Void)? = nil) {
@@ -411,12 +436,16 @@ struct NuiteeHotelsCatalogView: View {
 
     private var checkout: Date { Calendar.current.date(byAdding: .day, value: nights, to: checkin) ?? checkin }
     private var reloadIdentity: String {
-        [city.rawValue, String(checkin.timeIntervalSince1970), String(nights), String(adults), String(describing: childrenAges), String(homeSearchRevision), String(refreshSignal)].joined(separator: ":")
+        if emptyFavorites { return "favorites.empty" }
+        return [city.rawValue, String(checkin.timeIntervalSince1970), String(nights), String(adults), String(describing: childrenAges), String(homeSearchRevision), String(refreshSignal)].joined(separator: ":")
     }
     private var normalizedQuery: String { hotelQuery.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     var body: some View {
-        let matches = model.matches(city: city, checkin: checkin, checkout: checkout, adults: adults, childrenAges: childrenAges, stars: stars, query: normalizedQuery, favorites: favoritesOnly ? favorites : nil) ? model.visibleHotels(stars: stars, query: normalizedQuery, favorites: favoritesOnly ? favorites : nil) : []
+        let saved = favoritesOnly ? favorites : nil
+        let loaded = model.matches(city: city, checkin: checkin, checkout: checkout, adults: adults,
+                                   childrenAges: childrenAges, stars: stars, query: normalizedQuery, favorites: saved)
+        let matches = loaded ? model.visibleHotels(stars: stars, query: normalizedQuery, favorites: saved) : []
         LazyVStack(alignment: .leading, spacing: IumrahDiscoveryLayout.resultSpacing) {
             if showsSearchControls {
             IumrahGraphiteSearchSurface(
@@ -484,20 +513,21 @@ struct NuiteeHotelsCatalogView: View {
                 }
             }
 
-            IumrahPillSelector<NuiteeCity>(
-                options: NuiteeCity.allCases.map { .init($0, $0.title(settings.language)) },
-                selection: city, onSelect: { city = $0 }
-            )
-            .accessibilityElement(children: .contain)
-            .accessibilityLabel(NuiteeCopy.text("Город", "Shahar", "City", settings.language))
+            IumrahHotelCitySelector(city: Binding(
+                get: { city.rawValue },
+                set: { if let selection = NuiteeCity(rawValue: $0) { city = selection } }
+            ))
             .onChange(of: city) { _, _ in stars = 0; hotelQuery = "" }
-
-
             }
 
             IumrahHotelStarsSelector(stars: $stars)
 
-            if (model.busy && model.hotels.isEmpty) || !model.matches(city: city, checkin: checkin, checkout: checkout, adults: adults, childrenAges: childrenAges, stars: stars, query: normalizedQuery, favorites: favoritesOnly ? favorites : nil) {
+            if emptyFavorites {
+                IumrahDiscoveryStatus(kind: .empty,
+                    title: NuiteeCopy.text("Пока нет избранных отелей", "Hali sevimli mehmonxonalar yo‘q", "No saved hotels yet", settings.language),
+                    detail: NuiteeCopy.text("Нажмите на сердце на фотографии отеля, чтобы сохранить его здесь.", "Mehmonxonani saqlash uchun suratdagi yurakchani bosing.", "Tap the heart on a hotel photo to save it here.", settings.language),
+                    symbol: "heart")
+            } else if (model.busy && model.hotels.isEmpty) || !loaded {
                 IumrahDiscoveryStatus(kind: .loading, title: NuiteeCopy.text("Загружаем отели", "Mehmonxonalar yuklanmoqda", "Loading hotels", settings.language))
             } else if model.errorMessage != nil {
                 IumrahDiscoveryStatus(kind: .failed,
@@ -522,7 +552,7 @@ struct NuiteeHotelsCatalogView: View {
                     HStack {
                         Text(NuiteeCopy.text("Не удалось проверить наличие", "Mavjudlikni tekshirib bo‘lmadi", "Could not check availability", settings.language)).font(.footnote).foregroundStyle(.secondary)
                         Spacer()
-                        Button(NuiteeCopy.text("Повторить", "Qayta", "Retry", settings.language)) { Task { await model.retryMissingPrices(city: city, checkin: checkin, checkout: checkout, adults: adults, childrenAges: childrenAges) } }.font(.footnote.weight(.semibold)).tint(.primary).disabled(model.pricesLoading)
+                        Button(NuiteeCopy.text("Повторить", "Qayta", "Retry", settings.language)) { Task { await model.retryMissingPrices(city: city, checkin: checkin, checkout: checkout, adults: adults, childrenAges: childrenAges, favorites: favoritesOnly ? favorites : nil) } }.font(.footnote.weight(.semibold)).tint(.primary).disabled(model.pricesLoading)
                     }
                 }
                 HStack {
@@ -536,9 +566,9 @@ struct NuiteeHotelsCatalogView: View {
                 Group {
                     ForEach(matches) { hotel in
                         NuiteeHotelListingCard(
-                            hotel: hotel, nights: nights, adults: adults, childrenCount: childrenAges.count, sandbox: model.sandbox,
+                            hotel: hotel, nights: nights, adults: adults, childrenCount: childrenAges.count,
                             favorite: favorites.contains(hotel.id),
-                            onOpen: { opened = hotel }, onFavorite: { toggleFavorite(hotel.id) }
+                            onOpen: { opened = hotel }, onFavorite: { IumrahHotelFavorites.shared.toggle(hotel.id) }
                         )
                         .task(id: reloadIdentity + "|" + hotel.id) {
                             await model.requestVisiblePrice(hotelID: hotel.id, city: city, checkin: checkin, checkout: checkout, adults: adults, childrenAges: childrenAges)
@@ -550,6 +580,7 @@ struct NuiteeHotelsCatalogView: View {
             }
         }
         .task(id: reloadIdentity) {
+            guard !emptyFavorites else { return }
             try? await Task.sleep(for: .milliseconds(250))
             guard !Task.isCancelled else { return }; await reload(forceRefresh: false)
         }
@@ -560,7 +591,6 @@ struct NuiteeHotelsCatalogView: View {
             if phase == .active { Task { await refreshIfNewDay() } }
         }
         .onAppear {
-            favorites = Set(UserDefaults.standard.stringArray(forKey: "iumrah.nuitee.favorites.v1") ?? [])
             consumeHomeSearch(searchOverride ?? chrome.requestedHotelTabSearch)
         }
         .onChange(of: searchOverride) { _, search in
@@ -621,19 +651,15 @@ struct NuiteeHotelsCatalogView: View {
         lastLoadedDay = Date()
         await model.reload(city: city, checkin: checkin, checkout: checkout, adults: adults, childrenAges: childrenAges, stars: stars, query: normalizedQuery, favorites: favoritesOnly ? favorites : nil, forceRefresh: forceRefresh, language: settings.language.hotelContentCode)
     }
-    private func toggleFavorite(_ id: String) {
-        if favorites.contains(id) { favorites.remove(id) } else { favorites.insert(id) }
-        UserDefaults.standard.set(Array(favorites), forKey: "iumrah.nuitee.favorites.v1")
-    }
 }
 
 struct NuiteeHotelListingCard: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     @EnvironmentObject private var settings: AppSettingsStore
     let hotel: NuiteeHotel
     let nights: Int
     let adults: Int
     var childrenCount: Int = 0
-    let sandbox: Bool
     let favorite: Bool
     let onOpen: () -> Void
     let onFavorite: () -> Void
@@ -656,62 +682,24 @@ struct NuiteeHotelListingCard: View {
         return "≈ " + distance + " " + NuiteeCopy.text("до мечети", "masjidgacha", "to mosque", settings.language)
     }
 
+    private var photoFraction: CGFloat { typeSize.isAccessibilitySize ? 0.28 : 0.36 }
+
     var body: some View {
+        // Both the collage and the heart use the same width, independent of
+        // title length and of rate updates. The text sets the card height.
+        let fraction = photoFraction
         Button(action: onOpen) {
-            VStack(alignment: .leading, spacing: 0) {
-                NuiteeHotelCollage(images: verifiedPhotoHotelID == hotel.id && !additionalPhotos.isEmpty ? additionalPhotos : Array(cataloguePhotos.prefix(3)))
-                    .frame(height: IumrahDiscoveryLayout.imageHeight)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: IumrahFoundation.Space.xs) {
-                    Text(hotel.name)
-                        .font(IumrahType.cardTitle)
-                        .fixedSize(horizontal: false, vertical: true)
-                    HStack(spacing: 7) {
-                        if hotel.roundedStars > 0 {
-                            Text(String(repeating: "★", count: hotel.roundedStars))
-                                .font(.caption.weight(.bold))
-                                .foregroundStyle(Color.primary)
-                        } else { Text(NuiteeCopy.text("Без категории", "Toifasi ko‘rsatilmagan", "Unrated", settings.language)).font(.caption2).foregroundStyle(.secondary) }
-                        // A score with zero reviews (e.g. "10.0" on every unrated apartment)
-                        // looks fabricated. Show it only with at least one review, plus the count.
-                        if let rating = hotel.rating, rating.isFinite, rating > 0,
-                           let reviewCount = hotel.reviewCount, reviewCount > 0 {
-                            Text(String(format: "%.1f", rating) + " (\(reviewCount))")
-                                .font(.caption).foregroundStyle(.secondary)
-                        }
-                    }
-                    Label(catalogueDistance ?? L10n.city(hotel.city, settings.language), systemImage: "mappin.and.ellipse")
-                        .font(.caption).foregroundStyle(.secondary)
-                    if let rate = hotel.minimumRate, rate.currency.uppercased() == "USD", rate.price.isFinite, rate.price > 0 {
-                        Text(hotel.rateStatus == "cached" || rate.verifiedAt.map({ Date().timeIntervalSince($0) >= 300 }) == true ? NuiteeCopy.text("Последняя цена", "Oxirgi narx", "Last price", settings.language) : NuiteeCopy.text("От", "Dan", "From", settings.language)).font(.caption2).foregroundStyle(.secondary)
-                        Text(NuiteeHotelService.usd(rate.price))
-                            .font(.title2.bold()).monospacedDigit()
-                            .fixedSize(horizontal: false, vertical: true)
-                        Text("\(nights) " + NuiteeCopy.text("ночь · 1 номер · ", "tun · 1 xona · ", "nights · 1 room · ", settings.language) + "\(adults + childrenCount) " + NuiteeCopy.text("гостя", "mehmon", "guests", settings.language))
-                            .font(.caption2).foregroundStyle(.secondary)
-                    } else {
-                        if hotel.rateStatus == nil || hotel.rateStatus == "not_requested" || hotel.rateStatus == "loading" {
-                            ProgressView().controlSize(.small).frame(width: 80, height: 16, alignment: .leading).accessibilityLabel(NuiteeCopy.text("Цена ещё не получена", "Narx hali olinmagan", "Price not yet received", settings.language))
-                        } else if hotel.rateStatus == "no_availability" {
-                            // Supplier explicitly answered: no offers for these dates/guests.
-                            // Same wording for sandbox and production keys; no "test" text in UI.
-                            Label(NuiteeCopy.text("Нет номеров на эти даты", "Bu sanalarga bo‘sh xona yo‘q", "No rooms for these dates", settings.language), systemImage: "calendar.badge.exclamationmark")
-                                .font(.caption.weight(.medium)).foregroundStyle(.secondary)
-                        } else if hotel.rateStatus == "not_returned" {
-                            Label(NuiteeCopy.text("Цена не получена", "Narx olinmadi", "Price not received", settings.language), systemImage: "arrow.clockwise")
-                                .font(.caption).foregroundStyle(.secondary)
-                        } else {
-                            Label(NuiteeCopy.text("Не удалось проверить наличие", "Mavjudlikni tekshirib bo‘lmadi", "Could not check availability", settings.language), systemImage: "exclamationmark.circle")
-                                .font(.caption).foregroundStyle(.secondary)
-                        }
-                    }
-                    HStack {
-                        Spacer()
-                        Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.secondary).accessibilityHidden(true)
-                    }
+            HStack(spacing: 0) {
+                Color.clear.containerRelativeFrame(.horizontal) { width, _ in
+                    Self.columnWidth(width, fraction: fraction)
                 }
-                .padding(IumrahDesign.cardPadding)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                listingDetails
+            }
+            .overlay(alignment: .leading) {
+                NuiteeHotelCollage(images: photos)
+                    .containerRelativeFrame(.horizontal) { width, _ in
+                        Self.columnWidth(width, fraction: fraction)
+                    }
             }
             .foregroundStyle(Color.iumrahInk)
             .modifier(IumrahSearchCardSurface())
@@ -719,79 +707,218 @@ struct NuiteeHotelListingCard: View {
         }
         .buttonStyle(.plain)
         .accessibilityHint(NuiteeCopy.text("Открыть отель", "Mehmonxonani ochish", "Open hotel", settings.language))
-        .overlay(alignment: .topTrailing) {
-            HStack(spacing: IumrahFoundation.Space.xs) {
-                IumrahIconButton(systemName: favorite ? "heart.fill" : "heart", foreground: .white,
-                    accessibilityLabel: favorite ? NuiteeCopy.text("Удалить из избранного", "Saqlanganlardan olib tashlash", "Remove from favorites", settings.language) : NuiteeCopy.text("В избранное", "Saqlash", "Save to favorites", settings.language),
-                    action: onFavorite)
-                    .accessibilityAddTraits(favorite ? .isSelected : [])
-                ShareLink(item: hotel.name + " — " + (hotel.address ?? hotel.city)) {
-                    Image(systemName: "square.and.arrow.up").font(.system(size: 17, weight: .semibold))
-                        .foregroundStyle(.white).frame(width: 44, height: 44)
-                        .iumrahControlSurface(in: Circle())
+        .contextMenu {
+            ShareLink(item: hotel.name + " — " + (hotel.address ?? hotel.city)) {
+                Label(NuiteeCopy.text("Поделиться", "Ulashish", "Share", settings.language), systemImage: "square.and.arrow.up")
+            }
+        }
+        .overlay(alignment: .topLeading) {
+            Button(action: onFavorite) {
+                Image(systemName: favorite ? "heart.fill" : "heart")
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(favorite ? Color.red : Color.primary)
+            }
+            .iumrahCircularGlassButton()
+            .accessibilityLabel(favorite
+                ? NuiteeCopy.text("Удалить из избранного", "Saqlanganlardan olib tashlash", "Remove from favorites", settings.language)
+                : NuiteeCopy.text("В избранное", "Saqlash", "Save to favorites", settings.language))
+            .accessibilityValue(hotel.name)
+            .accessibilityAddTraits(favorite ? .isSelected : [])
+            .sensoryFeedback(.selection, trigger: favorite)
+            .padding(IumrahFoundation.Space.xs)
+            .containerRelativeFrame(.horizontal, alignment: .trailing) { width, _ in
+                Self.columnWidth(width, fraction: fraction)
+            }
+        }
+        .task(id: hotel.id) { await preparePhotos() }
+    }
+
+    private nonisolated static func columnWidth(_ width: CGFloat, fraction: CGFloat) -> CGFloat {
+        let contentWidth = max(0, width - IumrahDesign.pagePadding * 2)
+        return min(196, (contentWidth * fraction).rounded())
+    }
+
+    private var listingDetails: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(hotel.name)
+                .font(.headline)
+                .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(catalogueDistance ?? L10n.city(hotel.city, settings.language))
+                .font(.subheadline)
+                .foregroundStyle(Color.iumrahMuted)
+                .fixedSize(horizontal: false, vertical: true)
+            if hotel.roundedStars > 0 {
+                Text(String(repeating: "★", count: hotel.roundedStars))
+                    .font(.caption.weight(.semibold))
+                    .accessibilityLabel("\(hotel.roundedStars) ★")
+            } else {
+                Text(NuiteeCopy.text("Без категории", "Toifasi ko‘rsatilmagan", "Unrated", settings.language))
+                    .font(.caption).foregroundStyle(Color.iumrahMuted)
+            }
+            if let rating = hotel.rating, rating.isFinite, rating > 0,
+               let reviewCount = hotel.reviewCount, reviewCount > 0 {
+                HStack(spacing: 6) {
+                    Text(String(format: "%.1f", rating))
+                        .font(.caption.bold()).monospacedDigit()
+                        .padding(.horizontal, 6).padding(.vertical, 3)
+                        .foregroundStyle(Color.iumrahJourneyGreen)
+                        .background(Color.iumrahJourneyGreen.opacity(0.12),
+                                    in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                    Text(reviewSummary(reviewCount))
+                        .font(.caption).foregroundStyle(Color.iumrahMuted)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(NuiteeCopy.text("Поделиться", "Ulashish", "Share", settings.language))
+                .accessibilityElement(children: .combine)
             }
-            .environment(\.colorScheme, .dark)
-            .padding(IumrahFoundation.Space.sm)
+            Spacer(minLength: 2)
+            priceInformation
+                .font(.caption)
+                .foregroundStyle(Color.iumrahMuted)
+                .multilineTextAlignment(.trailing)
+                .frame(maxWidth: .infinity, alignment: .trailing)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .task(id: hotel.id) {
-            // A card can reappear many times during scrolling. Do not restart
-            // several image requests each time it enters the visible window.
-            if verifiedPhotoHotelID == hotel.id,
-               let lastPhotoAttempt, Date().timeIntervalSince(lastPhotoAttempt) < 300 { return }
-            let existing = cataloguePhotos
-            var candidates = existing
-            if candidates.count < 3 {
-                let extra = await NuiteePreviewPhotoLoader.shared.photos(hotelID: hotel.id)
-                candidates = IumrahHotelPhotoIdentity.unique(existing + extra)
-            }
-            guard !Task.isCancelled else { return }
-            var result = await IumrahDistinctHotelPhotos.shared.select(candidates)
-            if result.count < 3 && existing.count >= 3 {
-                let extra = await NuiteePreviewPhotoLoader.shared.photos(hotelID: hotel.id)
-                result = await IumrahDistinctHotelPhotos.shared.select(result + extra + candidates)
-            }
-            guard !Task.isCancelled else { return }
-            // Publish only the final collage to avoid two visible photo swaps.
-            additionalPhotos = result.isEmpty ? Array(candidates.prefix(3)) : result
-            verifiedPhotoHotelID = hotel.id
-            lastPhotoAttempt = Date()
+        .padding(.leading, IumrahFoundation.Space.sm)
+        .padding(.trailing, IumrahDesign.cardPadding)
+        .padding(.vertical, IumrahFoundation.Space.md)
+        .frame(maxWidth: .infinity, minHeight: IumrahDiscoveryLayout.imageHeight,
+               alignment: .topLeading)
+    }
+
+    private func reviewSummary(_ count: Int) -> String {
+        IumrahNavigationCopy.text(settings.language,
+            "Отзывов: \(count)", "Reviews: \(count)", "Sharhlar: \(count)", "Шарҳлар: \(count)",
+            "التقييمات: \(count)", "Değerlendirmeler: \(count)", "Ulasan: \(count)", "Ulasan: \(count)")
+    }
+
+    private var staySummary: String {
+        let guests = adults + childrenCount
+        let ruNight: String
+        switch (nights % 100, nights % 10) {
+        case (11...14, _): ruNight = "ночей"
+        case (_, 1): ruNight = "ночь"
+        case (_, 2...4): ruNight = "ночи"
+        default: ruNight = "ночей"
         }
+        let enNight = nights == 1 ? "night" : "nights"
+        let enGuest = guests == 1 ? "guest" : "guests"
+        return IumrahNavigationCopy.text(settings.language,
+            "\(nights) \(ruNight) · 1 номер · \(guests) чел.",
+            "\(nights) \(enNight) · 1 room · \(guests) \(enGuest)",
+            "\(nights) tun · 1 xona · \(guests) kishi",
+            "\(nights) тун · 1 хона · \(guests) киши",
+            "الليالي \(nights) · غرفة واحدة · الضيوف \(guests)",
+            "\(nights) gece · 1 oda · \(guests) kişi",
+            "\(nights) malam · 1 kamar · \(guests) tamu",
+            "\(nights) malam · 1 bilik · \(guests) tetamu")
+    }
+
+    @ViewBuilder private var priceInformation: some View {
+        if let rate = hotel.minimumRate, rate.currency.uppercased() == "USD", rate.price.isFinite, rate.price > 0 {
+            let cached = hotel.rateStatus == "cached" || rate.verifiedAt.map { Date().timeIntervalSince($0) >= 300 } == true
+            let prefix = cached
+                ? NuiteeCopy.text("Последняя цена", "Oxirgi narx", "Last price", settings.language)
+                : NuiteeCopy.text("От", "Dan", "From", settings.language)
+            VStack(alignment: .trailing, spacing: 3) {
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .firstTextBaseline, spacing: 5) {
+                        Text(prefix)
+                        priceLabel(rate.price)
+                    }
+                    VStack(alignment: .trailing, spacing: 2) {
+                        Text(prefix)
+                        priceLabel(rate.price)
+                    }
+                }
+                Text(staySummary).font(.caption2)
+            }
+            .accessibilityElement(children: .combine)
+        } else if hotel.rateStatus == nil || hotel.rateStatus == "not_requested" || hotel.rateStatus == "loading" {
+            ProgressView().controlSize(.small)
+                .accessibilityLabel(NuiteeCopy.text("Цена ещё не получена", "Narx hali olinmagan", "Price not yet received", settings.language))
+        } else if hotel.rateStatus == "no_availability" {
+            Label(NuiteeCopy.text("Нет номеров на эти даты", "Bu sanalarga bo‘sh xona yo‘q", "No rooms for these dates", settings.language),
+                  systemImage: "calendar.badge.exclamationmark")
+        } else if hotel.rateStatus == "not_returned" {
+            Label(NuiteeCopy.text("Цена не получена", "Narx olinmadi", "Price not received", settings.language), systemImage: "arrow.clockwise")
+        } else {
+            Label(NuiteeCopy.text("Не удалось проверить наличие", "Mavjudlikni tekshirib bo‘lmadi", "Could not check availability", settings.language),
+                  systemImage: "exclamationmark.circle")
+        }
+    }
+
+    private func priceLabel(_ price: Double) -> some View {
+        Text(NuiteeHotelService.usd(price))
+            .font(.title3.bold()).monospacedDigit()
+            .foregroundStyle(Color.iumrahInk)
+    }
+
+    private var photos: [String] {
+        if verifiedPhotoHotelID == hotel.id, !additionalPhotos.isEmpty { return additionalPhotos }
+        // Only display the cover until distinct secondary images are verified.
+        let cover = hotel.previewImages?.first(where: { !$0.isEmpty }) ?? hotel.coverImageURL
+        return [cover].compactMap { $0 }
+    }
+
+    @MainActor private func preparePhotos() async {
+        // A card can reappear many times during scrolling. Do not restart
+        // several image requests each time it enters the visible window.
+        if verifiedPhotoHotelID == hotel.id,
+           let lastPhotoAttempt, Date().timeIntervalSince(lastPhotoAttempt) < 300 { return }
+        guard !Task.isCancelled else { return }
+        let existing = cataloguePhotos
+        var candidates = existing
+        if candidates.count < 3 {
+            let extra = await NuiteePreviewPhotoLoader.shared.photos(hotelID: hotel.id)
+            candidates = IumrahHotelPhotoIdentity.unique(existing + extra)
+        }
+        guard !Task.isCancelled else { return }
+        var result = await IumrahDistinctHotelPhotos.shared.select(candidates)
+        guard !Task.isCancelled else { return }
+        if result.count < 3 && existing.count >= 3 {
+            let extra = await NuiteePreviewPhotoLoader.shared.photos(hotelID: hotel.id)
+            guard !Task.isCancelled else { return }
+            result = await IumrahDistinctHotelPhotos.shared.select(result + extra + candidates)
+        }
+        guard !Task.isCancelled else { return }
+        // Publish only the final collage to avoid two visible photo swaps.
+        additionalPhotos = result.isEmpty ? Array(candidates.prefix(1)) : result
+        verifiedPhotoHotelID = hotel.id
+        lastPhotoAttempt = Date()
     }
 }
 
 private struct NuiteeHotelCollage: View {
     let images: [String]
+
     var body: some View {
         GeometryReader { box in
-            if images.count < 2 {
-                HotelCachedImage(rawURL: images.first, thumbnailPixelDimension: 512)
-                    .frame(width: box.size.width, height: box.size.height)
-                    .clipped()
-            } else if images.count == 2 {
-                VStack(spacing: 3) {
-                    HotelCachedImage(rawURL: images[0], thumbnailPixelDimension: 512)
-                        .frame(height: box.size.height * 0.64)
-                        .clipped()
-                    HotelCachedImage(rawURL: images[1], thumbnailPixelDimension: 512)
-                        .frame(height: box.size.height * 0.36 - 3)
-                        .clipped()
-                }
-            } else {
             let gap: CGFloat = 3
-            let upper = box.size.height * 0.64
-            VStack(spacing: gap) {
-                HotelCachedImage(rawURL: images.first, thumbnailPixelDimension: 512).frame(height: upper).clipped()
-                HStack(spacing: gap) {
-                    HotelCachedImage(rawURL: images.count > 1 ? images[1] : nil, thumbnailPixelDimension: 512)
-                    HotelCachedImage(rawURL: images.count > 2 ? images[2] : nil, thumbnailPixelDimension: 512)
+            let secondaryHeight = max(0, (box.size.height - gap) / 3)
+            if images.count < 2 {
+                photo(images.first)
+            } else {
+                VStack(spacing: gap) {
+                    photo(images.first)
+                        .frame(height: secondaryHeight * 2)
+                    HStack(spacing: gap) {
+                        photo(images[1])
+                        if images.count > 2 { photo(images[2]) }
+                    }
+                    .frame(height: secondaryHeight)
                 }
-                .frame(height: max(0, box.size.height - upper - gap))
             }
-            }
-        }.clipped()
+        }
+        .clipped()
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    private func photo(_ rawURL: String?) -> some View {
+        // Match the pixel size used for deduplication so the existing image
+        // coordinator can reuse the same decoded thumbnail.
+        HotelCachedImage(rawURL: rawURL, thumbnailPixelDimension: 512)
     }
 }
 

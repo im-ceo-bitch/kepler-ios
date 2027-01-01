@@ -3,7 +3,7 @@ import SwiftUI
 import UIKit
 
 struct BookingsHomeView: View {
-    private enum DiscoveryDestination: Hashable { case find, saved, pastTrips }
+    private enum DiscoveryDestination: Hashable { case shortcut(IumrahTripShortcut), pastTrips }
     private enum BookingPanel: Int {
         case booking
         case status
@@ -163,15 +163,22 @@ struct BookingsHomeView: View {
             refreshError = nil
             deleteError = nil
             pendingDeleteID = nil
-            if discoveryDestination == .pastTrips { discoveryDestination = nil }
+            if discoveryDestination != .shortcut(.find) && discoveryDestination != .shortcut(.saved) {
+                discoveryDestination = nil
+            }
         }
         .onChange(of: snapshot.sessions.map(\.id)) { _, _ in
             openRequestedPackage()
         }
         .navigationDestination(item: $discoveryDestination) { destination in
             switch destination {
-            case .find: IumrahFindBookingView()
-            case .saved: SavedJourneysView()
+            case .shortcut(.find): IumrahFindBookingView()
+            case .shortcut(.saved): SavedJourneysView()
+            case .shortcut(.lovedOnes): IumrahFamilyCircleView()
+            case .shortcut(.airport):
+                IumrahAirportBoardScreen(bookingID: snapshot.selected?.id,
+                                         initialAirport: snapshot.selected == nil ? journey.trip.originCode : nil,
+                                         keepsTabBar: true)
             case .pastTrips: IumrahTripsHistoryView(initialScopePast: true)
             }
         }
@@ -286,42 +293,25 @@ struct BookingsHomeView: View {
     @ViewBuilder
     private func bookingControls(hasActiveBooking: Bool) -> some View {
         let language = settings.language
-        let find = IumrahNavigationCopy.text(language, "Найти бронь", "Find booking", "Bronni topish", "Бронни топиш",
-                                             "البحث عن حجز", "Rezervasyon bul", "Cari pesanan", "Cari tempahan")
-        let saved = IumrahNavigationCopy.saved(language)
+        let open: (IumrahTripShortcut) -> Void = { discoveryDestination = .shortcut($0) }
         if hasActiveBooking {
             IumrahHeaderPills(
-                labels: [
-                    localized("Статус брони", "Booking status", "Bron holati", "Брон ҳолати"),
-                    localized("Документы и оплата", "Documents & payment", "Hujjatlar va to‘lov", "Ҳужжатлар ва тўлов"),
-                    localized("Пакет Умры", "Umrah package", "Umra paketi", "Умра пакети"),
-                    localized("Расписание", "Schedule", "Jadval", "Жадвал"),
-                    find, saved
+                tripActions: [
+                    (localized("Статус брони", "Booking status", "Bron holati", "Брон ҳолати"), "suitcase"),
+                    (localized("Документы и оплата", "Documents & payment", "Hujjatlar va to‘lov", "Ҳужжатлар ва тўлов"), "doc.text"),
+                    (localized("Пакет Умры", "Umrah package", "Umra paketi", "Умра пакети"), "shippingbox"),
+                    (localized("Расписание", "Schedule", "Jadval", "Жадвал"), "calendar")
                 ],
-                symbols: ["suitcase", "doc.text", "shippingbox", "calendar", "magnifyingglass", "bookmark"],
-                selection: bookingPanel.rawValue
-            ) { index in
-                if let panel = BookingPanel(rawValue: index) {
-                    bookingPanel = panel
-                } else if index == 4 {
-                    discoveryDestination = .find
-                } else if index == 5 {
-                    discoveryDestination = .saved
-                }
-            }
+                language: language, selection: bookingPanel.rawValue,
+                onPrimary: { if let panel = BookingPanel(rawValue: $0) { bookingPanel = panel } },
+                onShortcut: open
+            )
         } else {
             IumrahHeaderPills(
-                labels: [IumrahNavigationCopy.text(language, "Создать", "Create", "Yaratish", "Яратиш",
-                    "إنشاء", "Oluştur", "Buat", "Cipta"), find, saved],
-                symbols: ["sparkles", "magnifyingglass", "bookmark"]
-            ) { index in
-                switch index {
-                case 0: startNewTrip()
-                case 1: discoveryDestination = .find
-                case 2: discoveryDestination = .saved
-                default: break
-                }
-            }
+                tripActions: [(IumrahNavigationCopy.text(language, "Создать", "Create", "Yaratish", "Яратиш",
+                    "إنشاء", "Oluştur", "Buat", "Cipta"), "sparkles")],
+                language: language, onPrimary: { _ in startNewTrip() }, onShortcut: open
+            )
         }
     }
 

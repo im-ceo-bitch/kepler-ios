@@ -68,6 +68,7 @@ final class AppChromeStore: ObservableObject {
 
     func navigate(to tab: AppTab) {
         requestedContextBookingID = nil
+        if tab == .hotels, requestedHotelsBoard == nil { requestedHotelsBoard = .hotels }
         requestedTab = tab
         if IumrahAdaptivePages.tabs(nil).contains(tab) { currentTab = tab }
         IumrahHaptics.selection()
@@ -105,6 +106,7 @@ final class AppChromeStore: ObservableObject {
         openConfigurator: Bool = false,
         configuratorDeepLink: HotelConfiguratorDeepLink? = nil
     ) {
+        requestedHotelsBoard = .hotels
         requestedHotelID = id
         requestedHotelConfiguratorID = openConfigurator ? id : nil
         requestedHotelConfiguratorDeepLink = openConfigurator
@@ -119,6 +121,22 @@ final class AppChromeStore: ObservableObject {
     func findHotels(_ search: IumrahHotelTabSearch) {
         requestedHotelTabSearch = search
         requestedHotelsBoard = .hotels
+        navigate(to: .hotels)
+    }
+
+    // Keep the original tab identity for existing hotel links. A direct tap
+    // on the second tab and the Home package shortcut share one catalogue.
+    func selectPackages() {
+        isGuidedUmrahSearch = false
+        requestedHotelTabSearch = nil
+        requestedManualFlightDirection = nil
+        requestedManualHotelCity = nil
+        requestedHotelsBoard = .packages
+        manualBoardRevision &+= 1
+    }
+
+    func openPackages() {
+        selectPackages()
         navigate(to: .hotels)
     }
 
@@ -146,6 +164,7 @@ final class AppChromeStore: ObservableObject {
     }
 
     func openPackage(id: String) {
+        selectPackages()
         requestedPackageID = id
         currentTab = .hotels
         requestedTab = .hotels

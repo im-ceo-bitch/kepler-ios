@@ -19,6 +19,7 @@ struct IumrahFlightResultCard: View {
     var selected = false
     var selectionAccent: Color = .primary
     var selectedSearchDay: String? = nil
+    var shelfHeight: CGFloat? = nil
     var onSelect: (() -> Void)? = nil
     static let standardHeight: CGFloat = 224
     @ScaledMetric(relativeTo: .body) private var cardHeight: CGFloat = 224
@@ -50,9 +51,13 @@ struct IumrahFlightResultCard: View {
                 HStack(spacing: 10) {
                     AirlineLogoView(airlineCode: airlineCode, size: 34)
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(airline).font(.headline).fixedSize(horizontal: false, vertical: true)
+                        Text(airline).font(.headline)
+                            .lineLimit(shelfHeight == nil ? nil : 2)
+                            .fixedSize(horizontal: false, vertical: true)
                         HStack(spacing: 6) {
-                            if let number { Text(number).font(IumrahType.bold(12, relativeTo: .caption)).monospacedDigit().fixedSize(horizontal: false, vertical: true) }
+                            if let number { Text(number).font(IumrahType.bold(12, relativeTo: .caption))
+                                .monospacedDigit().lineLimit(shelfHeight == nil ? nil : 1)
+                                .fixedSize(horizontal: false, vertical: true) }
                             Text(isAviasales ? tr("Авиабилет", "Flight", "Aviachipta", "Авиачипта") : "iumrah Direct")
                                 .font(IumrahType.regular(10, relativeTo: .caption2)).foregroundStyle(.secondary).lineLimit(1)
                         }
@@ -87,7 +92,10 @@ struct IumrahFlightResultCard: View {
                     }
                     Spacer(minLength: 6)
                     if let price = usablePrice {
-                        Text("$" + price.formatted(.number.precision(.fractionLength(0)))).font(IumrahType.sectionTitle).monospacedDigit().fixedSize(horizontal: false, vertical: true)
+                        Text("$" + price.formatted(.number.precision(.fractionLength(0)))).font(IumrahType.sectionTitle)
+                            .monospacedDigit().lineLimit(shelfHeight == nil ? nil : 1)
+                            .minimumScaleFactor(0.8).layoutPriority(1)
+                            .fixedSize(horizontal: false, vertical: true)
                     } else {
                         Text(tr("Подробнее", "Details", "Batafsil", "Батафсил")).font(IumrahType.bold(15)).lineLimit(1).minimumScaleFactor(0.7)
                     }
@@ -95,6 +103,7 @@ struct IumrahFlightResultCard: View {
             }
             .foregroundStyle(Color.primary)
             .frame(minHeight: max(Self.standardHeight, cardHeight) - 2 * IumrahDesign.cardPadding)
+            .frame(height: shelfHeight.map { $0 - 2 * IumrahDesign.cardPadding })
             .iumrahLiveInformationCard(selected: selected, selectionColor: selectionAccent, surface: IumrahFlightPalette.card)
         }.buttonStyle(.plain)
         .accessibilityHint(tr("Открыть рейс", "Open flight", "Reysni ochish", "Рейсни очиш"))

@@ -1,5 +1,21 @@
 import SwiftUI
 
+/// Shared by the results and the final action on each horizontal flight board.
+/// The route and price stack vertically at accessibility sizes.
+struct IumrahFlightShelfSize: DynamicProperty {
+    @ScaledMetric(relativeTo: .body) private var scaledHeight: CGFloat = 268
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var height: CGFloat {
+        let base = max(260, scaledHeight)
+        return typeSize.isAccessibilitySize ? base * 1.55 : base
+    }
+
+    func width(for viewport: CGFloat) -> CGFloat {
+        typeSize.isAccessibilitySize ? min(460, viewport) : min(330, viewport * 0.86)
+    }
+}
+
 /// Staff-published D1 catalogue only. Never calls the live flight discovery API.
 @MainActor final class IumrahPublishedCarouselCatalog: ObservableObject {
     static let shared = IumrahPublishedCarouselCatalog()
@@ -60,6 +76,7 @@ import SwiftUI
 struct IumrahPublishedFlightCarousel: View {
     @EnvironmentObject private var settings: AppSettingsStore
     @ObservedObject private var catalog = IumrahPublishedCarouselCatalog.shared
+    var shelf = IumrahFlightShelfSize()
     let trip: TripDraft
     let direction: Int
     var selected: LocalJourneyFlight?
@@ -82,8 +99,8 @@ struct IumrahPublishedFlightCarousel: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     LazyHStack(alignment: .top, spacing: 12) {
                         ForEach(flights) { flight in
-                            IumrahFlightResultCard(airline: flight.airline, airlineCode: flight.airlineCode, flightNumber: flight.flightNumber, origin: flight.origin, destination: flight.destination, departureAt: flight.departureAt, arrivalAt: flight.arrivalAt, duration: flight.durationMinutes, stops: flight.stops, price: flight.displayedPrice, isAviasales: false, isRoundTripFare: flight.publishedIsPair == true, selected: selected?.id == flight.id, selectionAccent: .primary, onSelect: { onSelect(flight) }, action: { onOpen(flight) })
-                                .containerRelativeFrame(.horizontal) { width, _ in min(330, width * 0.86) }
+                            IumrahFlightResultCard(airline: flight.airline, airlineCode: flight.airlineCode, flightNumber: flight.flightNumber, origin: flight.origin, destination: flight.destination, departureAt: flight.departureAt, arrivalAt: flight.arrivalAt, duration: flight.durationMinutes, stops: flight.stops, price: flight.displayedPrice, isAviasales: false, isRoundTripFare: flight.publishedIsPair == true, selected: selected?.id == flight.id, selectionAccent: .primary, shelfHeight: shelf.height, onSelect: { onSelect(flight) }, action: { onOpen(flight) })
+                                .containerRelativeFrame(.horizontal) { width, _ in shelf.width(for: width) }
                         }
                     }.scrollTargetLayout()
                 }.scrollTargetBehavior(.viewAligned)
@@ -348,7 +365,7 @@ struct IumrahAllPublishedFlightBoard: View {
     let onOpen: (LocalJourneyFlight) -> Void
     @State private var selectionError = false
     @State private var scrollID: String?
-    @ScaledMetric(relativeTo: .body) private var terminalHeight: CGFloat = 224
+    var shelf = IumrahFlightShelfSize()
 
     private func t(_ r: String, _ e: String, _ u: String, _ c: String) -> String { IumrahFlightCopy.text(settings.language, r, e, u, c) }
     private var title: String {
@@ -380,10 +397,10 @@ struct IumrahAllPublishedFlightBoard: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     LazyHStack(alignment: .top, spacing: 12) {
                         ForEach(flights) { flight in
-                            card(flight).containerRelativeFrame(.horizontal) { width, _ in min(330, width * 0.86) }.id(flight.id)
+                            card(flight).containerRelativeFrame(.horizontal) { width, _ in shelf.width(for: width) }.id(flight.id)
                         }
                         if let onAllFlights {
-                            terminalCard(onAllFlights).containerRelativeFrame(.horizontal) { width, _ in min(330, width * 0.86) }.id("all-tickets-\(direction ?? 0)")
+                            terminalCard(onAllFlights).containerRelativeFrame(.horizontal) { width, _ in shelf.width(for: width) }.id("all-tickets-\(direction ?? 0)")
                         }
                     }.scrollTargetLayout()
                 }.scrollTargetBehavior(.viewAligned)
@@ -415,7 +432,7 @@ struct IumrahAllPublishedFlightBoard: View {
                     .font(.system(.title2, design: .default, weight: .bold)).multilineTextAlignment(.center)
                 Text(t("Перейти к выбору рейсов", "Go to flight selection", "Reyslarni tanlashga o‘tish", "Рейсларни танлашга ўтиш"))
                     .font(.footnote).foregroundStyle(.white.opacity(0.7)).multilineTextAlignment(.center)
-            }.padding(16).frame(maxWidth: .infinity).frame(minHeight: max(IumrahFlightResultCard.standardHeight, terminalHeight))
+            }.padding(16).frame(maxWidth: .infinity).frame(height: shelf.height)
                 .foregroundStyle(.white).background(Color(white: 0.125), in: RoundedRectangle(cornerRadius: IumrahHomeCardGeometry.radius))
         }.buttonStyle(.plain).accessibilityIdentifier("iumrah.home.allTickets.\(direction ?? 0)")
     }
@@ -427,7 +444,7 @@ struct IumrahAllPublishedFlightBoard: View {
     }
 
     private func card(_ flight: LocalJourneyFlight) -> some View {
-        IumrahFlightResultCard(airline: flight.airline, airlineCode: flight.airlineCode, flightNumber: flight.flightNumber, origin: flight.origin, destination: flight.destination, departureAt: flight.departureAt, arrivalAt: flight.arrivalAt, duration: flight.durationMinutes, stops: flight.stops, price: flight.displayedPrice, isAviasales: false, isRoundTripFare: flight.publishedIsPair == true, selected: selection.outbound?.id == flight.id || selection.inbound?.id == flight.id, selectionAccent: .primary, onSelect: { select(flight) }, action: { onOpen(flight) })
+        IumrahFlightResultCard(airline: flight.airline, airlineCode: flight.airlineCode, flightNumber: flight.flightNumber, origin: flight.origin, destination: flight.destination, departureAt: flight.departureAt, arrivalAt: flight.arrivalAt, duration: flight.durationMinutes, stops: flight.stops, price: flight.displayedPrice, isAviasales: false, isRoundTripFare: flight.publishedIsPair == true, selected: selection.outbound?.id == flight.id || selection.inbound?.id == flight.id, selectionAccent: .primary, shelfHeight: horizontal ? shelf.height : nil, onSelect: { select(flight) }, action: { onOpen(flight) })
     }
 }
 

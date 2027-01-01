@@ -87,7 +87,7 @@ struct SidebarDestinationView: View {
         case .airport: IumrahAirportBoardScreen()
         case .family: IumrahFamilyCircleView()
         case .advisor: ScrollView { UmrahAdvisorHomeCard().padding(16) }.navigationTitle("Гид по умре")
-        case .activity: ScrollView { HomeWhyAndPreferencesSection(showsWhy: false).padding(16) }
+        case .activity: ScrollView { HomeActivityPreferences().padding(16) }
         case .language: IumrahLanguageSelectionSheet(currentLanguage: settings.language)
         case .appearance: IumrahAppearanceView()
         case .security: if account.isAuthenticated { IumrahAccountSecurityView() }
@@ -121,7 +121,11 @@ struct SidebarDrawerView: View {
                 header.padding(.bottom, 16)
                 if largeScreen {
                     OverlaySidebarRow("Главная", systemImage: "house") { navigate(.home) }
-                    OverlaySidebarRow("Отели", systemImage: "building.2") { navigate(.hotels) }
+                    OverlaySidebarRow(AppTab.hotels.title(for: settings.language), systemImage: AppTab.hotels.systemImage) {
+                        bookings.returnToActualJourney()
+                        chrome.closeSidebar()
+                        chrome.openPackages()
+                    }
                 }
                 OverlaySidebarRow("Мои поездки", systemImage: "suitcase", style: .primary, primaryWeight: .bold) { navigate(.booking) }
                 OverlaySidebarRow("Табло аэропорта", systemImage: "list.bullet.rectangle") { open(.airport) }

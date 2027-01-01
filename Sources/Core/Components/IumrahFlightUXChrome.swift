@@ -35,7 +35,7 @@ struct IumrahNoVerticalBounce: UIViewRepresentable {
     }
 }
 
-/// Shared opaque selection row. The accessibility layout keeps each option multiline.
+/// Single-choice controls always use a system picker. A menu accommodates accessibility text.
 struct IumrahPillSelector<Value: Hashable>: View {
     struct Option {
         let value: Value
@@ -53,37 +53,30 @@ struct IumrahPillSelector<Value: Hashable>: View {
     let onSelect: (Value) -> Void
     var height: CGFloat = IumrahFoundation.Size.navigationCapsuleHeight
     @Environment(\.dynamicTypeSize) private var typeSize
+    private var value: Binding<Value> {
+        Binding(get: { selection }, set: { next in
+            guard next != selection, options.contains(where: { $0.value == next && $0.enabled }) else { return }
+            onSelect(next)
+        })
+    }
+
+    private var picker: some View {
+        Picker(selection: value) {
+            ForEach(options, id: \.value) { option in
+                Text(option.title).tag(option.value).disabled(!option.enabled)
+            }
+        } label: {
+            Text(options.map(\.title).joined(separator: ", "))
+        }
+        .labelsHidden()
+        .frame(maxWidth: .infinity, minHeight: height)
+    }
+
     var body: some View {
         if typeSize.isAccessibilitySize {
-            VStack(spacing: IumrahFoundation.Space.xs) {
-                ForEach(options.indices, id: \.self) { index in
-                    let option = options[index]
-                    Button {
-                        guard option.enabled else { return }
-                        IumrahHaptics.selection()
-                        onSelect(option.value)
-                    } label: {
-                        IumrahDiscoveryChoiceLabel(title: option.title, selected: selection == option.value)
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(!option.enabled)
-                    .opacity(option.enabled ? 1 : 0.45)
-                    .accessibilityAddTraits(selection == option.value ? .isSelected : [])
-                }
-            }
+            picker.pickerStyle(.menu)
         } else {
-            IumrahHeaderPills(
-                labels: options.map(\.title),
-                symbols: [],
-                selection: options.firstIndex { $0.value == selection },
-                enabled: options.map(\.enabled),
-                textOnly: true,
-                horizontalInset: 0
-            ) { index in
-                guard options.indices.contains(index), options[index].enabled else { return }
-                onSelect(options[index].value)
-            }
-            .frame(minHeight: max(height, IumrahFoundation.Size.minimumTapTarget))
+            picker.pickerStyle(.segmented)
         }
     }
 }
@@ -98,9 +91,13 @@ struct IumrahHeaderButton: View {
     let action: () -> Void
 
     var body: some View {
-        IumrahIconButton(systemName: systemName,
-            size: Self.diameter, fontSize: 18, foreground: .iumrahInk,
-            accessibilityLabel: accessibilityLabel, action: action)
+        Button(action: action) {
+            Image(systemName: systemName)
+                .font(.body.weight(.medium))
+                .foregroundStyle(Color.iumrahInk)
+        }
+        .iumrahCircularGlassButton()
+        .accessibilityLabel(accessibilityLabel)
     }
 }
 

@@ -8,7 +8,6 @@ struct SystemNotificationCard: View {
     @EnvironmentObject private var settings: AppSettingsStore
 
     private let cardCorner: CGFloat = IumrahHomeCardGeometry.radius
-    private let cardHeight: CGFloat = 184
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -99,8 +98,8 @@ struct SystemNotificationCard: View {
             .padding(18)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
-        .frame(maxWidth: .infinity)
-        .frame(height: cardHeight)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .clipShape(RoundedRectangle(cornerRadius: cardCorner, style: .continuous))
         .contentShape(RoundedRectangle(cornerRadius: cardCorner, style: .continuous))
         .onTapGesture(perform: onOpen)
         .accessibilityElement(children: .combine)

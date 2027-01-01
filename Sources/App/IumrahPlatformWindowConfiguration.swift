@@ -55,7 +55,7 @@ struct IumrahNavigationCommands: Commands {
         CommandMenu(localized("Navigate")) {
             Button(localized("Home")) { chrome.navigate(to: .home) }
                 .keyboardShortcut("1", modifiers: .command)
-            Button(localized("Hotels")) { chrome.navigate(to: .hotels) }
+            Button(AppTab.hotels.title(for: AppSettingsStore.Language(rawValue: languageRaw) ?? .english)) { chrome.openPackages() }
                 .keyboardShortcut("2", modifiers: .command)
             Button(localized("Trips")) { chrome.navigate(to: .booking) }
                 .keyboardShortcut("3", modifiers: .command)

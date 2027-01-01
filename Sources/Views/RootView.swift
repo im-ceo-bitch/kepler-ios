@@ -164,6 +164,7 @@ struct RootView: View {
             .sheet(isPresented: $familyFromPush) {
                 NavigationStack { IumrahFamilyCircleView().toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Закрыть") { familyFromPush = false } } } }
                     .environmentObject(account).environmentObject(bookings)
+                    .environmentObject(settings).environmentObject(chrome)
             }
             .onChange(of: account.bearerToken) { _, _ in familyFromPush = false }
             .onChange(of: adaptiveSnapshot?.presentation.isPreview) { _, preview in if preview == true {
@@ -761,7 +762,7 @@ struct RootView: View {
     private func telemetryName(for tab: AppTab) -> String {
         switch tab {
         case .home: return "home"
-        case .hotels: return "hotels"
+        case .hotels: return "packages"
         case .booking: return "bookings"
         case .care: return "care"
         case .account: return "account"
@@ -805,7 +806,9 @@ struct RootView: View {
     private var adaptiveTabSelection: Binding<AppTab> {
         Binding(get: { IumrahAdaptivePages.normalized(chrome.currentTab, phase: actualPhase) }, set: { tab in
             guard legacyDestination == nil, visibleTabs.contains(tab) else { return }
-            chrome.currentTab = tab; lastActualTab = tab
+            if tab == .hotels { chrome.selectPackages() }
+            chrome.currentTab = tab
+            lastActualTab = tab
         })
     }
 
@@ -813,11 +816,9 @@ struct RootView: View {
         chrome.closeSidebar()
         // Existing deep links, account and new-trip operations keep their
         // original destination. A hidden tab never gets inserted as a sixth tab.
-        let explicitHome = tab == .home && (chrome.shouldOpenUmrahPlan || chrome.homeActivityRequested || chrome.sidebarActivityRoute != nil)
         let explicitBooking = tab == .booking && (chrome.requestedBookingID != nil || chrome.shouldStartTripBuilder || chrome.shouldStartFlightFirstBuilder)
         let explicitCare = tab == .care && chrome.requestedChatBookingID != nil
-        let explicitHotel = tab == .hotels && (chrome.requestedHotelID != nil || chrome.requestedHotelsBoard != nil || chrome.requestedHotelTabSearch != nil || chrome.requestedPackageID != nil)
-        if IumrahAdaptivePages.usesLegacyDestination(tab, phase: actualPhase, explicit: explicitHome || explicitBooking || explicitCare || explicitHotel) {
+        if IumrahAdaptivePages.usesLegacyDestination(tab, phase: actualPhase, explicit: explicitBooking || explicitCare) {
             openLegacyPage(tab)
         } else {
             if legacyDestination != nil { legacyDestination = nil; legacyReturnTab = tab }
@@ -853,46 +854,29 @@ struct RootView: View {
         }
         .tint(Color.primary)
         .toolbar((chrome.isImmersiveMode || chrome.isInternalNavigationActive) ? .hidden : .visible, for: .tabBar)
-        // Keep five identities stable across phases. Reset private navigation when
-        // the account's selected booking changes; the selected tab is retained.
-        .id(IumrahAdaptiveRootIdentity(bookingID: adaptiveSnapshot?.actualBookingID, owner: account.iumrahID))
+        // A login changes every private route. Selecting a booking only
+        // resets booking-specific stacks, preserving the video and catalogue.
+        .id(account.iumrahID)
     }
 
     @ViewBuilder
     private func selectedTabScreen(for tab: AppTab) -> some View {
-        if actualPhase == .discovery || tab == .account {
-            legacyTabScreen(for: tab)
-        } else if let phase = actualPhase, let id = adaptiveSnapshot?.operationalBookingID,
-                  let page = IumrahAdaptivePages.definition(phase, tab) {
+        if (tab == .booking || tab == .care), let phase = actualPhase, phase != .discovery,
+           let id = adaptiveSnapshot?.operationalBookingID,
+           let page = IumrahAdaptivePages.definition(phase, tab) {
             tabScreen(for: tab) { IumrahAdaptivePageView(page: page, bookingID: id, openLegacy: openLegacyPage) }
+                .id(id)
         } else {
-            switch tab {
-            case .booking, .care, .account, .hotels: legacyTabScreen(for: tab)
-            default:
-                tabScreen(for: tab) {
-                    IumrahRootScrollingPage(onRefresh: { await retryJourneyState() }, scrollingRefresh: true) {
-                        EmptyView()
-                    } content: {
-                        VStack(spacing: 16) {
-                            Text("Данные поездки ещё не подтверждены. Проверьте соединение или выберите доступное бронирование из меню.")
-                                .font(.body).foregroundStyle(Color.iumrahMuted)
-                            Button("Обновить состояние") { Task { await retryJourneyState() } }.buttonStyle(IumrahPrimaryButtonStyle())
-                            Button("Связаться с поддержкой") { chrome.navigate(to: .care) }.buttonStyle(IumrahSecondaryButtonStyle())
-                        }.padding(.horizontal, IumrahDesign.pagePadding)
-                    }
-                }
-            }
+            // Unresolved, offline and inactive bookings are handled in Trips.
+            // Public roots must never wait on the result of session restoration.
+            legacyTabScreen(for: tab)
         }
-    }
-
-    private func retryJourneyState() async {
-        await bookings.refreshJourneyStatuses(restoringAccount: true)
     }
 
     @ViewBuilder
     private func legacyTabScreen(for tab: AppTab) -> some View {
         switch tab {
-        case .home: tabScreen(for: .home) { HomeDashboardView() }
+        case .home: tabScreen(for: .home) { HomeDashboardView(openLegacy: openLegacyPage) }
         case .hotels: tabScreen(for: .hotels) { HotelsHomeView() }
         case .booking: tabScreen(for: .booking) { BookingsHomeView() }
         case .care: tabScreen(for: .care) { CareHomeView() }
@@ -944,11 +928,6 @@ private struct IumrahLegacyPageRoute: Identifiable {
     let tab: AppTab
     let bookingID: String?
 }
-private struct IumrahAdaptiveRootIdentity: Hashable {
-    let bookingID: String?
-    let owner: String?
-}
-
 // Compatibility boundary for the launch wrapper. Keep the existing URL router
 // independent of the wrapper's concrete type (which changed after V30's base).
 private enum RootLaunchURLAdapter {

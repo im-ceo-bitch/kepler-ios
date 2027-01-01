@@ -3,7 +3,8 @@
 from pathlib import Path
 import subprocess, tempfile
 home=Path('Sources/Views/Home/HomeDashboardView.swift').read_text()
-assert home.index('.id("journey-search")') < home.index('publishedFlightSection\n') < home.index('SmartConfiguratorHomeCard(onOpen: startNewSmart)') < home.index('activeBookingCard(session)') < home.index('WhyIumrahCarousel(onPrimary:')
+assert home.index('.id("journey-search")') < home.index('publishedFlightSection\n') < home.index('WhyIumrahCarousel(onPrimary:') < home.index('HomeProductsSection(onOpenSmart: startNewSmart)')
+assert 'onJourneySelect: tripID.map' in home and 'IumrahAdaptivePageView(page: page, bookingID: id' in home
 assert home.count('publishedFlightSection\n') == 1
 assert 'direction: 0, onAllFlights: openOfficialFlights' in home and 'direction: 1, onAllFlights: openOfficialFlights' in home
 assert 'Продолжить к отелям' in home and 'showPublishedHotels = true' in home
@@ -17,7 +18,7 @@ end=source.index('\n}\n\nstruct IumrahAllPublishedFlightBoard',start)
 flatten=source[start:end]
 assert 'ForEach(flights)' in source and 'flightBoard(allPublished: true)' in source
 assert 'board.catalogComplete == true' in source
-assert 'flightsSelected: publishedSelection.canContinue(journey.trip), onContinue: continuePublishedFlights' in home
+assert 'flightsSelected: publishedSelection.canContinue(journey.trip), onContinue: continuePublishedFlights' in ' '.join(home.split())
 assert 'if flightsSelected { onContinue() } else { searchExpanded = false; findFlights() }' in home
 assert 'publishedSelectionRow' not in home
 assert 'store.prioritizedFlights(trip: journey.trip, direction: direction, other: other)' in source

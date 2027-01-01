@@ -22,6 +22,7 @@ struct IumrahAirportBoardScreen: View {
     var initialAirport: String? = nil
     var initialDirection: IumrahAirportBoardDirection? = nil
     var demo = false
+    var keepsTabBar = false
     @EnvironmentObject private var settings: AppSettingsStore
     @Environment(\.dynamicTypeSize) private var typeSize
     private func tr(_ ru: String, _ en: String, _ uz: String, _ cy: String) -> String {
@@ -127,9 +128,7 @@ struct IumrahAirportBoardScreen: View {
         .background(Color.iumrahPageBackground.ignoresSafeArea())
         .navigationTitle(IumrahNavigationCopy.airport(settings.language)).navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
-        .toolbar(.hidden, for: .tabBar)
-        .toolbarBackground(Color.iumrahPageBackground, for: .navigationBar)
-        .toolbarBackground(.visible, for: .navigationBar)
+        .toolbar(keepsTabBar ? .visible : .hidden, for: .tabBar)
         .onAppear { visible = true; initialize() }
         .onDisappear { visible = false; generation = UUID(); loading = false }
         .task(id: "\(airport)|\(scenePhase == .active)|\(visible)|\(initialized)") {
@@ -174,10 +173,11 @@ struct IumrahAirportBoardScreen: View {
 
     private var controls: some View {
         VStack(alignment: .leading, spacing: 12) {
-            IumrahPillSelector<IumrahAirportBoardDirection>(options: [
-                .init(.departure, tr("Вылеты", "Departures", "Uchishlar", "Учишлар")),
-                .init(.arrival, tr("Прилёты", "Arrivals", "Qo‘nishlar", "Қўнишлар"))
-            ], selection: direction, onSelect: { direction = $0 })
+            Picker(IumrahNavigationCopy.airport(settings.language), selection: $direction) {
+                Text(tr("Вылеты", "Departures", "Uchishlar", "Учишлар")).tag(IumrahAirportBoardDirection.departure)
+                Text(tr("Прилёты", "Arrivals", "Qo‘nishlar", "Қўнишлар")).tag(IumrahAirportBoardDirection.arrival)
+            }
+            .pickerStyle(.segmented)
             TextField(tr("Рейс, город или авиакомпания", "Flight, city or airline", "Reys, shahar yoki aviakompaniya", "Рейс, шаҳар ёки авиакомпания"), text: $query).autocorrectionDisabled().iumrahField(.search)
             HStack {
                 Button(tr("Фильтры", "Filters", "Filtrlar", "Фильтрлар")) { showFilters = true }.buttonStyle(IumrahSecondaryButtonStyle())

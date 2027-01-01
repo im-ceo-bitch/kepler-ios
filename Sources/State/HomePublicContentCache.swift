@@ -1,7 +1,7 @@
 import Foundation
 
-/// Public, non-sensitive discovery cache. Only reads existing published offers
-/// and catalogue metadata; never requests a package generation or live rate scan.
+/// Coalesce published package reads across the client. Hotel results and rates
+/// have a separate lifecycle in NuiteeCatalogModel.
 @MainActor
 final class HomePublicContentCache {
     static let shared = HomePublicContentCache()
@@ -11,11 +11,8 @@ final class HomePublicContentCache {
         let failed: Bool
     }
     private struct PackageEntry { let validUntil: Date; let result: PackageResult }
-    private struct HotelEntry { let date: Date; let value: NuiteeHotelListEnvelope? }
     private var packageEntries: [String: PackageEntry] = [:]
     private var packageTasks: [String: Task<PackageResult, Never>] = [:]
-    private var hotelEntries: [String: HotelEntry] = [:]
-    private var hotelTasks: [String: Task<NuiteeHotelListEnvelope?, Never>] = [:]
 
     func packages(origin: String, force: Bool = false) async -> PackageResult {
         let key = origin.uppercased()
@@ -50,27 +47,5 @@ final class HomePublicContentCache {
 
     private static func page(mode: String, origin: String) async -> StorefrontServerPackagesPage? {
         try? await HotelStorefrontService().serverPackagesPage(mode: mode, origin: origin)
-    }
-
-    func hotels(city: String, checkin: Date, nights: Int, adults: Int) async -> NuiteeHotelListEnvelope? {
-        let checkout = Calendar.current.date(byAdding: .day, value: nights, to: checkin) ?? checkin
-        let key = [city, SmartConfiguratorPreferences.key(checkin), SmartConfiguratorPreferences.key(checkout), String(adults)].joined(separator: "-")
-        if let entry = hotelEntries[key], Date().timeIntervalSince(entry.date) < 900 { return entry.value }
-        if let task = hotelTasks[key] { return await task.value }
-        let task = Task { @MainActor () -> NuiteeHotelListEnvelope? in
-            defer { hotelTasks[key] = nil }
-            let service = NuiteeHotelService()
-            let rates = await service.cachedHotels(city: city, checkin: checkin, checkout: checkout, adults: adults)
-            let catalogue = await service.cachedHotels(city: city, checkin: checkin, checkout: checkout, adults: adults, catalogOnly: true)
-            var result = rates ?? catalogue
-            if result == nil {
-                result = try? await service.hotels(city: city, checkin: checkin, checkout: checkout, adults: adults, catalogOnly: true, smartTimeout: true)
-            }
-            if hotelEntries.count >= 8 { hotelEntries.removeAll() }
-            hotelEntries[key] = .init(date: Date(), value: result)
-            return result
-        }
-        hotelTasks[key] = task
-        return await task.value
     }
 }

@@ -9,13 +9,15 @@ a = (r/'AppShell/IumrahAccountView.swift').read_text()
 p = (r/'Views/Home/HomePersonalizationSections.swift').read_text()
 checks = {}
 home = h.split('private var marketingHome: some View {',1)[1].split('private var dashboardCopy:',1)[0]
-expected = ['IumrahHomeSearchForm(', 'IumrahFamilyEntryCard()', 'HomeAvailablePackagesSection(', 'publishedFlightSection','SmartConfiguratorHomeCard', 'activeBookingCard(session)', 'dashboardPlanningSection', 'dashboardServicesSection', 'homeIncludedServicesSection','HomeRecentActivitySection(', 'WhyIumrahCarousel(', 'IumrahHomeBrandFooter()']
+expected = ['HomeVideoCarousel(', 'IumrahHomeHeaderActions(', 'if journeySearchExpanded {\n                        IumrahHomeSearchForm(', 'publishedFlightSection', 'WhyIumrahCarousel(', 'HomeJourneyServicesSection()', 'HomeDestinationsSection(', 'SystemNotificationsCarouselView(', 'HomeProductsSection(', 'HomeRecentActivitySection(', 'IumrahHomeBrandFooter()']
 checks['Home follows agreed order'] = all(x in home for x in expected) and [home.index(x) for x in expected]==sorted(home.index(x) for x in expected)
 checks['Search and selected flights persist'] = all(x in h for x in ['IumrahHomeSearchForm(', 'IumrahAllPublishedFlightBoard(', 'publishedSelection.commit(', 'showPublishedHotels = true'])
 checks['Manual return retains direction'] = all('direction: '+str(i) in h for i in range(2))
 checks['Smart flow accessible'] = 'startNewSmart()' in h and 'SmartConfiguratorFlow(' in h
-checks['Included services open existing details'] = all(x in h for x in ['IumrahServicesView(initialService: kind)', 'IumrahServiceKind.visa, .flights, .hotels, .transfer, .guide, .ziyarat'])
-checks['Published offers only'] = 'HomeAvailablePackagesSection(' in h and 'struct HomeAvailablePackagesSection:' in p
+services = (r/'Views/Home/HomeJourneySections.swift').read_text()
+checks['Included services open existing details'] = all(x in services for x in ['IumrahServicesView(initialService: kind)', '.visa, .flights, .hotels, .transfer, .haramain, .guide, .ziyarat, .digital'])
+catalog = (r/'Views/Tabs/IumrahPackageCatalog.swift').read_text()
+checks['Published offers only in Packages'] = 'IumrahPackageCatalog(' in (r/'Views/Tabs/HotelsHomeView.swift').read_text() and 'IumrahDiscoveryPolicy.eligible' in catalog and 'HomeAvailablePackagesSection' not in h and 'IumrahPackageCatalog(' not in h
 checks['Home no background endless polling'] = 'while !Task.isCancelled {' not in h.split('var body: some View',1)[1].split('private var marketingHome:',1)[0]
 prefs = (r/'AppShell/IumrahAccountPreferences.swift').read_text()
 identity = (r/'AppShell/IumrahIdentityRevealComponents.swift').read_text()

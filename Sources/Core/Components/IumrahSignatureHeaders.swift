@@ -24,6 +24,7 @@ struct IumrahTabNavigationRow<Leading: View, Trailing: View>: View {
 }
 
 struct IumrahPrimaryHeaderBrandRow: View {
+    var openFavorites: (() -> Void)? = nil
     @EnvironmentObject private var chrome: AppChromeStore
     @EnvironmentObject private var settings: AppSettingsStore
     @Environment(\.iumrahNavigationChromeStyle) private var navigationChromeStyle
@@ -40,7 +41,14 @@ struct IumrahPrimaryHeaderBrandRow: View {
                 }
             }
         } trailing: {
-            notificationAction
+            if let openFavorites {
+                IumrahHeaderButton(systemName: "heart", accessibilityLabel: IumrahNavigationCopy.text(settings.language,
+                    "Избранные отели", "Saved hotels", "Saqlangan mehmonxonalar", "Сақланган меҳмонхоналар",
+                    "الفنادق المفضلة", "Favori oteller", "Hotel favorit", "Hotel kegemaran"), action: openFavorites)
+                    .accessibilityIdentifier("iumrah.hotels.favorites")
+            } else {
+                notificationAction
+            }
             if helpInHeader { IumrahSignatureHelpButton() }
         }
     }
@@ -80,7 +88,6 @@ struct IumrahHeaderPills: View {
     let symbols: [String]
     var selection: Int? = nil
     var enabled: [Bool] = []
-    var textOnly = false
     var horizontalInset: CGFloat = IumrahDesign.pagePadding
     let onSelect: (Int) -> Void
 
@@ -134,7 +141,7 @@ struct IumrahHeaderPills: View {
             onSelect(index)
         } label: {
             HStack(spacing: 8) {
-                if !textOnly, symbols.indices.contains(index) {
+                if symbols.indices.contains(index) {
                     Image(systemName: symbols[index])
                         .font(.system(size: 17, weight: .medium))
                         .accessibilityHidden(true)
@@ -179,23 +186,28 @@ struct IumrahHomeHeaderActions: View {
     let onHomeSelect: () -> Void
     let onFlightsSelect: () -> Void
     let onPackagesSelect: () -> Void
+    let onJourneySelect: (() -> Void)?
+
+    private var entries: [(title: String, icon: String, open: () -> Void)] {
+        let l = settings.language
+        var actions: [(String, String, () -> Void)] = []
+        if let onJourneySelect {
+            actions.append((IumrahNavigationCopy.text(l, "Моя поездка", "My trip", "Safarim", "Сафарим",
+                "رحلتي", "Seyahatim", "Perjalanan saya", "Perjalanan saya"), "suitcase", onJourneySelect))
+        }
+        actions.append((IumrahNavigationCopy.text(l, "Собрать умру", "Build Umrah", "Umra tuzish", "Умра тузиш",
+            "خطط للعمرة", "Umre planla", "Atur umrah", "Rancang umrah"), "sparkles", onHomeSelect))
+        actions.append((IumrahNavigationCopy.flights(l), "airplane", onFlightsSelect))
+        actions.append((AppTab.hotels.title(for: l), AppTab.hotels.systemImage, onPackagesSelect))
+        actions.append((L10n.text("tab_hotels", l), "bed.double", { chrome.openHotels(board: .hotels) }))
+        return actions
+    }
 
     var body: some View {
-        let l = settings.language
-        let labels = [
-            IumrahNavigationCopy.text(l, "Собрать умру", "Build Umrah", "Umra tuzish", "Умра тузиш", "خطط للعمرة", "Umre planla", "Atur umrah", "Rancang umrah"),
-            IumrahNavigationCopy.flights(l),
-            IumrahNavigationCopy.text(l, "Пакеты", "Packages", "Paketlar", "Пакетлар", "الباقات", "Paketler", "Paket", "Pakej"),
-            AppTab.hotels.title(for: l)
-        ]
-        IumrahHeaderPills(labels: labels, symbols: ["sparkles", "airplane", "suitcase", "bed.double"]) { index in
-            switch index {
-            case 0: onHomeSelect()
-            case 1: onFlightsSelect()
-            case 2: onPackagesSelect()
-            case 3: chrome.openHotels(board: .hotels)
-            default: break
-            }
+        let actions = entries
+        IumrahHeaderPills(labels: actions.map { $0.title }, symbols: actions.map { $0.icon }) { index in
+            guard actions.indices.contains(index) else { return }
+            actions[index].open()
         }
         .accessibilityIdentifier("iumrah.home.shortcuts")
     }
@@ -205,12 +217,12 @@ struct IumrahDiscoveryControls: View {
     @EnvironmentObject private var chrome: AppChromeStore
     @EnvironmentObject private var settings: AppSettingsStore
     @EnvironmentObject private var manual: IumrahManualJourneyStore
-    let selection: Int
+    let selection: Int?
 
     var body: some View {
         let l = settings.language
         let labels = [
-            IumrahNavigationCopy.create(l), AppTab.hotels.title(for: l),
+            IumrahNavigationCopy.create(l), L10n.text("tab_hotels", l),
             IumrahNavigationCopy.flights(l), IumrahNavigationCopy.transfer(l),
             IumrahNavigationCopy.team(l), IumrahNavigationCopy.myPackage(l) + (manual.componentCount > 0 ? " · \(manual.componentCount)" : "")
         ]

@@ -75,7 +75,7 @@ python3 - <<'PY'
 from pathlib import Path
 r=Path('Sources'); home=(r/'Views/Home/HomeDashboardView.swift').read_text(); b=(r/'Views/Home/IumrahBrandExperience.swift').read_text(); c=(r/'Views/Home/IumrahPublishedFlightCarousel.swift').read_text(); root=(r/'Views/RootView.swift').read_text(); chrome=(r/'Core/Components/IumrahSignatureChrome.swift').read_text(); hotels=(r/'Views/Tabs/HotelsHomeView.swift').read_text()
 checks={
-'home section ordering':home.index('publishedFlightSection\n')<home.index('HomeRecentActivitySection(resumeSmart:')<home.index('WhyIumrahCarousel(onPrimary:')<home.index('IumrahHomeBrandFooter()'),
+'home section ordering':home.index('publishedFlightSection\n')<home.index('WhyIumrahCarousel(onPrimary:')<home.index('HomeJourneyServicesSection()')<home.index('HomeProductsSection(')<home.index('HomeRecentActivitySection(resumeSmart:')<home.index('IumrahHomeBrandFooter()'),
 'opaque search surface':'.modifier(IumrahSearchCardSurface())' in chrome and 'Color.iumrahCardBackground' in chrome and 'AngularGradient' not in chrome,
 'independent departure and return boards': all(f'IumrahAllPublishedFlightBoard(selection: publishedSelection, horizontal: true, direction: {direction}' in home for direction in (0,1)) and 'publishedDirection =' not in home,
 'selected flights validated before opening hotels': 'if publishedSelection.canContinue(journey.trip)' in home and 'guard publishedSelection.commit(journey) else' in home and 'showPublishedHotels = true' in home,

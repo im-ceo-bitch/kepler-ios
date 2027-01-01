@@ -1,6 +1,7 @@
 import Foundation
 
 enum HotelsShowcaseBoard: String, CaseIterable, Identifiable {
+    case packages
     case hotels
     case flights
     case sundayClub

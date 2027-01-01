@@ -19,6 +19,7 @@ struct IumrahRootScrollingPage<Actions: View, Page: View>: View {
     private let scrollingRefresh: Bool
     private let showsNavigationControls: Bool
     private let fullBleedHeader: Bool
+    private let openFavorites: (() -> Void)?
 
     init(
         onRefresh: @escaping () async -> Void,
@@ -26,6 +27,7 @@ struct IumrahRootScrollingPage<Actions: View, Page: View>: View {
         scrollingRefresh: Bool = false,
         showsNavigationControls: Bool = true,
         fullBleedHeader: Bool = false,
+        openFavorites: (() -> Void)? = nil,
         @ViewBuilder header: () -> Actions,
         @ViewBuilder content: () -> Page
     ) {
@@ -34,6 +36,7 @@ struct IumrahRootScrollingPage<Actions: View, Page: View>: View {
         self.showsNavigationControls = showsNavigationControls
         self.fullBleedHeader = fullBleedHeader
         self.onRefresh = onRefresh
+        self.openFavorites = openFavorites
         self.actions = header()
         self.page = content()
     }
@@ -51,7 +54,7 @@ struct IumrahRootScrollingPage<Actions: View, Page: View>: View {
             enabled: helpContext != nil,
             explicitContext: helpContext.map { IumrahHelpContext(key: $0) },
             autoOnContextChange: true,
-            automaticallyPresent: !fullBleedHeader
+            automaticallyPresent: !fullBleedHeader, repeatOnReturn: false
         ))
     }
 
@@ -59,7 +62,7 @@ struct IumrahRootScrollingPage<Actions: View, Page: View>: View {
         ScrollView(showsIndicators: false) {
             VStack(spacing: IumrahDesign.pagePadding) {
                 VStack(spacing: 12) {
-                    if showsNavigationControls { IumrahPrimaryHeaderBrandRow() }
+                    if showsNavigationControls { IumrahPrimaryHeaderBrandRow(openFavorites: openFavorites) }
                     actions
                 }
                 .padding(.top, fullBleedHeader ? 0 : 10)

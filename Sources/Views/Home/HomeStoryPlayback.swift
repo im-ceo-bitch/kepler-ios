@@ -25,8 +25,8 @@ struct HomeStoryPlayback {
         return (index + step % count + count) % count
     }
 
-    static func height(viewport: CGFloat, topInset: CGFloat) -> CGFloat {
-        // The viewport excludes the status area and the native tab bar.
-        min(860, max(344, viewport * 0.83 + topInset))
+    static func height(viewport: CGFloat) -> CGFloat {
+        // Leave the same headroom for the shared title and actions on every story.
+        min(740, max(320, viewport * 0.65))
     }
 }

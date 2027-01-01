@@ -1,9 +1,13 @@
 import SwiftUI
 
-/// The panel belongs to a particular booking. Revealing a different trip
-/// must never briefly mount the previous trip’s itinerary or checkout.
+/// Inline content under the Trips header. The airport and family panels
+/// remain available even when a booking isn't required.
 enum IumrahTripPanel: Hashable, CaseIterable {
-    case status, package, schedule
+    case status, package, airport, lovedOnes, schedule
+
+    static func available(hasActiveBooking: Bool) -> [Self] {
+        hasActiveBooking ? [.status, .package, .airport, .lovedOnes, .schedule] : [.lovedOnes, .airport]
+    }
 
     func title(_ language: AppSettingsStore.Language) -> String {
         switch self {
@@ -13,6 +17,10 @@ enum IumrahTripPanel: Hashable, CaseIterable {
         case .package:
             return IumrahNavigationCopy.text(language, "Состав поездки", "Trip details", "Safar tarkibi", "Сафар таркиби",
                                              "تفاصيل الرحلة", "Seyahat içeriği", "Detail perjalanan", "Butiran perjalanan")
+        case .airport: return IumrahNavigationCopy.airport(language)
+        case .lovedOnes:
+            return IumrahNavigationCopy.text(language, "Близкие", "Loved ones", "Yaqinlar", "Яқинлар",
+                                             "الأحباء", "Yakınlar", "Orang terdekat", "Orang tersayang")
         case .schedule:
             return IumrahNavigationCopy.text(language, "Расписание", "Schedule", "Jadval", "Жадвал",
                                              "الجدول", "Program", "Jadwal", "Jadual")
@@ -21,28 +29,37 @@ enum IumrahTripPanel: Hashable, CaseIterable {
 
     var symbol: String {
         switch self {
-        case .status: return "list.bullet.circle"
+        case .status: return "clock"
         case .package: return "suitcase"
+        case .airport: return "airplane"
+        case .lovedOnes: return "person.2"
         case .schedule: return "calendar"
         }
     }
 }
 
 struct IumrahTripRoute: Equatable {
-    let id: String
+    // A nil id scopes the selection to the empty Trips screen.
+    let id: String?
     let panel: IumrahTripPanel
 
     func panel(for bookingID: String?) -> IumrahTripPanel {
-        id == bookingID ? panel : .status
+        guard id == bookingID, IumrahTripPanel.available(hasActiveBooking: id != nil).contains(panel) else {
+            return .status
+        }
+        return panel
+    }
+
+    /// Guests can tap the same service again to return to the empty state.
+    static func selecting(_ panel: IumrahTripPanel, bookingID: String?, current: IumrahTripPanel) -> Self? {
+        if bookingID == nil && current == panel { return nil }
+        return Self(id: bookingID, panel: panel)
     }
 }
 
+/// These two actions push independent flows. All other pills select panels.
 enum IumrahTripShortcut: Hashable {
-    case find, saved, lovedOnes, airport
-
-    static func available(hasActiveBooking: Bool) -> [Self] {
-        hasActiveBooking ? [.airport, .lovedOnes] : [.find, .saved, .lovedOnes, .airport]
-    }
+    case find, saved
 
     func title(_ language: AppSettingsStore.Language) -> String {
         switch self {
@@ -50,10 +67,6 @@ enum IumrahTripShortcut: Hashable {
             return IumrahNavigationCopy.text(language, "Найти бронь", "Find booking", "Bronni topish", "Бронни топиш",
                                              "البحث عن حجز", "Rezervasyon bul", "Cari pesanan", "Cari tempahan")
         case .saved: return IumrahNavigationCopy.saved(language)
-        case .lovedOnes:
-            return IumrahNavigationCopy.text(language, "Близкие", "Loved ones", "Yaqinlar", "Яқинлар",
-                                             "الأحباء", "Yakınlar", "Orang terdekat", "Orang tersayang")
-        case .airport: return IumrahNavigationCopy.airport(language)
         }
     }
 
@@ -61,8 +74,6 @@ enum IumrahTripShortcut: Hashable {
         switch self {
         case .find: return "magnifyingglass"
         case .saved: return "bookmark"
-        case .lovedOnes: return "person.2"
-        case .airport: return "list.bullet.rectangle"
         }
     }
 }
@@ -71,17 +82,17 @@ extension IumrahHeaderPills {
     init(hasActiveBooking: Bool, language: AppSettingsStore.Language,
          selection: IumrahTripPanel, onPanel: @escaping (IumrahTripPanel) -> Void,
          onShortcut: @escaping (IumrahTripShortcut) -> Void) {
-        let panels = hasActiveBooking ? IumrahTripPanel.allCases : []
-        let shortcuts = IumrahTripShortcut.available(hasActiveBooking: hasActiveBooking)
+        let shortcuts: [IumrahTripShortcut] = hasActiveBooking ? [] : [.find, .saved]
+        let panels = IumrahTripPanel.available(hasActiveBooking: hasActiveBooking)
         self.init(
-            labels: panels.map { $0.title(language) } + shortcuts.map { $0.title(language) },
-            symbols: panels.map(\.symbol) + shortcuts.map(\.symbol),
-            selection: panels.firstIndex(of: selection)
+            labels: shortcuts.map { $0.title(language) } + panels.map { $0.title(language) },
+            symbols: shortcuts.map(\.symbol) + panels.map(\.symbol),
+            selection: panels.firstIndex(of: selection).map { shortcuts.count + $0 }
         ) { index in
-            if panels.indices.contains(index) {
-                onPanel(panels[index])
-            } else if shortcuts.indices.contains(index - panels.count) {
-                onShortcut(shortcuts[index - panels.count])
+            if shortcuts.indices.contains(index) {
+                onShortcut(shortcuts[index])
+            } else if index >= shortcuts.count && panels.indices.contains(index - shortcuts.count) {
+                onPanel(panels[index - shortcuts.count])
             }
         }
     }

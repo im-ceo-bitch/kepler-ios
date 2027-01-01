@@ -1,12 +1,14 @@
 import SwiftUI
+import UIKit
 
-/// Only these roots own a system large title. The home and search screens
-/// still own their existing in-content navigation.
+/// All primary destinations use a single native navigation and scroll policy.
 enum IumrahNativeTab: Equatable {
-    case trips, support, account
+    case home, packages, trips, support, account
 
     init?(_ tab: AppTab?) {
         switch tab {
+        case .home: self = .home
+        case .hotels: self = .packages
         case .booking: self = .trips
         case .care: self = .support
         case .account: self = .account
@@ -16,6 +18,8 @@ enum IumrahNativeTab: Equatable {
 
     var tab: AppTab {
         switch self {
+        case .home: return .home
+        case .packages: return .hotels
         case .trips: return .booking
         case .support: return .care
         case .account: return .account
@@ -29,7 +33,9 @@ struct IumrahNativeTabPage<Actions: View, Content: View>: View {
     @Environment(\.iumrahNavigationChromeStyle) private var chromeStyle
     @Environment(\.iumrahObserverNavigation) private var observer
     @Environment(\.iumrahCloseTabCover) private var closeCover
-    @State private var awayFromTop = false
+    @Environment(\.colorScheme) private var pageScheme
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @State private var actionsHeight: CGFloat
     @State private var refreshing = false
 
     private let section: IumrahNativeTab
@@ -42,6 +48,8 @@ struct IumrahNativeTabPage<Actions: View, Content: View>: View {
          helpContext: String, @ViewBuilder header: () -> Actions,
          @ViewBuilder content: () -> Content) {
         self.section = section
+        let row: CGFloat = section == .account ? 0 : IumrahFoundation.Size.minimumTapTarget + IumrahFoundation.Space.xs
+        _actionsHeight = State(initialValue: row + IumrahFoundation.Space.md)
         self.onRefresh = onRefresh
         self.helpContext = helpContext
         self.header = header()
@@ -52,31 +60,34 @@ struct IumrahNativeTabPage<Actions: View, Content: View>: View {
         ScrollView(showsIndicators: false) {
             VStack(spacing: 0) {
                 header
-                    .environment(\.colorScheme, .dark)
                     .frame(maxWidth: .infinity)
                     .padding(.top, section == .account ? 0 : IumrahFoundation.Space.xs)
                     .padding(.bottom, IumrahFoundation.Space.md)
-                    .background { IumrahTabHeaderBackground() }
-                    .modifier(IumrahLegacyTabEdge(awayFromTop: $awayFromTop))
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { actionsHeight = $0 }
+                // Extend the page surface below short panels without changing their
+                // measured height, the scroll range or the refresh threshold.
                 VStack(spacing: IumrahDesign.pagePadding) { content }
                     .frame(maxWidth: .infinity, alignment: .top)
-                    .padding(.top, IumrahDesign.pagePadding)
+                    .padding(.top, section == .home ? 0 : IumrahDesign.pagePadding)
+                    .background(Color.iumrahPageBackground)
+                    .background(alignment: .bottom) {
+                        Color.iumrahPageBackground
+                            .containerRelativeFrame(.vertical)
+                            .alignmentGuide(.bottom) { size in size[.top] }
+                    }
+                    .environment(\.colorScheme, pageScheme)
             }
         }
-        .modifier(IumrahTabTopEdge(awayFromTop: $awayFromTop))
-        .scrollClipDisabled()
         .scrollDismissesKeyboard(.interactively)
         .scrollBounceBehavior(.always, axes: .vertical)
         .refreshable { await refresh() }
-        .background(Color.iumrahPageBackground.ignoresSafeArea())
+        .background(alignment: .top) {
+            IumrahTabHeaderBackground(actionsHeight: actionsHeight)
+        }
+        .background { IumrahNavigationAppearance(opaque: reduceTransparency) }
         .navigationTitle(section.tab.title(for: settings.language))
         .navigationBarTitleDisplayMode(.large)
-        // The system draws and collapses both title sizes. Only the bar
-        // changes material, independently of the user's content appearance.
         .toolbarColorScheme(.dark, for: .navigationBar)
-        .toolbarBackground(.visible, for: .navigationBar)
-        .toolbarBackground(awayFromTop ? AnyShapeStyle(Material.regular) : AnyShapeStyle(Color.black.opacity(0.04)),
-                           for: .navigationBar)
         .toolbar {
             if let closeCover {
                 ToolbarItem(placement: .cancellationAction) {
@@ -92,13 +103,18 @@ struct IumrahNativeTabPage<Actions: View, Content: View>: View {
             }
             if !observer {
                 ToolbarItem(placement: .topBarTrailing) { IumrahTabNotificationsButton() }
+                if #available(iOS 26.0, macCatalyst 26.0, *) {
+                    ToolbarSpacer(.fixed, placement: .topBarTrailing)
+                }
             }
             ToolbarItem(placement: .topBarTrailing) {
                 IumrahPageHelpButton(inSystemToolbar: true)
             }
         }
+        .environment(\.colorScheme, .dark)
         .modifier(IumrahHelpOverlayHost(enabled: true, explicitContext: IumrahHelpContext(key: helpContext),
-                                       autoOnContextChange: true, repeatOnReturn: false))
+                                       autoOnContextChange: false, automaticallyPresent: section != .home,
+                                       repeatOnReturn: false))
     }
 
     @MainActor private func refresh() async {
@@ -109,49 +125,101 @@ struct IumrahNativeTabPage<Actions: View, Content: View>: View {
     }
 }
 
-/// Draw only the artwork underneath the system chrome. The lower edge
-/// follows the actual action row, including wrapped labels and pull-to-refresh.
-/// No device-specific status bar, island or large-title heights.
+/// The artwork sits behind the entire scroll view. Only the native bar
+/// and the actual size of the action row define its expanded bounds.
 private struct IumrahTabHeaderBackground: View {
+    let actionsHeight: CGFloat
+
     var body: some View {
-        GeometryReader { proxy in
-            let top = max(0, proxy.frame(in: .global).minY)
-            Color.black
-                .overlay { IumrahTabMap() }
-                .frame(width: proxy.size.width, height: top + proxy.size.height)
-                .clipped()
-                .offset(y: -top)
-        }
-        .accessibilityHidden(true)
-        .allowsHitTesting(false)
+        Color.black
+            .ignoresSafeArea()
+            .overlay(alignment: .top) {
+                Color.clear
+                    .frame(height: actionsHeight)
+                    .background {
+                        Color.black
+                            .overlay { IumrahTabMap() }
+                            .ignoresSafeArea(edges: .top)
+                    }
+            }
+            .accessibilityHidden(true)
+            .allowsHitTesting(false)
     }
 }
 
-/// Publish only the edge transition, never a stream of pixel offsets.
-private struct IumrahTabTopEdge: ViewModifier {
-    @Binding var awayFromTop: Bool
+/// Configure just the owning root's navigation item. UIKit drives the
+/// scroll-edge transition, the large title and the interactive back gesture.
+/// No scroll callbacks, appearance proxy or simulated blur.
+private struct IumrahNavigationAppearance: UIViewControllerRepresentable {
+    let opaque: Bool
 
-    func body(content: Content) -> some View {
-        if #available(iOS 18.0, macCatalyst 18.0, *) {
-            content.onScrollGeometryChange(for: Bool.self) { geometry in
-                geometry.contentOffset.y + geometry.contentInsets.top > 2
-            } action: { _, moved in awayFromTop = moved }
-        } else {
-            content
-        }
+    func makeUIViewController(context: Context) -> Installer {
+        Installer()
     }
-}
 
-private struct IumrahLegacyTabEdge: ViewModifier {
-    @Binding var awayFromTop: Bool
+    func updateUIViewController(_ controller: Installer, context: Context) {
+        controller.apply(opaque: opaque)
+    }
 
-    func body(content: Content) -> some View {
-        if #available(iOS 18.0, macCatalyst 18.0, *) {
-            content
-        } else {
-            content.onGeometryChange(for: Bool.self) { geometry in
-                geometry.frame(in: .scrollView).minY < -2
-            } action: { moved in awayFromTop = moved }
+    final class Installer: UIViewController {
+        private var opaque = false
+        private weak var installedItem: UINavigationItem?
+
+        override func loadView() {
+            view = UIView(frame: .zero)
+            view.isUserInteractionEnabled = false
+            view.isAccessibilityElement = false
+            view.backgroundColor = .clear
+        }
+
+        override func didMove(toParent parent: UIViewController?) {
+            super.didMove(toParent: parent)
+            if parent != nil { apply(opaque: opaque) }
+        }
+
+        override func viewWillAppear(_ animated: Bool) {
+            super.viewWillAppear(animated)
+            apply(opaque: opaque)
+        }
+
+        override func viewDidAppear(_ animated: Bool) {
+            super.viewDidAppear(animated)
+            apply(opaque: opaque)
+        }
+
+        func apply(opaque: Bool) {
+            let changed = self.opaque != opaque
+            self.opaque = opaque
+            guard let navigation = navigationController else { return }
+            var owner = parent
+            while let current = owner, current.parent !== navigation { owner = current.parent }
+            guard let owner, owner === navigation.viewControllers.first else { return }
+            let item = owner.navigationItem
+            // A return from a pushed screen can restore the navigation item's
+            // default appearance. Leave an intact root style untouched.
+            let tint = UIColor.black.withAlphaComponent(opaque ? 1 : 0.82)
+            guard installedItem !== item || changed || item.standardAppearance?.backgroundColor != tint
+                    || item.scrollEdgeAppearance == nil else { return }
+
+            let edge = UINavigationBarAppearance()
+            edge.configureWithTransparentBackground()
+            edge.titleTextAttributes = [.foregroundColor: UIColor.white]
+            edge.largeTitleTextAttributes = [.foregroundColor: UIColor.white]
+            edge.shadowColor = .clear
+
+            let scrolled = UINavigationBarAppearance()
+            scrolled.configureWithTransparentBackground()
+            scrolled.titleTextAttributes = edge.titleTextAttributes
+            scrolled.largeTitleTextAttributes = edge.largeTitleTextAttributes
+            scrolled.shadowColor = .clear
+            scrolled.backgroundEffect = opaque ? nil : UIBlurEffect(style: .systemChromeMaterialDark)
+            scrolled.backgroundColor = tint
+
+            item.scrollEdgeAppearance = edge
+            item.compactScrollEdgeAppearance = edge
+            item.standardAppearance = scrolled
+            item.compactAppearance = scrolled
+            installedItem = item
         }
     }
 }

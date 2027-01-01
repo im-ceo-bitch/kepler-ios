@@ -6,7 +6,7 @@ root=Path(__file__).resolve().parents[1]
 def read(path):return (root/path).read_text()
 home=read('Sources/Views/Home/HomeDashboardView.swift'); layout=home.split('private var marketingHome:',1)[1].split('private var dashboardCopy:',1)[0]
 card=read('Sources/Views/Home/HomeStorefrontCarousel.swift'); smart=read('Sources/Views/SmartConfigurator/SmartConfiguratorFlow.swift').split('struct SmartConfiguratorHomeCard:',1)[1]; footer=read('Sources/Views/Home/IumrahHomeBrandFooter.swift'); recent=read('Sources/Views/Home/HomePersonalizationSections.swift'); sidebar=read('Sources/AppShell/SidebarDrawerView.swift'); why=read('Sources/Views/Home/IumrahBrandExperience.swift'); labels=read('Sources/Core/IumrahServiceLabels.swift')
-order=['HomeVideoCarousel(', 'IumrahHomeHeaderActions(', 'if journeySearchExpanded {\n                        IumrahHomeSearchForm(', 'publishedFlightSection', 'WhyIumrahCarousel(', 'HomeJourneyServicesSection()', 'HomeDestinationsSection(', 'SystemNotificationsCarouselView(', 'HomeProductsSection(', 'HomeRecentActivitySection(', 'IumrahHomeBrandFooter()']
+order=['IumrahHomeHeaderActions(', 'HomeVideoCarousel(', 'if journeySearchExpanded {\n                        IumrahHomeSearchForm(', 'publishedFlightSection', 'WhyIumrahCarousel(', 'HomeJourneyServicesSection()', 'HomeDestinationsSection(', 'SystemNotificationsCarouselView(', 'HomeProductsSection(', 'HomeRecentActivitySection(', 'IumrahHomeBrandFooter()']
 assert [layout.index(x) for x in order]==sorted(layout.index(x) for x in order)
 products=read('Sources/Views/Home/HomeJourneySections.swift').split('struct HomeProductsSection:',1)[1]
 assert layout.count('HomeProductsSection(')==1 and products.count('SmartConfiguratorHomeCard(')==1

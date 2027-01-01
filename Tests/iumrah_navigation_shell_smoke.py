@@ -67,7 +67,7 @@ assert 'onJourneySelect: tripID.map' in layout and 'if id == tripID' in home
 assert '.navigationDestination(item: $summaryID)' in home and '.onChange(of: tripID)' in home
 assert 'IumrahFamilyEntryCard()' not in home and 'IumrahAirportBoardScreen(' not in home
 assert 'HomeAvailablePackagesSection(' not in layout
-home_order = ['HomeVideoCarousel(', 'IumrahHomeHeaderActions(', '.id("journey-search")',
+home_order = ['IumrahHomeHeaderActions(', 'HomeVideoCarousel(', '.id("journey-search")',
               'WhyIumrahCarousel(', 'HomeJourneyServicesSection(', 'HomeDestinationsSection(',
               'HomeProductsSection(', 'HomeRecentActivitySection(', 'IumrahHomeBrandFooter(']
 assert [layout.index(x) for x in home_order] == sorted(layout.index(x) for x in home_order)
@@ -78,7 +78,7 @@ actions = header.split('struct IumrahHomeHeaderActions:',1)[1].split('struct Ium
 assert 'IumrahHeaderPills(' in actions and 'LazyVGrid' not in actions
 # Having a current trip inserts an optional first action. Its presence must
 # never shift the callbacks associated with the following four labels.
-action_order = ['"suitcase", onJourneySelect', '"sparkles", onHomeSelect', '"airplane", onFlightsSelect',
+action_order = ['"suitcase", local(onJourneySelect)', '"sparkles", local(onHomeSelect)', '"airplane", local(onFlightsSelect)',
                 'AppTab.hotels.title(for: l), AppTab.hotels.systemImage, onPackagesSelect',
                 'L10n.text("tab_hotels", l), "bed.double", { chrome.openHotels(board: .hotels) }']
 assert [actions.index(x) for x in action_order] == sorted(actions.index(x) for x in action_order)
@@ -90,14 +90,15 @@ assert 'IumrahHeaderPills(labels: quick.map' in adaptive and 'showsNavigationCon
 assert 'journeyFacts(session)' in adaptive and 'IumrahJourneyProgress(' in adaptive
 assert 'chrome.openSidebar()' in header and 'chrome.openNotifications()' in header and 'IumrahSignatureHelpButton()' in header
 trips = read('Sources/Views/Tabs/BookingsHomeView.swift')
-assert 'IumrahFamilyCircleView()' in trips and 'keepsTabBar: true' in trips
+assert 'IumrahFamilyCircleView(embedded: true)' in trips and 'IumrahAirportBoardScreen(' in trips and trips.count('embedded: true') >= 3
+assert 'case .shortcut(.airport)' not in trips and 'case .shortcut(.lovedOnes)' not in trips
 assert 'case .booking: tabScreen(for: .booking) { BookingsHomeView() }' in app
 assert 'chrome.openBooking(id: bookingID, panel: action == .schedule ? .schedule : .package)' in adaptive
 assert 'tripShortcut' not in adaptive and 'if page.tab != .booking { journeyActions }' in adaptive
 assert 'if action == .hotels {' in adaptive and 'destination = .hotels' in adaptive
 brand = header.split('struct IumrahPrimaryHeaderBrandRow:',1)[1].split('private var notificationAction:',1)[0]
-assert brand.index('if let openFavorites') < brand.index('IumrahHeaderButton(systemName: "heart"')
-assert brand.index('action: openFavorites') < brand.index('} else {') < brand.index('notificationAction')
+assert 'notificationAction' in brand and 'openFavorites' not in brand
+assert 'IumrahPrimaryHeaderBrandRow' not in read('Sources/Views/Home/HomeVideoCarousel.swift')
 assert 'IumrahHeaderButton(systemName: "questionmark"' in header
 button = read('Sources/Core/Components/IumrahFlightUXChrome.swift').split(
     'struct IumrahHeaderButton:',1)[1].split('struct IumrahNativeHeaderActionGroup',1)[0]
@@ -112,9 +113,9 @@ preview = read('Sources/AppShell/IumrahJourneyPreviewView.swift')
 for src in (scroll,header,preview,sidebar,read('Sources/AppShell/AppNavigationContainer.swift')):
     assert 'Color.iumrahSignatureBlack.ignoresSafeArea(edges: .top)' not in src
     assert 'Color.iumrahSignatureBlack.frame(height: 1)' not in src
-assert scroll.index('ScrollView(showsIndicators: false)') < scroll.index('IumrahPrimaryHeaderBrandRow(openFavorites: openFavorites)') < scroll.index('page.environment')
+assert scroll.index('ScrollView(showsIndicators: false)') < scroll.index('IumrahPrimaryHeaderBrandRow()') < scroll.index('content.environment')
 assert '.refreshable { await onRefresh() }' in scroll
-assert '.padding(.top, fullBleedHeader ? 0 : 10)' in scroll and '.padding(.horizontal, IumrahDesign.pagePadding)' in header
+assert '.padding(.top, 10)' in scroll and '.padding(.horizontal, IumrahDesign.pagePadding)' in header
 for src in (header, preview, scroll, adaptive):
     assert 'IumrahWorldDotsHeaderBackground' not in src and 'IumrahPrimaryTabHeader' not in src
     assert 'iumrahScrollingHeaderTop' not in src and '.ignoresSafeArea(.container, edges: .top)' not in src
@@ -174,10 +175,8 @@ for path in ['Sources/AppShell/IumrahTravelCompanionsView.swift', 'Sources/Views
     assert 'bookings.journeySessions(accountToken: account.bearerToken)' in read(path), path
 for path in ['Sources/Views/Tabs/HotelsHomeView.swift', 'Sources/Views/Tabs/CareHomeView.swift', 'Sources/Views/Tabs/BookingsHomeView.swift', 'Sources/Views/Home/HomeDashboardView.swift', 'Sources/AppShell/IumrahAccountView.swift']:
     root_source = read(path)
-    if path.endswith(('HomeDashboardView.swift','HotelsHomeView.swift')):
-        assert 'scrollingRefresh: true' in root_source and 'IumrahRootScrollingPage(' in root_source, path
-    else:
-        assert 'IumrahNativeTabPage(' in root_source and 'onRefresh:' in root_source, path
+    assert 'IumrahNativeTabPage(' in root_source and 'onRefresh:' in root_source, path
+    assert 'IumrahRootScrollingPage(' not in root_source, path
     for retired in ('IumrahPrimaryTabHeader', 'IumrahPrimaryTabScrollChrome', 'IumrahDiscoveryMasthead', 'IumrahDiscoveryLayout.searchOverlap'):
         assert retired not in root_source, path
 contact = read('Sources/Views/Tabs/CareHomeView.swift')
@@ -185,22 +184,25 @@ assert 'IumrahHeaderPills(' in contact and 'chatAvailable, true]' in contact
 assert all(f'case {i}: {action}' in contact for i,action in enumerate(('openPhone()', 'openTelegram()', 'openDefaultChat()', 'showDiscoveryCareRequest = true')))
 assert 'selection: snapshot.panel' in trips and 'header: { bookingControls(snapshot) }' in trips
 assert '.toolbarColorScheme(.dark, for: .navigationBar)' in native
-assert '.toolbarBackground(.visible, for: .navigationBar)' in native and 'Color.black' in native
-assert 'IumrahTabHeaderBackground()' in native and 'top + proxy.size.height' in native
+assert 'item.scrollEdgeAppearance = edge' in native and 'item.standardAppearance = scrolled' in native
+assert 'IumrahTabHeaderBackground(actionsHeight: actionsHeight)' in native and 'frame(in: .global)' not in native
 assert 'header: { careActions }' in contact and 'header: { Color.clear.frame(height: 0) }' in read('Sources/AppShell/IumrahAccountView.swift')
 assert 'chrome.openBooking(id: id)' in sections
 for route in ['Sources/Views/RootView.swift','Sources/Views/Home/HomeDashboardView.swift','Sources/AppShell/AccountNotificationsView.swift']:
     assert 'panel: .schedule)' in read(route), route
 catalogue = read('Sources/Views/Tabs/HotelsHomeView.swift')
-assert 'IumrahDiscoveryControls(selection: activeControl)' in catalogue
+assert 'IumrahDiscoveryControls(selection: activeControl,' in catalogue
 assert 'private var mode: Discovery = .packages' in catalogue
-assert 'case .packages: return nil' in catalogue and 'case .hotels: return 1' in catalogue
+assert 'case .packages: return .packages' in catalogue and 'case .hotels: return .hotels' in catalogue
 assert 'case .packages:' in catalogue and 'mode = .packages' in catalogue
 assert 'chrome.requestedHotelsBoard == nil || chrome.requestedHotelsBoard == .packages' in catalogue
 assert 'IumrahPackageCatalog(' in catalogue and 'await packages.load(origin:' in catalogue
-assert 'openFavorites: favoriteAction' in catalogue and 'showFavorites = false' in catalogue
-favorite = catalogue.split('private var favoriteAction:',1)[1].split('var body:',1)[0]
-assert 'guard mode == .hotels else { return nil }' in favorite and 'showFavorites = true' in favorite
+assert 'openFavorites: { showFavorites = true }' in catalogue and 'showFavorites = false' in catalogue
+assert 'case .favorites: IumrahHaptics.selection() openFavorites()' in ' '.join(header.split()) and 'case .favorites: return "heart"' in header
+assert 'case .build: IumrahHaptics.selection() build()' in ' '.join(header.split()) and 'case .packages: IumrahHaptics.selection() chrome.selectPackages()' in ' '.join(header.split())
+assert 'chrome.openUmrahPlan()' not in header and '.id(mode)' not in catalogue
+assert 'IumrahHomeSearchForm(onSearch: { showOfficialFlights = true }' in catalogue
+assert '.navigationDestination(isPresented: $showOfficialFlights)' in catalogue and 'IumrahGuidedFlightSelectionView()' in catalogue
 assert '.navigationDestination(isPresented: $showFavorites)' in catalogue
 assert 'model: savedHotelCatalog, favoritesOnly: true' in catalogue
 assert 'IumrahHotelCitySelector(city: $hotelCity)' in catalogue

@@ -20,6 +20,24 @@ enum IumrahPageHelp {
             .init(title: "Safaringizni rejalang", body: "Yo‘nalish, sana va yo‘lovchilarni belgilash uchun «Umra tuzish»ni tanlang. «Paketlar»da tayyor takliflar, «Mehmonxonalar»da turar joylarni ko‘ring."),
             .init(title: "Сафарингизни режаланг", body: "Йўналиш, сана ва йўловчиларни белгилаш учун «Умра тузиш»ни танланг. «Пакетлар»да тайёр таклифлар, «Меҳмонхоналар»да турар жойларни кўринг.")
         ],
+        "discovery.build": [
+            .init(title: "Соберите умру", body: "Укажите город вылета, маршрут, даты и пассажиров. Затем выберите рейсы и отели. Готовые предложения останутся в разделе «Пакеты»."),
+            .init(title: "Build your Umrah", body: "Choose a departure city, route, dates and travelers. Continue to flights and hotels. Find ready-made offers under Packages."),
+            .init(title: "Umra tuzing", body: "Jo‘nash shahri, yo‘nalish, sanalar va yo‘lovchilarni belgilang. Keyin reyslar va mehmonxonalarni tanlang. Tayyor takliflar «Paketlar»da."),
+            .init(title: "Умра тузинг", body: "Жўнаш шаҳри, йўналиш, саналар ва йўловчиларни белгиланг. Кейин рейслар ва меҳмонхоналарни танланг. Тайёр таклифлар «Пакетлар»да.")
+        ],
+        "bookings.airport": [
+            .init(title: "Табло аэропорта", body: "Здесь отображаются вылеты и прилёты, когда поставщик передаёт данные. Чтобы сменить раздел, выберите другую капсулу вверху."),
+            .init(title: "Airport board", body: "See departures and arrivals when the provider supplies flight data. Choose another section above to switch views."),
+            .init(title: "Aeroport tablosi", body: "Yetkazib beruvchi ma’lumot yuborganda uchish va qo‘nish vaqtlari shu yerda ko‘rinadi. Boshqa bo‘limni yuqoridan tanlang."),
+            .init(title: "Аэропорт таблоси", body: "Етказиб берувчи маълумот юборганда учиш ва қўниш вақтлари шу ерда кўринади. Бошқа бўлимни юқоридан танланг.")
+        ],
+        "bookings.lovedOnes": [
+            .init(title: "Близкие", body: "Доступ к поездке предоставляется по приглашению. Для передачи местоположения нужно отдельное разрешение."),
+            .init(title: "Loved ones", body: "Access to a trip requires an invitation. Location sharing requires separate permission."),
+            .init(title: "Yaqinlar", body: "Safarga kirish uchun taklif kerak. Joylashuvni ulashish uchun alohida ruxsat zarur."),
+            .init(title: "Яқинлар", body: "Сафарга кириш учун таклиф керак. Жойлашувни улашиш учун алоҳида рухсат зарур.")
+        ],
         "discovery.packages": [
             .init(title: "Готовые пакеты", body: "Выберите город вылета и длительность поездки. Чтобы обновить предложения, потяните страницу вниз."),
             .init(title: "Ready packages", body: "Choose your departure city and trip length. Pull down to refresh the offers."),

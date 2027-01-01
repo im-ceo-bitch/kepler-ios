@@ -9,68 +9,41 @@ extension EnvironmentValues {
     }
 }
 
-/// Controls and content share one scroll offset. The system owns the safe
-/// area above the first row and below the last item on all five tabs.
+/// Secondary journey detail pages. The parent stack owns their toolbar.
 struct IumrahRootScrollingPage<Actions: View, Page: View>: View {
-    private let actions: Actions
-    private let page: Page
-    private let onRefresh: () async -> Void
-    private let helpContext: String?
-    private let scrollingRefresh: Bool
-    private let showsNavigationControls: Bool
-    private let fullBleedHeader: Bool
-    private let openFavorites: (() -> Void)?
+    let onRefresh: () async -> Void
+    let helpContext: String
+    let showsNavigationControls: Bool
+    private let header: Actions
+    private let content: Page
 
-    init(
-        onRefresh: @escaping () async -> Void,
-        helpContext: String? = nil,
-        scrollingRefresh: Bool = false,
-        showsNavigationControls: Bool = true,
-        fullBleedHeader: Bool = false,
-        openFavorites: (() -> Void)? = nil,
-        @ViewBuilder header: () -> Actions,
-        @ViewBuilder content: () -> Page
-    ) {
-        self.helpContext = helpContext
-        self.scrollingRefresh = scrollingRefresh
-        self.showsNavigationControls = showsNavigationControls
-        self.fullBleedHeader = fullBleedHeader
+    init(onRefresh: @escaping () async -> Void, helpContext: String, showsNavigationControls: Bool,
+         @ViewBuilder header: () -> Actions, @ViewBuilder content: () -> Page) {
         self.onRefresh = onRefresh
-        self.openFavorites = openFavorites
-        self.actions = header()
-        self.page = content()
+        self.helpContext = helpContext
+        self.showsNavigationControls = showsNavigationControls
+        self.header = header()
+        self.content = content()
     }
 
     var body: some View {
-        Group {
-            if scrollingRefresh {
-                scroll.refreshable { await onRefresh() }
-            } else {
-                scroll.scrollBounceBehavior(.basedOnSize, axes: .vertical)
-            }
-        }
-        .background(Color.iumrahPageBackground.ignoresSafeArea())
-        .modifier(IumrahHelpOverlayHost(
-            enabled: helpContext != nil,
-            explicitContext: helpContext.map { IumrahHelpContext(key: $0) },
-            autoOnContextChange: true,
-            automaticallyPresent: !fullBleedHeader, repeatOnReturn: false
-        ))
-    }
-
-    private var scroll: some View {
         ScrollView(showsIndicators: false) {
             VStack(spacing: IumrahDesign.pagePadding) {
                 VStack(spacing: 12) {
-                    if showsNavigationControls { IumrahPrimaryHeaderBrandRow(openFavorites: openFavorites) }
-                    actions
+                    if showsNavigationControls { IumrahPrimaryHeaderBrandRow() }
+                    header
                 }
-                .padding(.top, fullBleedHeader ? 0 : 10)
-                page.environment(\.iumrahSearchPullActive, false)
+                .padding(.top, 10)
+                content.environment(\.iumrahSearchPullActive, false)
             }
             .frame(maxWidth: .infinity, alignment: .top)
         }
-        .scrollClipDisabled(fullBleedHeader)
         .scrollDismissesKeyboard(.interactively)
+        .refreshable { await onRefresh() }
+        .background(Color.iumrahPageBackground.ignoresSafeArea())
+        .modifier(IumrahHelpOverlayHost(
+            enabled: true, explicitContext: IumrahHelpContext(key: helpContext),
+            autoOnContextChange: true, repeatOnReturn: false
+        ))
     }
 }

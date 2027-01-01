@@ -715,10 +715,11 @@ struct NuiteeHotelListingCard: View {
         .overlay(alignment: .topLeading) {
             Button(action: onFavorite) {
                 Image(systemName: favorite ? "heart.fill" : "heart")
-                    .font(.body.weight(.semibold))
+                    .font(.subheadline.weight(.medium))
                     .foregroundStyle(favorite ? Color.red : Color.primary)
             }
-            .iumrahCircularGlassButton()
+            .iumrahCircularGlassButton(size: .regular)
+            .dynamicTypeSize(...DynamicTypeSize.xLarge)
             .accessibilityLabel(favorite
                 ? NuiteeCopy.text("Удалить из избранного", "Saqlanganlardan olib tashlash", "Remove from favorites", settings.language)
                 : NuiteeCopy.text("В избранное", "Saqlash", "Save to favorites", settings.language))

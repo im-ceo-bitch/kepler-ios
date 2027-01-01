@@ -9,7 +9,7 @@ a = (r/'AppShell/IumrahAccountView.swift').read_text()
 p = (r/'Views/Home/HomePersonalizationSections.swift').read_text()
 checks = {}
 home = h.split('private var marketingHome: some View {',1)[1].split('private var dashboardCopy:',1)[0]
-expected = ['HomeVideoCarousel(', 'IumrahHomeHeaderActions(', 'if journeySearchExpanded {\n                        IumrahHomeSearchForm(', 'publishedFlightSection', 'WhyIumrahCarousel(', 'HomeJourneyServicesSection()', 'HomeDestinationsSection(', 'SystemNotificationsCarouselView(', 'HomeProductsSection(', 'HomeRecentActivitySection(', 'IumrahHomeBrandFooter()']
+expected = ['IumrahHomeHeaderActions(', 'HomeVideoCarousel(', 'if journeySearchExpanded {\n                        IumrahHomeSearchForm(', 'publishedFlightSection', 'WhyIumrahCarousel(', 'HomeJourneyServicesSection()', 'HomeDestinationsSection(', 'SystemNotificationsCarouselView(', 'HomeProductsSection(', 'HomeRecentActivitySection(', 'IumrahHomeBrandFooter()']
 checks['Home follows agreed order'] = all(x in home for x in expected) and [home.index(x) for x in expected]==sorted(home.index(x) for x in expected)
 checks['Search and selected flights persist'] = all(x in h for x in ['IumrahHomeSearchForm(', 'IumrahAllPublishedFlightBoard(', 'publishedSelection.commit(', 'showPublishedHotels = true'])
 checks['Manual return retains direction'] = all('direction: '+str(i) in h for i in range(2))

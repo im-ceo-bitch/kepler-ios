@@ -5,7 +5,6 @@ import Combine
 struct HomeVideoCarousel: View {
     static let feedSpace = "iumrah.home.feed"
     let viewportHeight: CGFloat
-    let topInset: CGFloat
 
     @EnvironmentObject private var chrome: AppChromeStore
     @EnvironmentObject private var settings: AppSettingsStore
@@ -40,17 +39,11 @@ struct HomeVideoCarousel: View {
                 .padding(.top, 20)
             StoryPosition(index: $index).frame(height: 44)
         }
-        .padding(.top, topInset + 108)
+        .padding(.top, 48)
         .padding(.bottom, 4)
-        .frame(maxWidth: .infinity, minHeight: HomeStoryPlayback.height(viewport: viewportHeight, topInset: topInset),
+        .frame(maxWidth: .infinity, minHeight: HomeStoryPlayback.height(viewport: viewportHeight),
                alignment: .bottom)
         .background { backdrop }
-        .overlay(alignment: .top) {
-            IumrahPrimaryHeaderBrandRow()
-                .environment(\.colorScheme, .dark)
-                .padding(.top, topInset + 10)
-        }
-        .padding(.top, -topInset)
         .onGeometryChange(for: Bool.self) { proxy in
             HomeStoryPlayback.isVisible(frame: proxy.frame(in: .named(Self.feedSpace)), viewportHeight: viewportHeight)
         } action: { visible in

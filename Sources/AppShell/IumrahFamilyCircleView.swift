@@ -95,7 +95,13 @@ struct IumrahFamilyCircleView: View {
     @State private var meetingConsent: Double?
     @State private var showObserver = false
     let observerSection: IumrahFamilyObserverSection?
-    init(observerSection: IumrahFamilyObserverSection? = nil) { self.observerSection = observerSection }
+    let embedded: Bool
+    @State private var refreshID = UUID()
+
+    init(observerSection: IumrahFamilyObserverSection? = nil, embedded: Bool = false) {
+        self.observerSection = observerSection
+        self.embedded = embedded
+    }
     @State private var automaticID: String?
     @ObservedObject private var push = PushNotificationManager.shared
     @ObservedObject private var background = IumrahFamilyLocationSession.shared
@@ -124,7 +130,7 @@ struct IumrahFamilyCircleView: View {
                     "Log masuk untuk menerima jemputan. Tempahan tidak diperlukan."))
                 Button(IumrahNavigationCopy.text(language, "Войти в аккаунт", "Sign in", "Hisobga kirish", "Ҳисобга кириш",
                     "تسجيل الدخول", "Giriş yap", "Masuk", "Log masuk")) {
-                    dismiss()
+                    if !embedded { dismiss() }
                     chrome.navigate(to: .account)
                 }.buttonStyle(IumrahPrimaryButtonStyle())
             }.iumrahLiveInformationCard()
@@ -139,58 +145,80 @@ struct IumrahFamilyCircleView: View {
             "Jemputan dan perkongsian lokasi belum tersedia.")).iumrahLiveInformationCard()
     }
 
+    private var familyContent: some View {
+        VStack(alignment: .leading, spacing: IumrahDesign.pagePadding) {
+            Text(observerSection == .locator ? "Локатор" : IumrahNavigationCopy.text(language,
+                "Ваши близкие", "Your loved ones", "Yaqinlaringiz", "Яқинларингиз", "أحباؤك", "Sevdikleriniz",
+                "Orang terdekat", "Orang tersayang")).font(IumrahType.sectionTitle)
+            Text(IumrahFamilyEntryCard.invitationSummary(language)).foregroundStyle(.secondary)
+            if scope == nil {
+                accessPanel
+            } else {
+                if let id = account.iumrahID { Text(verbatim: "iumrah ID · " + id).font(.subheadline.monospacedDigit()) }
+                if observerSection == nil {
+                    Button(IumrahNavigationCopy.text(language, "Открыть режим наблюдателя", "Open observer mode",
+                        "Kuzatuvchi rejimini ochish", "Кузатувчи режимини очиш", "فتح وضع المتابعة", "İzleyici modunu aç",
+                        "Buka mode pengamat", "Buka mod pemerhati")) { showObserver = true }.buttonStyle(IumrahPrimaryButtonStyle())
+                }
+            }
+            if !IumrahClientReleasePolicy.familyEnabled {
+                unavailable
+            } else if scope != nil {
+                if let message { Text(message).font(.footnote).foregroundStyle(.secondary).iumrahLiveInformationCard() }
+                if let warning = background.message { Text(warning).font(.caption).foregroundStyle(.secondary) }
+                if let error = locator.message { Text(error).font(.caption).foregroundStyle(.secondary) }
+                if !loaded && busy { IumrahDiscoveryStatus(kind: .loading, title: "Загружаем семейные сведения") }
+                if loaded && links.isEmpty { IumrahDiscoveryStatus(kind: .empty, title: "Нет подключённых близких", symbol: "person.2") }
+                ForEach(links) { link in
+                    Button { if selected != link.id { shareBattery = false; arrivalAlerts = false; meetingConsent = nil; automaticID = nil; publishID = nil; locator.cancel() }; selected = link.id; camera = .automatic; player?.stop() } label: {
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text(link.isOwner ? "Вы делитесь с № \(link.otherID)" : "Близкий № \(link.otherID)").font(.headline)
+                            Text(link.accepted ? (IumrahJourneyBookingStatus(link.trip.status).phase?.title ?? "Статус уточняется") : "Ожидает принятия приглашения").font(.subheadline)
+                            if let route = link.trip.route { Text(route.origin + " → " + route.destination).font(.caption).foregroundStyle(.secondary) }
+                        }.frame(maxWidth: .infinity, alignment: .leading).iumrahLiveInformationCard(selected: selected == link.id)
+                    }.buttonStyle(.plain)
+                    .accessibilityAddTraits(selected == link.id ? .isSelected : [])
+                }
+                if let current { relationship(current) }
+                if observerSection != .locator && observerSection != .overview { invitationPanel }
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Семейные уведомления").font(.headline)
+                    Text("Запросы помощи, контрольные отметки, изменения статуса, запросы позиции и звука. Системная доставка зависит от APNs.").font(.caption).foregroundStyle(.secondary)
+                    Button("Разрешить семейные push на 7 дней") { Task { await enablePush() } }.buttonStyle(IumrahSecondaryButtonStyle()).disabled(busy)
+                    Button("Отключить семейные push") { if let device = push.deviceToken { Task { await command(.init(action: "stopDevice", deviceToken: device)); familyPushEnabled = false } } }.buttonStyle(IumrahSecondaryButtonStyle()).disabled(busy || push.deviceToken == nil)
+                    if familyPushEnabled { Text("Регистрация подтверждена сервером.").font(.caption) }
+                }.iumrahLiveInformationCard()
+                Button("Обновить сведения") { Task { await refresh() } }.buttonStyle(IumrahSecondaryButtonStyle()).disabled(busy)
+                Text("Сервис не заменяет экстренные службы. Позиция может быть недоступна, особенно в помещении или при отсутствии сети.").font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, IumrahDesign.pagePadding)
+        .padding(.top, embedded ? 0 : IumrahDesign.pagePadding)
+        .padding(.bottom, IumrahDesign.pagePadding)
+    }
+
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: IumrahDesign.pagePadding) {
-                Text(observerSection == .locator ? "Локатор" : IumrahNavigationCopy.text(language,
-                    "Ваши близкие", "Your loved ones", "Yaqinlaringiz", "Яқинларингиз", "أحباؤك", "Sevdikleriniz",
-                    "Orang terdekat", "Orang tersayang")).font(IumrahType.sectionTitle)
-                Text(IumrahFamilyEntryCard.invitationSummary(language)).foregroundStyle(.secondary)
-                if scope == nil {
-                    accessPanel
-                } else {
-                    if let id = account.iumrahID { Text(verbatim: "iumrah ID · " + id).font(.subheadline.monospacedDigit()) }
-                    if observerSection == nil {
-                        Button(IumrahNavigationCopy.text(language, "Открыть режим наблюдателя", "Open observer mode",
-                            "Kuzatuvchi rejimini ochish", "Кузатувчи режимини очиш", "فتح وضع المتابعة", "İzleyici modunu aç",
-                            "Buka mode pengamat", "Buka mod pemerhati")) { showObserver = true }.buttonStyle(IumrahPrimaryButtonStyle())
-                    }
-                }
-                if !IumrahClientReleasePolicy.familyEnabled {
-                    unavailable
-                } else if scope != nil {
-                    if let message { Text(message).font(.footnote).foregroundStyle(.secondary).iumrahLiveInformationCard() }
-                    if let warning = background.message { Text(warning).font(.caption).foregroundStyle(.secondary) }
-                    if let error = locator.message { Text(error).font(.caption).foregroundStyle(.secondary) }
-                    if !loaded && busy { IumrahDiscoveryStatus(kind: .loading, title: "Загружаем семейные сведения") }
-                    if loaded && links.isEmpty { IumrahDiscoveryStatus(kind: .empty, title: "Нет подключённых близких", symbol: "person.2") }
-                    ForEach(links) { link in
-                        Button { if selected != link.id { shareBattery = false; arrivalAlerts = false; meetingConsent = nil; automaticID = nil; publishID = nil; locator.cancel() }; selected = link.id; camera = .automatic; player?.stop() } label: {
-                            VStack(alignment: .leading, spacing: 5) {
-                                Text(link.isOwner ? "Вы делитесь с № \(link.otherID)" : "Близкий № \(link.otherID)").font(.headline)
-                                Text(link.accepted ? (IumrahJourneyBookingStatus(link.trip.status).phase?.title ?? "Статус уточняется") : "Ожидает принятия приглашения").font(.subheadline)
-                                if let route = link.trip.route { Text(route.origin + " → " + route.destination).font(.caption).foregroundStyle(.secondary) }
-                            }.frame(maxWidth: .infinity, alignment: .leading).iumrahLiveInformationCard(selected: selected == link.id)
-                        }.buttonStyle(.plain)
-                        .accessibilityAddTraits(selected == link.id ? .isSelected : [])
-                    }
-                    if let current { relationship(current) }
-                    if observerSection != .locator && observerSection != .overview { invitationPanel }
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("Семейные уведомления").font(.headline)
-                        Text("Запросы помощи, контрольные отметки, изменения статуса, запросы позиции и звука. Системная доставка зависит от APNs.").font(.caption).foregroundStyle(.secondary)
-                        Button("Разрешить семейные push на 7 дней") { Task { await enablePush() } }.buttonStyle(IumrahSecondaryButtonStyle()).disabled(busy)
-                        Button("Отключить семейные push") { if let device = push.deviceToken { Task { await command(.init(action: "stopDevice", deviceToken: device)); familyPushEnabled = false } } }.buttonStyle(IumrahSecondaryButtonStyle()).disabled(busy || push.deviceToken == nil)
-                        if familyPushEnabled { Text("Регистрация подтверждена сервером.").font(.caption) }
-                    }.iumrahLiveInformationCard()
-                    Button("Обновить сведения") { Task { await refresh() } }.buttonStyle(IumrahSecondaryButtonStyle()).disabled(busy)
-                    Text("Сервис не заменяет экстренные службы. Позиция может быть недоступна, особенно в помещении или при отсутствии сети.").font(.caption).foregroundStyle(.secondary)
-                }
-            }.padding(IumrahDesign.pagePadding)
-        }.background(Color.iumrahPageBackground).navigationTitle(IumrahNavigationCopy.family(language)).navigationBarTitleDisplayMode(.inline)
+        Group {
+            if embedded {
+                familyContent
+                    .tripServiceRefresh(.lovedOnes, id: refreshID,
+                                        enabled: scope != nil && scenePhase == .active && IumrahClientReleasePolicy.familyEnabled,
+                                        action: refresh)
+            } else {
+                ScrollView { familyContent }
+                    .background(Color.iumrahPageBackground)
+                    .navigationTitle(IumrahNavigationCopy.family(language))
+                    .navigationBarTitleDisplayMode(.inline)
+            }
+        }
         .task(id: "\(scope ?? "")|\(scenePhase == .active)") {
             reset(); guard IumrahClientReleasePolicy.familyEnabled, scope != nil, scenePhase == .active else { return }
-            while !Task.isCancelled { await refresh(); try? await Task.sleep(for: .seconds(15)) }
+            while !Task.isCancelled {
+                await refresh()
+                guard !embedded || !links.isEmpty else { return }
+                do { try await Task.sleep(for: .seconds(15)) } catch { return }
+            }
         }
         .task(id: automaticID) {
             guard let id = automaticID else { return }
@@ -346,6 +374,7 @@ struct IumrahFamilyCircleView: View {
     private func coord(_ p: IumrahFamilyPosition) -> CLLocationCoordinate2D { .init(latitude: p.latitude, longitude: p.longitude) }
     private func reset() { scopeGeneration = UUID(); busy = false; automaticID = nil; familyPushEnabled = false; links = []; loaded = false; selected = nil; issuedCode = nil; invite = ""; target = ""; bookingID = ""; adult = false; sound = false; duration = 3600; publishID = nil; meeting = false; locator.cancel(); player?.stop(); player = nil; soundRequest = nil; soundLink = nil; showNearby = false; showBluetooth = false; shareBattery = false; arrivalAlerts = false; meetingConsent = nil; message = nil }
     @MainActor private func refresh() async {
+        guard IumrahClientReleasePolicy.familyEnabled else { return }
         guard let token = scope, scenePhase == .active, !busy else { return }
         let generation = scopeGeneration
         busy = true; defer { if generation == scopeGeneration { busy = false } }

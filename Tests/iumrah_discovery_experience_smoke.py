@@ -16,10 +16,10 @@ assert [home.index(k) for k in sections] == sorted(home.index(k) for k in sectio
 assert 'IumrahFamilyEntryCard()' not in home and 'HomeAvailablePackagesSection(' not in home
 assert 'IumrahAirportBoardScreen(' not in home and 'chrome.openPackages()' in home
 shortcuts=read('AppShell/IumrahTripShortcuts.swift')
-assert 'case find, saved, lovedOnes, airport' in shortcuts and 'IumrahTripShortcut.available(' in shortcuts
-assert '[.airport, .lovedOnes] : [.find, .saved, .lovedOnes, .airport]' in shortcuts
+assert 'case find, saved' in shortcuts and 'IumrahTripPanel.available(' in shortcuts
+assert '[.status, .package, .airport, .lovedOnes, .schedule] : [.lovedOnes, .airport]' in shortcuts
 host=read('Views/Tabs/BookingsHomeView.swift')
-assert all(k in host for k in ['IumrahHeaderPills(hasActiveBooking:', 'onShortcut:', '.lovedOnes', 'IumrahFamilyCircleView()', '.airport', 'IumrahAirportBoardScreen('])
+assert all(k in host for k in ['IumrahHeaderPills(hasActiveBooking:', 'onShortcut:', '.lovedOnes', 'IumrahFamilyCircleView(embedded: true)', '.airport', 'IumrahAirportBoardScreen('])
 assert 'IumrahTripShortcut' not in read('AppShell/IumrahAdaptivePageView.swift')
 assert 'IumrahDiscoveryLayout.searchOverlap' not in home and 'IumrahDiscoveryLayout.sectionSpacing' in home
 assert 'journey.resetAfterTripChange()' in home and '.disabled(!isValidSearch)' in home
@@ -40,7 +40,7 @@ hotels=read('Views/Hotels/NuiteeHotelsCatalogView.swift')
 card=part(hotels,'struct NuiteeHotelListingCard:', 'private struct NuiteeHotelCollage:')
 assert 'Button(action: onOpen)' in card and 'onTapGesture' not in card
 assert 'IumrahDiscoveryLayout.imageHeight' in card and '.frame(height: 232)' not in card
-assert '.iumrahCircularGlassButton()' in card and 'ShareLink(item: hotel.name' in card
+assert '.iumrahCircularGlassButton(size: .regular)' in card and 'ShareLink(item: hotel.name' in card
 assert '.overlay(alignment: .leading)' in card and 'NuiteeHotelCollage(images: photos)' in card
 assert 'action: onFavorite' in card and '.accessibilityAddTraits(favorite ? .isSelected : [])' in card
 assert all(k in card for k in ['rate.currency.uppercased() == "USD"','rate.price.isFinite','rate.price > 0','rateStatus == "cached"', 'rate.verifiedAt', 'reviewCount > 0', 'rateStatus == "no_availability"', 'rateStatus == "not_returned"', 'IumrahDistinctHotelPhotos.shared.select'])

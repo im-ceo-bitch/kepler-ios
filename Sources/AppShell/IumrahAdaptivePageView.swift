@@ -176,7 +176,7 @@ struct IumrahAdaptivePageView: View {
                                 header: { journeyActions }) { content() }
         } else {
             IumrahRootScrollingPage(onRefresh: refresh, helpContext: "bookings.active",
-                scrollingRefresh: true, showsNavigationControls: !contextual) {
+                showsNavigationControls: !contextual) {
                 if page.tab != .booking { journeyActions }
             } content: { content() }
         }
@@ -509,7 +509,7 @@ struct IumrahAdaptivePageView: View {
         let source = page.phase == .travel && page.tab == .home ? travelQuick : page.quick
         let quick = source.filter { available($0) }
         if !quick.isEmpty {
-            IumrahHeaderPills(labels: quick.map(\.title), symbols: quick.map(\.symbol)) { index in
+            IumrahHeaderPills(labels: quick.map(\.title), symbols: quick.map(\.symbol), providesFeedback: false) { index in
                 if quick.indices.contains(index) { open(quick[index]) }
             }
         }

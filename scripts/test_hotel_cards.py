@@ -18,9 +18,18 @@ assert all(part in selectors for part in ("selection: $city", "selection: $stars
 assert "IumrahHotelCitySelector(city: $city)" in journey
 assert "IumrahHotelFavorites.shared.toggle(hotel.id)" in journey
 assert all(part in button for part in ("buttonStyle(.glass)", "buttonStyle(.bordered)", "buttonBorderShape(.circle)"))
-assert all(part in card for part in ("NuiteeHotelCollage(images: photos)", "Button(action: onFavorite)", ".iumrahCircularGlassButton()",
+assert all(part in card for part in ("NuiteeHotelCollage(images: photos)", "Button(action: onFavorite)", ".iumrahCircularGlassButton(size: .regular)",
                                      "HStack(spacing: 0)", ".overlay(alignment: .leading)", "IumrahSearchCardSurface()",
                                      "IumrahDistinctHotelPhotos.shared.select", "if images.count > 2", "photo(images[1])"))
+# The photo overlay has compact system chrome and its own separate hit target.
+foundation = (src / "Core/IumrahFoundation.swift").read_text()
+assert "static let minimumTapTarget: CGFloat = 44" in foundation
+assert button.index(".controlSize(size)") < button.index(".fixedSize()") < button.index(".frame(minWidth: IumrahFoundation.Size.minimumTapTarget") < button.index(".contentShape(.interaction, Rectangle())")
+assert "minHeight: IumrahFoundation.Size.minimumTapTarget" in button
+heart = card.split("Button(action: onFavorite)", 1)[1].split(".task(id: hotel.id)", 1)[0]
+assert all(part in heart for part in ('.font(.subheadline.weight(.medium))', '.iumrahCircularGlassButton(size: .regular)',
+                                      '.accessibilityLabel(favorite', '.accessibilityValue(hotel.name)', '.isSelected', '.sensoryFeedback('))
+assert not any(part in heart for part in (".large)", ".background(", ".onTapGesture", "GeometryReader"))
 assert ".frame(height: IumrahDiscoveryLayout.imageHeight)" not in card
 print("PASS native controls and horizontal collage source contracts", flush=True)
 

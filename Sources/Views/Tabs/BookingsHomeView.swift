@@ -21,6 +21,8 @@ struct BookingsHomeView: View {
     @State private var showZiyarats = false
     @State private var destination: Destination?
     @State private var selectedRoute: IumrahTripRoute?
+    @State private var serviceRefresh: IumrahTripServiceRefresh?
+    @State private var airportDraft = IumrahAirportBoardDraft()
 
     /// A single per-render snapshot. Never mix sessions from one account with
     /// the selection of another while the root is binding its credentials.
@@ -42,7 +44,8 @@ struct BookingsHomeView: View {
     private var trips: Trips {
         let token = account.bearerToken
         guard let snapshot = bookings.journeySnapshot(accountToken: token), !snapshot.presentation.isPreview else {
-            return Trips(sessions: [], selected: nil, unknownStatus: false)
+            return Trips(sessions: [], selected: nil, unknownStatus: false,
+                         panel: selectedRoute?.panel(for: nil) ?? .status)
         }
         let scoped = bookings.journeySessions(accountToken: token)
         let selected = scoped.first {
@@ -113,10 +116,11 @@ struct BookingsHomeView: View {
     }
 
     private func helpContext(_ snapshot: Trips) -> String {
-        guard snapshot.selected != nil else { return "bookings.empty" }
         switch snapshot.panel {
-        case .status: return "bookings.active"
+        case .status: return snapshot.selected == nil ? "bookings.empty" : "bookings.active"
         case .package: return "bookings.package"
+        case .airport: return "bookings.airport"
+        case .lovedOnes: return "bookings.lovedOnes"
         case .schedule: return "bookings.schedule"
         }
     }
@@ -126,14 +130,25 @@ struct BookingsHomeView: View {
         return IumrahNativeTabPage(.trips, onRefresh: { await refreshBookings() },
                                    helpContext: helpContext(snapshot),
                                    header: { bookingControls(snapshot) }) {
-            if let refreshError {
-                Text(refreshError)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, IumrahDesign.pagePadding)
+            switch snapshot.panel {
+            case .airport:
+                IumrahAirportBoardScreen(bookingID: snapshot.selected?.id,
+                                         initialAirport: snapshot.selected == nil ? journey.trip.originCode : nil,
+                                         embedded: true, draft: airportDraft)
+                    .id(snapshot.selected?.id)
+            case .lovedOnes:
+                IumrahFamilyCircleView(embedded: true)
+            case .status, .package, .schedule:
+                if let refreshError {
+                    Text(refreshError)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, IumrahDesign.pagePadding)
+                }
+                bookingTabContent(snapshot)
             }
-            bookingTabContent(snapshot)
         }
+        .onPreferenceChange(IumrahTripRefreshKey.self) { serviceRefresh = $0 }
         .confirmationDialog(
             L10n.text("booking_delete_confirm_title", settings.language),
             isPresented: Binding(
@@ -160,6 +175,7 @@ struct BookingsHomeView: View {
         .onAppear { openRequestedTrip() }
         .onChange(of: chrome.currentTab) { _, _ in openRequestedTrip() }
         .onChange(of: snapshot.selected?.id) { _, value in
+            airportDraft = IumrahAirportBoardDraft()
             refreshError = nil
             deleteError = nil
             pendingDeleteID = nil
@@ -171,6 +187,7 @@ struct BookingsHomeView: View {
             }
         }
         .onChange(of: account.bearerToken) { _, _ in
+            airportDraft = IumrahAirportBoardDraft()
             refreshError = nil
             deleteError = nil
             pendingDeleteID = nil
@@ -187,11 +204,6 @@ struct BookingsHomeView: View {
             switch destination {
             case .shortcut(.find): IumrahFindBookingView()
             case .shortcut(.saved): SavedJourneysView()
-            case .shortcut(.lovedOnes): IumrahFamilyCircleView()
-            case .shortcut(.airport):
-                IumrahAirportBoardScreen(bookingID: snapshot.selected?.id,
-                                         initialAirport: snapshot.selected == nil ? journey.trip.originCode : nil,
-                                         keepsTabBar: true)
             case .pastTrips: IumrahTripsHistoryView(initialScopePast: true)
             case let .archived(id):
                 if snapshot.sessions.contains(where: { $0.id == id }) {
@@ -247,13 +259,13 @@ struct BookingsHomeView: View {
     }
 
     private func openRequestedTrip() {
-        guard chrome.currentTab == .booking, let route = chrome.requestedTrip,
-              let session = trips.sessions.first(where: { $0.id == route.id }) else { return }
+        guard chrome.currentTab == .booking, let route = chrome.requestedTrip, let id = route.id,
+              let session = trips.sessions.first(where: { $0.id == id }) else { return }
         let status = session.journeyCandidate.status
         if status == .inactive || status.phase == .completed {
-            destination = .archived(route.id)
+            destination = .archived(id)
         } else {
-            guard bookings.selectJourneyBooking(id: route.id) else { return }
+            guard bookings.selectJourneyBooking(id: id) else { return }
             selectedRoute = status.isActive ? route : nil
         }
         chrome.clearTripRequest()
@@ -266,6 +278,12 @@ struct BookingsHomeView: View {
         let snapshot = trips
         let initial = snapshot.selected
         let panel = snapshot.panel
+        if panel == .airport || panel == .lovedOnes {
+            if let serviceRefresh, serviceRefresh.panel == panel {
+                await serviceRefresh.action()
+            }
+            return
+        }
         refreshError = nil
         await bookings.refreshTrips()
         guard !Task.isCancelled, account.bearerToken == owner,
@@ -293,18 +311,17 @@ struct BookingsHomeView: View {
 
     @ViewBuilder
     private func bookingPanelContent(_ session: StoredBookingSession, panel: IumrahTripPanel) -> some View {
-        switch panel {
-        case .status:
+        if panel == .status {
             VStack(spacing: IumrahFoundation.Space.section) {
                 bookingProgress(session)
                 IumrahCompactBookingIdentity(session: session)
                 tripManagement(session)
             }
             .padding(.bottom, IumrahFoundation.Space.md)
-        case .package:
+        } else if panel == .package {
             BookingDetailView(bookingID: session.id, embedded: true)
                 .id(session.id)
-        case .schedule:
+        } else if panel == .schedule {
             if session.journeyCandidate.status.phase == .travel {
                 Button { destination = .tools(session.id) } label: {
                     managementRow(icon: "map", title: toolsTitle,
@@ -352,9 +369,9 @@ struct BookingsHomeView: View {
     private func bookingControls(_ snapshot: Trips) -> some View {
         IumrahHeaderPills(hasActiveBooking: snapshot.selected != nil, language: settings.language,
                          selection: snapshot.panel, onPanel: { panel in
-            guard let current = snapshot.selected, panel != snapshot.panel else { return }
+            guard snapshot.selected == nil || panel != snapshot.panel else { return }
             refreshError = nil
-            selectedRoute = IumrahTripRoute(id: current.id, panel: panel)
+            selectedRoute = .selecting(panel, bookingID: snapshot.selected?.id, current: snapshot.panel)
         }, onShortcut: { destination = .shortcut($0) })
         .id(snapshot.selected != nil)
     }
@@ -529,32 +546,41 @@ struct BookingsHomeView: View {
     @ViewBuilder
     private func lifecycleTimerPanel(_ session: StoredBookingSession, tint: Color) -> some View {
         if let phase = lifecyclePhase(for: session), let deadline = phase.deadline {
-            TimelineView(.periodic(from: .now, by: 1)) { context in
-                let remaining = max(0, deadline.timeIntervalSince(context.date))
-                let expired = remaining <= 0
-
+            // The system updates the countdown label. The surrounding card only
+            // changes at the deadline, including when returning from background.
+            let now = Date()
+            let changes = now < deadline ? [now, deadline] : [now]
+            TimelineView(.explicit(changes)) { context in
+                let expired = context.date >= deadline
                 VStack(alignment: .leading, spacing: 10) {
-                    HStack(alignment: .firstTextBaseline, spacing: 12) {
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(lifecycleTimerTitle(phase, expired: expired))
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(.secondary)
-                            Text(phase.isAvailability && expired
-                                 ? localized("Проверяем", "Checking", "Tekshirilmoqda", "Текширилмоқда")
-                                 : lifecycleCountdown(remaining))
-                                .font(.largeTitle.weight(.bold))
-                                .monospacedDigit()
-
-                                .contentTransition(.numericText())
-                        }
-                        Spacer(minLength: 12)
+                    HStack(alignment: .top, spacing: 8) {
+                        Text(lifecycleTimerTitle(phase, expired: expired))
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: 0)
                         Image(systemName: phase.symbol)
-                            .font(.system(size: 17, weight: .semibold))
+                            .font(.body.weight(.semibold))
                             .foregroundStyle(tint)
-                            .frame(width: 38, height: 38)
-                            .background(tint.opacity(0.09), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                            .accessibilityHidden(true)
                     }
-
+                    if phase.isAvailability && expired {
+                        Text(localized("Проверяем", "Checking", "Tekshirilmoqda", "Текширилмоқда"))
+                            .font(.title2.bold())
+                            .fixedSize(horizontal: false, vertical: true)
+                    } else {
+                        Group {
+                            if expired {
+                                Text(verbatim: "00:00:00")
+                            } else {
+                                Text(timerInterval: min(now, deadline)...deadline, countsDown: true)
+                            }
+                        }
+                        .font(.title.bold())
+                        .monospacedDigit()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.65)
+                    }
                     Text(lifecycleTimerFootnote(phase, expired: expired))
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -609,14 +635,6 @@ struct BookingsHomeView: View {
         if let explicit, let value = Self.isoDate(explicit) { return value }
         guard let start, let value = Self.isoDate(start) else { return nil }
         return value.addingTimeInterval(duration)
-    }
-
-    private func lifecycleCountdown(_ interval: TimeInterval) -> String {
-        let total = max(0, Int(interval.rounded(.down)))
-        let hours = total / 3600
-        let minutes = (total % 3600) / 60
-        let seconds = total % 60
-        return String(format: "%02d:%02d:%02d", hours, minutes, seconds)
     }
 
     private func lifecycleTimerTitle(_ phase: BookingLifecyclePhase, expired: Bool) -> String {
@@ -1140,4 +1158,31 @@ private struct BookingProgressStage {
     let activeSubtitle: String
     let cardTitle: String
     let cardBody: String
+}
+
+/// Keep one native pull-to-refresh control. An embedded service advertises
+/// its own action while mounted, so pulling the board never reloads trips.
+private struct IumrahTripServiceRefresh: Equatable {
+    let id: UUID
+    let panel: IumrahTripPanel
+    let action: @MainActor () async -> Void
+
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.id == rhs.id && lhs.panel == rhs.panel
+    }
+}
+
+private enum IumrahTripRefreshKey: PreferenceKey {
+    static var defaultValue: IumrahTripServiceRefresh? { nil }
+    static func reduce(value: inout IumrahTripServiceRefresh?, nextValue: () -> IumrahTripServiceRefresh?) {
+        if let next = nextValue() { value = next }
+    }
+}
+
+extension View {
+    func tripServiceRefresh(_ panel: IumrahTripPanel, id: UUID, enabled: Bool,
+                            action: @escaping @MainActor () async -> Void) -> some View {
+        preference(key: IumrahTripRefreshKey.self,
+                   value: enabled ? IumrahTripServiceRefresh(id: id, panel: panel, action: action) : nil)
+    }
 }

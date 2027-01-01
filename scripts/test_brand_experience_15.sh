@@ -79,7 +79,7 @@ checks={
 'opaque search surface':'.modifier(IumrahSearchCardSurface())' in chrome and 'Color.iumrahCardBackground' in chrome and 'AngularGradient' not in chrome,
 'independent departure and return boards': all(f'IumrahAllPublishedFlightBoard(selection: publishedSelection, horizontal: true, direction: {direction}' in home for direction in (0,1)) and 'publishedDirection =' not in home,
 'selected flights validated before opening hotels': 'if publishedSelection.canContinue(journey.trip)' in home and 'guard publishedSelection.commit(journey) else' in home and 'showPublishedHotels = true' in home,
-'both continuation CTAs wired': 'onContinue: continuePublishedFlights' in home and 'action: continuePublishedFlights' in home and 'NuiteeJourneyHotelsView()' in home,
+'both continuation CTAs wired': 'onContinue: publishedSelection.canContinue(journey.trip) ? continuePublishedFlights : nil' in home and 'action: continuePublishedFlights' in home and 'NuiteeJourneyHotelsView()' in home,
 'published-only carousel': 'CuratedFlightRecommendationService.shared.load' in c and 'AviasalesFlightDiscoveryService' not in c and 'isAviasales: false' in c,
 'independent tap and check': 'onSelect: { onSelect(flight) }, action: { onOpen(flight) }' in c,
 'flight tab carousel': 'IumrahPublishedFlightCarousel(trip: browseTrip' in hotels,

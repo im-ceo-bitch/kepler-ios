@@ -10,10 +10,19 @@ for token in ('HeaderWordmarkLight', 'showsBrand', 'UINavigationBar.appearance',
     assert token not in page
 assert '.toolbarColorScheme(.dark, for: .navigationBar)' in page
 assert '.navigationBarTitleDisplayMode(.large)' in page
-assert '.environment(\\.colorScheme, .dark)' in page.split('VStack(spacing: IumrahDesign.pagePadding)')[0]
-assert 'Material.regular' in page and '.toolbarBackground(.visible, for: .navigationBar)' in page
-assert page.index('header\n                    .environment') < page.index('.background { IumrahTabHeaderBackground() }') < page.index('VStack(spacing: IumrahDesign.pagePadding)')
-assert '.frame(width: proxy.size.width, height: top + proxy.size.height)' in page and '.offset(y: -top)' in page
+assert '.environment(\\.colorScheme, pageScheme)' in page
+assert '.environment(\\.colorScheme, .dark)' in page
+assert 'item.standardAppearance = scrolled' in page and 'item.scrollEdgeAppearance = edge' in page
+assert 'systemChromeMaterialDark' in page and 'UIColor.black.withAlphaComponent' in page
+assert 'edge.largeTitleTextAttributes = [.foregroundColor: UIColor.white]' in page
+assert 'owner === navigation.viewControllers.first' in page
+assert 'ToolbarSpacer(.fixed, placement: .topBarTrailing)' in page
+assert page.index('ScrollView(showsIndicators: false)') < page.index('.refreshable') < page.index('IumrahTabHeaderBackground(actionsHeight:')
+for bad in ('frame(in: .global)', 'onScrollGeometryChange', 'awayFromTop', 'Material.regular', '.scrollClipDisabled', '.offset(', 'toolbarBackground('):
+    assert bad not in page, bad
+assert '.ignoresSafeArea(edges: .top)' in page and '.frame(height: actionsHeight)' in page
+for root, section in [('home','home'), ('hotels','packages'), ('booking','trips'), ('care','support'), ('account','account')]:
+    assert f'case .{root}: self = .{section}' in page and f'case .{section}: return .{root}' in page
 assert '.allowsHitTesting(false)' in art and '.accessibilityHidden(true)' in art
 assert '.layoutDirection' not in art and 'static let map: Path' in art
 rows = re.findall(r'"([01]{10,})"', art)

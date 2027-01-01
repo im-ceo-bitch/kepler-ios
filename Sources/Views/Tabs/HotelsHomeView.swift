@@ -3,7 +3,7 @@ import SwiftUI
 /// The second tab keeps its original route so existing search and booking
 /// links reach the right catalogue. Its public landing page is Packages.
 struct HotelsHomeView: View {
-    private enum Discovery: Int { case hotels, flights, weekends, transfer, summary, guide, packages }
+    private enum Discovery: Int { case hotels, flights, weekends, transfer, summary, guide, packages, build }
 
     @EnvironmentObject private var settings: AppSettingsStore
     @EnvironmentObject private var chrome: AppChromeStore
@@ -24,6 +24,8 @@ struct HotelsHomeView: View {
     @StateObject private var savedHotelCatalog = NuiteeCatalogModel()
     @State private var mode: Discovery = .packages
     @State private var showFavorites = false
+    @State private var configureExpanded = true
+    @State private var showOfficialFlights = false
     @State private var showSmart = false
     @State private var smartPreferences: SmartConfiguratorPreferences?
     @State private var pendingPackage: String?
@@ -64,19 +66,21 @@ struct HotelsHomeView: View {
         return other?.publishedIsPair == true ? other?.publishedID : nil
     }
 
-    private var activeControl: Int? {
+    private var activeControl: IumrahDiscoveryAction {
         switch mode {
-        case .packages: return nil
-        case .hotels: return 1
-        case .flights, .weekends: return 2
-        case .transfer: return 3
-        case .guide: return 4
-        case .summary: return 5
+        case .build: return .build
+        case .packages: return .packages
+        case .hotels: return .hotels
+        case .flights, .weekends: return .flights
+        case .transfer: return .transfer
+        case .guide: return .guide
+        case .summary: return .summary
         }
     }
 
     private var helpContext: String {
         switch mode {
+        case .build: return "discovery.build"
         case .packages: return "discovery.packages"
         case .guide, .summary: return "review.local"
         case .transfer: return "transfer.default"
@@ -86,43 +90,65 @@ struct HotelsHomeView: View {
         }
     }
 
-    private var favoriteAction: (() -> Void)? {
-        guard mode == .hotels else { return nil }
-        return { showFavorites = true }
+    private func openOfficialConfigurator() {
+        noticeTask?.cancel()
+        selectionMessage = nil
+        pendingPackage = nil
+        configureExpanded = true
+        mode = .build
     }
 
     var body: some View {
-        catalogue
-            .navigationDestination(isPresented: $showFavorites) {
-                ScrollView {
-                    NuiteeHotelsCatalogView(refreshSignal: 0, searchOverride: hotelRequest,
-                                            model: savedHotelCatalog, favoritesOnly: true)
-                        .padding(.horizontal, IumrahDesign.pagePadding)
+        ScrollViewReader { proxy in
+            catalogue
+                .onChange(of: chrome.currentTab) { _, tab in
+                    // Restore access to the controls on a handoff from another tab.
+                    // A local tap on a visible capsule must never move the page.
+                    if tab == .hotels, let next = chrome.requestedHotelsBoard,
+                       next != .packages || mode != .packages {
+                        proxy.scrollTo("discovery-actions")
+                    }
                 }
-                .navigationTitle(copy("Избранные отели", "Saved hotels", "Saqlangan mehmonxonalar", "Сақланган меҳмонхоналар"))
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar(.visible, for: .navigationBar)
-                .toolbar(.hidden, for: .tabBar)
+        }
+        .navigationDestination(isPresented: $showOfficialFlights) {
+            IumrahGuidedFlightSelectionView().toolbar(.hidden, for: .tabBar)
+        }
+        .navigationDestination(isPresented: $showFavorites) {
+            ScrollView {
+                NuiteeHotelsCatalogView(refreshSignal: 0, searchOverride: hotelRequest,
+                                        model: savedHotelCatalog, favoritesOnly: true)
+                    .padding(.horizontal, IumrahDesign.pagePadding)
             }
-            .navigationDestination(isPresented: $showSmart) {
-                SmartConfiguratorFlow(initialPreferences: smartPreferences) { showSmart = false }
-            }
-            .task(id: pendingPackage) {
-                guard let id = pendingPackage else { return }
-                let preview = await storefront.packagePreview(id: id)
-                guard !Task.isCancelled, pendingPackage == id, mode == .packages else { return }
-                pendingPackage = nil
-                if let preview { selectedLegacyPackage = preview } else { packageUnavailable() }
-            }
+            .navigationTitle(copy("Избранные отели", "Saved hotels", "Saqlangan mehmonxonalar", "Сақланган меҳмонхоналар"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar(.visible, for: .navigationBar)
+            .toolbar(.hidden, for: .tabBar)
+        }
+        .navigationDestination(isPresented: $showSmart) {
+            SmartConfiguratorFlow(initialPreferences: smartPreferences) { showSmart = false }
+        }
+        .task(id: pendingPackage) {
+            guard let id = pendingPackage else { return }
+            let preview = await storefront.packagePreview(id: id)
+            guard !Task.isCancelled, pendingPackage == id, mode == .packages else { return }
+            pendingPackage = nil
+            if let preview { selectedLegacyPackage = preview } else { packageUnavailable() }
+        }
     }
 
     private var catalogue: some View {
-        IumrahRootScrollingPage(onRefresh: refreshSearch, helpContext: helpContext, scrollingRefresh: true,
-                                openFavorites: favoriteAction, header: {
-            IumrahDiscoveryControls(selection: activeControl)
+        IumrahNativeTabPage(.packages, onRefresh: refreshSearch, helpContext: helpContext, header: {
+            IumrahDiscoveryControls(selection: activeControl, build: openOfficialConfigurator,
+                                     openFavorites: { showFavorites = true })
+                .id("discovery-actions")
         }, content: {
             LazyVStack(alignment: .leading, spacing: 0) {
-                if mode == .packages {
+                if mode == .build {
+                    IumrahHomeSearchForm(onSearch: { showOfficialFlights = true },
+                                         searchExpanded: $configureExpanded)
+                        .padding(.horizontal, IumrahDesign.pagePadding)
+                        .accessibilityIdentifier("iumrah.packages.official")
+                } else if mode == .packages {
                     // A hotel handoff must never start a package load on first appearance.
                     if chrome.requestedHotelsBoard == nil || chrome.requestedHotelsBoard == .packages {
                         IumrahPackageCatalog(model: packages, open: openOffer, startSmart: startSmart)
@@ -145,7 +171,7 @@ struct HotelsHomeView: View {
                             case .hotels: hotelFields
                             case .flights: flightFields
                             case .weekends: weekendFields
-                            case .transfer, .summary, .guide, .packages: EmptyView()
+                            case .transfer, .summary, .guide, .packages, .build: EmptyView()
                             }
                             searchAction
                         }
@@ -217,8 +243,6 @@ struct HotelsHomeView: View {
             }
             .padding(.bottom, 24)
         })
-        // Reset the scroll offset on page changes, keeping the catalogue models above it.
-        .id(mode)
         .background(Color.iumrahPageBackground.ignoresSafeArea(edges: .bottom))
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if (mode == .flights || mode == .weekends) && openedManualFlight == nil {
@@ -556,6 +580,7 @@ struct HotelsHomeView: View {
     }
 
     private func refreshSearch() async {
+        guard mode != .build else { return }
         searchExpanded = false
         if mode == .packages {
             await packages.load(origin: journey.trip.originCode, force: true)
@@ -579,6 +604,7 @@ struct HotelsHomeView: View {
         noticeTask?.cancel(); selectionMessage = nil; pendingFlight = nil
         if mode != .packages || requested != .packages {
             showFavorites = false
+            showOfficialFlights = false
             openedManualFlight = nil
             showFamilyJourney = false
             showSmart = false

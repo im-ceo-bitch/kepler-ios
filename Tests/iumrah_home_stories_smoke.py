@@ -9,7 +9,7 @@ root = Path(__file__).resolve().parents[1]
 home = root / 'Sources/Views/Home'
 media = root / 'Resources/Animations'
 dashboard = (home / 'HomeDashboardView.swift').read_text()
-assert dashboard.index('HomeVideoCarousel(') < dashboard.index('IumrahHomeHeaderActions(') < dashboard.index('IumrahHomeSearchForm(')
+assert dashboard.index('IumrahHomeHeaderActions(') < dashboard.index('HomeVideoCarousel(') < dashboard.index('IumrahHomeSearchForm(')
 assert 'path: Resources/Animations' in (root / 'project.yml').read_text()
 stories = sorted(path.stem for path in media.glob('home-story-*.mp4'))
 assert len(stories) == 7 and 'home-story-02' in stories
@@ -60,8 +60,13 @@ for i in all.indices {
     precondition(Policy.page(after: next, by: -1, count: all.count) == i)
 }
 for (screen, top, bottom) in [(667,20,49), (812,50,83), (896,44,83), (874,62,83), (956,62,83)] {
-    let height = Policy.height(viewport: CGFloat(screen - top - bottom), topInset: CGFloat(top))
-    precondition((0.75...0.80).contains(height / CGFloat(screen)))
+    let available = CGFloat(screen - bottom)
+    let height = Policy.height(viewport: available)
+    for title in [0, 24, 52] {
+        let inset = CGFloat(top + 44 + title)
+        precondition(height == Policy.height(viewport: (available - inset) + inset))
+    }
+    precondition((0.55...0.62).contains(height / CGFloat(screen)))
 }
 let viewport: CGFloat = 700
 precondition(Policy.isVisible(frame: CGRect(x:0, y:0, width:390, height:600), viewportHeight:viewport))

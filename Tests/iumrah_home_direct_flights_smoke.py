@@ -18,8 +18,8 @@ end=source.index('\n}\n\nstruct IumrahAllPublishedFlightBoard',start)
 flatten=source[start:end]
 assert 'ForEach(flights)' in source and 'flightBoard(allPublished: true)' in source
 assert 'board.catalogComplete == true' in source
-assert 'flightsSelected: publishedSelection.canContinue(journey.trip), onContinue: continuePublishedFlights' in ' '.join(home.split())
-assert 'if flightsSelected { onContinue() } else { searchExpanded = false; findFlights() }' in home
+assert 'onContinue: publishedSelection.canContinue(journey.trip) ? continuePublishedFlights : nil' in ' '.join(home.split())
+assert 'if let onContinue { onContinue() } else { searchExpanded = false; findFlights() }' in home
 assert 'publishedSelectionRow' not in home
 assert 'store.prioritizedFlights(trip: journey.trip, direction: direction, other: other)' in source
 assert '.scrollPosition(id: $scrollID, anchor: .leading)' in source

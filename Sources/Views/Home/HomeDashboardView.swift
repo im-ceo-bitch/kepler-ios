@@ -61,49 +61,34 @@ struct HomeDashboardView: View {
 
     private var marketingHome: some View {
         GeometryReader { viewport in
-            let topInset = viewport.safeAreaInsets.top
-            homeFeed(height: viewport.size.height, topInset: topInset)
-                .overlay(alignment: .top) {
-                    if topInset > 0 {
-                        // Keep status items legible over both the story and the scrolling feed.
-                        LinearGradient(stops: [
-                            .init(color: Color.iumrahPageBackground.opacity(0.88), location: 0),
-                            .init(color: Color.iumrahPageBackground.opacity(0.72), location: 0.61),
-                            .init(color: .clear, location: 1)
-                        ], startPoint: .top, endPoint: .bottom)
-                        .frame(height: topInset + 8)
-                        .offset(y: -topInset)
-                        .allowsHitTesting(false)
-                        .accessibilityHidden(true)
-                    }
-                }
+            // The sum is stable when the navigation bar consumes more or less
+            // of the available height during its native large-title transition.
+            homeFeed(height: viewport.size.height + viewport.safeAreaInsets.top)
         }
     }
 
-    private func homeFeed(height: CGFloat, topInset: CGFloat) -> some View {
+    private func homeFeed(height: CGFloat) -> some View {
         ScrollViewReader { scrollProxy in
-            IumrahRootScrollingPage(onRefresh: {
+            IumrahNativeTabPage(.home, onRefresh: {
                 if journeySearchExpanded { await IumrahAllPublishedFlightStore.shared.load(force: true) }
                 await clientNotifications.refresh(accountToken: account.bearerToken)
                 await IumrahHomeTeamDirectory.shared.refreshIfLoaded()
-            }, helpContext: "home.default", scrollingRefresh: true,
-               showsNavigationControls: false, fullBleedHeader: true, header: {
-                HomeVideoCarousel(viewportHeight: height, topInset: topInset)
+            }, helpContext: "home.default", header: {
                 IumrahHomeHeaderActions(
                     onHomeSelect: revealSearch,
                     onFlightsSelect: openOfficialFlights,
                     onPackagesSelect: { chrome.openPackages() },
                     onJourneySelect: tripID.map { id in { summaryID = id } })
-                    .id("journey-search")
             }, content: {
+                HomeVideoCarousel(viewportHeight: height)
                 LazyVStack(alignment: .leading, spacing: IumrahDiscoveryLayout.sectionSpacing) {
                     if journeySearchExpanded {
                         IumrahHomeSearchForm(onSearch: {
                             publishedSelection.clear()
                             showGuidedFlightSelection = true
                         }, searchExpanded: $journeySearchExpanded,
-                           flightsSelected: publishedSelection.canContinue(journey.trip),
-                           onContinue: continuePublishedFlights)
+                           onContinue: publishedSelection.canContinue(journey.trip) ? continuePublishedFlights : nil)
+                        .id("journey-search")
                         publishedFlightSection
                     }
                     WhyIumrahCarousel(onPrimary: revealSearch)
@@ -248,14 +233,14 @@ struct HomeDashboardView: View {
 
 }
 
-private struct IumrahHomeSearchForm: View {
+/// Shared entry into the official published-flight and hotel flow.
+struct IumrahHomeSearchForm: View {
     let onSearch: () -> Void
     @Environment(\.dynamicTypeSize) private var typeSize
     @EnvironmentObject private var settings: AppSettingsStore
     @EnvironmentObject private var journey: JourneyStore
     @Binding var searchExpanded: Bool
-    var flightsSelected: Bool
-    var onContinue: () -> Void
+    var onContinue: (() -> Void)? = nil
     @State private var showingCalendar = false
     @State private var showingPassengers = false
 
@@ -392,8 +377,8 @@ private struct IumrahHomeSearchForm: View {
             }
             .buttonStyle(.plain)
 
-            Button(action: { if flightsSelected { onContinue() } else { searchExpanded = false; findFlights() } }) {
-                Text(flightsSelected ? tr("Продолжить к отелям", "Continue to hotels", "Mehmonxonalarga o‘tish", "Меҳмонхоналарга ўтиш") : tr("Найти авиабилеты", "Find flights", "Reyslarni topish", "Рейсларни топиш"))
+            Button(action: { if let onContinue { onContinue() } else { searchExpanded = false; findFlights() } }) {
+                Text(onContinue != nil ? tr("Продолжить к отелям", "Continue to hotels", "Mehmonxonalarga o‘tish", "Меҳмонхоналарга ўтиш") : tr("Найти авиабилеты", "Find flights", "Reyslarni topish", "Рейсларни топиш"))
             }
             .buttonStyle(IumrahPrimaryButtonStyle())
             .disabled(!isValidSearch)

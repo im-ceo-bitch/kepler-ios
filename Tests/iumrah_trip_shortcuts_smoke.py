@@ -52,6 +52,16 @@ router.openBooking(id: "B", panel: .package)
 precondition(router.requestedTrip?.panel(for: "B") == .package && router.bookingRouteRevision == 3)
 router.clearTripRequest()
 precondition(router.requestedTrip == nil)
+for service in [IumrahTripPanel.airport, .lovedOnes] {
+    var guest: IumrahTripRoute? = .selecting(service, bookingID: nil, current: .status)
+    precondition(guest?.panel(for: nil) == service && guest?.panel(for: "A") == .status)
+    guest = .selecting(service, bookingID: nil, current: service)
+    precondition(guest == nil)
+    let active = IumrahTripRoute.selecting(service, bookingID: "A", current: .status)
+    precondition(active?.panel(for: "A") == service && active?.panel(for: nil) == .status)
+    precondition(active?.panel(for: "B") == .status)
+}
+precondition(IumrahTripRoute(id: nil, panel: .schedule).panel(for: nil) == .status)
 let cases: [(String, Int?)] = [
     ("NEW",1), ("AVAILABILITY_CHECK",1), ("PAYMENT_PENDING",2), ("PAID",3), ("BOOKING_CONFIRMED",3),
     ("DOCUMENTS_READY",4), ("READY_TO_TRAVEL",4), ("IN_TRIP",5), ("COMPLETED",6), ("CANCELED",nil),
@@ -69,14 +79,18 @@ for (raw, stage) in cases {
             var links = [IumrahTripShortcut]()
             let strip = IumrahHeaderPills(hasActiveBooking: status.isActive, language: language,
                 selection: panel, onPanel: { panels.append($0) }, onShortcut: { links.append($0) })
-            let expectedPanels: [IumrahTripPanel] = status.isActive ? [.status, .package, .schedule] : []
-            let expectedLinks: [IumrahTripShortcut] = status.isActive ? [.airport, .lovedOnes] : [.find,.saved,.lovedOnes,.airport]
-            precondition(strip.selection == expectedPanels.firstIndex(of: panel))
+            let expectedPanels: [IumrahTripPanel] = status.isActive ? [.status, .package, .airport, .lovedOnes, .schedule] : [.lovedOnes, .airport]
+            let expectedLinks: [IumrahTripShortcut] = status.isActive ? [] : [.find,.saved]
+            let selectedIndex = expectedPanels.firstIndex(of: panel).map { $0 + expectedLinks.count }
+            precondition(strip.selection == selectedIndex)
+            precondition(strip.symbols == (status.isActive
+                ? ["clock", "suitcase", "airplane", "person.2", "calendar"]
+                : ["magnifyingglass", "bookmark", "person.2", "airplane"]))
             precondition(strip.labels.count == strip.symbols.count && strip.labels.count == expectedPanels.count + expectedLinks.count)
             precondition(strip.labels.allSatisfy { !$0.isEmpty } && Set(strip.labels).count == strip.labels.count)
             if language == .russian {
                 precondition(strip.labels == (status.isActive
-                    ? ["Статус", "Состав поездки", "Расписание", "Табло аэропорта", "Близкие"]
+                    ? ["Статус", "Состав поездки", "Табло аэропорта", "Близкие", "Расписание"]
                     : ["Найти бронь", "Сохранённое", "Близкие", "Табло аэропорта"]))
             }
             for i in -1...strip.labels.count { strip.onSelect(i) }
@@ -84,7 +98,7 @@ for (raw, stage) in cases {
         }
     }
 }
-print("PASS: 15 server statuses, 8 languages, 3 panel selections, one-shot links and booking isolation")
+print("PASS: 15 server statuses, 8 languages, 5 panel selections, one-shot links and booking isolation")
 """
 with tempfile.TemporaryDirectory() as tmp:
     swift = Path(tmp)/"main.swift"
@@ -98,7 +112,22 @@ adaptive = source("AppShell/IumrahAdaptivePageView.swift")
 family = source("AppShell/IumrahFamilyCircleView.swift")
 board = source("AppShell/IumrahAirportBoardView.swift")
 assert "initialAirport: snapshot.selected == nil ? journey.trip.originCode : nil" in trips
-assert "case .shortcut(.airport)" in trips and "keepsTabBar: true" in trips
+root_content = trips.split("header: { bookingControls(snapshot) }) {", 1)[1].split(".onPreferenceChange", 1)[0]
+destinations = trips.split(".navigationDestination(item: $destination)", 1)[1].split("private func checkoutPage", 1)[0]
+assert "case .airport:" in root_content and "IumrahAirportBoardScreen(" in root_content
+assert "case .lovedOnes:" in root_content and "IumrahFamilyCircleView(embedded: true)" in root_content
+assert "IumrahAirportBoardScreen(" not in destinations and "IumrahFamilyCircleView(" not in destinations
+assert "if !embedded { dismiss() }" in family
+assert "draft: airportDraft" in trips and trips.count("airportDraft = IumrahAirportBoardDraft()") == 3
+assert "draft?.filters = .init(" in board and "if let stored = draft?.filters" in board
+for feature, panel in [(board, "airport"), (family, "lovedOnes")]:
+    inline, standalone = feature.split("if embedded {", 1)[1].split("} else {", 1)
+    assert f".tripServiceRefresh(.{panel}," in inline
+    assert not any(token in inline for token in ["ScrollView", ".navigationTitle", ".toolbar"])
+    assert "ScrollView" in standalone and ".navigationBarTitleDisplayMode(.inline)" in standalone
+refresh = trips.split("private func refreshBookings() async {", 1)[1].split("await bookings.refreshTrips()", 1)[0]
+assert "if panel == .airport || panel == .lovedOnes" in refresh and "await serviceRefresh.action()" in refresh
+assert "return" in refresh.split("await serviceRefresh.action()", 1)[1]
 assert "case .status:" in trips and "bookingProgress(session)" in trips
 assert "statusCardActions(session)" in trips and "PilgrimCheckoutView(bookingID: id, presentation: .bookingStatus)" in trips
 assert "IumrahJourneyTimelineNode" in trips and "IumrahJourneyProgress(" not in trips
@@ -106,7 +135,7 @@ assert "bookingProgress(session)" in trips and trips.index("bookingProgress(sess
 assert "IumrahSmartItineraryView(" in adaptive and "case let .tools(id)" in trips
 assert "status.timelineIndex" in trips and "progressIndex(for" not in trips
 assert "requestedTrip" in trips and "chrome.clearTripRequest()" in trips
-assert "IumrahFamilyCircleView()" in trips and "IumrahTripShortcut" not in adaptive
+assert "IumrahFamilyCircleView(embedded: true)" in trips and "IumrahTripShortcut" not in adaptive
 assert "if page.phase == .travel && page.tab == .care { IumrahFamilyEntryCard() }" in adaptive
 assert ".pickerStyle(.segmented)" in board and "IumrahPillSelector" not in board
 assert "guard IumrahClientReleasePolicy.airportBoardEnabled" in board

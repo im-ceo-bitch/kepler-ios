@@ -15,6 +15,22 @@ extension IumrahJourneyFlight {
     }
 }
 
+/// Public selections only. Trips gives each account and booking a separate
+/// in-memory draft. Location, personal flight identities and credentials
+/// are never cached here.
+final class IumrahAirportBoardDraft {
+    struct Filters {
+        let airport: String
+        let direction: IumrahAirportBoardDirection
+        let query: String
+        let airline: String
+        let terminal: String
+        let status: String
+        let onlyMine: Bool
+    }
+    var filters: Filters?
+}
+
 /// The same public board is available to guests. Personal recognition is computed
 /// locally from an authorized journey; the public endpoint receives only IATA.
 struct IumrahAirportBoardScreen: View {
@@ -23,6 +39,9 @@ struct IumrahAirportBoardScreen: View {
     var initialDirection: IumrahAirportBoardDirection? = nil
     var demo = false
     var keepsTabBar = false
+    var embedded = false
+    var draft: IumrahAirportBoardDraft? = nil
+    @State private var refreshID = UUID()
     @EnvironmentObject private var settings: AppSettingsStore
     @Environment(\.dynamicTypeSize) private var typeSize
     private func tr(_ ru: String, _ en: String, _ uz: String, _ cy: String) -> String {
@@ -78,63 +97,84 @@ struct IumrahAirportBoardScreen: View {
     private var filtered: [IumrahAirportBoardRow] {
         IumrahAirportBoardPolicy.filtered(directionRows, direction: direction, query: query, airline: airline, terminal: terminal, status: status, onlyMine: onlyMine, identities: identities)
     }
-    var body: some View {
+    private var boardContent: some View {
         let visibleRows = filtered
         let myFlights = identities
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                hero
-                VStack(alignment: .leading, spacing: 16) {
-                    if board != nil { controls }
-                    if !favorites.isEmpty { favoriteAirports }
-                    if loading { ProgressView().frame(maxWidth: .infinity) }
-                    if !demo { sourceInfo }
-                    if let board {
-                        if !board.availableDirections.contains(direction) {
-                            Text("Источник не предоставил данные для этого направления.").iumrahLiveInformationCard()
-                        } else if visibleRows.isEmpty {
-                            Text(directionRows.isEmpty ? "Источник не вернул рейсов за этот интервал." : "По выбранным фильтрам рейсы не найдены.").iumrahLiveInformationCard()
-                        } else {
-                            Text("Рейсов: \(visibleRows.count)").font(.caption).foregroundStyle(.secondary)
-                            LazyVStack(alignment: .leading, spacing: 0) {
-                                HStack {
-                                    Text("Время / Рейс").font(.caption.weight(.medium)); Spacer()
-                                    Text(direction == .departure ? "Гейт / Статус" : "Багаж / Статус").font(.caption.weight(.medium))
-                                }.foregroundStyle(Color.iumrahMuted).padding(.horizontal, 10).padding(.bottom, 8)
-                                ForEach(visibleRows) { row in
-                                    NavigationLink {
-                                        IumrahAirportBoardFlightDetail(row: row, snapshot: result, demo: demo)
-                                    } label: {
-                                        boardRow(row, mine: IumrahAirportBoardPolicy.mine(row, identities: myFlights))
-                                    }.buttonStyle(.plain)
-                                    Color.iumrahLine.frame(height: 1)
-                                }
-                            }.padding(12).iumrahSurface()
-                        }
-                    } else if !demo && !IumrahClientReleasePolicy.airportBoardEnabled {
-                        IumrahDiscoveryStatus(kind: .empty,
-                            title: tr("Онлайн-табло недоступно", "Live flight information is unavailable", "Onlayn tablo mavjud emas", "Онлайн табло мавжуд эмас"),
-                            detail: tr("Уточните расписание у авиакомпании или в аэропорту.", "Check the schedule with your airline or airport.", "Jadvalni aviakompaniya yoki aeroportdan aniqlang.", "Жадвални авиакомпания ёки аэропортдан аниқланг."),
-                            symbol: "clock")
-                    } else if !loading, result != nil {
-                        Text(IumrahAirportBoardPolicy.reason(result?.reason)).iumrahLiveInformationCard()
+        return VStack(alignment: .leading, spacing: 0) {
+            hero
+            VStack(alignment: .leading, spacing: 16) {
+                if board != nil { controls }
+                if !favorites.isEmpty { favoriteAirports }
+                if loading { ProgressView().frame(maxWidth: .infinity) }
+                if !demo { sourceInfo }
+                if let board {
+                    if !board.availableDirections.contains(direction) {
+                        Text("Источник не предоставил данные для этого направления.").iumrahLiveInformationCard()
+                    } else if visibleRows.isEmpty {
+                        Text(directionRows.isEmpty ? "Источник не вернул рейсов за этот интервал." : "По выбранным фильтрам рейсы не найдены.").iumrahLiveInformationCard()
+                    } else {
+                        Text("Рейсов: \(visibleRows.count)").font(.caption).foregroundStyle(.secondary)
+                        LazyVStack(alignment: .leading, spacing: 0) {
+                            HStack {
+                                Text("Время / Рейс").font(.caption.weight(.medium)); Spacer()
+                                Text(direction == .departure ? "Гейт / Статус" : "Багаж / Статус").font(.caption.weight(.medium))
+                            }.foregroundStyle(Color.iumrahMuted).padding(.horizontal, 10).padding(.bottom, 8)
+                            ForEach(visibleRows) { row in
+                                NavigationLink {
+                                    IumrahAirportBoardFlightDetail(row: row, snapshot: result, demo: demo)
+                                } label: {
+                                    boardRow(row, mine: IumrahAirportBoardPolicy.mine(row, identities: myFlights))
+                                }.buttonStyle(.plain)
+                                Color.iumrahLine.frame(height: 1)
+                            }
+                        }.padding(12).iumrahSurface()
                     }
-                    if !demo && IumrahClientReleasePolicy.airportBoardEnabled { Button(tr("Обновить табло", "Refresh board", "Tabloni yangilash", "Таблони янгилаш")) { Task { await refresh() } }.buttonStyle(IumrahSecondaryButtonStyle()).disabled(loading) }
-                    if board != nil { Text(demo ? "Демонстрационный режим. Все номера, времена и статусы условные." : "Табло отражает доступные сведения поставщика, а не гарантированно полное официальное расписание аэропорта. Перед посадкой сверяйте данные с авиакомпанией и аэропортом.").font(.footnote).foregroundStyle(.secondary) }
-                }.padding(IumrahDesign.pagePadding).padding(.bottom, 24)
+                } else if !demo && !IumrahClientReleasePolicy.airportBoardEnabled {
+                    IumrahDiscoveryStatus(kind: .empty,
+                        title: tr("Онлайн-табло недоступно", "Live flight information is unavailable", "Onlayn tablo mavjud emas", "Онлайн табло мавжуд эмас"),
+                        detail: tr("Уточните расписание у авиакомпании или в аэропорту.", "Check the schedule with your airline or airport.", "Jadvalni aviakompaniya yoki aeroportdan aniqlang.", "Жадвални авиакомпания ёки аэропортдан аниқланг."),
+                        symbol: "clock")
+                } else if !loading, result != nil {
+                    Text(IumrahAirportBoardPolicy.reason(result?.reason)).iumrahLiveInformationCard()
+                }
+                if !demo && IumrahClientReleasePolicy.airportBoardEnabled { Button(tr("Обновить табло", "Refresh board", "Tabloni yangilash", "Таблони янгилаш")) { Task { await refresh() } }.buttonStyle(IumrahSecondaryButtonStyle()).disabled(loading) }
+                if board != nil { Text(demo ? "Демонстрационный режим. Все номера, времена и статусы условные." : "Табло отражает доступные сведения поставщика, а не гарантированно полное официальное расписание аэропорта. Перед посадкой сверяйте данные с авиакомпанией и аэропортом.").font(.footnote).foregroundStyle(.secondary) }
+            }.padding(IumrahDesign.pagePadding).padding(.bottom, 24)
+        }
+    }
+
+    var body: some View {
+        Group {
+            if embedded {
+                boardContent
+                    .tripServiceRefresh(.airport, id: refreshID,
+                                        enabled: !demo && scenePhase == .active && IumrahClientReleasePolicy.airportBoardEnabled,
+                                        action: refresh)
+            } else {
+                ScrollView { boardContent }
+                    .scrollDismissesKeyboard(.interactively)
+                    .background(Color.iumrahPageBackground.ignoresSafeArea())
+                    .navigationTitle(IumrahNavigationCopy.airport(settings.language))
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar(.visible, for: .navigationBar)
+                    .toolbar(keepsTabBar ? .visible : .hidden, for: .tabBar)
             }
         }
-        .scrollDismissesKeyboard(.interactively)
-        .background(Color.iumrahPageBackground.ignoresSafeArea())
-        .navigationTitle(IumrahNavigationCopy.airport(settings.language)).navigationBarTitleDisplayMode(.inline)
-        .toolbar(.visible, for: .navigationBar)
-        .toolbar(keepsTabBar ? .visible : .hidden, for: .tabBar)
         .onAppear { visible = true; initialize() }
-        .onDisappear { visible = false; generation = UUID(); loading = false }
+        .onDisappear {
+            if initialized {
+                draft?.filters = .init(airport: airport, direction: direction, query: query, airline: airline,
+                                       terminal: terminal, status: status, onlyMine: onlyMine)
+            }
+            visible = false
+            generation = UUID()
+            loading = false
+        }
         .task(id: "\(airport)|\(scenePhase == .active)|\(visible)|\(initialized)") {
             guard !demo, initialized, visible, scenePhase == .active else { return }
             guard IumrahClientReleasePolicy.airportBoardEnabled else { return }
             await refresh()
+            guard !embedded else { return }
             while !Task.isCancelled {
                 do { try await Task.sleep(for: .seconds(600)) } catch { break }
                 guard !Task.isCancelled, visible, scenePhase == .active else { break }
@@ -143,7 +183,6 @@ struct IumrahAirportBoardScreen: View {
         }
         .onChange(of: account.bearerToken) { _, _ in if !demo { onlyMine = false } }
         .onChange(of: scenePhase) { _, phase in if phase != .active { generation = UUID(); loading = false } }
-        .onChange(of: direction) { _, _ in resetFilters() }
         .sheet(isPresented: $showAirports) { airportPicker }
         .sheet(isPresented: $showFilters) { filters }
         .accessibilityIdentifier("iumrah.airportBoard")
@@ -167,13 +206,22 @@ struct IumrahAirportBoardScreen: View {
             Button(tr("Выбрать аэропорт", "Choose airport", "Aeroportni tanlash", "Аэропортни танлаш")) { showAirports = true }.buttonStyle(IumrahSecondaryButtonStyle())
         }
         .foregroundStyle(Color.iumrahInk)
-        .padding(IumrahDesign.pagePadding)
+        .padding(.horizontal, IumrahDesign.pagePadding)
+        .padding(.top, embedded ? 0 : IumrahDesign.pagePadding)
+        .padding(.bottom, embedded ? 0 : IumrahDesign.pagePadding)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var controls: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Picker(IumrahNavigationCopy.airport(settings.language), selection: $direction) {
+            Picker(IumrahNavigationCopy.airport(settings.language), selection: Binding(
+                get: { direction },
+                set: { value in
+                    guard direction != value else { return }
+                    direction = value
+                    resetFilters()
+                }
+            )) {
                 Text(tr("Вылеты", "Departures", "Uchishlar", "Учишлар")).tag(IumrahAirportBoardDirection.departure)
                 Text(tr("Прилёты", "Arrivals", "Qo‘nishlar", "Қўнишлар")).tag(IumrahAirportBoardDirection.arrival)
             }
@@ -280,8 +328,18 @@ struct IumrahAirportBoardScreen: View {
     }
     private func initialize() {
         guard !initialized else { return }
-        if let initialAirport, let code = IumrahAirportBoardPolicy.code(initialAirport) { airport = code; direction = initialDirection ?? .departure }
-        else if let session {
+        if let stored = draft?.filters {
+            airport = stored.airport
+            direction = stored.direction
+            query = stored.query
+            airline = stored.airline
+            terminal = stored.terminal
+            status = stored.status
+            onlyMine = stored.onlyMine
+        } else if let initialAirport, let code = IumrahAirportBoardPolicy.code(initialAirport) {
+            airport = code
+            direction = initialDirection ?? .departure
+        } else if let session {
             let kind = bookings.itineraries[session.id]?.first { $0.executionState == "in_progress" }?.kind
             let stage = kind.flatMap { IumrahTripMoment(serverKind: $0) }
             let completed = session.journeyCandidate.status.phase == .completed

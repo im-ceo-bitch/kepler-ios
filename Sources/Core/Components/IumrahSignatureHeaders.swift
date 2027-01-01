@@ -24,7 +24,6 @@ struct IumrahTabNavigationRow<Leading: View, Trailing: View>: View {
 }
 
 struct IumrahPrimaryHeaderBrandRow: View {
-    var openFavorites: (() -> Void)? = nil
     @EnvironmentObject private var chrome: AppChromeStore
     @EnvironmentObject private var settings: AppSettingsStore
     @Environment(\.iumrahNavigationChromeStyle) private var navigationChromeStyle
@@ -41,14 +40,7 @@ struct IumrahPrimaryHeaderBrandRow: View {
                 }
             }
         } trailing: {
-            if let openFavorites {
-                IumrahHeaderButton(systemName: "heart", accessibilityLabel: IumrahNavigationCopy.text(settings.language,
-                    "Избранные отели", "Saved hotels", "Saqlangan mehmonxonalar", "Сақланган меҳмонхоналар",
-                    "الفنادق المفضلة", "Favori oteller", "Hotel favorit", "Hotel kegemaran"), action: openFavorites)
-                    .accessibilityIdentifier("iumrah.hotels.favorites")
-            } else {
-                notificationAction
-            }
+            notificationAction
             if helpInHeader { IumrahSignatureHelpButton() }
         }
     }
@@ -89,6 +81,7 @@ struct IumrahHeaderPills: View {
     var selection: Int? = nil
     var enabled: [Bool] = []
     var horizontalInset: CGFloat = IumrahDesign.pagePadding
+    var providesFeedback = true
     let onSelect: (Int) -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -137,7 +130,7 @@ struct IumrahHeaderPills: View {
         return Button {
             guard isAvailable else { return }
             if selection == nil { tappedAction = index }
-            IumrahHaptics.selection()
+            if providesFeedback { IumrahHaptics.selection() }
             onSelect(index)
         } label: {
             HStack(spacing: 8) {
@@ -147,7 +140,7 @@ struct IumrahHeaderPills: View {
                         .accessibilityHidden(true)
                 }
                 Text(labels[index])
-                    .font(.subheadline.weight(selected ? .semibold : .medium))
+                    .font(.subheadline.weight(.medium))
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -188,16 +181,20 @@ struct IumrahHomeHeaderActions: View {
     let onPackagesSelect: () -> Void
     let onJourneySelect: (() -> Void)?
 
+    // Router actions already provide feedback. Local changes provide their own.
+    private func local(_ action: @escaping () -> Void) -> () -> Void {
+        { IumrahHaptics.selection(); action() }
+    }
+
     private var entries: [(title: String, icon: String, open: () -> Void)] {
         let l = settings.language
         var actions: [(String, String, () -> Void)] = []
         if let onJourneySelect {
             actions.append((IumrahNavigationCopy.text(l, "Моя поездка", "My trip", "Safarim", "Сафарим",
-                "رحلتي", "Seyahatim", "Perjalanan saya", "Perjalanan saya"), "suitcase", onJourneySelect))
+                "رحلتي", "Seyahatim", "Perjalanan saya", "Perjalanan saya"), "suitcase", local(onJourneySelect)))
         }
-        actions.append((IumrahNavigationCopy.text(l, "Собрать умру", "Build Umrah", "Umra tuzish", "Умра тузиш",
-            "خطط للعمرة", "Umre planla", "Atur umrah", "Rancang umrah"), "sparkles", onHomeSelect))
-        actions.append((IumrahNavigationCopy.flights(l), "airplane", onFlightsSelect))
+        actions.append((IumrahNavigationCopy.buildUmrah(l), "sparkles", local(onHomeSelect)))
+        actions.append((IumrahNavigationCopy.flights(l), "airplane", local(onFlightsSelect)))
         actions.append((AppTab.hotels.title(for: l), AppTab.hotels.systemImage, onPackagesSelect))
         actions.append((L10n.text("tab_hotels", l), "bed.double", { chrome.openHotels(board: .hotels) }))
         return actions
@@ -205,7 +202,8 @@ struct IumrahHomeHeaderActions: View {
 
     var body: some View {
         let actions = entries
-        IumrahHeaderPills(labels: actions.map { $0.title }, symbols: actions.map { $0.icon }) { index in
+        IumrahHeaderPills(labels: actions.map { $0.title }, symbols: actions.map { $0.icon },
+                          providesFeedback: false) { index in
             guard actions.indices.contains(index) else { return }
             actions[index].open()
         }
@@ -213,29 +211,75 @@ struct IumrahHomeHeaderActions: View {
     }
 }
 
+extension IumrahNavigationCopy {
+    static func buildUmrah(_ l: AppSettingsStore.Language) -> String {
+        text(l, "Собрать умру", "Build Umrah", "Umra tuzish", "Умра тузиш",
+            "خطط للعمرة", "Umre planla", "Atur umrah", "Rancang umrah")
+    }
+}
+
+/// Titles, symbols and tap handling all use the same ordered set of actions.
+enum IumrahDiscoveryAction: Int, CaseIterable {
+    case build, packages, hotels, favorites, flights, transfer, guide, summary
+
+    var symbol: String {
+        switch self {
+        case .build: return "sparkles"
+        case .packages: return "shippingbox"
+        case .hotels: return "bed.double"
+        case .favorites: return "heart"
+        case .flights: return "airplane"
+        case .transfer: return "car.side"
+        case .guide: return "person.2"
+        case .summary: return "suitcase"
+        }
+    }
+
+    func title(_ l: AppSettingsStore.Language, count: Int) -> String {
+        switch self {
+        case .build: return IumrahNavigationCopy.buildUmrah(l)
+        case .packages: return AppTab.hotels.title(for: l)
+        case .hotels: return L10n.text("tab_hotels", l)
+        case .favorites:
+            return IumrahNavigationCopy.text(l, "Избранные отели", "Saved hotels", "Saqlangan mehmonxonalar",
+                "Сақланган меҳмонхоналар", "الفنادق المفضلة", "Favori oteller", "Hotel favorit", "Hotel kegemaran")
+        case .flights: return IumrahNavigationCopy.flights(l)
+        case .transfer: return IumrahNavigationCopy.transfer(l)
+        case .guide: return IumrahNavigationCopy.team(l)
+        case .summary: return IumrahNavigationCopy.myPackage(l) + (count > 0 ? " · \(count)" : "")
+        }
+    }
+}
+
 struct IumrahDiscoveryControls: View {
     @EnvironmentObject private var chrome: AppChromeStore
     @EnvironmentObject private var settings: AppSettingsStore
     @EnvironmentObject private var manual: IumrahManualJourneyStore
-    let selection: Int?
+    let selection: IumrahDiscoveryAction
+    let build: () -> Void
+    let openFavorites: () -> Void
 
     var body: some View {
-        let l = settings.language
-        let labels = [
-            IumrahNavigationCopy.create(l), L10n.text("tab_hotels", l),
-            IumrahNavigationCopy.flights(l), IumrahNavigationCopy.transfer(l),
-            IumrahNavigationCopy.team(l), IumrahNavigationCopy.myPackage(l) + (manual.componentCount > 0 ? " · \(manual.componentCount)" : "")
-        ]
-        let symbols = ["sparkles", "bed.double", "airplane", "car.side", "person.2", "suitcase"]
-        IumrahHeaderPills(labels: labels, symbols: symbols, selection: selection) { index in
-            switch index {
-            case 0: chrome.openUmrahPlan()
-            case 1: chrome.openHotels(board: .hotels)
-            case 2: chrome.openHotels(board: .flights)
-            case 3: chrome.openHotels(board: .transfer)
-            case 4: chrome.openHotels(board: .guide)
-            case 5: chrome.openHotels(board: .summary)
-            default: break
+        let actions = IumrahDiscoveryAction.allCases
+        IumrahHeaderPills(labels: actions.map { $0.title(settings.language, count: manual.componentCount) },
+                          symbols: actions.map(\.symbol), selection: selection.rawValue,
+                          providesFeedback: false) { index in
+            guard let action = IumrahDiscoveryAction(rawValue: index), action != selection else { return }
+            switch action {
+            case .build:
+                IumrahHaptics.selection()
+                build()
+            case .packages:
+                IumrahHaptics.selection()
+                chrome.selectPackages()
+            case .hotels: chrome.openHotels(board: .hotels)
+            case .favorites:
+                IumrahHaptics.selection()
+                openFavorites()
+            case .flights: chrome.openHotels(board: .flights)
+            case .transfer: chrome.openHotels(board: .transfer)
+            case .guide: chrome.openHotels(board: .guide)
+            case .summary: chrome.openHotels(board: .summary)
             }
         }
     }

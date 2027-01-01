@@ -60,7 +60,7 @@ struct RootView: View {
         self.init(chrome: chrome, launchLink: RootLaunchURLAdapter.resolve(launchLink))
     }
 
-    private var configuredJourneyHost: some View {
+    var body: some View {
         journeyHost
             .preferredColorScheme(settings.appearance.colorScheme)
             .environment(\.layoutDirection, settings.language.isRightToLeft ? .rightToLeft : .leftToRight)
@@ -71,10 +71,6 @@ struct RootView: View {
             .environmentObject(bookings)
             .environmentObject(account)
             .environmentObject(hotelStorefront)
-    }
-
-    private var launchContent: some View {
-        configuredJourneyHost
             .task {
                 await IumrahIntelligence.shared.start(initialScreen: telemetryScreen)
             }
@@ -113,10 +109,6 @@ struct RootView: View {
 
                 await bootstrapAfterOnboardingIfNeeded()
             }
-    }
-
-    private var accountContent: some View {
-        launchContent
             .onChange(of: push.deviceToken) { _, _ in
                 guard journeyBootstrapFinished else { return }
                 Task { await synchronizeNotifications() }
@@ -152,10 +144,6 @@ struct RootView: View {
                 }
                 Task { await bootstrapAfterOnboardingIfNeeded() }
             }
-    }
-
-    private var pushContent: some View {
-        accountContent
             .onChange(of: push.eventRevision) { _, _ in
                 guard hasCompletedOnboarding else { return }
                 Task {
@@ -194,10 +182,6 @@ struct RootView: View {
                 handleQuickAction(request.action)
                 quickActions.consume()
             }
-    }
-
-    var body: some View {
-        pushContent
             .confirmationDialog(
                 quickActionSupportTitle,
                 isPresented: $isSupportQuickActionDialogPresented,
@@ -213,7 +197,7 @@ struct RootView: View {
             .onOpenURL { url in
                 handleDeepLink(url)
             }
-            .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { (activity: NSUserActivity) in
+            .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
                 guard let url = activity.webpageURL else { return }
                 handleDeepLink(url)
             }
@@ -271,8 +255,8 @@ struct RootView: View {
             .fullScreenCover(item: $legacyDestination, onDismiss: {
                 chrome.currentTab = IumrahAdaptivePages.normalized(legacyReturnTab, phase: actualPhase)
                 lastActualTab = chrome.currentTab
-                // A consumed legacy route must not reopen when navigating normally.
-                chrome.requestedBookingID = nil
+                // A link into Trips may have dismissed this cover. Only the
+                // Trips root consumes that request, once its session is ready.
                 chrome.requestedChatBookingID = nil
             }) { route in
                 IumrahAdaptiveLayoutHost {
@@ -312,12 +296,6 @@ struct RootView: View {
                 .environment(\.iumrahRootNavigationSuppressed, false)
                 .background(Color.iumrahPageBackground.ignoresSafeArea())
                 .onChange(of: account.bearerToken) { _, _ in legacyDestination = nil }
-            }
-            .onChange(of: chrome.bookingRouteRevision) { _, _ in
-                if let id = chrome.requestedBookingID,
-                   bookings.journeySessions(accountToken: account.bearerToken).contains(where: { $0.id == id }) {
-                    bookings.selectJourneyBooking(id: id)
-                }
             }
             .onChange(of: accountScope) { _, scope in
                 accountScopeChanged(scope)
@@ -561,7 +539,10 @@ struct RootView: View {
         bookings.setAccountToken(scope.token, owner: scope.owner)
         updateLocalNotifications()
         if scope.token == nil {
-            if let id = chrome.requestedBookingID, bookings.booking(id: id) == nil { chrome.requestedBookingID = nil }
+            if let id = chrome.requestedTrip?.id,
+               !bookings.journeySessions(accountToken: scope.token).contains(where: { $0.id == id }) {
+                chrome.clearTripRequest()
+            }
             if let key = chrome.requestedChatBookingID, !bookings.canUseCareChat(for: key) { chrome.requestedChatBookingID = nil }
         }
         guard journeyBootstrapFinished else { return }
@@ -735,12 +716,14 @@ struct RootView: View {
             else if bookingID == nil { chrome.navigate(to: .care) }
         case "account": chrome.navigate(to: .account)
         case "prayer": chrome.openPrayerNotificationsDestination()
-        case "flights", "documents", "route":
+        case "route":
+            guard let bookingID, bookings.canOpenBookingFromPush(id: bookingID) else { return }
+            chrome.openBooking(id: bookingID, panel: .schedule)
+        case "flights", "documents":
             guard let bookingID, bookings.canOpenBookingFromPush(id: bookingID), bookings.selectJourneyBooking(id: bookingID) else { return }
             chrome.closeNotifications()
             if destination == "flights" { chrome.openJourneyContext(.flights, bookingID: bookingID) }
-            else if destination == "documents" { chrome.openJourneyContext(.documents, bookingID: bookingID) }
-            else { chrome.navigate(to: .booking) }
+            else { chrome.openJourneyContext(.documents, bookingID: bookingID) }
         case "booking":
             if let bookingID, bookings.canOpenBookingFromPush(id: bookingID) { chrome.openBooking(id: bookingID) }
             else { chrome.navigate(to: .booking) }
@@ -830,14 +813,11 @@ struct RootView: View {
 
     private func handleAdaptiveRequest(_ tab: AppTab) {
         chrome.closeSidebar()
-        // Existing deep links, account and new-trip operations keep their
-        // original destination. A hidden tab never gets inserted as a sixth tab.
-        let explicitBooking = tab == .booking && (chrome.requestedBookingID != nil || chrome.shouldStartTripBuilder || chrome.shouldStartFlightFirstBuilder)
         let explicitCare = tab == .care && chrome.requestedChatBookingID != nil
-        if IumrahAdaptivePages.usesLegacyDestination(tab, phase: actualPhase, explicit: explicitBooking || explicitCare) {
+        if IumrahAdaptivePages.usesLegacyDestination(tab, phase: actualPhase, explicit: explicitCare) {
             openLegacyPage(tab)
         } else {
-            if legacyDestination != nil { legacyDestination = nil; legacyReturnTab = tab }
+            if legacyDestination != nil { legacyReturnTab = tab; legacyDestination = nil }
             chrome.currentTab = IumrahAdaptivePages.normalized(tab, phase: actualPhase)
             lastActualTab = chrome.currentTab
         }
@@ -845,6 +825,10 @@ struct RootView: View {
 
     private func openLegacyPage(_ tab: AppTab) {
         guard adaptiveSnapshot?.presentation.isPreview != true else { return }
+        if tab == .booking {
+            closeContextAndSelect(.booking)
+            return
+        }
         if tab == .account, let route = legacyDestination, route.tab == .flights || route.tab == .documents {
             closeContextAndSelect(.account)
             return
@@ -877,14 +861,14 @@ struct RootView: View {
 
     @ViewBuilder
     private func selectedTabScreen(for tab: AppTab) -> some View {
-        if (tab == .booking || tab == .care), let phase = actualPhase, phase != .discovery,
+        if tab == .care, let phase = actualPhase, phase != .discovery,
            let id = adaptiveSnapshot?.operationalBookingID,
            let page = IumrahAdaptivePages.definition(phase, tab) {
             tabScreen(for: tab) { IumrahAdaptivePageView(page: page, bookingID: id, openLegacy: openLegacyPage) }
                 .id(id)
         } else {
-            // Unresolved, offline and inactive bookings are handled in Trips.
-            // Public roots must never wait on the result of session restoration.
+            // Trips keeps the same navigation stack through all booking phases,
+            // including the transition from restoration to a verified trip.
             legacyTabScreen(for: tab)
         }
     }

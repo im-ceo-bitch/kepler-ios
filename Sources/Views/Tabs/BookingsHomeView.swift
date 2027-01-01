@@ -3,12 +3,8 @@ import SwiftUI
 import UIKit
 
 struct BookingsHomeView: View {
-    private enum DiscoveryDestination: Hashable { case shortcut(IumrahTripShortcut), pastTrips }
-    private enum BookingPanel: Int {
-        case booking
-        case status
-        case package
-        case schedule
+    private enum Destination: Hashable {
+        case shortcut(IumrahTripShortcut), pastTrips, archived(String), checkout(String), tools(String)
     }
 
     @EnvironmentObject private var journey: JourneyStore
@@ -21,10 +17,10 @@ struct BookingsHomeView: View {
     @State private var pendingDeleteID: String?
     @State private var deleteError: String?
     @State private var refreshError: String?
+    @State private var checkoutError: String?
     @State private var showZiyarats = false
-    @State private var discoveryDestination: DiscoveryDestination?
-    @State private var bookingPanel: BookingPanel = .package
-    @State private var lastHandledBookingRoute: Int?
+    @State private var destination: Destination?
+    @State private var selectedRoute: IumrahTripRoute?
 
     /// A single per-render snapshot. Never mix sessions from one account with
     /// the selection of another while the root is binding its credentials.
@@ -32,6 +28,8 @@ struct BookingsHomeView: View {
         let sessions: [StoredBookingSession]
         let selected: StoredBookingSession?
         let unknownStatus: Bool
+        var panel: IumrahTripPanel = .status
+        var stale = false
 
         var hasPastTrips: Bool {
             sessions.contains {
@@ -47,13 +45,13 @@ struct BookingsHomeView: View {
             return Trips(sessions: [], selected: nil, unknownStatus: false)
         }
         let scoped = bookings.journeySessions(accountToken: token)
-        let selectedID = bookings.journeyMachine.selectedBookingID
-        // Explicit selection may include archived or exceptional bookings.
         let selected = scoped.first {
-            $0.id == selectedID || ($0.id == snapshot.actualBookingID && $0.journeyCandidate.status.isActive)
+            $0.id == snapshot.actualBookingID && $0.journeyCandidate.status.isActive
         }
         return Trips(sessions: scoped, selected: selected,
-                     unknownStatus: snapshot.unavailableReason == .unknownStatus && !scoped.isEmpty)
+                     unknownStatus: snapshot.unavailableReason == .unknownStatus && !scoped.isEmpty,
+                     panel: selectedRoute?.panel(for: selected?.id) ?? .status,
+                     stale: snapshot.syncState == .failed || snapshot.syncState == .partial)
     }
 
     private func bookingTabContent(_ trips: Trips) -> some View {
@@ -61,7 +59,15 @@ struct BookingsHomeView: View {
             if trips.unknownStatus {
                 journeyStatusUnavailable
             } else if let activeSession = trips.selected {
-                activeBookingHub(activeSession, sessions: trips.sessions)
+                if trips.stale && refreshError == nil {
+                    Text(localized("Показаны последние данные. Потяните вниз, чтобы обновить статус.",
+                                   "Last known status. Pull down to refresh.", "Oxirgi holat. Yangilash uchun pastga torting.",
+                                   "Охирги ҳолат. Янгилаш учун пастга тортинг."))
+                        .font(.footnote).foregroundStyle(.secondary)
+                        .padding(.horizontal, IumrahDesign.pagePadding)
+                }
+                activeBookingHub(activeSession, sessions: trips.sessions, panel: trips.panel)
+                    .id(activeSession.id)
             } else if account.account != nil && bookings.accountTripsRestoreState == .failed {
                 accountBookingRestoreNotice(failed: true)
             } else if account.account != nil && bookings.accountTripsRestoreState != .loaded {
@@ -70,7 +76,7 @@ struct BookingsHomeView: View {
                 emptyBookingHome
             }
             if trips.hasPastTrips {
-                Button { discoveryDestination = .pastTrips } label: {
+                Button { destination = .pastTrips } label: {
                     IumrahTravelRow(
                         title: IumrahNavigationCopy.pastTrips(settings.language),
                         symbol: "clock.arrow.circlepath"
@@ -106,20 +112,20 @@ struct BookingsHomeView: View {
             }).padding(.horizontal, IumrahDesign.pagePadding)
     }
 
-    private var activeHelpContext: String {
-        switch bookingPanel {
-        case .booking, .package: return "bookings.active"
-        case .status: return "bookings.status"
+    private func helpContext(_ snapshot: Trips) -> String {
+        guard snapshot.selected != nil else { return "bookings.empty" }
+        switch snapshot.panel {
+        case .status: return "bookings.active"
+        case .package: return "bookings.package"
         case .schedule: return "bookings.schedule"
         }
     }
 
     var body: some View {
         let snapshot = trips
-        let hasActiveBooking = snapshot.selected != nil
         return IumrahNativeTabPage(.trips, onRefresh: { await refreshBookings() },
-                                   helpContext: hasActiveBooking ? activeHelpContext : "bookings.empty") {
-            bookingControls(hasActiveBooking: hasActiveBooking)
+                                   helpContext: helpContext(snapshot),
+                                   header: { bookingControls(snapshot) }) {
             if let refreshError {
                 Text(refreshError)
                     .font(.footnote)
@@ -151,26 +157,33 @@ struct BookingsHomeView: View {
         .navigationDestination(isPresented: $chrome.shouldStartFlightFirstBuilder) {
             FlightFirstPackageFlowView()
         }
-        .onAppear { openRequestedPackage() }
-        .onChange(of: chrome.currentTab) { _, _ in openRequestedPackage() }
-        .onChange(of: chrome.bookingRouteRevision) { _, _ in openRequestedPackage() }
+        .onAppear { openRequestedTrip() }
+        .onChange(of: chrome.currentTab) { _, _ in openRequestedTrip() }
         .onChange(of: snapshot.selected?.id) { _, value in
             refreshError = nil
             deleteError = nil
-            if value == nil { bookingPanel = .package }
+            pendingDeleteID = nil
+            if selectedRoute?.id != value { selectedRoute = nil }
+            switch destination {
+            case .checkout(let id), .tools(let id):
+                if value != id { destination = nil }
+            default: break
+            }
         }
         .onChange(of: account.bearerToken) { _, _ in
             refreshError = nil
             deleteError = nil
             pendingDeleteID = nil
-            if discoveryDestination != .shortcut(.find) && discoveryDestination != .shortcut(.saved) {
-                discoveryDestination = nil
+            selectedRoute = nil
+            checkoutError = nil
+            if destination != .shortcut(.find) && destination != .shortcut(.saved) {
+                destination = nil
             }
         }
         .onChange(of: snapshot.sessions.map(\.id)) { _, _ in
-            openRequestedPackage()
+            openRequestedTrip()
         }
-        .navigationDestination(item: $discoveryDestination) { destination in
+        .navigationDestination(item: $destination) { destination in
             switch destination {
             case .shortcut(.find): IumrahFindBookingView()
             case .shortcut(.saved): SavedJourneysView()
@@ -180,6 +193,23 @@ struct BookingsHomeView: View {
                                          initialAirport: snapshot.selected == nil ? journey.trip.originCode : nil,
                                          keepsTabBar: true)
             case .pastTrips: IumrahTripsHistoryView(initialScopePast: true)
+            case let .archived(id):
+                if snapshot.sessions.contains(where: { $0.id == id }) {
+                    BookingDetailView(bookingID: id)
+                }
+            case let .checkout(id):
+                if snapshot.selected?.id == id {
+                    checkoutPage(id: id)
+                }
+            case let .tools(id):
+                if let current = snapshot.selected, current.id == id,
+                   let phase = current.journeyCandidate.status.phase,
+                   let page = IumrahAdaptivePages.definition(phase, .booking) {
+                    IumrahAdaptivePageView(page: page, bookingID: id, openLegacy: { chrome.navigate(to: $0) },
+                                           contextual: true)
+                        .navigationTitle(toolsTitle)
+                        .navigationBarTitleDisplayMode(.inline)
+                }
             }
         }
         .navigationDestination(isPresented: $showZiyarats) {
@@ -189,20 +219,53 @@ struct BookingsHomeView: View {
         }
     }
 
-    private func openRequestedPackage() {
-        guard chrome.currentTab == .booking, lastHandledBookingRoute != chrome.bookingRouteRevision, let id = chrome.requestedBookingID,
-              bookings.journeySessions(accountToken: account.bearerToken).contains(where: { $0.id == id }),
-              bookings.selectJourneyBooking(id: id) else { return }
-        bookingPanel = chrome.requestedBookingSchedule ? .schedule : (chrome.requestedBookingStatus ? .status : (chrome.requestedBookingOverview ? .booking : .package))
-        lastHandledBookingRoute = chrome.bookingRouteRevision
+    private func checkoutPage(id: String) -> some View {
+        ScrollView {
+            VStack(spacing: IumrahFoundation.Space.md) {
+                if let checkoutError {
+                    Text(checkoutError).font(.footnote).foregroundStyle(.secondary)
+                }
+                PilgrimCheckoutView(bookingID: id, presentation: .bookingStatus)
+            }
+            .padding(IumrahDesign.pagePadding)
+        }
+        .navigationTitle(checkoutTitle)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.hidden, for: .tabBar)
+        .refreshable {
+            let owner = account.bearerToken
+            guard trips.selected?.id == id else { return }
+            checkoutError = nil
+            do {
+                _ = try await bookings.loadCheckout(id: id, token: owner, force: true)
+            } catch {
+                guard account.bearerToken == owner, trips.selected?.id == id,
+                      !Task.isCancelled, !(error is CancellationError) else { return }
+                checkoutError = L10n.error(error, settings.language)
+            }
+        }
+    }
+
+    private func openRequestedTrip() {
+        guard chrome.currentTab == .booking, let route = chrome.requestedTrip,
+              let session = trips.sessions.first(where: { $0.id == route.id }) else { return }
+        let status = session.journeyCandidate.status
+        if status == .inactive || status.phase == .completed {
+            destination = .archived(route.id)
+        } else {
+            guard bookings.selectJourneyBooking(id: route.id) else { return }
+            selectedRoute = status.isActive ? route : nil
+        }
+        chrome.clearTripRequest()
     }
 
     // Initial restoration belongs to the journey store. A return to the tab
     // must never trigger a full sync or an additional checkout request.
     @MainActor private func refreshBookings() async {
         let owner = account.bearerToken
-        let initial = trips.selected
-        let panel = bookingPanel
+        let snapshot = trips
+        let initial = snapshot.selected
+        let panel = snapshot.panel
         refreshError = nil
         await bookings.refreshTrips()
         guard !Task.isCancelled, account.bearerToken == owner,
@@ -214,19 +277,14 @@ struct BookingsHomeView: View {
         }
 
         // A new access scope or lifecycle automatically reloads its own child.
-        guard bookingPanel == panel, initial.accessToken == current.accessToken,
+        guard trips.panel == panel, initial.accessToken == current.accessToken,
               initial.effectiveStatus == current.effectiveStatus else { return }
+        guard panel == .schedule else { return }
         do {
-            switch panel {
-            case .status:
-                _ = try await bookings.loadCheckout(id: current.id, token: owner, force: true)
-            case .schedule:
-                _ = try await bookings.loadItinerary(for: current.id, language: settings.language, force: true)
-            case .booking, .package: break
-            }
+            _ = try await bookings.loadItinerary(for: current.id, language: settings.language, force: true)
         } catch {
             guard !Task.isCancelled, !(error is CancellationError), account.bearerToken == owner,
-                  trips.selected?.id == current.id, bookingPanel == panel else { return }
+                  trips.selected?.id == current.id, trips.panel == panel else { return }
             refreshError = L10n.error(error, settings.language)
         }
     }
@@ -234,22 +292,26 @@ struct BookingsHomeView: View {
     // MARK: - Active booking
 
     @ViewBuilder
-    private func bookingPanelContent(_ session: StoredBookingSession) -> some View {
-        switch bookingPanel {
-        case .booking:
+    private func bookingPanelContent(_ session: StoredBookingSession, panel: IumrahTripPanel) -> some View {
+        switch panel {
+        case .status:
             VStack(spacing: IumrahFoundation.Space.section) {
                 bookingProgress(session)
+                IumrahCompactBookingIdentity(session: session)
                 tripManagement(session)
             }
             .padding(.bottom, IumrahFoundation.Space.md)
-        case .status:
-            PilgrimCheckoutView(bookingID: session.id, presentation: .bookingStatus)
-                .id(session.id)
-                .padding(.bottom, 24)
         case .package:
             BookingDetailView(bookingID: session.id, embedded: true)
                 .id(session.id)
         case .schedule:
+            if session.journeyCandidate.status.phase == .travel {
+                Button { destination = .tools(session.id) } label: {
+                    managementRow(icon: "map", title: toolsTitle,
+                                  subtitle: localized("События, рейсы и изменения", "Events, flights and changes",
+                                                      "Voqealar, reyslar va o‘zgarishlar", "Воқеалар, рейслар ва ўзгаришлар"))
+                }.buttonStyle(.plain).iumrahSurface()
+            }
             BookingItineraryCalendarView(bookingID: session.id, startDate: session.booking.input.startDate,
                 endDate: session.booking.input.endDate, booking: session.booking, presentation: .fullScreen)
                 .id(session.id)
@@ -257,16 +319,13 @@ struct BookingsHomeView: View {
         }
     }
 
-    private func activeBookingHub(_ session: StoredBookingSession, sessions: [StoredBookingSession]) -> some View {
+    private func activeBookingHub(_ session: StoredBookingSession, sessions: [StoredBookingSession], panel: IumrahTripPanel) -> some View {
         let others = sessions.filter {
             $0.id != session.id && $0.journeyCandidate.status.isActive
         }
         return LazyVStack(spacing: IumrahFoundation.Space.sm) {
-            if bookingPanel != .package {
-                IumrahCompactBookingIdentity(session: session).padding(.bottom, IumrahFoundation.Space.md)
-            }
-            bookingPanelContent(session)
-            if bookingPanel == .booking {
+            bookingPanelContent(session, panel: panel)
+            if panel == .status {
                 IumrahBookingNotificationChannels(session: session).padding(.vertical, IumrahFoundation.Space.sm)
             }
             if !others.isEmpty {
@@ -290,59 +349,33 @@ struct BookingsHomeView: View {
         .animation(reduceMotion ? nil : .snappy(duration: 0.34), value: session.effectiveStatus)
     }
 
-    @ViewBuilder
-    private func bookingControls(hasActiveBooking: Bool) -> some View {
-        let language = settings.language
-        let open: (IumrahTripShortcut) -> Void = { discoveryDestination = .shortcut($0) }
-        if hasActiveBooking {
-            IumrahHeaderPills(
-                tripActions: [
-                    (localized("Статус брони", "Booking status", "Bron holati", "Брон ҳолати"), "suitcase"),
-                    (localized("Документы и оплата", "Documents & payment", "Hujjatlar va to‘lov", "Ҳужжатлар ва тўлов"), "doc.text"),
-                    (localized("Пакет Умры", "Umrah package", "Umra paketi", "Умра пакети"), "shippingbox"),
-                    (localized("Расписание", "Schedule", "Jadval", "Жадвал"), "calendar")
-                ],
-                language: language, selection: bookingPanel.rawValue,
-                onPrimary: { if let panel = BookingPanel(rawValue: $0) { bookingPanel = panel } },
-                onShortcut: open
-            )
-        } else {
-            IumrahHeaderPills(
-                tripActions: [(IumrahNavigationCopy.text(language, "Создать", "Create", "Yaratish", "Яратиш",
-                    "إنشاء", "Oluştur", "Buat", "Cipta"), "sparkles")],
-                language: language, onPrimary: { _ in startNewTrip() }, onShortcut: open
-            )
-        }
+    private func bookingControls(_ snapshot: Trips) -> some View {
+        IumrahHeaderPills(hasActiveBooking: snapshot.selected != nil, language: settings.language,
+                         selection: snapshot.panel, onPanel: { panel in
+            guard let current = snapshot.selected, panel != snapshot.panel else { return }
+            refreshError = nil
+            selectedRoute = IumrahTripRoute(id: current.id, panel: panel)
+        }, onShortcut: { destination = .shortcut($0) })
+        .id(snapshot.selected != nil)
     }
 
     // MARK: - Booking progress
 
+    @ViewBuilder
     private func bookingProgress(_ session: StoredBookingSession) -> some View {
-        let stages = progressStages
-        let current = progressIndex(for: session.effectiveStatus)
-        let isCancelled = session.effectiveStatus.uppercased() == "CANCELLED"
-
-        return VStack(alignment: .leading, spacing: 18) {
-            sectionHeader(
-                title: statusTitle,
-                trailing: isCancelled ? cancelledText : progressCounter(current: current, total: stages.count)
-            )
-
-            if !isCancelled, ["NEW", "AVAILABILITY_CHECK", "PAYMENT_PENDING", "PAID", "BOOKING_CONFIRMED", "DOCUMENTS_READY", "READY_TO_TRAVEL", "IN_TRIP", "COMPLETED"].contains(session.effectiveStatus.uppercased()) {
-                IumrahJourneyProgress(current: current + 1, total: stages.count, accessibilityTitle: statusTitle)
-            }
-            VStack(alignment: .leading, spacing: 0) {
-                ForEach(Array(stages.enumerated()), id: \.offset) { index, stage in
-                    processStep(
-                        stage,
-                        index: index,
-                        current: current,
-                        isLast: index == stages.count - 1,
-                        session: session,
-                        isCancelled: isCancelled
-                    )
+        // Stage zero is creation. Only a recognised server phase can advance the chain.
+        if let current = session.journeyCandidate.status.timelineIndex {
+            let stages = progressStages
+            VStack(alignment: .leading, spacing: 18) {
+                sectionHeader(title: statusTitle, trailing: progressCounter(current: current, total: stages.count))
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(Array(stages.enumerated()), id: \.offset) { index, stage in
+                        processStep(stage, index: index, current: current,
+                                    isLast: index == stages.count - 1, session: session)
+                    }
                 }
             }
+            .accessibilityIdentifier("iumrah.trips.status.timeline")
         }
     }
 
@@ -351,13 +384,11 @@ struct BookingsHomeView: View {
         index: Int,
         current: Int,
         isLast: Bool,
-        session: StoredBookingSession,
-        isCancelled: Bool
+        session: StoredBookingSession
     ) -> some View {
-        let completed = isCancelled ? index == 0 : index < current
+        let completed = index < current
         let active = index == current
         let future = index > current
-        let effectiveStage = isCancelled && active ? cancelledStage : stage
         let nodeColor = active
             ? IumrahBookingStatusVisual.color(for: session.effectiveStatus)
             : (completed ? Color(uiColor: .systemGreen) : Color(uiColor: .secondaryLabel).opacity(0.62))
@@ -372,20 +403,21 @@ struct BookingsHomeView: View {
 
             VStack(alignment: .leading, spacing: 10) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(effectiveStage.title)
+                    Text(stage.title)
+                        .accessibilityAddTraits(active ? .isSelected : [])
                         .font(.headline.weight(active ? .bold : .semibold))
                         .foregroundStyle(future ? Color(uiColor: .secondaryLabel) : Color.primary)
                         .fixedSize(horizontal: false, vertical: true)
 
                     if index <= current,
-                       let rawTimestamp = lifecycleStageTimestamp(index: index, session: session, isCancelled: isCancelled),
+                       let rawTimestamp = lifecycleStageTimestamp(index: index, session: session),
                        let date = createdDateText(rawTimestamp) {
                         Text(date)
                             .font(.caption)
                             .foregroundStyle(.tertiary)
                     }
                     if active {
-                        Text(activeStageSubtitle(session, fallback: effectiveStage.activeSubtitle))
+                        Text(activeStageSubtitle(session, fallback: stage.activeSubtitle))
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -393,10 +425,10 @@ struct BookingsHomeView: View {
                 }
 
                 if active {
-                    activeStageCard(session, stage: effectiveStage)
+                    activeStageCard(session, stage: stage)
                         .padding(.top, 4)
                         .padding(.bottom, 18)
-                        .transition(.opacity.combined(with: .move(edge: .top)))
+                        .transition(reduceMotion ? .identity : .opacity.combined(with: .move(edge: .top)))
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -408,7 +440,7 @@ struct BookingsHomeView: View {
                     .fill(lineColor)
                     .frame(width: 1)
                     .padding(.top, 25)
-                    .offset(x: 12.5)
+                    .frame(width: 26)
                     .allowsHitTesting(false)
             }
         }
@@ -425,6 +457,7 @@ struct BookingsHomeView: View {
                     .font(.headline)
                 Text(activeCardBody(session, fallback: stage.cardBody)).font(.subheadline).foregroundStyle(.secondary)
                 lifecycleTimerPanel(session, tint: tint)
+                statusCardActions(session)
             }
             .padding(IumrahDesign.cardPadding)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -534,17 +567,10 @@ struct BookingsHomeView: View {
     }
 
     private func statusCardActions(_ session: StoredBookingSession) -> some View {
-        VStack(spacing: 10) {
-            Button { if bookings.selectJourneyBooking(id: session.id) { bookingPanel = .status } } label: {
-                Label(openStatusTitle, systemImage: "arrow.right")
-            }
-            .buttonStyle(IumrahPrimaryButtonStyle())
-
-            Button { if bookings.selectJourneyBooking(id: session.id) { bookingPanel = .package } } label: {
-                Label(openBookingTitle, systemImage: "shippingbox")
-            }
-            .buttonStyle(IumrahSecondaryButtonStyle())
+        Button { checkoutError = nil; destination = .checkout(session.id) } label: {
+            Label(checkoutTitle, systemImage: "doc.text")
         }
+        .buttonStyle(IumrahPrimaryButtonStyle())
         .padding(.top, 2)
     }
 
@@ -679,15 +705,6 @@ struct BookingsHomeView: View {
         }
     }
 
-    private var cancelledStage: BookingProgressStage {
-        BookingProgressStage(
-            title: localized("Бронирование отменено", "Booking cancelled", "Bron bekor qilindi", "Брон бекор қилинди"),
-            activeSubtitle: localized("Поездка остановлена", "The trip has been stopped", "Safar to‘xtatildi", "Сафар тўхтатилди"),
-            cardTitle: localized("Бронирование отменено", "Booking cancelled", "Bron bekor qilindi", "Брон бекор қилинди"),
-            cardBody: localized("Откройте бронирование, чтобы посмотреть сохранённые детали поездки и доступные действия.", "Open the booking to review the saved trip details and available actions.", "Saqlangan safar tafsilotlari va mavjud amallarni ko‘rish uchun bronni oching.", "Сақланган сафар тафсилотлари ва мавжуд амалларни кўриш учун бронни очинг.")
-        )
-    }
-
     private var progressStages: [BookingProgressStage] {
         [
             BookingProgressStage(
@@ -735,19 +752,6 @@ struct BookingsHomeView: View {
         ]
     }
 
-    private func progressIndex(for status: String) -> Int {
-        switch status.uppercased() {
-        case "NEW", "AVAILABILITY_CHECK": return 1
-        case "PAYMENT_PENDING": return 2
-        case "PAID", "BOOKING_CONFIRMED": return 3
-        case "DOCUMENTS_READY", "READY_TO_TRAVEL": return 4
-        case "IN_TRIP": return 5
-        case "COMPLETED": return 6
-        case "CANCELLED": return 1
-        default: return 1
-        }
-    }
-
     private func progressCounter(current: Int, total: Int) -> String {
         localized("\(current + 1) из \(total)", "\(current + 1) of \(total)", "\(current + 1) / \(total)", "\(current + 1) / \(total)")
     }
@@ -768,11 +772,19 @@ struct BookingsHomeView: View {
             sectionHeader(title: manageSectionTitle, trailing: nil)
 
             VStack(spacing: 0) {
-                Button { if bookings.selectJourneyBooking(id: session.id) { bookingPanel = .package } } label: {
+                Button { chrome.openBooking(id: session.id, panel: .package) } label: {
                     managementRow(icon: "slider.horizontal.3", title: manageTitle, subtitle: manageSubtitle)
                 }
                 .buttonStyle(.plain)
 
+                managementDivider
+
+                Button { destination = .tools(session.id) } label: {
+                    managementRow(icon: "map", title: toolsTitle, subtitle: localized(
+                        "Программа, рейсы и услуги", "Itinerary, flights and services",
+                        "Dastur, reyslar va xizmatlar", "Дастур, рейслар ва хизматлар"))
+                }
+                .buttonStyle(.plain)
                 managementDivider
 
                 if bookings.canUseCareChat(for: session.id) {
@@ -837,15 +849,17 @@ struct BookingsHomeView: View {
 
             VStack(spacing: 10) {
                 ForEach(sessions) { session in
-                    Button { if bookings.selectJourneyBooking(id: session.id) { bookingPanel = .package } } label: {
+                    Button { chrome.openBooking(id: session.id) } label: {
                         IumrahStoredTripSummaryCard(session: session, language: settings.language)
                     }
                     .buttonStyle(.plain)
                     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                        Button(role: .destructive) {
-                            pendingDeleteID = session.id
-                        } label: {
-                            Label(L10n.text("booking_delete", settings.language), systemImage: "trash")
+                        if session.isCheckingAvailability && session.paymentReceivedAt == nil {
+                            Button(role: .destructive) {
+                                pendingDeleteID = session.id
+                            } label: {
+                                Label(L10n.text("booking_delete", settings.language), systemImage: "trash")
+                            }
                         }
                     }
                 }
@@ -958,40 +972,30 @@ struct BookingsHomeView: View {
         session.orderedStatusHistory.last(where: { $0.newStatus.lowercased() == status.lowercased() })?.createdAt
     }
 
-    private func lifecycleStageTimestamp(index: Int, session: StoredBookingSession, isCancelled: Bool) -> String? {
+    private func lifecycleStageTimestamp(index: Int, session: StoredBookingSession) -> String? {
         switch index {
         case 0:
             return session.booking.createdAt
         case 1:
-            if isCancelled {
-                return session.latestStatusTimestamp(matching: ["cancelled"])
-                    ?? transitionDate("cancelled", session: session)
-                    ?? session.booking.updatedAt
-            }
             return session.availabilityStartedAt
                 ?? session.latestStatusTimestamp(matching: ["availability_check", "new"])
                 ?? session.booking.createdAt
         case 2:
             return session.priceLockStartedAt
                 ?? session.latestStatusTimestamp(matching: ["payment_pending"])
-                ?? session.booking.updatedAt
         case 3:
             return session.documentsStartedAt
                 ?? session.latestStatusTimestamp(matching: ["booking_confirmed", "paid"])
                 ?? session.paymentReceivedAt
-                ?? session.booking.updatedAt
         case 4:
             return session.latestStatusTimestamp(matching: ["ready_to_travel", "documents_ready"])
                 ?? transitionDate("ready_to_travel", session: session)
-                ?? session.booking.updatedAt
         case 5:
             return session.latestStatusTimestamp(matching: ["in_trip"])
                 ?? transitionDate("in_trip", session: session)
-                ?? session.booking.updatedAt
         case 6:
             return session.latestStatusTimestamp(matching: ["completed"])
                 ?? transitionDate("completed", session: session)
-                ?? session.booking.updatedAt
         default:
             return nil
         }
@@ -1037,10 +1041,15 @@ struct BookingsHomeView: View {
     private var dateTitle: String { localized("Даты", "Dates", "Sanalar", "Саналар") }
     private var hotelTitle: String { localized("Отель", "Hotel", "Mehmonxona", "Меҳмонхона") }
     private var priceTitle: String { localized("На паломника", "Per pilgrim", "Bir ziyoratchiga", "Бир зиёратчига") }
-    private var openBookingTitle: String { localized("Открыть бронирование", "Open booking", "Bronni ochish", "Бронни очиш") }
-    private var openStatusTitle: String { localized("Открыть статус бронирования", "Open booking status", "Bron holatini ochish", "Брон ҳолатини очиш") }
+    private var checkoutTitle: String {
+        IumrahNavigationCopy.text(settings.language, "Документы и оплата", "Documents and payment", "Hujjatlar va to‘lov",
+                                  "Ҳужжатлар ва тўлов", "المستندات والدفع", "Belgeler ve ödeme", "Dokumen dan pembayaran", "Dokumen dan bayaran")
+    }
+    private var toolsTitle: String {
+        IumrahNavigationCopy.text(settings.language, "Моя поездка", "My trip", "Safarim", "Сафарим",
+                                  "رحلتي", "Seyahatim", "Perjalanan saya", "Perjalanan saya")
+    }
     private var statusTitle: String { localized("Статус бронирования", "Booking status", "Bron holati", "Брон ҳолати") }
-    private var cancelledText: String { localized("Отменено", "Cancelled", "Bekor qilingan", "Бекор қилинган") }
 
     private var createdTitle: String { localized("Пакет создан", "Package created", "Paket yaratildi", "Пакет яратилди") }
     private var createdSubtitle: String { localized("Поездка добавлена в iumrah", "Trip added to iumrah", "Safar iumrah'ga qo‘shildi", "Сафар iumrah'га қўшилди") }

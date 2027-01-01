@@ -1,9 +1,48 @@
 import SwiftUI
 
-/// Shared by discovery, an explicitly selected booking, and all journey phases.
-/// The phase's primary actions can change without shifting a shortcut's meaning.
-enum IumrahTripShortcut: Hashable, CaseIterable {
+/// The panel belongs to a particular booking. Revealing a different trip
+/// must never briefly mount the previous trip’s itinerary or checkout.
+enum IumrahTripPanel: Hashable, CaseIterable {
+    case status, package, schedule
+
+    func title(_ language: AppSettingsStore.Language) -> String {
+        switch self {
+        case .status:
+            return IumrahNavigationCopy.text(language, "Статус", "Status", "Holat", "Ҳолат",
+                                             "الحالة", "Durum", "Status", "Status")
+        case .package:
+            return IumrahNavigationCopy.text(language, "Состав поездки", "Trip details", "Safar tarkibi", "Сафар таркиби",
+                                             "تفاصيل الرحلة", "Seyahat içeriği", "Detail perjalanan", "Butiran perjalanan")
+        case .schedule:
+            return IumrahNavigationCopy.text(language, "Расписание", "Schedule", "Jadval", "Жадвал",
+                                             "الجدول", "Program", "Jadwal", "Jadual")
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .status: return "list.bullet.circle"
+        case .package: return "suitcase"
+        case .schedule: return "calendar"
+        }
+    }
+}
+
+struct IumrahTripRoute: Equatable {
+    let id: String
+    let panel: IumrahTripPanel
+
+    func panel(for bookingID: String?) -> IumrahTripPanel {
+        id == bookingID ? panel : .status
+    }
+}
+
+enum IumrahTripShortcut: Hashable {
     case find, saved, lovedOnes, airport
+
+    static func available(hasActiveBooking: Bool) -> [Self] {
+        hasActiveBooking ? [.airport, .lovedOnes] : [.find, .saved, .lovedOnes, .airport]
+    }
 
     func title(_ language: AppSettingsStore.Language) -> String {
         switch self {
@@ -29,20 +68,36 @@ enum IumrahTripShortcut: Hashable, CaseIterable {
 }
 
 extension IumrahHeaderPills {
-    init(tripActions: [(title: String, symbol: String)], language: AppSettingsStore.Language,
-         selection: Int? = nil, onPrimary: @escaping (Int) -> Void,
+    init(hasActiveBooking: Bool, language: AppSettingsStore.Language,
+         selection: IumrahTripPanel, onPanel: @escaping (IumrahTripPanel) -> Void,
          onShortcut: @escaping (IumrahTripShortcut) -> Void) {
-        let shortcuts = IumrahTripShortcut.allCases
+        let panels = hasActiveBooking ? IumrahTripPanel.allCases : []
+        let shortcuts = IumrahTripShortcut.available(hasActiveBooking: hasActiveBooking)
         self.init(
-            labels: tripActions.map { $0.title } + shortcuts.map { $0.title(language) },
-            symbols: tripActions.map { $0.symbol } + shortcuts.map(\.symbol),
-            selection: selection
+            labels: panels.map { $0.title(language) } + shortcuts.map { $0.title(language) },
+            symbols: panels.map(\.symbol) + shortcuts.map(\.symbol),
+            selection: panels.firstIndex(of: selection)
         ) { index in
-            if tripActions.indices.contains(index) {
-                onPrimary(index)
-            } else if shortcuts.indices.contains(index - tripActions.count) {
-                onShortcut(shortcuts[index - tripActions.count])
+            if panels.indices.contains(index) {
+                onPanel(panels[index])
+            } else if shortcuts.indices.contains(index - panels.count) {
+                onShortcut(shortcuts[index - panels.count])
             }
+        }
+    }
+}
+
+extension IumrahJourneyBookingStatus {
+    /// Creation precedes verification. Do not infer milestones from dates.
+    var timelineIndex: Int? {
+        switch self {
+        case .phase(.verification): return 1
+        case .phase(.payment): return 2
+        case .phase(.preparation): return 3
+        case .phase(.ready): return 4
+        case .phase(.travel): return 5
+        case .phase(.completed): return 6
+        case .phase(.discovery), .inactive, .unknown: return nil
         }
     }
 }

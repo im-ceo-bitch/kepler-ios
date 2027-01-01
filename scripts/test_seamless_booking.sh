@@ -22,7 +22,10 @@ assert 'activationCard(checkout)' not in status and 'loginCard(checkout)' not in
 profile=(r/'AppShell/IumrahAccountView.swift').read_text().split('var body: some View',1)[1].split('private var accountHeader',1)[0]
 assert 'IumrahGuestAccessForm()' in profile and 'IumrahFindBookingView()' not in profile
 assert 'IumrahFindBookingView()' in (r/'Views/Tabs/BookingsHomeView.swift').read_text()
-assert 'IumrahFindBookingView()' in (r/'AppShell/IumrahAdaptivePageView.swift').read_text()
+shell=(r/'Views/RootView.swift').read_text()
+assert 'case .booking: tabScreen(for: .booking) { BookingsHomeView() }' in shell
+assert 'IumrahFindBookingView()' not in (r/'AppShell/IumrahAdaptivePageView.swift').read_text()
+assert 'case .shortcut(.find): IumrahFindBookingView()' in (r/'Views/Tabs/BookingsHomeView.swift').read_text()
 assert 'confirmPhoneLogin(' in (r/'AppShell/IumrahGuestAccessForm.swift').read_text()
 root=(r/'Views/RootView.swift').read_text().split('private func linkLocalBookingsToAccount()',1)[1].split('\n    }',1)[0]
 assert 'sameIdentity(owner, current)' in root

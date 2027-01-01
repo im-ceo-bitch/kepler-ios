@@ -231,11 +231,13 @@ struct HomeDashboardView: View {
             } else { chrome.navigate(to: .care) }
         case "account": chrome.navigate(to: .account)
         case "prayer": chrome.openPrayerNotificationsDestination()
-        case "flights", "documents", "route":
+        case "route":
+            guard let id = notification.destinationBookingID, bookings.canOpenBookingFromPush(id: id) else { return }
+            chrome.openBooking(id: id, panel: .schedule)
+        case "flights", "documents":
             guard let id = notification.destinationBookingID, bookings.canOpenBookingFromPush(id: id), bookings.selectJourneyBooking(id: id) else { return }
             if notification.destination == "flights" { chrome.openJourneyContext(.flights, bookingID: id) }
-            else if notification.destination == "documents" { chrome.openJourneyContext(.documents, bookingID: id) }
-            else { chrome.navigate(to: .booking) }
+            else { chrome.openJourneyContext(.documents, bookingID: id) }
         case "booking":
             if let bookingID = notification.destinationBookingID, bookings.canOpenBookingFromPush(id: bookingID) {
                 chrome.openBooking(id: bookingID)

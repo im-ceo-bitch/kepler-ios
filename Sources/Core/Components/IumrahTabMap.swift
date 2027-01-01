@@ -1,33 +1,27 @@
 import SwiftUI
 
 /// iUmrah Business / Natural Earth 1:110m, public domain. The artwork
-/// travels with the first content row, underneath the system navigation.
+/// is centered within the black header, independently of reading direction.
 /// One immutable vector path, no frame clock or individual dot views.
 struct IumrahTabMap: View {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorSchemeContrast) private var contrast
-    @Environment(\.layoutDirection) private var direction
 
     var body: some View {
+        let faint = reduceTransparency || contrast == .increased
         Canvas { context, size in
-            let scale = min(size.width * 0.67 / CGFloat(Self.columns),
-                            size.height / CGFloat(Self.rows.count))
+            let columns = CGFloat(Self.columns)
+            let rows = CGFloat(Self.rows.count)
+            let scale = min(size.width * 0.92 / columns, size.height * 0.88 / rows)
             guard scale > 0 else { return }
-            let width = scale * CGFloat(Self.columns)
-            let x = direction == .rightToLeft ? 10 : size.width - width - 10
-            context.translateBy(x: x, y: 0)
+            context.translateBy(x: (size.width - columns * scale) / 2,
+                                y: (size.height - rows * scale) / 2)
             context.scaleBy(x: scale, y: scale)
-            let opacity = reduceTransparency || contrast == .increased ? 0.12 : 0.25
-            let color = Color.iumrahInk.opacity(opacity)
-            let gradient = Gradient(colors: [.clear, color.opacity(0.6), color, color, color.opacity(0.65)])
-            let edge = CGFloat(Self.columns)
+            let dot = Color.white.opacity(faint ? 0.12 : 0.29)
+            let gradient = Gradient(colors: [dot.opacity(0.45), dot, dot.opacity(0.45)])
             context.fill(Self.map, with: .linearGradient(gradient,
-                startPoint: CGPoint(x: direction == .rightToLeft ? edge : 0, y: 0),
-                endPoint: CGPoint(x: direction == .rightToLeft ? 0 : edge, y: 0)))
+                startPoint: .zero, endPoint: CGPoint(x: columns, y: 0)))
         }
-        .frame(height: 104)
-        .mask(LinearGradient(stops: [.init(color: .black, location: 0.74), .init(color: .clear, location: 1)],
-                             startPoint: .top, endPoint: .bottom))
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }

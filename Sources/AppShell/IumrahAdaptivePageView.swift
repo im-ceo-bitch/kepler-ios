@@ -86,7 +86,6 @@ struct IumrahAdaptivePageView: View {
     @ObservedObject private var notifications = ClientNotificationCenter.shared
     @EnvironmentObject private var settings: AppSettingsStore
     @State private var destination: IumrahPageAction?
-    @State private var tripShortcut: IumrahTripShortcut?
     @State private var refreshing = false
     @State private var itineraryError = false
     @State private var checkoutLoading = false
@@ -158,7 +157,6 @@ struct IumrahAdaptivePageView: View {
         IumrahAdaptivePages.cards(for: page, context: context).filter { card in
             // No inert operational CTA for a not-yet-connected provider.
             if card.action.requiresFutureIntegration { return false }
-            if !contextual && page.tab == .booking && card.action == .airport { return false }
             if monitorsFlights && card.action == .flights && (page.tab == .home || page.tab == .flights) && preferredJourneyFlight != nil { return false }
             if page.tab == .documents && [.documents, .wallet].contains(card.action) { return false }
             if card.action == .nextEvent { return page.phase != .travel && (nextEvent != nil || itineraryError) }
@@ -173,16 +171,13 @@ struct IumrahAdaptivePageView: View {
         }
     }
     @ViewBuilder private func rootPage<Content: View>(@ViewBuilder content: () -> Content) -> some View {
-        if !contextual, let section = IumrahNativeTab(page.tab) {
-            IumrahNativeTabPage(section, onRefresh: refresh,
-                                helpContext: section == .support ? "support.active" : "bookings.active") {
-                journeyActions
-                content()
-            }
+        if !contextual, page.tab == .care {
+            IumrahNativeTabPage(.support, onRefresh: refresh, helpContext: "support.active",
+                                header: { journeyActions }) { content() }
         } else {
             IumrahRootScrollingPage(onRefresh: refresh, helpContext: "bookings.active",
                 scrollingRefresh: true, showsNavigationControls: !contextual) {
-                journeyActions
+                if page.tab != .booking { journeyActions }
             } content: { content() }
         }
     }
@@ -271,16 +266,6 @@ struct IumrahAdaptivePageView: View {
                         }
                     }.padding(.horizontal, IumrahDesign.pagePadding).padding(.bottom, 28)
                 }
-                .navigationDestination(item: $tripShortcut) { shortcut in
-                    if let current = self.session {
-                        switch shortcut {
-                        case .find: IumrahFindBookingView().toolbar(.hidden, for: .tabBar)
-                        case .saved: detail(.saved, session: current).toolbar(.hidden, for: .tabBar)
-                        case .lovedOnes: IumrahFamilyCircleView()
-                        case .airport: airportBoard(for: current, keepsTabBar: true)
-                        }
-                    }
-                }
                 .navigationDestination(item: $destination) { action in
                     if let current = self.session { detail(action, session: current).toolbar(.visible, for: .navigationBar).toolbar(.hidden, for: .tabBar) }
                     else { Text("Поездка больше недоступна.") }
@@ -321,7 +306,6 @@ struct IumrahAdaptivePageView: View {
             flightRequest = UUID(); flightResults = [:]; flightLoading = false
             destination = nil
             checkoutRefreshID = UUID(); checkoutLoading = false; checkoutError = false
-            tripShortcut = nil
             itineraryError = false
         }
         .accessibilityIdentifier("iumrah.adaptive.actual.\(page.phase.rawValue).\(page.tab.rawValue)")
@@ -523,14 +507,8 @@ struct IumrahAdaptivePageView: View {
     private var journeyActions: some View {
         let travelQuick = travelPresentation.stage?.travelQuickActions ?? [.schedule, .prayer, .documents, .guide]
         let source = page.phase == .travel && page.tab == .home ? travelQuick : page.quick
-        let trips = page.tab == .booking && !contextual
-        let quick = source.filter { available($0) && (!trips || ![.history, .saved, .airport].contains($0)) }
-        if trips {
-            IumrahHeaderPills(
-                tripActions: quick.map { ($0.title, $0.symbol) }, language: settings.language,
-                onPrimary: { open(quick[$0]) }, onShortcut: { tripShortcut = $0 }
-            )
-        } else if !quick.isEmpty {
+        let quick = source.filter { available($0) }
+        if !quick.isEmpty {
             IumrahHeaderPills(labels: quick.map(\.title), symbols: quick.map(\.symbol)) { index in
                 if quick.indices.contains(index) { open(quick[index]) }
             }
@@ -554,6 +532,10 @@ struct IumrahAdaptivePageView: View {
         // second root shows the public package catalogue.
         if action == .hotels {
             destination = .hotels
+            return
+        }
+        if page.tab != .booking && (action == .overview || action == .schedule) {
+            chrome.openBooking(id: bookingID, panel: action == .schedule ? .schedule : .package)
             return
         }
         if let target = IumrahAdaptivePages.targetTab(for: action, phase: page.phase, from: page.tab) {

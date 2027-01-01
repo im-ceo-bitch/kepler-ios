@@ -69,8 +69,8 @@ struct CareHomeView: View {
 
     var body: some View {
         IumrahNativeTabPage(.support, onRefresh: { await refreshCare() },
-                            helpContext: chatAvailable ? "support.active" : "support.no_booking") {
-            careActions
+                            helpContext: chatAvailable ? "support.active" : "support.no_booking",
+                            header: { careActions }) {
             VStack(alignment: .leading, spacing: IumrahFoundation.Space.section) {
                 if contacts.failed {
                     IumrahDiscoveryStatus(

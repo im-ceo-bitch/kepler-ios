@@ -21,7 +21,7 @@ assert 'Label(tab.title(for: settings.language), systemImage: tab.systemImage)' 
 tab_bar = app.split('private var tabs: some View',1)[1].split('private func selectedTabScreen(',1)[0]
 selected = app.split('private func selectedTabScreen(',1)[1].split('private func legacyTabScreen(',1)[0]
 assert '.id(account.iumrahID)' in tab_bar and 'actualBookingID' not in tab_bar
-assert 'if (tab == .booking || tab == .care)' in selected and 'phase != .discovery' in selected
+assert 'if tab == .care,' in selected and 'tab == .booking' not in selected and 'phase != .discovery' in selected
 assert 'let id = adaptiveSnapshot?.operationalBookingID' in selected and '.id(id)' in selected
 assert 'legacyTabScreen(for: tab)' in selected and 'ContentUnavailableView' not in selected
 assert 'Данные поездки ещё не подтверждены' not in app and 'Обновить состояние' not in app
@@ -89,7 +89,11 @@ assert 'IumrahHeaderPills(labels: page.quick.map' in read('Sources/AppShell/Iumr
 assert 'IumrahHeaderPills(labels: quick.map' in adaptive and 'showsNavigationControls: !contextual' in adaptive
 assert 'journeyFacts(session)' in adaptive and 'IumrahJourneyProgress(' in adaptive
 assert 'chrome.openSidebar()' in header and 'chrome.openNotifications()' in header and 'IumrahSignatureHelpButton()' in header
-assert 'IumrahFamilyCircleView()' in adaptive and 'airportBoard(for: current, keepsTabBar: true)' in adaptive
+trips = read('Sources/Views/Tabs/BookingsHomeView.swift')
+assert 'IumrahFamilyCircleView()' in trips and 'keepsTabBar: true' in trips
+assert 'case .booking: tabScreen(for: .booking) { BookingsHomeView() }' in app
+assert 'chrome.openBooking(id: bookingID, panel: action == .schedule ? .schedule : .package)' in adaptive
+assert 'tripShortcut' not in adaptive and 'if page.tab != .booking { journeyActions }' in adaptive
 assert 'if action == .hotels {' in adaptive and 'destination = .hotels' in adaptive
 brand = header.split('struct IumrahPrimaryHeaderBrandRow:',1)[1].split('private var notificationAction:',1)[0]
 assert brand.index('if let openFavorites') < brand.index('IumrahHeaderButton(systemName: "heart"')
@@ -162,9 +166,9 @@ native = read('Sources/Core/Components/IumrahNativeTabPage.swift')
 assert '.navigationTitle(section.tab.title(for: settings.language))' in native
 assert '.navigationBarTitleDisplayMode(.large)' in native and 'IumrahTabMap()' in native
 assert '.refreshable { await refresh() }' in native and 'await onRefresh()' in native
-assert 'IumrahNativeTabPage(section' in adaptive and 'IumrahNativeTab(page.tab)' in adaptive
+assert 'IumrahNativeTabPage(.support' in adaptive and 'header: { journeyActions }' in adaptive
 assert 'IumrahNativeTab(tab) == nil ? .hidden : .visible' in read('Sources/AppShell/AppNavigationContainer.swift')
-assert all(x not in native for x in ['.blur(', 'UIVisualEffectView', '.toolbarBackground(', 'UINavigationBar.appearance', '.scaleEffect('])
+assert all(x not in native for x in ['.blur(', 'UIVisualEffectView', 'HeaderWordmarkLight', 'showsBrand', 'UINavigationBar.appearance', '.scaleEffect('])
 assert all(x in drawer for x in ['open(.flights)', 'open(.ziyarats)', 'chrome.openHotels(board: .guide)', 'chrome.presentESIM()'])
 for path in ['Sources/AppShell/IumrahTravelCompanionsView.swift', 'Sources/Views/ESIM/ESIMView.swift', 'Sources/Views/Telegram/IumrahTelegramIntegrationView.swift']:
     assert 'bookings.journeySessions(accountToken: account.bearerToken)' in read(path), path
@@ -179,7 +183,14 @@ for path in ['Sources/Views/Tabs/HotelsHomeView.swift', 'Sources/Views/Tabs/Care
 contact = read('Sources/Views/Tabs/CareHomeView.swift')
 assert 'IumrahHeaderPills(' in contact and 'chatAvailable, true]' in contact
 assert all(f'case {i}: {action}' in contact for i,action in enumerate(('openPhone()', 'openTelegram()', 'openDefaultChat()', 'showDiscoveryCareRequest = true')))
-assert 'selection: bookingPanel' in read('Sources/Views/Tabs/BookingsHomeView.swift')
+assert 'selection: snapshot.panel' in trips and 'header: { bookingControls(snapshot) }' in trips
+assert '.toolbarColorScheme(.dark, for: .navigationBar)' in native
+assert '.toolbarBackground(.visible, for: .navigationBar)' in native and 'Color.black' in native
+assert 'IumrahTabHeaderBackground()' in native and 'top + proxy.size.height' in native
+assert 'header: { careActions }' in contact and 'header: { Color.clear.frame(height: 0) }' in read('Sources/AppShell/IumrahAccountView.swift')
+assert 'chrome.openBooking(id: id)' in sections
+for route in ['Sources/Views/RootView.swift','Sources/Views/Home/HomeDashboardView.swift','Sources/AppShell/AccountNotificationsView.swift']:
+    assert 'panel: .schedule)' in read(route), route
 catalogue = read('Sources/Views/Tabs/HotelsHomeView.swift')
 assert 'IumrahDiscoveryControls(selection: activeControl)' in catalogue
 assert 'private var mode: Discovery = .packages' in catalogue
@@ -260,7 +271,7 @@ for phase in [nil, IumrahJourneyPhase.discovery] + IumrahJourneyPhase.bookingPha
     precondition(IumrahAdaptivePages.tabs(phase) == normal)
     precondition(IumrahAdaptivePages.title(.hotels, phase: phase) == "Пакеты")
     precondition(IumrahAdaptivePages.symbol(.hotels, phase: phase) == "shippingbox")
-    for root in [AppTab.home, .hotels, .account] {
+    for root in [AppTab.home, .hotels, .booking, .account] {
         precondition(!IumrahAdaptivePages.usesLegacyDestination(root, phase: phase, explicit: true))
     }
     for auxiliary in [AppTab.flights, .documents] {

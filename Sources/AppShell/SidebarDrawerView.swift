@@ -216,7 +216,7 @@ struct SidebarDrawerView: View {
 
     private func navigate(_ tab: AppTab) {
         // Generic menu navigation must not replay an old push/deep-link route.
-        if tab == .booking { chrome.requestedBookingID = nil }
+        if tab == .booking { chrome.clearTripRequest() }
         if tab == .care { chrome.requestedChatBookingID = nil }
         bookings.returnToActualJourney(); chrome.closeSidebar(); chrome.navigate(to: tab)
     }

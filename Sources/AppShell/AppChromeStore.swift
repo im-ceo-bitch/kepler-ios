@@ -37,12 +37,10 @@ final class AppChromeStore: ObservableObject {
     @Published var currentTab: AppTab = .home
     @Published var shouldStartTripBuilder = false
     @Published var shouldStartFlightFirstBuilder = false
-    @Published var requestedBookingID: String?
+    @Published private(set) var requestedTrip: IumrahTripRoute?
+    func clearTripRequest() { requestedTrip = nil }
     @Published private(set) var bookingRouteRevision = 0
     @Published private(set) var chatRouteRevision = 0
-    var requestedBookingStatus = false
-    var requestedBookingSchedule = false
-    var requestedBookingOverview = false
     @Published var requestedChatBookingID: String?
     @Published var requestedHotelID: String?
     @Published var requestedHotelConfiguratorID: String?
@@ -81,14 +79,11 @@ final class AppChromeStore: ObservableObject {
         IumrahHaptics.selection()
     }
 
-    func openBooking(id: String, showStatus: Bool = false, showSchedule: Bool = false, showOverview: Bool = false) {
-        requestedBookingStatus = showStatus
-        requestedBookingSchedule = showSchedule
-        requestedBookingOverview = showOverview
+    func openBooking(id: String, panel: IumrahTripPanel = .status) {
+        requestedTrip = IumrahTripRoute(id: id, panel: panel)
         isNotificationsPresented = false
         currentTab = .booking
         requestedTab = .booking
-        requestedBookingID = id
         bookingRouteRevision &+= 1
         IumrahHaptics.selection()
     }

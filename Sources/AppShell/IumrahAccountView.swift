@@ -9,7 +9,8 @@ struct IumrahAccountView: View {
 
     var body: some View {
         IumrahNativeTabPage(.account, onRefresh: refresh,
-                            helpContext: account.isAuthenticated ? "account.signed_in" : "account.guest") {
+                            helpContext: account.isAuthenticated ? "account.signed_in" : "account.guest",
+                            header: { Color.clear.frame(height: 0) }) {
             VStack(spacing: IumrahDesign.pagePadding) {
                 if let profile = account.account, account.isAuthenticated {
                     IumrahAccountCard(profile: profile)

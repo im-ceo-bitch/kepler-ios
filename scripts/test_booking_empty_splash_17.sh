@@ -14,16 +14,15 @@ r=(root/'Views/Booking/IumrahBookingAccessCard.swift').read_text()
 store=(root/'State/BookingStore.swift').read_text()
 e=b.split('private var emptyBookingHome: some View {',1)[1].split('// MARK: - Shared helpers',1)[0]
 controls=b.split('private func bookingControls(',1)[1].split('// MARK: - Booking progress',1)[0]
-active,empty=controls.split('        } else {\n            IumrahHeaderPills(',1)
 checks={
  'empty state skips obsolete promo modules':all(x not in e for x in ['emptyConfiguratorCard','emptyCareCard','IumrahTelegramEntryCard','explorePackagesButton']),
  'new trip CTA performs existing action':'startNewTrip()' in e,
  'exactly one verified booking destination': b.count('IumrahFindBookingView()') == 1 and 'initiallyExpanded: true' in r,
  'one saved journeys destination': b.count('SavedJourneysView()') == 1,
- 'guest actions in header only': all(x in empty for x in ['startNewTrip()', 'tripActions:', 'onShortcut: open']) and all(x not in e for x in ['IumrahFindBookingView', 'SavedJourneysView', 'NavigationLink']),
- 'signed-in active trips keep shared shortcuts': all(x in active for x in ['discoveryDestination = .shortcut($0)', 'tripActions:', 'onShortcut: open']),
- 'all four shortcuts use distinct destinations': all('case .shortcut(.'+x+'):' in b and 'case .'+x+':' in adaptive for x in ['find','saved','lovedOnes','airport']),
- 'adaptive trips append shared shortcuts once': 'onShortcut: { tripShortcut = $0 }' in adaptive and '[.history, .saved, .airport].contains($0)' in adaptive,
+ 'guest shortcuts only in header': '[.find, .saved, .lovedOnes, .airport]' in shortcuts and all(x not in e for x in ['IumrahFindBookingView', 'SavedJourneysView', 'NavigationLink']),
+ 'active trips use just three panels and two links': 'case status, package, schedule' in shortcuts and 'hasActiveBooking ? [.airport, .lovedOnes]' in shortcuts,
+ 'all four shortcuts use distinct destinations': all('case .shortcut(.'+x+'):' in b for x in ['find','saved','lovedOnes','airport']),
+ 'single root handles all trip phases': 'tripShortcut' not in adaptive and 'hasActiveBooking: snapshot.selected != nil' in controls and 'bookingProgress(session)' in b,
  'history remains out of shortcut strip': 'case find, saved, lovedOnes, airport' in shortcuts and 'history' not in shortcuts,
  'trip and journey summary hotels open the booking': 'if action == .hotels {\n            destination = .hotels\n            return' in adaptive and adaptive.index('if action == .hotels {') < adaptive.index('IumrahAdaptivePages.targetTab(for: action'),
  'archive contextual, never a shortcut capsule': 'clock.arrow.circlepath' not in controls and 'if trips.hasPastTrips {' in b and 'case .pastTrips: IumrahTripsHistoryView' in b,

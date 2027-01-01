@@ -23,8 +23,8 @@ prefs = (r/'AppShell/IumrahAccountPreferences.swift').read_text()
 identity = (r/'AppShell/IumrahIdentityRevealComponents.swift').read_text()
 session = (r/'AppShell/IumrahSessionActions.swift').read_text()
 checks['Account is grouped without duplicates'] = a.count('IumrahUserDataView()') == 1 and all(x in a for x in ['IumrahAccountCard(profile:', 'IumrahAccountPersonalLinks()', 'IumrahAccountPreferences(', 'IumrahGuestAccessForm()']) and 'IumrahHeaderPills' not in a
-trips=[(r/f).read_text() for f in ['AppShell/IumrahAdaptivePageView.swift','Views/Tabs/BookingsHomeView.swift']]
-checks['Lookup and saved on both Trips paths'] = all('IumrahFindBookingView()' in t and 'SavedJourneysView()' in t for t in trips) and 'IumrahFindBookingView()' not in a
+trips=(r/'Views/Tabs/BookingsHomeView.swift').read_text()
+checks['Lookup and saved belong to the single Trips root'] = trips.count('IumrahFindBookingView()') == trips.count('SavedJourneysView()') == 1 and 'IumrahFindBookingView()' not in a and 'IumrahFindBookingView()' not in (r/'AppShell/IumrahAdaptivePageView.swift').read_text()
 checks['Favorite hotels retained in Hotels, family in Account'] = 'favoritesOnly: true' in (r/'Views/Tabs/HotelsHomeView.swift').read_text() and 'IumrahTravelCompanionsView()' in a and 'IumrahFamilyCircleView()' in a
 checks['Identity and Wallet available'] = 'showIdentity = true' in a and 'PKPassLibrary.isPassLibraryAvailable()' in identity and 'await addIdentityToWallet()' in identity
 checks['Sign out and delete use common centered label'] = session.count('actionLabel(')==3 and '.frame(maxWidth: .infinity, minHeight: 56, alignment: .center)' in session and session.count('.confirmationDialog(')==2

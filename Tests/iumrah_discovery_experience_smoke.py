@@ -16,9 +16,11 @@ assert [home.index(k) for k in sections] == sorted(home.index(k) for k in sectio
 assert 'IumrahFamilyEntryCard()' not in home and 'HomeAvailablePackagesSection(' not in home
 assert 'IumrahAirportBoardScreen(' not in home and 'chrome.openPackages()' in home
 shortcuts=read('AppShell/IumrahTripShortcuts.swift')
-assert 'case find, saved, lovedOnes, airport' in shortcuts and 'IumrahTripShortcut.allCases' in shortcuts
-for host in [read('Views/Tabs/BookingsHomeView.swift'), read('AppShell/IumrahAdaptivePageView.swift')]:
-    assert all(k in host for k in ['tripActions:', 'onShortcut:', '.lovedOnes', 'IumrahFamilyCircleView()', '.airport', 'IumrahAirportBoardScreen('])
+assert 'case find, saved, lovedOnes, airport' in shortcuts and 'IumrahTripShortcut.available(' in shortcuts
+assert '[.airport, .lovedOnes] : [.find, .saved, .lovedOnes, .airport]' in shortcuts
+host=read('Views/Tabs/BookingsHomeView.swift')
+assert all(k in host for k in ['IumrahHeaderPills(hasActiveBooking:', 'onShortcut:', '.lovedOnes', 'IumrahFamilyCircleView()', '.airport', 'IumrahAirportBoardScreen('])
+assert 'IumrahTripShortcut' not in read('AppShell/IumrahAdaptivePageView.swift')
 assert 'IumrahDiscoveryLayout.searchOverlap' not in home and 'IumrahDiscoveryLayout.sectionSpacing' in home
 assert 'journey.resetAfterTripChange()' in home and '.disabled(!isValidSearch)' in home
 search=read('Core/Components/IumrahSignatureChrome.swift')

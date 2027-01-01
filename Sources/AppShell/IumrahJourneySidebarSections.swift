@@ -199,17 +199,13 @@ struct IumrahJourneySidebarSections: View {
         return formatter.string(from: date)
     }
     private func selectTrip(_ id: String) {
-        guard session(id) != nil, bookings.selectJourneyBooking(id: id) else {
+        guard session(id) != nil else {
             error = "Поездка больше недоступна. Обновите список бронирований."; return
         }
         error = nil
         chrome.closeSidebar()
-        if session(id)?.journeyCandidate.status.phase != nil {
-            chrome.requestedBookingID = nil
-            chrome.navigate(to: .home)
-        } else {
-            chrome.openBooking(id: id, showOverview: true)
-        }
+        bookings.returnToActualJourney()
+        chrome.openBooking(id: id)
     }
     private func returnToActual() {
         bookings.returnToActualJourney()

@@ -23,44 +23,47 @@ enum IumrahNativeTab: Equatable {
     }
 }
 
-struct IumrahNativeTabPage<Content: View>: View {
+struct IumrahNativeTabPage<Actions: View, Content: View>: View {
     @EnvironmentObject private var settings: AppSettingsStore
     @EnvironmentObject private var chrome: AppChromeStore
     @Environment(\.iumrahNavigationChromeStyle) private var chromeStyle
-    @Environment(\.verticalSizeClass) private var verticalSize
-    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.iumrahObserverNavigation) private var observer
     @Environment(\.iumrahCloseTabCover) private var closeCover
-    @State private var showsBrand = true
+    @State private var awayFromTop = false
     @State private var refreshing = false
 
     private let section: IumrahNativeTab
     private let onRefresh: () async -> Void
     private let helpContext: String
+    private let header: Actions
     private let content: Content
 
     init(_ section: IumrahNativeTab, onRefresh: @escaping () async -> Void,
-         helpContext: String, @ViewBuilder content: () -> Content) {
+         helpContext: String, @ViewBuilder header: () -> Actions,
+         @ViewBuilder content: () -> Content) {
         self.section = section
         self.onRefresh = onRefresh
         self.helpContext = helpContext
+        self.header = header()
         self.content = content()
     }
 
     var body: some View {
         ScrollView(showsIndicators: false) {
-            VStack(spacing: IumrahDesign.pagePadding) { content }
-                .padding(.top, IumrahFoundation.Space.xs)
-                .frame(maxWidth: .infinity, alignment: .top)
-                .modifier(IumrahLegacyBrandVisibility(showsBrand: $showsBrand))
-                .background(alignment: .topTrailing) {
-                    if verticalSize != .compact && !typeSize.isAccessibilitySize {
-                        IumrahTabMap()
-                            .alignmentGuide(.top) { $0.height - 8 }
-                    }
-                }
+            VStack(spacing: 0) {
+                header
+                    .environment(\.colorScheme, .dark)
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, section == .account ? 0 : IumrahFoundation.Space.xs)
+                    .padding(.bottom, IumrahFoundation.Space.md)
+                    .background { IumrahTabHeaderBackground() }
+                    .modifier(IumrahLegacyTabEdge(awayFromTop: $awayFromTop))
+                VStack(spacing: IumrahDesign.pagePadding) { content }
+                    .frame(maxWidth: .infinity, alignment: .top)
+                    .padding(.top, IumrahDesign.pagePadding)
+            }
         }
-        .modifier(IumrahBrandVisibility(showsBrand: $showsBrand))
+        .modifier(IumrahTabTopEdge(awayFromTop: $awayFromTop))
         .scrollClipDisabled()
         .scrollDismissesKeyboard(.interactively)
         .scrollBounceBehavior(.always, axes: .vertical)
@@ -68,6 +71,12 @@ struct IumrahNativeTabPage<Content: View>: View {
         .background(Color.iumrahPageBackground.ignoresSafeArea())
         .navigationTitle(section.tab.title(for: settings.language))
         .navigationBarTitleDisplayMode(.large)
+        // The system draws and collapses both title sizes. Only the bar
+        // changes material, independently of the user's content appearance.
+        .toolbarColorScheme(.dark, for: .navigationBar)
+        .toolbarBackground(.visible, for: .navigationBar)
+        .toolbarBackground(awayFromTop ? AnyShapeStyle(Material.regular) : AnyShapeStyle(Color.black.opacity(0.04)),
+                           for: .navigationBar)
         .toolbar {
             if let closeCover {
                 ToolbarItem(placement: .cancellationAction) {
@@ -79,14 +88,6 @@ struct IumrahNativeTabPage<Content: View>: View {
                     Button { chrome.openSidebar() } label: { Image(systemName: "line.3.horizontal") }
                         .accessibilityLabel(IumrahNavigationCopy.text(settings.language,
                             "Меню", "Menu", "Menyu", "Меню", "القائمة", "Menü", "Menu", "Menu"))
-                }
-            }
-            if showsBrand && !observer && verticalSize != .compact && !typeSize.isAccessibilitySize {
-                if #available(iOS 26.0, macCatalyst 26.0, *) {
-                    ToolbarItem(placement: .topBarLeading) { wordmark }
-                        .sharedBackgroundVisibility(.hidden)
-                } else {
-                    ToolbarItem(placement: .topBarLeading) { wordmark }
                 }
             }
             if !observer {
@@ -106,43 +107,51 @@ struct IumrahNativeTabPage<Content: View>: View {
         defer { refreshing = false }
         await onRefresh()
     }
+}
 
-    private var wordmark: some View {
-        Image("HeaderWordmarkLight")
-            .resizable().renderingMode(.template).scaledToFit()
-            .frame(width: 88, height: 30)
-            .foregroundStyle(Color.iumrahInk)
-            .accessibilityLabel("iumrah")
+/// Draw only the artwork underneath the system chrome. The lower edge
+/// follows the actual action row, including wrapped labels and pull-to-refresh.
+/// No device-specific status bar, island or large-title heights.
+private struct IumrahTabHeaderBackground: View {
+    var body: some View {
+        GeometryReader { proxy in
+            let top = max(0, proxy.frame(in: .global).minY)
+            Color.black
+                .overlay { IumrahTabMap() }
+                .frame(width: proxy.size.width, height: top + proxy.size.height)
+                .clipped()
+                .offset(y: -top)
+        }
+        .accessibilityHidden(true)
+        .allowsHitTesting(false)
     }
 }
 
-/// Only the logo yields space on scroll. UIKit owns the title, its transition
-/// and the navigation surface. No per-frame scroll position is published.
-private struct IumrahBrandVisibility: ViewModifier {
-    @Binding var showsBrand: Bool
+/// Publish only the edge transition, never a stream of pixel offsets.
+private struct IumrahTabTopEdge: ViewModifier {
+    @Binding var awayFromTop: Bool
 
     func body(content: Content) -> some View {
         if #available(iOS 18.0, macCatalyst 18.0, *) {
             content.onScrollGeometryChange(for: Bool.self) { geometry in
-                geometry.contentOffset.y + geometry.contentInsets.top < 8
-            } action: { _, top in showsBrand = top }
+                geometry.contentOffset.y + geometry.contentInsets.top > 2
+            } action: { _, moved in awayFromTop = moved }
         } else {
             content
         }
     }
 }
 
-/// iOS 17 supports the single-value geometry callback. Its Boolean result
-/// only controls the wordmark, never the navigation title or material.
-private struct IumrahLegacyBrandVisibility: ViewModifier {
-    @Binding var showsBrand: Bool
+private struct IumrahLegacyTabEdge: ViewModifier {
+    @Binding var awayFromTop: Bool
+
     func body(content: Content) -> some View {
         if #available(iOS 18.0, macCatalyst 18.0, *) {
             content
         } else {
-            content.onGeometryChange(for: Bool.self) { proxy in
-                proxy.frame(in: .scrollView).minY >= -8
-            } action: { top in showsBrand = top }
+            content.onGeometryChange(for: Bool.self) { geometry in
+                geometry.frame(in: .scrollView).minY < -2
+            } action: { moved in awayFromTop = moved }
         }
     }
 }

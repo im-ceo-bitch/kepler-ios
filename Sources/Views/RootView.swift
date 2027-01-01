@@ -60,7 +60,7 @@ struct RootView: View {
         self.init(chrome: chrome, launchLink: RootLaunchURLAdapter.resolve(launchLink))
     }
 
-    var body: some View {
+    private var configuredJourneyHost: some View {
         journeyHost
             .preferredColorScheme(settings.appearance.colorScheme)
             .environment(\.layoutDirection, settings.language.isRightToLeft ? .rightToLeft : .leftToRight)
@@ -71,6 +71,10 @@ struct RootView: View {
             .environmentObject(bookings)
             .environmentObject(account)
             .environmentObject(hotelStorefront)
+    }
+
+    private var launchContent: some View {
+        configuredJourneyHost
             .task {
                 await IumrahIntelligence.shared.start(initialScreen: telemetryScreen)
             }
@@ -109,6 +113,10 @@ struct RootView: View {
 
                 await bootstrapAfterOnboardingIfNeeded()
             }
+    }
+
+    private var accountContent: some View {
+        launchContent
             .onChange(of: push.deviceToken) { _, _ in
                 guard journeyBootstrapFinished else { return }
                 Task { await synchronizeNotifications() }
@@ -144,6 +152,10 @@ struct RootView: View {
                 }
                 Task { await bootstrapAfterOnboardingIfNeeded() }
             }
+    }
+
+    private var pushContent: some View {
+        accountContent
             .onChange(of: push.eventRevision) { _, _ in
                 guard hasCompletedOnboarding else { return }
                 Task {
@@ -182,6 +194,10 @@ struct RootView: View {
                 handleQuickAction(request.action)
                 quickActions.consume()
             }
+    }
+
+    var body: some View {
+        pushContent
             .confirmationDialog(
                 quickActionSupportTitle,
                 isPresented: $isSupportQuickActionDialogPresented,
@@ -197,7 +213,7 @@ struct RootView: View {
             .onOpenURL { url in
                 handleDeepLink(url)
             }
-            .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
+            .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { (activity: NSUserActivity) in
                 guard let url = activity.webpageURL else { return }
                 handleDeepLink(url)
             }

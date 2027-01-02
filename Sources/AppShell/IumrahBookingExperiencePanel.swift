@@ -35,7 +35,7 @@ struct IumrahBookingExperiencePanel: View {
             case .booking: overviewPanel
             case .documents, .account: passportsPanel
             case .care: carePanel
-            case .flights: EmptyView()
+            case .flights, .together: EmptyView()
             }
             if hasError || state == .conflict {
                 Text(state == .conflict ? "Данные оформления и статус поездки обновляются. Повторите синхронизацию." : "Не удалось обновить сведения об оформлении. Показаны доступные данные бронирования.")

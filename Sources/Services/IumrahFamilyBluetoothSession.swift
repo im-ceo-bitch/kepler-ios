@@ -16,8 +16,17 @@ import Combine
     private var remote: CBUUID?
     private var advertised = false
     var active: Bool { own != nil }
-    func start() -> String {
+    var unavailable: Bool {
+        let failed: [CBManagerState] = [.poweredOff, .unsupported, .unauthorized]
+        return failed.contains(central?.state ?? .unknown) ||
+            failed.contains(peripheral?.state ?? .unknown) ||
+            advertisingError
+    }
+    private var advertisingError = false
+    private var requiresPeer = false
+    func start(afterPeer: Bool = false) -> String {
         stop()
+        requiresPeer = afterPeer
         let uuid = UUID().uuidString
         own = CBUUID(string: uuid)
         central = CBCentralManager(delegate: self, queue: .main)
@@ -27,25 +36,28 @@ import Combine
     func connect(_ token: String?) {
         guard let token, let data = Data(base64Encoded: token), let raw = String(data: data, encoding: .utf8), raw.hasPrefix("ble:"), let id = UUID(uuidString: String(raw.dropFirst(4))) else {
             if remote != nil { central?.stopScan(); remote = nil; clear() }
+            if requiresPeer { peripheral?.stopAdvertising(); advertised = false }
             return
         }
         let target = CBUUID(string: id.uuidString)
         guard target != own else { return }
         if remote != target { central?.stopScan(); remote = target; clear() }
+        advertise()
         scan()
     }
     func expire(now: Date = .now) { if let observedAt, now.timeIntervalSince(observedAt) > 8 { clear() } }
     private func clear() { rssi = nil; observedAt = nil }
     func stop() {
         central?.stopScan(); peripheral?.stopAdvertising(); central?.delegate = nil; peripheral?.delegate = nil
-        central = nil; peripheral = nil; own = nil; remote = nil; advertised = false; clear()
+        central = nil; peripheral = nil; own = nil; remote = nil; advertised = false; advertisingError = false; clear()
     }
     private func scan() {
         guard let central, central.state == .poweredOn, let remote, !central.isScanning else { return }
         central.scanForPeripherals(withServices: [remote], options: [CBCentralManagerScanOptionAllowDuplicatesKey: true])
     }
     private func advertise() {
-        guard let peripheral, peripheral.state == .poweredOn, let own, !advertised else { return }
+        guard !requiresPeer || remote != nil, let peripheral, peripheral.state == .poweredOn, let own, !advertised else { return }
+        advertisingError = false
         advertised = true
         peripheral.startAdvertising([CBAdvertisementDataServiceUUIDsKey: [own]])
     }
@@ -67,7 +79,7 @@ import Combine
         let failed = error != nil
         Task { @MainActor [weak self] in
             guard let self, self.peripheral === peripheral else { return }
-            if failed { self.advertised = false; self.message = "Не удалось начать передачу Bluetooth." }
+            if failed { self.advertised = false; self.advertisingError = true; self.clear(); self.message = "Не удалось начать передачу Bluetooth." }
         }
     }
     nonisolated func centralManager(_ central: CBCentralManager, didDiscover peripheral: CBPeripheral, advertisementData: [String: Any], rssi RSSI: NSNumber) {

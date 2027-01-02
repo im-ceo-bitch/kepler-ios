@@ -2,7 +2,7 @@ import Foundation
 
 /// Semantic navigation identities, independent of position in the native TabView.
 enum AppTab: String, Hashable, CaseIterable {
-    case home, hotels, booking, care, account, flights, documents
+    case home, hotels, booking, care, account, flights, documents, together
 }
 
 enum IumrahPageAction: String, Hashable, CaseIterable {
@@ -153,10 +153,16 @@ enum IumrahAdaptivePages {
     static func tabs(_ phase: IumrahJourneyPhase?) -> [AppTab] {
         [.home, .hotels, .booking, .care, .account]
     }
+    static func pilgrimTabs(_ standard: [AppTab], paid: Bool, joined: Bool) -> [AppTab] {
+        guard paid || joined else { return standard }
+        return standard.map { $0 == .hotels ? .together : $0 }
+    }
+
     static func title(_ tab: AppTab, phase: IumrahJourneyPhase?) -> String {
         switch tab {
         case .home: return "Главная"
         case .hotels: return "Пакеты"
+        case .together: return "Близкие"
         case .booking: return "Поездки"
         case .care: return "Поддержка"
         case .account: return "Аккаунт"
@@ -168,6 +174,7 @@ enum IumrahAdaptivePages {
         switch tab {
         case .home: return "house"
         case .hotels: return "shippingbox"
+        case .together: return "person.2.fill"
         case .booking: return "suitcase"
         case .care: return "heart.fill"
         case .account: return "person.crop.circle"

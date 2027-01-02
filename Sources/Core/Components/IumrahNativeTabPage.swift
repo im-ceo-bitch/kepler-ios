@@ -3,12 +3,13 @@ import UIKit
 
 /// All primary destinations use a single native navigation and scroll policy.
 enum IumrahNativeTab: Equatable {
-    case home, packages, trips, support, account
+    case home, packages, trips, support, account, together
 
     init?(_ tab: AppTab?) {
         switch tab {
         case .home: self = .home
         case .hotels: self = .packages
+        case .together: self = .together
         case .booking: self = .trips
         case .care: self = .support
         case .account: self = .account
@@ -20,6 +21,7 @@ enum IumrahNativeTab: Equatable {
         switch self {
         case .home: return .home
         case .packages: return .hotels
+        case .together: return .together
         case .trips: return .booking
         case .support: return .care
         case .account: return .account
@@ -111,7 +113,7 @@ struct IumrahNativeTabPage<Actions: View, Content: View>: View {
         }
         .environment(\.colorScheme, .dark)
         .modifier(IumrahHelpOverlayHost(enabled: true, explicitContext: IumrahHelpContext(key: helpContext),
-                                       autoOnContextChange: false, automaticallyPresent: section != .home && !observer,
+                                       autoOnContextChange: false, automaticallyPresent: section != .home && section != .together && !observer,
                                        repeatOnReturn: false))
     }
 

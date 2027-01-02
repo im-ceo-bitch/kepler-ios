@@ -39,7 +39,7 @@ assert 'NSCameraUsageDescription' in info
 for strings in (project/'Resources').glob('*.lproj/InfoPlist.strings'):
     assert strings.read_text().count('"NSCameraUsageDescription"') == 1, strings
 assert 'AVCaptureDevice.requestAccess(for: .video)' in read('AppShell/FamilyQRScanner.swift')
-assert '.sheet(isPresented: $scanning)' in landing
+assert '.sheet(isPresented: $scanning, onDismiss:' in landing
 print('PASS: workspace integration, observer privacy and deferred camera access')
 
 def declaration(text, name):
@@ -60,10 +60,15 @@ main = 'import Foundation\nenum AppSettingsStore {\n'
 main += settings[settings.index('enum Language:'):settings.index('var isRightToLeft:')] + '}\n}\n'
 main += 'enum IumrahNavigationCopy {\n' + declaration(nav, 'static func text(') + '}\n'
 main += declaration(launch, 'struct IumrahLaunchLink:')
+main += declaration(read('Core/TogetherModels.swift'), 'struct TogetherTicket:')
 main += declaration(app, 'private enum RootLaunchURLAdapter')
 main += r'''
 let token = String(repeating: "a", count: 64)
 let url = URL(string: "https://go.iumrah.app/family/invite/" + token)!
+let journey = URL(string: "iumrah://family/together/" + token)!
+precondition(RootLaunchURLAdapter.resolve(IumrahLaunchLink(url: journey)) == journey)
+precondition(FamilyInvitation.from(journey) == nil && TogetherTicket(scanned: url.absoluteString) == nil)
+precondition(RootLaunchURLAdapter.resolve(IumrahLaunchLink(url: URL(string: journey.absoluteString + "?fake")!)) == nil)
 let first = IumrahLaunchLink(url: url)
 let second = IumrahLaunchLink(url: url)
 precondition(first.id != second.id && RootLaunchURLAdapter.resolve(first) == url)

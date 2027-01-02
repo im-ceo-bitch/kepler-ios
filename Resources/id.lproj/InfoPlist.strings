@@ -2,3 +2,5 @@
 "CFBundleName" = "iumrah";
 "NSCameraUsageDescription" = "Kamera digunakan untuk memindai kode QR undangan dari orang terdekat Anda di iumrah.";
 "NSLocationWhenInUseUsageDescription" = "Lokasi membantu memilih bandara dan titik temu. Anda memilih kapan dan berapa lama berbagi lokasi serta apakah akan melanjutkannya di latar belakang.";
+"NSBluetoothAlwaysUsageDescription" = "Bluetooth membantu menemukan orang terdekat saat Anda memulai pencarian.";
+"NSNearbyInteractionUsageDescription" = "Saat Anda berdua memulai pencarian, iPhone dapat menunjukkan jarak dan arah ke orang terdekat.";

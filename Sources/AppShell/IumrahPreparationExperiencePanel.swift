@@ -60,7 +60,7 @@ struct IumrahPreparationExperiencePanel: View {
             case .booking: journeyPanel
             case .documents: documentPanel; requirementsPanel
             case .care: carePanel
-            case .hotels, .account: EmptyView()
+            case .hotels, .account, .together: EmptyView()
             }
             if hasError || (checkout != nil && verifiedCheckout == nil) {
                 Text("Сведения о подготовке не удалось подтвердить. Обновите данные; показанные сведения могут быть устаревшими.").font(.footnote).foregroundStyle(.secondary)

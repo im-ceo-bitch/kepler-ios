@@ -2,3 +2,5 @@
 "CFBundleName" = "iumrah";
 "NSCameraUsageDescription" = "Kamera, yakınınızın iumrah davetindeki QR kodunu taramak için kullanılır.";
 "NSLocationWhenInUseUsageDescription" = "Konum, havalimanı ve buluşma noktası seçmenize yardımcı olur. Yakınlarınızla ne zaman, ne kadar süreyle ve arka planda konum paylaşıp paylaşmayacağınıza siz karar verirsiniz.";
+"NSBluetoothAlwaysUsageDescription" = "Bluetooth, sen aramayı başlattığında yakınındaki kişiyi bulmana yardımcı olur.";
+"NSNearbyInteractionUsageDescription" = "İkiniz de aramayı başlattığınızda iPhone aranızdaki mesafeyi ve yönü gösterebilir.";

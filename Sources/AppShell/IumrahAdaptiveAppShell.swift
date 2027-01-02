@@ -64,6 +64,7 @@ extension AppTab {
         switch self {
         case .home: return "house"
         case .hotels: return "shippingbox"
+        case .together: return "person.2.fill"
         case .booking: return "suitcase"
         case .care: return "heart.fill"
         case .account: return "person.crop.circle"
@@ -76,6 +77,8 @@ extension AppTab {
         switch self {
         case .home:
             return L10n.text("tab_home", language)
+        case .together:
+            return IumrahNavigationCopy.text(language, "Близкие", "Loved ones", "Yaqinlar", "Яқинлар", "الأحباء", "Yakınlar", "Orang terdekat", "Orang tersayang")
         case .hotels:
             return IumrahNavigationCopy.text(language, "Пакеты", "Packages", "Paketlar", "Пакетлар", "الباقات", "Paketler", "Paket", "Pakej")
         case .booking:

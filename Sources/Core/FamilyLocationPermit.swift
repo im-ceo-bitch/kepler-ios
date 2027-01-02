@@ -14,6 +14,7 @@ enum FamilyLocationLength: Int, CaseIterable, Sendable {
 /// grant, and clock changes or suspension cannot extend the chosen duration.
 struct FamilyLocationPermit {
     typealias Instant = ContinuousClock.Instant
+    static let outageLimit: Duration = .seconds(300)
     let id: String
     let revision: Int
     let grant: FamilyGrant
@@ -23,7 +24,7 @@ struct FamilyLocationPermit {
     private(set) var lastDelivery: Date?
     private(set) var interrupted: Instant?
     private(set) var expires: Instant
-    private var nextAttempt: Instant
+    private var lastAttempt: Instant?
     private var lastMeasurement: Double?
 
     init?(_ item: FamilyAccessItem, length: FamilyLocationLength, inBackground: Bool,
@@ -37,7 +38,22 @@ struct FamilyLocationPermit {
         self.inBackground = inBackground
         self.until = end
         self.expires = clock.advanced(by: .seconds(end.timeIntervalSince(now)))
-        self.nextAttempt = clock
+    }
+
+    /// A travelling party uses a per-stream request key and immutable audience,
+    /// not the revision of an observer invitation. The same clocks, dispatch
+    /// thresholds, and battery filtering apply in both modes.
+    init?(streamKey: String, deadline: Date, length: FamilyLocationLength, battery: Bool,
+          inBackground: Bool, now: Date = .now, clock: Instant = .now) {
+        let limit = min(deadline, now.addingTimeInterval(TimeInterval(length.rawValue * 3_600)))
+        let end = Date(timeIntervalSince1970: floor(limit.timeIntervalSince1970 * 1_000) / 1_000)
+        guard !streamKey.isEmpty, deadline > now, end > now else { return nil }
+        self.id = streamKey
+        self.revision = 0
+        self.grant = FamilyGrant(rights: battery ? [.location, .battery] : [.location], duration: .trip)
+        self.inBackground = inBackground
+        self.until = end
+        self.expires = clock.advanced(by: .seconds(end.timeIntervalSince(now)))
     }
 
     static func allows(_ item: FamilyAccessItem, at now: Date) -> Bool {
@@ -59,7 +75,8 @@ struct FamilyLocationPermit {
     }
 
     mutating func confirm(until end: Date, now: Date = .now, clock: Instant = .now) -> Bool {
-        guard confirmedAt == nil, end > now, end.timeIntervalSince(until) <= 0.001,
+        guard confirmedAt == nil, end > now, now < until,
+              (end.timeIntervalSince1970 * 1_000).rounded() <= (until.timeIntervalSince1970 * 1_000).rounded(),
               clock < expires else { return false }
         confirmedAt = now
         until = min(end, until)
@@ -67,17 +84,33 @@ struct FamilyLocationPermit {
         return true
     }
 
+    /// Evaluate the current power mode, including a change since the last send.
+    func canAttempt(lowPower: Bool, at clock: Instant = .now) -> Bool {
+        nextAttempt(lowPower: lowPower).map { clock >= $0 } ?? true
+    }
+
+    func nextAttempt(lowPower: Bool) -> Instant? {
+        lastAttempt?.advanced(by: .seconds(lowPower ? 90 : 30))
+    }
+
+    /// Reject a very broad fix instead of replacing a useful position with it.
+    /// Approximate Location is still usable, with its original uncertainty.
+    static func usable(_ point: FamilySharedPoint, reducedAccuracy: Bool, now: Date) -> Bool {
+        let age = now.timeIntervalSince1970 - point.measuredAt / 1_000
+        return point.usable(at: now, forSending: true) && age >= -1 && age < 60
+            && point.accuracyMeters <= (reducedAccuracy ? 25_000 : 1_000)
+    }
+
     /// One in-flight upload per link, no position queue or last coordinate cache.
     /// The battery sensor is sampled only for a permitted, dispatchable point.
-    mutating func prepare(_ point: FamilySharedPoint, lowPower: Bool, now: Date = .now,
+    mutating func prepare(_ point: FamilySharedPoint, lowPower: Bool, reducedAccuracy: Bool = false, now: Date = .now,
                           clock: Instant = .now, battery: () -> Int?) -> FamilySharedPoint? {
-        guard let start = confirmedAt, now < until, clock < expires, clock >= nextAttempt,
-              !timedOut(at: clock), point.usable(at: now, forSending: true),
+        guard let start = confirmedAt, now < until, clock < expires, canAttempt(lowPower: lowPower, at: clock),
+              !timedOut(at: clock), Self.usable(point, reducedAccuracy: reducedAccuracy, now: now),
               point.measuredAt > start.timeIntervalSince1970 * 1_000,
               point.measuredAt > (lastMeasurement ?? 0),
-              point.measuredAt < until.timeIntervalSince1970 * 1_000,
-              now.timeIntervalSince1970 - point.measuredAt / 1_000 < 60 else { return nil }
-        nextAttempt = clock.advanced(by: .seconds(lowPower ? 90 : 30))
+              point.measuredAt < until.timeIntervalSince1970 * 1_000 else { return nil }
+        lastAttempt = clock
         lastMeasurement = point.measuredAt
         var filtered = point
         filtered.batteryPercent = nil
@@ -97,7 +130,7 @@ struct FamilyLocationPermit {
     }
 
     func timedOut(at clock: Instant = .now) -> Bool {
-        if let interrupted { return clock - interrupted >= .seconds(300) }
+        if let interrupted { return clock - interrupted >= Self.outageLimit }
         return false
     }
 }

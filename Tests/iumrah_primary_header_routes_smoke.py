@@ -81,7 +81,7 @@ body = declaration(header.split('struct IumrahDiscoveryControls: View {',1)[1], 
 swift += body.split('{',1)[1].replace('        IumrahHeaderPills(', '        return IumrahHeaderPills(', 1)
 swift += """
 }
-let roots: [AppTab] = [.home, .hotels, .booking, .care, .account]
+let roots: [AppTab] = [.home, .hotels, .booking, .care, .account, .together]
 for tab in AppTab.allCases {
     if roots.contains(tab) {
         precondition(IumrahNativeTab(tab)?.tab == tab)
@@ -116,7 +116,7 @@ for language in AppSettingsStore.Language.allCases {
         }
     }
 }
-print("PASS: 5 native roots and", count, "catalogue selections, labels, routing and haptic calls")
+print("PASS: 6 native roots and", count, "catalogue selections, labels, routing and haptic calls")
 """
 with tempfile.TemporaryDirectory() as tmp:
     main = Path(tmp) / 'main.swift'

@@ -19,7 +19,10 @@ protocol ObservableObject {}
     enum State { case active, inactive, background }
     var applicationState = State.active
 }
-extension ProcessInfo { var isLowPowerModeEnabled: Bool { false } }
+extension ProcessInfo {
+    @MainActor static var lowPower = false
+    @MainActor var isLowPowerModeEnabled: Bool { Self.lowPower }
+}
 protocol CLLocationManagerDelegate: AnyObject {
     func locationManagerDidChangeAuthorization(_ manager: CLLocationManager)
 }
@@ -59,14 +62,19 @@ let kCLDistanceFilterNone = -1.0
     var iumrahID: String? = "one", bearerToken: String? = "token"
     var isAuthenticated = true
 }
-@MainActor enum IumrahFamilyBatteryReading { static func percent() -> Int? { 77 } }
+@MainActor enum IumrahFamilyBatteryReading {
+    static var reads = 0
+    static func percent() -> Int? { reads += 1; return 77 }
+}
 @MainActor final class IumrahConnectivityMonitor {
     static let shared = IumrahConnectivityMonitor()
-    enum Status { case offline, online }
+    enum Status { case offline, checking, online }
     var status = Status.online
 }
 @MainActor final class FamilyAccessStore {
     var sent: [FamilyAccessItem] = []
+    var verifiedAt: Date? = .now
+    var lastError: FamilyAccessError?
     var locatorIdentity = UUID()
     var pendingRevocations: Set<String> = []
     var pendingLocationStops: Set<String> = []
@@ -75,6 +83,9 @@ let kCLDistanceFilterNone = -1.0
     var samples: [String: FamilySharedPoint] = [:]
     var blocked = false
     var delayedStart: CheckedContinuation<Void, Never>?
+    var holdUpload = false
+    var delayedUpload: CheckedContinuation<Void, Never>?
+    var cancelledUpload = false
     static func makeLocationKey() throws -> String { UUID().uuidString }
     func matchesAccount(token: String?, owner: String?) -> Bool { token == "token" && owner == "one" }
     func startLocation(for item: FamilyAccessItem, requestKey: String, until: Date) async throws -> Date {
@@ -87,6 +98,8 @@ let kCLDistanceFilterNone = -1.0
     }
     func sendPosition(_ point: FamilySharedPoint, for item: FamilyAccessItem, requestKey: String?) async throws {
         precondition(starts[item.id] == requestKey)
+        if holdUpload { await withCheckedContinuation { delayedUpload = $0 } }
+        if Task.isCancelled { cancelledUpload = true; return }
         samples[item.id] = point
     }
     func queueLocationStop(for item: FamilyAccessItem, requestKey: String?, until: Date, owner: String) {
@@ -196,12 +209,113 @@ private enum PublisherTest {
         f.locatorIdentity = UUID()
         reconcile()
         precondition(CLLocationManager.latest!.updates == 0 && f.stops.last == "sixth")
-        print("PASS simulated publisher: permission gate, shared GPS, per-grant battery, foreground vs background, revocation, account switch, late start")
+
+        let network = IumrahConnectivityMonitor.shared
+        let one = row("one", battery: true), two = row("two", battery: true)
+        f.sent = [one, two]
+        network.status = .offline
+        let count = CLLocationManager.count
+        consent(one, true)
+        precondition(CLLocationManager.count == count && f.starts[one.id] == nil)
+        network.status = .online
+        consent(one, true)
+        allow()
+        let live = CLLocationManager.latest!
+        await settle { live.updates == 1 }
+        consent(two, true)
+        await settle { f.sent[1].locationUntil != nil }
+        let baseline = IumrahFamilyBatteryReading.reads
+        let cached = Date.now
+        network.status = .offline
+        // Deliver a fix before the lifecycle observes loss of connectivity.
+        p.locationManager(live, didUpdateLocations: [.init(timestamp: .now + 0.01, horizontalAccuracy: 2)])
+        precondition(live.updates == 0 && !live.allowsBackgroundLocationUpdates && p.isPublishing(one))
+        if case .active(_, _, nil, true, false) = p.states[one.id] {} else { preconditionFailure() }
+        precondition(f.samples[one.id] == nil && IumrahFamilyBatteryReading.reads == baseline)
+        network.status = .checking
+        reconcile()
+        network.status = .online
+        reconcile()
+        precondition(live.updates == 0)
+        app.applicationState = .background
+        f.verifiedAt = .now
+        reconcile()
+        precondition(live.updates == 0)
+        app.applicationState = .active
+        reconcile()
+        precondition(live.updates == 1 && live.allowsBackgroundLocationUpdates)
+        p.locationManager(live, didUpdateLocations: [.init(timestamp: cached, horizontalAccuracy: 2)])
+        p.locationManager(live, didUpdateLocations: [.init(timestamp: .now + 0.01, horizontalAccuracy: 5_000)])
+        precondition(IumrahFamilyBatteryReading.reads == baseline)
+        precondition(live.desiredAccuracy == 100 && live.distanceFilter == 100)
+        p.locationManager(live, didUpdateLocations: [.init(timestamp: .now + 0.01, horizontalAccuracy: 4),
+                                                    .init(timestamp: .now + 0.02, horizontalAccuracy: -1)])
+        await settle { f.samples[one.id] != nil && f.samples[two.id] != nil }
+        precondition(IumrahFamilyBatteryReading.reads == baseline + 1)
+        precondition(f.samples[one.id]?.batteryPercent == 77 && f.samples[two.id]?.accuracyMeters == 4)
+        precondition(live.desiredAccuracy == 10 && live.distanceFilter == 30)
+        ProcessInfo.lowPower = true
+        reconcile()
+        precondition(live.desiredAccuracy == 100 && live.distanceFilter == 100)
+        ProcessInfo.lowPower = false
+        f.lastError = .unavailable
+        reconcile()
+        precondition(live.updates == 0)
+        f.lastError = nil
+        f.verifiedAt = .now
+        f.sent[0].locationUntil = nil
+        f.sent[1].policy?.rights.remove(.battery)
+        reconcile()
+        precondition(live.updates == 0 && !p.isPublishing(one) && !p.isPublishing(two))
+
+        let revoked = row("revoked")
+        f.sent = [revoked]
+        consent(revoked, true)
+        allow()
+        let revokeGPS = CLLocationManager.latest!
+        await settle { revokeGPS.updates == 1 }
+        p.locationManager(revokeGPS, didUpdateLocations: [.init(timestamp: .now + 0.01, horizontalAccuracy: 6)])
+        // The permission changed after the callback, before the async upload.
+        revokeGPS.authorizationStatus = .denied
+        await settle { !p.isPublishing(revoked) }
+        precondition(revokeGPS.updates == 0 && f.samples[revoked.id] == nil && f.stops.last == revoked.id)
+        let reduced = row("reduced")
+        f.sent = [reduced]
+        consent(reduced, true)
+        allow()
+        let reduceGPS = CLLocationManager.latest!
+        await settle { reduceGPS.updates == 1 }
+        f.holdUpload = true
+        p.locationManager(reduceGPS, didUpdateLocations: [.init(timestamp: .now + 0.01, horizontalAccuracy: 7)])
+        await settle { f.delayedUpload != nil }
+        reduceGPS.accuracyAuthorization = .reducedAccuracy
+        p.locationManagerDidChangeAuthorization(reduceGPS)
+        f.delayedUpload?.resume()
+        await settle { f.cancelledUpload }
+        precondition(f.samples[reduced.id] == nil && p.isPublishing(reduced) && reduceGPS.desiredAccuracy == 100)
+        f.pendingRevocations.insert(reduced.id)
+        reconcile()
+        precondition(reduceGPS.updates == 0 && !p.isPublishing(reduced))
+
+        // Simulate a silent GPS. Reconciliation must not renew the first-fix burst.
+        var sensor = FamilyLocationSource()
+        let clock = ContinuousClock.now, silent = CLLocationManager()
+        silent.authorizationStatus = .authorizedWhenInUse
+        sensor.tune(silent, acquiring: true, delayed: false, clock: clock)
+        precondition(silent.updates == 1 && silent.desiredAccuracy == 10 && silent.distanceFilter == -1)
+        sensor.tune(silent, acquiring: true, delayed: false, clock: clock + .seconds(19))
+        precondition(silent.distanceFilter == -1)
+        sensor.tune(silent, acquiring: true, delayed: false, clock: clock + .seconds(20))
+        precondition(silent.updates == 1 && silent.desiredAccuracy == 100 && silent.distanceFilter == 100)
+        sensor.stop(silent)
+        precondition(silent.updates == 0)
+        print("PASS observer publisher: consent, shared GPS, one battery read, revocation, scopes, offline recovery and accuracy changes")
     }
 }
 '''
 
-publisher = (ROOT / 'Sources/Services/FamilyLocationPublisher.swift').read_text()
+publisher = '\n'.join((ROOT / 'Sources/Services' / name).read_text()
+                      for name in ('FamilyLocationSource.swift', 'FamilyLocationPublisher.swift'))
 publisher = '\n'.join(line for line in publisher.splitlines()
                       if not line.startswith('import ') and 'center.addObserver' not in line
                       and 'let center = NotificationCenter.default' not in line)

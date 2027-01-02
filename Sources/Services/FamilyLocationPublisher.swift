@@ -45,7 +45,9 @@ final class FamilyLocationPublisher: NSObject, ObservableObject, @preconcurrency
     private weak var account: IumrahAccountStore?
     private var channels: [String: Channel] = [:]
     private var manager: CLLocationManager?
-    private var running = false
+    private var sensor = FamilyLocationSource()
+    private var requiresVerification = false
+    private var previousVerification: Date?
     private var wake: Task<Void, Never>?
     private var active = false
 
@@ -68,8 +70,9 @@ final class FamilyLocationPublisher: NSObject, ObservableObject, @preconcurrency
             stopAll()
         }
         self.family = family
-        if active {
-            states = states.filter { key, _ in family.sent.contains { $0.id == key } }
+        if active, !states.isEmpty {
+            let retained = states.filter { key, _ in family.sent.contains { $0.id == key } }
+            if retained.count != states.count { states = retained }
         }
         audit()
         if active, let manager { authorize(manager) }
@@ -86,6 +89,14 @@ final class FamilyLocationPublisher: NSObject, ObservableObject, @preconcurrency
               (current.locationUntil ?? 0) <= Date.now.timeIntervalSince1970 * 1_000,
               !family.pendingRevocations.contains(item.id), !family.pendingLocationStops.contains(item.id)
         else { return }
+        guard family.lastError == nil, family.verifiedAt != nil else {
+            states[item.id] = .ended(.server(family.lastError ?? .unavailable))
+            return
+        }
+        guard IumrahConnectivityMonitor.shared.status != .offline else {
+            states[item.id] = .ended(.server(.offline))
+            return
+        }
         guard Bundle.main.object(forInfoDictionaryKey: "NSLocationWhenInUseUsageDescription") != nil,
               let key = try? FamilyAccessStore.makeLocationKey() else {
             states[item.id] = .ended(.unavailable)
@@ -114,10 +125,12 @@ final class FamilyLocationPublisher: NSObject, ObservableObject, @preconcurrency
     /// A refresh request alone never changes accuracy or starts GPS. A tap while
     /// already sharing asks for one new reading, still subject to throttling.
     func refreshNow(for item: FamilyAccessItem) {
-        guard active, UIApplication.shared.applicationState == .active,
+        guard active, UIApplication.shared.applicationState == .active, !blocked, sensor.running,
               let channel = channels[item.id], channel.permit.confirmedAt != nil,
-              channel.refreshDeadline == nil, valid(channel),
-              item.access.allows(.refreshLocation), item.requests?.contains(where: { $0.kind == "refresh" }) == true
+              channel.refreshDeadline == nil, valid(channel), item.version == channel.item.version,
+              let current = family?.sent.first(where: { $0.id == item.id }),
+              let request = item.requests?.first(where: { $0.kind == "refresh" }),
+              current.requests?.contains(request) == true, request.visible(to: current.access, now: .now)
         else { return }
         channel.refreshSince = .now
         channel.refreshDeadline = .now.advanced(by: .seconds(105))
@@ -159,11 +172,17 @@ final class FamilyLocationPublisher: NSObject, ObservableObject, @preconcurrency
               family.matchesAccount(token: token, owner: channel.owner),
               let current = family.sent.first(where: { $0.id == id }),
               !family.pendingLocationStops.contains(id), !family.pendingRevocations.contains(id),
-              channel.permit.matches(current), !channel.permit.timedOut() else { return false }
+              channel.permit.matches(current), !channel.permit.timedOut(),
+              channel.waitingForFirstFix.map({ $0 > .now }) ?? true,
+              channel.permit.confirmedAt != nil || channel.authorizationDeadline > .now else { return false }
         if UIApplication.shared.applicationState == .background {
             guard channel.permit.inBackground, channel.permit.confirmedAt != nil else { return false }
         }
         return true
+    }
+
+    private var blocked: Bool {
+        requiresVerification || IumrahConnectivityMonitor.shared.status == .offline || family?.lastError != nil
     }
 
     private func authorize(_ source: CLLocationManager) {
@@ -174,7 +193,7 @@ final class FamilyLocationPublisher: NSObject, ObservableObject, @preconcurrency
         case .authorizedWhenInUse, .authorizedAlways:
             guard active, UIApplication.shared.applicationState == .active else { configure(); return }
             for channel in Array(channels.values) where !channel.contacted {
-                guard valid(channel) else { end(channel); continue }
+                guard valid(channel), !blocked else { end(channel); continue }
                 begin(channel)
             }
             configure()
@@ -189,17 +208,21 @@ final class FamilyLocationPublisher: NSObject, ObservableObject, @preconcurrency
         states[channel.item.id] = .starting
         channel.work = Task { @MainActor [weak self, weak channel] in
             guard let self, let channel else { return }
-            guard UIApplication.shared.applicationState == .active, self.valid(channel) else { self.end(channel); return }
+            guard !Task.isCancelled, UIApplication.shared.applicationState == .active,
+                  let source = self.manager, FamilyLocationSource.authorized(source),
+                  !self.blocked, self.valid(channel),
+                  (family.sent.first(where: { $0.id == channel.item.id })?.locationUntil ?? 0) <=
+                    Date.now.timeIntervalSince1970 * 1_000 else { self.end(channel); return }
             do {
                 let end = try await family.startLocation(for: channel.item, requestKey: channel.key, until: channel.permit.until)
-                guard !Task.isCancelled, self.valid(channel),
+                guard !Task.isCancelled, self.valid(channel), FamilyLocationSource.authorized(source),
                       UIApplication.shared.applicationState == .active,
                       channel.permit.confirm(until: end), self.valid(channel) else {
                     self.end(channel)
                     return
                 }
                 channel.work = nil
-                channel.waitingForFirstFix = .now.advanced(by: .seconds(300))
+                channel.waitingForFirstFix = .now.advanced(by: FamilyLocationPermit.outageLimit)
                 self.display(channel)
                 self.configure()
                 self.schedule()
@@ -212,39 +235,55 @@ final class FamilyLocationPublisher: NSObject, ObservableObject, @preconcurrency
 
     private func configure() {
         guard let source = manager else { return }
-        let live = channels.values.filter { $0.permit.confirmedAt != nil }
-        if live.isEmpty, running {
-            source.stopUpdatingLocation()
-            running = false
+        let live = channels.values.filter { $0.permit.confirmedAt != nil && valid($0) }
+        if !live.isEmpty && (IumrahConnectivityMonitor.shared.status == .offline || family?.lastError != nil) {
+            if !requiresVerification { previousVerification = family?.verifiedAt }
+            requiresVerification = true
+        } else if requiresVerification, IumrahConnectivityMonitor.shared.status == .online,
+                  let verified = family?.verifiedAt, verified != previousVerification {
+            requiresVerification = false
+            previousVerification = nil
         }
+        let pause = blocked || !FamilyLocationSource.authorized(source)
+        if pause || sensor.changedPrecision(source) {
+            for channel in live {
+                channel.work?.cancel()
+                channel.work = nil
+                if pause {
+                    channel.permit.interrupt()
+                    display(channel)
+                }
+            }
+        }
+        if live.isEmpty || pause { sensor.stop(source) }
+        let economy = FamilyLocationSource.economy(source)
+        let available = !pause && (sensor.running || live.contains { $0.permit.canAttempt(lowPower: economy) })
         #if os(iOS) && !targetEnvironment(macCatalyst)
-        let background = Self.backgroundSupported && live.contains { $0.permit.inBackground }
+        let background = available && Self.backgroundSupported && live.contains { $0.permit.inBackground }
+            && (sensor.running || UIApplication.shared.applicationState == .active)
         if source.allowsBackgroundLocationUpdates != background {
             source.allowsBackgroundLocationUpdates = background
             source.showsBackgroundLocationIndicator = background
         }
-        source.pausesLocationUpdatesAutomatically = true
+        if !source.pausesLocationUpdatesAutomatically { source.pausesLocationUpdatesAutomatically = true }
         #endif
         if channels.isEmpty {
+            requiresVerification = false
+            previousVerification = nil
             source.delegate = nil
             manager = nil
             NotificationCenter.default.removeObserver(self)
             return
         }
-        guard !live.isEmpty else { return }
-        let economy = ProcessInfo.processInfo.isLowPowerModeEnabled || source.accuracyAuthorization == .reducedAccuracy
-        source.desiredAccuracy = economy ? kCLLocationAccuracyHundredMeters : kCLLocationAccuracyNearestTenMeters
-        source.distanceFilter = live.contains { $0.refreshDeadline != nil || $0.waitingForFirstFix != nil }
-            ? kCLDistanceFilterNone : (economy ? 100 : 30)
-        if !running {
-            source.startUpdatingLocation()
-            running = true
+        guard !live.isEmpty, available else { return }
+        let acquiring = live.contains {
+            ($0.refreshDeadline != nil || $0.waitingForFirstFix != nil) && $0.permit.canAttempt(lowPower: economy)
         }
+        sensor.tune(source, acquiring: acquiring, delayed: live.allSatisfy { $0.permit.interrupted != nil })
     }
 
     private func audit() {
         let clock = ContinuousClock.now
-        let offline = !channels.isEmpty && IumrahConnectivityMonitor.shared.status == .offline
         for channel in Array(channels.values) {
             if channel.permit.timedOut(at: clock) ||
                 (channel.waitingForFirstFix.map { $0 <= clock } ?? false) ||
@@ -253,14 +292,25 @@ final class FamilyLocationPublisher: NSObject, ObservableObject, @preconcurrency
                 continue
             }
             guard valid(channel) else { end(channel); continue }
+            if channel.contacted, let manager, !FamilyLocationSource.authorized(manager) {
+                end(channel, reason: .denied)
+                continue
+            }
+            if let failure = family?.lastError, !["OFFLINE", "RATE_LIMITED", "FAMILY_UNAVAILABLE"].contains(failure.code) {
+                end(channel, reason: .server(failure))
+                continue
+            }
+            if blocked, channel.permit.confirmedAt == nil {
+                end(channel, reason: .server(family?.lastError ?? .offline))
+                continue
+            }
             if channel.refreshDeadline.map({ $0 <= clock }) == true {
                 channel.refreshSince = nil
                 channel.refreshDeadline = nil
-                configure()
             }
-            if offline { channel.permit.interrupt(at: clock) }
             display(channel)
         }
+        configure()
         schedule()
     }
 
@@ -271,12 +321,16 @@ final class FamilyLocationPublisher: NSObject, ObservableObject, @preconcurrency
         guard !channels.isEmpty else { return }
         let now = ContinuousClock.now
         var target = now.advanced(by: .seconds(30))
+        let economy = manager.map { FamilyLocationSource.economy($0) } ?? false
+        if let burst = sensor.burstUntil, burst > now { target = min(target, burst) }
         for channel in channels.values {
             target = min(target, channel.permit.expires)
             if channel.permit.confirmedAt == nil { target = min(target, channel.authorizationDeadline) }
-            if let since = channel.permit.interrupted { target = min(target, since.advanced(by: .seconds(300))) }
+            if let since = channel.permit.interrupted { target = min(target, since.advanced(by: FamilyLocationPermit.outageLimit)) }
             if let first = channel.waitingForFirstFix { target = min(target, first) }
             if let refresh = channel.refreshDeadline { target = min(target, refresh) }
+            if !blocked, !sensor.running || channel.refreshDeadline != nil || channel.waitingForFirstFix != nil,
+               let retry = channel.permit.nextAttempt(lowPower: economy), retry > now { target = min(target, retry) }
         }
         wake = Task { @MainActor [weak self] in
             do { try await Task.sleep(until: target, clock: .continuous) } catch { return }
@@ -293,20 +347,24 @@ final class FamilyLocationPublisher: NSObject, ObservableObject, @preconcurrency
         if states[channel.item.id] != state { states[channel.item.id] = state }
     }
 
-    private func dispatch(_ raw: FamilySharedPoint) {
-        let economy = ProcessInfo.processInfo.isLowPowerModeEnabled || manager?.accuracyAuthorization == .reducedAccuracy
+    private func dispatch(_ raw: FamilySharedPoint, source: CLLocationManager) {
+        let economy = FamilyLocationSource.economy(source)
+        // One hardware read at most, even when several recipients opted in.
+        lazy var level = IumrahFamilyBatteryReading.percent()
         for channel in Array(channels.values) where channel.work == nil && channel.permit.confirmedAt != nil {
             guard valid(channel), let family else { end(channel); continue }
-            guard let point = channel.permit.prepare(raw, lowPower: economy, battery: {
-                IumrahFamilyBatteryReading.percent()
-            }) else { continue }
+            if let since = channel.refreshSince, raw.measuredAt < since.timeIntervalSince1970 * 1_000 { continue }
+            guard let point = channel.permit.prepare(raw, lowPower: economy, reducedAccuracy: sensor.reduced,
+                                                     battery: { level }) else { continue }
             channel.work = Task { @MainActor [weak self, weak channel] in
-                guard let self, let channel else { return }
+                guard let self, let channel, !Task.isCancelled else { return }
                 guard self.valid(channel) else { self.end(channel); return }
-                defer { channel.work = nil }
+                guard !self.blocked, FamilyLocationSource.authorized(source), !self.sensor.changedPrecision(source)
+                else { self.audit(); return }
                 do {
                     try await family.sendPosition(point, for: channel.item, requestKey: channel.key)
-                    guard !Task.isCancelled, self.valid(channel) else { self.end(channel); return }
+                    guard !Task.isCancelled else { return }
+                    guard self.valid(channel) else { self.end(channel); return }
                     let measured = Date(timeIntervalSince1970: point.measuredAt / 1_000)
                     channel.permit.delivered(at: measured)
                     channel.waitingForFirstFix = nil
@@ -314,7 +372,6 @@ final class FamilyLocationPublisher: NSObject, ObservableObject, @preconcurrency
                         channel.refreshSince = nil
                         channel.refreshDeadline = nil
                     }
-                    self.configure()
                 } catch {
                     guard !Task.isCancelled else { return }
                     let error = FamilyAccessError.sanitized(error)
@@ -324,8 +381,8 @@ final class FamilyLocationPublisher: NSObject, ObservableObject, @preconcurrency
                     }
                     channel.permit.interrupt()
                 }
-                self.display(channel)
-                self.schedule()
+                channel.work = nil
+                self.audit()
             }
         }
     }
@@ -335,23 +392,29 @@ final class FamilyLocationPublisher: NSObject, ObservableObject, @preconcurrency
     }
 
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
-        guard manager === self.manager, running, let fix = locations.last,
-              CLLocationCoordinate2DIsValid(fix.coordinate), fix.horizontalAccuracy >= 0,
-              manager.authorizationStatus == .authorizedAlways || manager.authorizationStatus == .authorizedWhenInUse
-        else { return }
-        dispatch(FamilySharedPoint(latitude: fix.coordinate.latitude, longitude: fix.coordinate.longitude,
-                                   accuracyMeters: fix.horizontalAccuracy,
-                                   measuredAt: (fix.timestamp.timeIntervalSince1970 * 1_000).rounded()))
+        guard manager === self.manager, sensor.running else { return }
+        guard !blocked, FamilyLocationSource.authorized(manager), !sensor.changedPrecision(manager)
+        else { audit(); return }
+        switch sensor.reading(locations) {
+        case .ignored: break
+        case .poor: interrupt()
+        case .fix(let value): dispatch(value, source: manager)
+        }
+    }
+
+    private func interrupt() {
+        var changed = false
+        for channel in channels.values where channel.permit.confirmedAt != nil && channel.permit.interrupted == nil {
+            channel.permit.interrupt()
+            changed = true
+        }
+        if changed { audit() }
     }
 
     func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
-        guard manager === self.manager else { return }
+        guard manager === self.manager, sensor.running || (error as? CLError)?.code == .denied else { return }
         if let failure = error as? CLError, failure.code == .locationUnknown {
-            for channel in channels.values {
-                channel.permit.interrupt()
-                display(channel)
-            }
-            schedule()
+            interrupt()
         } else {
             let denied = (error as? CLError)?.code == .denied
             for channel in Array(channels.values) { end(channel, reason: denied ? .denied : .interrupted) }
@@ -359,7 +422,7 @@ final class FamilyLocationPublisher: NSObject, ObservableObject, @preconcurrency
     }
 
     func locationManagerDidPauseLocationUpdates(_ manager: CLLocationManager) {
-        guard manager === self.manager else { return }
+        guard manager === self.manager, sensor.running else { return }
         for channel in Array(channels.values) { end(channel, reason: .interrupted) }
     }
 
@@ -368,10 +431,11 @@ final class FamilyLocationPublisher: NSObject, ObservableObject, @preconcurrency
         for channel in Array(channels.values) where !channel.permit.inBackground || channel.permit.confirmedAt == nil {
             end(channel)
         }
+        audit()
     }
 
     @objc private func terminating() { stopAll() }
     @objc nonisolated private func powerChanged() {
-        Task { @MainActor [weak self] in self?.configure() }
+        Task { @MainActor [weak self] in self?.audit() }
     }
 }

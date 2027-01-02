@@ -171,7 +171,12 @@ native = read('Sources/Core/Components/IumrahNativeTabPage.swift')
 assert '.navigationTitle(section.tab.title(for: settings.language))' in native
 assert '.navigationBarTitleDisplayMode(.large)' in native and 'IumrahTabMap()' in native
 assert '.refreshable { await refresh() }' in native and 'await onRefresh()' in native
-assert 'IumrahNativeTabPage(.support' in adaptive and 'header: { journeyActions }' in adaptive
+# Both Family modes use the dedicated Care home and its four native actions.
+care_home = read('Sources/Views/Tabs/CareHomeView.swift')
+assert 'IumrahNativeTabPage(.support' in care_home and 'header: { careActions }' in care_home
+assert 'case 2: openDefaultChat()' in care_home and 'case 3: showDiscoveryCareRequest = true' in care_home
+assert 'case .together: tabScreen(for: .together)' in app and 'TogetherHomeView() }.id(together.joined)' in app
+assert 'if page.tab != .booking { journeyActions }' in adaptive
 assert 'IumrahNativeTab(tab) == nil ? .hidden : .visible' in read('Sources/AppShell/AppNavigationContainer.swift')
 assert all(x not in native for x in ['.blur(', 'UIVisualEffectView', 'HeaderWordmarkLight', 'showsBrand', 'UINavigationBar.appearance', '.scaleEffect('])
 assert all(x in drawer for x in ['open(.flights)', 'open(.ziyarats)', 'chrome.openHotels(board: .guide)', 'chrome.presentESIM()'])
@@ -289,10 +294,10 @@ for phase in [nil, IumrahJourneyPhase.discovery] + IumrahJourneyPhase.bookingPha
     precondition(IumrahAdaptivePages.title(.hotels, phase: phase) == "Пакеты")
     precondition(IumrahAdaptivePages.symbol(.hotels, phase: phase) == "shippingbox")
     for root in [AppTab.home, .hotels, .booking, .account] {
-        precondition(!IumrahAdaptivePages.usesLegacyDestination(root, phase: phase, explicit: true))
+        precondition(!IumrahAdaptivePages.usesLegacyDestination(root, phase: phase))
     }
     for auxiliary in [AppTab.flights, .documents] {
-        precondition(IumrahAdaptivePages.usesLegacyDestination(auxiliary, phase: phase, explicit: false))
+        precondition(IumrahAdaptivePages.usesLegacyDestination(auxiliary, phase: phase))
     }
 }
 for candidates in [[IumrahJourneyCandidate](), [trip]] {

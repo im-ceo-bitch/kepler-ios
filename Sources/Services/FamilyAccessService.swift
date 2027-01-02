@@ -58,7 +58,7 @@ struct FamilyAccessService: FamilyAccessTransport {
         }
     }
 
-    private static let client: URLSession = {
+    static let client: URLSession = {
         let config = URLSessionConfiguration.ephemeral
         config.urlCache = nil
         config.urlCredentialStorage = nil

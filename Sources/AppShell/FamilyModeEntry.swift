@@ -8,6 +8,7 @@ struct FamilyModeEntry: View {
     let checkingTrips: Bool
 
     @EnvironmentObject private var settings: AppSettingsStore
+    @EnvironmentObject private var together: TogetherStore
     @EnvironmentObject private var account: IumrahAccountStore
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -33,10 +34,10 @@ struct FamilyModeEntry: View {
                     Spacer(minLength: 0)
                     VStack(alignment: .leading, spacing: IumrahFoundation.Space.lg) {
                         IumrahOrbitAdaptive(
-                            maxDiameter: proxy.size.height < 660 || typeSize.isAccessibilitySize ? 126 : 184.8,
+                            maxDiameter: proxy.size.height < 750 || typeSize.isAccessibilitySize ? 126 : 184.8,
                             logo: Image("HeaderWordmarkLight"),
                             services: reduceMotion ? [] : Self.services,
-                            isActive: !choosingLanguage
+                            isActive: !choosingLanguage && together.sheet == nil
                         )
                         .accessibilityHidden(true)
 
@@ -49,6 +50,14 @@ struct FamilyModeEntry: View {
                         VStack(spacing: IumrahFoundation.Space.sm) {
                             option(.pilgrim).disabled(checkingTrips)
                             option(.observer)
+                            Button {
+                                IumrahHaptics.selection()
+                                together.scan()
+                            } label: {
+                                Label(FamilyObserverCopy(language: language).scan, systemImage: "qrcode.viewfinder")
+                            }
+                            .buttonStyle(IumrahPrimaryButtonStyle())
+                            .accessibilityIdentifier("family.entry.scan")
                         }
 
                         if !account.isAuthenticated {

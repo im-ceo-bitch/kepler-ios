@@ -38,7 +38,7 @@ struct FamilyModeState: Equatable {
            let saved = try? JSONDecoder().decode(Checkpoint.self, from: data),
            let mode = saved.mode, (mode == .observer ? saved.observerReady : saved.pilgrimReady) {
             checkpoint = saved
-            if !Self.validTabs.contains(saved.pilgrimTab) { checkpoint.pilgrimTab = "home" }
+            if saved.pilgrimTab != "together" && !Self.validTabs.contains(saved.pilgrimTab) { checkpoint.pilgrimTab = "home" }
             if !Self.validTabs.contains(saved.observerTab) { checkpoint.observerTab = "home" }
         } else {
             checkpoint = Checkpoint(mode: previous ? .pilgrim : nil, pilgrimReady: previous)
@@ -90,11 +90,11 @@ struct FamilyModeState: Equatable {
 
     func tab(_ space: FamilyMode) -> String {
         let name = space == .pilgrim ? checkpoint.pilgrimTab : checkpoint.observerTab
-        return Self.validTabs.contains(name) ? name : "home"
+        return Self.validTabs.contains(name) || (space == .pilgrim && name == "together") ? name : "home"
     }
     private static let validTabs: Set<String> = ["home", "hotels", "booking", "care", "account"]
     mutating func remember(_ tab: String, in space: FamilyMode) {
-        guard Self.validTabs.contains(tab) else { return }
+        guard Self.validTabs.contains(tab) || (space == .pilgrim && tab == "together") else { return }
         if space == .pilgrim { checkpoint.pilgrimTab = tab }
         else { checkpoint.observerTab = tab }
     }

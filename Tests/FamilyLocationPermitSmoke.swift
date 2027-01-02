@@ -19,8 +19,8 @@ private enum FamilyLocationPermitSmoke {
         FamilyLocationPermit(row, length: length, inBackground: true, now: now, clock: start)
     }
 
-    static func reading(_ offset: Double) -> FamilySharedPoint {
-        FamilySharedPoint(latitude: 21.4, longitude: 39.8, accuracyMeters: 12,
+    static func reading(_ offset: Double, accuracy: Double = 12) -> FamilySharedPoint {
+        FamilySharedPoint(latitude: 21.4, longitude: 39.8, accuracyMeters: accuracy,
                            measuredAt: ms + offset * 1_000, batteryPercent: 99)
     }
 
@@ -41,6 +41,7 @@ private enum FamilyLocationPermitSmoke {
             var permit = open(item("a"), length)!
             precondition(permit.until.timeIntervalSince(now) == duration)
             precondition(!permit.confirm(until: now.addingTimeInterval(duration + 1), now: now, clock: start))
+            precondition(!permit.confirm(until: now.addingTimeInterval(duration + 0.001), now: now, clock: start))
             precondition(open(item("a", duration: 120), length)!.until.timeIntervalSince(now) == 120)
         }
 
@@ -94,6 +95,33 @@ private enum FamilyLocationPermitSmoke {
         precondition(basic.prepare(reading(90), lowPower: true, now: now + 90, clock: start + .seconds(90), battery: battery) == nil)
         precondition(basic.prepare(reading(91), lowPower: true, now: now + 91, clock: start + .seconds(91), battery: battery) != nil)
         precondition(sampled == 2)
+
+        var adaptive = open(item("adaptive", [.location, .battery]))!
+        precondition(adaptive.confirm(until: end, now: now, clock: start))
+        for value in [-1.0, 1_001, 100_000, .nan, .infinity] {
+            precondition(adaptive.prepare(reading(1, accuracy: value), lowPower: false,
+                                          now: now + 1, clock: start + .seconds(1), battery: battery) == nil)
+        }
+        precondition(adaptive.prepare(reading(4), lowPower: false, now: now, clock: start, battery: battery) == nil)
+        precondition(adaptive.prepare(reading(1, accuracy: 25_001), lowPower: true, reducedAccuracy: true,
+                                      now: now + 1, clock: start + .seconds(1), battery: battery) == nil)
+        precondition(sampled == 2)
+        let coarse = adaptive.prepare(reading(1, accuracy: 5_000), lowPower: true, reducedAccuracy: true,
+                                      now: now + 1, clock: start + .seconds(1), battery: { -1 })
+        precondition(coarse?.accuracyMeters == 5_000 && coarse?.batteryPercent == nil)
+        precondition(!adaptive.canAttempt(lowPower: false, at: start + .seconds(30)))
+        precondition(adaptive.canAttempt(lowPower: false, at: start + .seconds(31)))
+        precondition(!adaptive.canAttempt(lowPower: true, at: start + .seconds(90)))
+        precondition(adaptive.canAttempt(lowPower: true, at: start + .seconds(91)))
+        let ordinary = adaptive.prepare(reading(91), lowPower: false, now: now + 91,
+                                        clock: start + .seconds(91), battery: { 101 })
+        precondition(ordinary != nil && ordinary?.batteryPercent == nil)
+        // Switching on Low Power Mode must also postpone an already scheduled normal send.
+        precondition(adaptive.prepare(reading(121), lowPower: true, now: now + 121,
+                                      clock: start + .seconds(121), battery: battery) == nil)
+        precondition(adaptive.prepare(reading(181), lowPower: true, now: now + 181,
+                                      clock: start + .seconds(181), battery: battery) != nil)
+        precondition(sampled == 3)
 
         full.interrupt(at: start + .seconds(40))
         full.interrupt(at: start + .seconds(250))

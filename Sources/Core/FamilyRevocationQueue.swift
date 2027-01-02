@@ -52,6 +52,13 @@ struct FamilyStopIntent: Codable, Hashable, Sendable {
     let key: String?
     let until: Double
 
+    init(room: String, key: String?, until: Double) {
+        id = room
+        revision = 0
+        self.key = key
+        self.until = until
+    }
+
     init(item: FamilyAccessItem, key: String?, until: Date) {
         id = item.id
         revision = item.revision

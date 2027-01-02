@@ -620,7 +620,7 @@ private struct FamilySenderShare: View {
     }
 }
 
-private enum FamilySenderQR {
+enum FamilySenderQR {
     private static let context = CIContext(options: [.cacheIntermediates: false])
 
     static func render(_ text: String) async -> CGImage? {

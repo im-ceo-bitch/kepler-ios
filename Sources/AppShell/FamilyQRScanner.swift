@@ -1,18 +1,21 @@
 #if os(iOS) && !targetEnvironment(macCatalyst) && canImport(VisionKit)
 import AVFoundation
 import SwiftUI
+import UIKit
 import Vision
 import VisionKit
 
 /// Only an explicitly scanned, locally parsed invitation reaches the preview.
 /// Unrelated QR codes and camera frames never leave the scanner.
 struct FamilyQRScanner: View {
-    enum Result { case valid(FamilyInvitation), invalid, manual, cancel }
+    enum Result { case valid(FamilyInvitation), together(TogetherTicket), invalid, manual, cancel }
     private enum Stage { case requesting, ready, unavailable }
     @EnvironmentObject private var settings: AppSettingsStore
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.openURL) private var openURL
     @State private var stage: Stage = .requesting
     @State private var finished = false
+    var fallback: String? = nil
     let finish: (Result) -> Void
 
     private var copy: FamilyObserverCopy { .init(language: settings.language) }
@@ -27,10 +30,28 @@ struct FamilyQRScanner: View {
                 case .ready:
                     if scenePhase == .active {
                         FamilyQRPreview(
-                            result: { complete($0.map(Result.valid) ?? .invalid) },
+                            result: { value in
+                                guard UIApplication.shared.applicationState == .active else { return }
+                                guard let value else { complete(.invalid); return }
+                                if let ticket = TogetherTicket(scanned: value) { complete(.together(ticket)) }
+                                else { complete(FamilyInvitation.parse(value).map(Result.valid) ?? .invalid) }
+                            },
                             unavailable: { stage = .unavailable }
                         )
                         .privacySensitive()
+                        .safeAreaInset(edge: .bottom, spacing: 0) {
+                            if let fallback {
+                                Button { complete(.manual) } label: {
+                                    Label(fallback, systemImage: "photo")
+                                }
+                                .buttonStyle(IumrahSecondaryButtonStyle())
+                                .accessibilityIdentifier("together.scan.photos")
+                                .frame(maxWidth: 460)
+                                .padding(IumrahDesign.pagePadding)
+                                .frame(maxWidth: .infinity)
+                                .background(.regularMaterial)
+                            }
+                        }
                     } else {
                         Color.black
                     }
@@ -38,16 +59,25 @@ struct FamilyQRScanner: View {
                     ScrollView {
                         VStack(spacing: IumrahFoundation.Space.lg) {
                             Image(systemName: "camera").font(.largeTitle).accessibilityHidden(true)
-                            Text(copy.cameraUnavailable)
-                                .multilineTextAlignment(.center)
-                                .fixedSize(horizontal: false, vertical: true)
-                            Button(copy.enterCode) { complete(.manual) }
+                            let denied = AVCaptureDevice.authorizationStatus(for: .video) == .denied
+                            if denied || fallback == nil {
+                                Text(fallback != nil ? copy.scanHelp : copy.cameraUnavailable)
+                                    .multilineTextAlignment(.center)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                            Button(fallback ?? copy.enterCode) { complete(.manual) }
                                 .buttonStyle(IumrahPrimaryButtonStyle())
+                            if denied, let url = URL(string: UIApplication.openSettingsURLString) {
+                                Button(FamilyLocationCopy(language: settings.language).settings) { openURL(url) }
+                                    .buttonStyle(IumrahSecondaryButtonStyle())
+                            }
                         }
+                        .iumrahCard()
                         .frame(maxWidth: 460)
                         .frame(maxWidth: .infinity)
                         .padding(IumrahDesign.pagePadding)
                     }
+                    .background(Color.iumrahPageBackground.ignoresSafeArea())
                 }
             }
             .navigationTitle(copy.scan)
@@ -58,11 +88,18 @@ struct FamilyQRScanner: View {
                         .accessibilityLabel(IumrahNavigationCopy.close(settings.language))
                 }
             }
-            .task { await requestAccess() }
+            .task(id: scenePhase) {
+                guard scenePhase == .active, !finished else { return }
+                await requestAccess()
+            }
+            .onChange(of: scenePhase) { _, phase in
+                if phase != .active { stage = .requesting }
+            }
         }
     }
 
     @MainActor private func requestAccess() async {
+        guard Self.supported else { stage = .unavailable; return }
         let allowed: Bool
         switch AVCaptureDevice.authorizationStatus(for: .video) {
         case .authorized: allowed = true
@@ -70,7 +107,7 @@ struct FamilyQRScanner: View {
         default: allowed = false
         }
         guard !Task.isCancelled, !finished else { return }
-        stage = allowed && Self.supported && DataScannerViewController.isAvailable ? .ready : .unavailable
+        stage = allowed && DataScannerViewController.isAvailable ? .ready : .unavailable
     }
 
     private func complete(_ result: Result) {
@@ -81,7 +118,7 @@ struct FamilyQRScanner: View {
 }
 
 private struct FamilyQRPreview: UIViewControllerRepresentable {
-    let result: (FamilyInvitation?) -> Void
+    let result: (String?) -> Void
     let unavailable: () -> Void
 
     func makeCoordinator() -> Coordinator { Coordinator(parent: self) }
@@ -126,7 +163,7 @@ private struct FamilyQRPreview: UIViewControllerRepresentable {
                 guard case .barcode(let barcode) = item, let raw = barcode.payloadStringValue else { continue }
                 finished = true
                 dataScanner.stopScanning()
-                parent.result(raw.utf8.count <= 512 ? FamilyInvitation.parse(raw) : nil)
+                parent.result(raw.utf8.count <= 512 ? raw : nil)
                 return
             }
         }

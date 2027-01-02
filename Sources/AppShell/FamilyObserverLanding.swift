@@ -156,6 +156,8 @@ struct FamilyInvitationEntry: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var scanning = false
+    @EnvironmentObject private var together: TogetherStore
+    @State private var pendingTogether: TogetherTicket?
     @State private var manual = false
     @State private var input = ""
     @State private var invalid = false
@@ -249,11 +251,17 @@ struct FamilyInvitationEntry: View {
             }
             .onDisappear { clearInput() }
             #if os(iOS) && !targetEnvironment(macCatalyst) && canImport(VisionKit)
-            .sheet(isPresented: $scanning) {
+            .sheet(isPresented: $scanning, onDismiss: {
+                if let pendingTogether {
+                    self.pendingTogether = nil
+                    together.sheet = .join(pendingTogether)
+                }
+            }) {
                 FamilyQRScanner { result in
                     scanning = false
                     switch result {
                     case .valid(let link): showResult(link)
+                    case .together(let ticket): pendingTogether = ticket
                     case .invalid: showResult(nil)
                     case .manual: beginManual()
                     case .cancel: break

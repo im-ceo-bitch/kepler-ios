@@ -2,3 +2,5 @@
 "CFBundleName" = "iumrah";
 "NSCameraUsageDescription" = "Камера iumrah’да яқинингиз юборган таклифнинг QR-кодини сканерлаш учун керак.";
 "NSLocationWhenInUseUsageDescription" = "Жойлашув аэропорт ва учрашув жойини танлашга ёрдам беради. Яқинларингиз билан қачон ва қанча вақт улашишни ҳамда фонда давом эттиришни ўзингиз танлайсиз.";
+"NSBluetoothAlwaysUsageDescription" = "Қидирувни бошлаганингизда Bluetooth атрофдаги яқинингизни топишга ёрдам беради.";
+"NSNearbyInteractionUsageDescription" = "Иккалангиз ҳам қидирувни ёқсангиз, iPhone яқинингизгача бўлган масофа ва йўналишни кўрсатиши мумкин.";

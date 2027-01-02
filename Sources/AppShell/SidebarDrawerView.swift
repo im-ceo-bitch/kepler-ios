@@ -147,13 +147,28 @@ struct SidebarDrawerView: View {
         .onChange(of: account.bearerToken) { _, _ in chrome.closeSidebar(); saved = []; loadSaved() }
     }
 
+    @EnvironmentObject private var together: TogetherStore
+
     @ViewBuilder private var pilgrimNavigation: some View {
         if largeScreen {
             OverlaySidebarRow("Главная", systemImage: "house") { navigate(.home) }
+        }
+        let hasTogether = together.matches(account) && (together.hasMembership || together.bookingID != nil)
+        if largeScreen || hasTogether {
             OverlaySidebarRow(AppTab.hotels.title(for: settings.language), systemImage: AppTab.hotels.systemImage) {
                 bookings.returnToActualJourney()
                 chrome.closeSidebar()
                 chrome.openPackages()
+            }
+        }
+        if hasTogether {
+            OverlaySidebarRow(AppTab.together.title(for: settings.language), systemImage: AppTab.together.systemImage) {
+                navigate(.together)
+            }
+        } else if !bookings.journeySnapshot.presentation.isPreview {
+            OverlaySidebarRow(FamilyObserverCopy(language: settings.language).scan, systemImage: "qrcode.viewfinder") {
+                chrome.closeSidebar()
+                together.scan()
             }
         }
         OverlaySidebarRow(IumrahNavigationCopy.bookings(settings.language), systemImage: "suitcase", style: .primary, primaryWeight: .bold) { navigate(.booking) }

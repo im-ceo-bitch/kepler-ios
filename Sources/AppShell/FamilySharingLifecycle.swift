@@ -51,6 +51,7 @@ struct FamilySharingLifecycle: ViewModifier {
             .onChange(of: matched) { _, _ in reconcile() }
             .onChange(of: preview) { _, _ in reconcile() }
             .onChange(of: family.sent) { _, _ in reconcile() }
+            .onChange(of: family.verifiedAt) { _, _ in reconcile() }
             .onChange(of: family.pendingRevocations) { _, _ in reconcile() }
             .onChange(of: family.pendingLocationStops) { _, _ in reconcile() }
             .onChange(of: family.lastError) { _, _ in reconcile() }

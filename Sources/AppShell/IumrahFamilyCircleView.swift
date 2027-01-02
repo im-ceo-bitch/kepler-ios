@@ -402,25 +402,37 @@ struct IumrahFamilyCircleView: View {
 }
 
 #if os(iOS) && !targetEnvironment(macCatalyst) && canImport(NearbyInteraction)
-private final class IumrahFamilyNearbySession: NSObject, ObservableObject, NISessionDelegate {
+final class IumrahFamilyNearbySession: NSObject, ObservableObject, NISessionDelegate {
     private var session: NISession?
     private var runningPeer: String?
     var connected: Bool { runningPeer != nil }
+    // NISession delegate callbacks run on the main queue. Never reuse an
+    // observation after a disconnect, suspension, or peer change.
+    private(set) var observedAt: Date?
     @Published var distance: Float?
     @Published var direction: SIMD3<Float>?
     @Published var message = "Откройте точный поиск на обоих iPhone."
     func start() -> String? {
+        stop()
         guard NISession.deviceCapabilities.supportsPreciseDistanceMeasurement else { message = "Точный поиск недоступен на устройстве или в этом регионе."; return nil }
-        let value = NISession(); value.delegate = self; session = value
-        guard let token = value.discoveryToken, let data = try? NSKeyedArchiver.archivedData(withRootObject: token, requiringSecureCoding: true) else { return nil }; return data.base64EncodedString()
+        let value = NISession(); value.delegateQueue = .main; value.delegate = self; session = value
+        guard let token = value.discoveryToken, let data = try? NSKeyedArchiver.archivedData(withRootObject: token, requiringSecureCoding: true) else { stop(); return nil }; return data.base64EncodedString()
     }
     func connect(_ peer: String) {
         guard runningPeer != peer, let data = Data(base64Encoded: peer), data.count <= 9000, let remote = try? NSKeyedUnarchiver.unarchivedObject(ofClass: NIDiscoveryToken.self, from: data), let session else { return }
+        clear()
         runningPeer = peer; session.run(NINearbyPeerConfiguration(peerToken: remote)); message = "Ищем совместимое устройство поблизости."
     }
-    func clear() { distance = nil; direction = nil }
-    func stop() { session?.invalidate(); session = nil; runningPeer = nil; clear() }
-    func session(_ session: NISession, didUpdate nearbyObjects: [NINearbyObject]) { guard session === self.session else { return }; distance = nearbyObjects.first?.distance; direction = nearbyObjects.first?.direction }
+    func clear() { observedAt = nil; distance = nil; direction = nil }
+    func stop() { session?.delegate = nil; session?.invalidate(); session = nil; runningPeer = nil; clear() }
+    func session(_ session: NISession, didUpdate nearbyObjects: [NINearbyObject]) {
+        guard session === self.session, runningPeer != nil else { return }
+        guard let active = session.configuration as? NINearbyPeerConfiguration,
+              let object = nearbyObjects.first(where: { $0.discoveryToken == active.peerDiscoveryToken }) else { clear(); return }
+        observedAt = .now
+        distance = object.distance
+        direction = object.direction
+    }
     func session(_ session: NISession, didRemove nearbyObjects: [NINearbyObject], reason: NINearbyObject.RemovalReason) { guard session === self.session else { return }; clear(); message = "Сигнал потерян. Проверьте расстояние и разрешения."; runningPeer = nil }
     func sessionWasSuspended(_ session: NISession) { guard session === self.session else { return }; clear(); message = "Поиск приостановлен." }
     func sessionSuspensionEnded(_ session: NISession) { guard session === self.session else { return }; runningPeer = nil }

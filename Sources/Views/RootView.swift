@@ -8,6 +8,9 @@ struct RootView: View {
     @StateObject private var observerChrome: AppChromeStore
     @ObservedObject private var familyAlerts = FamilyHomeAlerts.shared
     @StateObject private var familyAccess = FamilyAccessStore()
+    @StateObject private var together = TogetherStore()
+    @State private var togetherDay = TogetherCalendar.day(.now)
+    @State private var restoreTogether = false
     @State private var switchingTo: FamilyMode?
     @State private var initialLogin = false
     @State private var checkingTrips = false
@@ -60,7 +63,76 @@ struct RootView: View {
 
     private var adaptiveSnapshot: IumrahJourneySnapshot? { bookings.journeySnapshot(accountToken: account.bearerToken) }
     private var actualPhase: IumrahJourneyPhase? { adaptiveSnapshot?.actualPhase }
-    private var visibleTabs: [AppTab] { IumrahAdaptivePages.tabs(actualPhase) }
+    // Keep the slot available for a paid guest. Issuing a QR still requires
+    // the server to verify that the sender owns this specific booking.
+    private var togetherBooking: String? {
+        guard adaptiveSnapshot?.presentation.isPreview != true else { return nil }
+        let today = togetherDay
+        let candidates = bookings.journeySessions(accountToken: account.bearerToken).filter { trip in
+            guard IumrahFamilyPolicy.active(trip.booking.status.uppercased()),
+                  IumrahFamilyPolicy.active(trip.effectiveStatus.uppercased()),
+                  String(trip.booking.input.endDate.prefix(10)) >= today else { return false }
+            if let owner = account.iumrahID {
+                return FamilySenderPolicy.eligible(bookingID: trip.id, status: trip.effectiveStatus,
+                    owner: trip.displayPilgrimID, accountOwner: owner,
+                    verifiedByAccount: bookings.hasVerifiedAccountTrip(trip.id))
+            }
+            return account.bearerToken == nil
+        }
+        let selected = adaptiveSnapshot?.actualBookingID
+        return candidates.first { $0.id == selected }?.id ?? candidates.first?.id
+    }
+    private var visibleTabs: [AppTab] {
+        IumrahAdaptivePages.pilgrimTabs(IumrahAdaptivePages.tabs(actualPhase),
+            paid: together.matches(account) && together.bookingID != nil,
+            joined: together.matches(account) && together.hasMembership)
+    }
+
+    private func visibleTab(_ tab: AppTab) -> AppTab {
+        if visibleTabs.contains(tab) { return tab }
+        if tab == .together { return .home }
+        if tab == .hotels { return visibleTabs.contains(lastActualTab) ? lastActualTab : .home }
+        return IumrahAdaptivePages.normalized(tab, phase: actualPhase)
+    }
+
+    private func enterTogether() {
+        guard together.matches(account), together.hasMembership else { return }
+        suspendedSmart = false
+        checkingTrips = false
+        initialLogin = false
+        switchingTo = nil
+        familyFromPush = false
+        legacyReturnTab = .together
+        legacyDestination = nil
+        chrome.closeSidebar()
+        observerChrome.closeSidebar()
+        chrome.closeNotifications()
+        chrome.isESIMPresented = false
+        chrome.isPrayerNotificationDestinationPresented = false
+        chrome.requestedTab = nil
+        chrome.requestedChatBookingID = nil
+        modes.enter(.pilgrim)
+        chrome.currentTab = .together
+        lastActualTab = .together
+        modes.remember("together", in: .pilgrim)
+    }
+
+    private var togetherHost: some View {
+        journeyHost
+            .modifier(TogetherLifecycle(mode: modes.visible, bookingID: togetherBooking,
+                preview: adaptiveSnapshot?.presentation.isPreview == true,
+                day: $togetherDay, onJoin: enterTogether, onObserver: openFamilyInvitation))
+            .environmentObject(together)
+            .onChange(of: visibleTabs) { _, tabs in
+                guard legacyDestination == nil, chrome.requestedTab == nil else { return }
+                if restoreTogether && tabs.contains(.together) && chrome.currentTab == .home {
+                    restoreTogether = false
+                    chrome.currentTab = .together
+                } else if !tabs.contains(chrome.currentTab) {
+                    chrome.currentTab = .home
+                }
+            }
+    }
 
     init(chrome: AppChromeStore, launchLink: URL? = nil) {
         self.init(chrome: chrome, url: launchLink, revision: nil)
@@ -88,7 +160,7 @@ struct RootView: View {
     }
 
     var body: some View {
-        journeyHost
+        togetherHost
             .modifier(FamilySharingLifecycle(mode: modes.visible, preview: adaptiveSnapshot?.presentation.isPreview == true))
             .preferredColorScheme(settings.appearance.colorScheme)
             .environment(\.familySwitch, requestMode)
@@ -107,6 +179,10 @@ struct RootView: View {
                     familyAlerts.cancel()
                 }
                 await familyAccess.setAccount(token: scope.token, owner: scope.owner)
+                guard !Task.isCancelled, scope == accountScope else { return }
+                if scope.token != nil && familyAccess.verifiedAt != nil {
+                    await together.accountReady()
+                }
             }
             .task {
                 await IumrahIntelligence.shared.start(initialScreen: telemetryScreen)
@@ -131,7 +207,8 @@ struct RootView: View {
             }
             .onChange(of: chrome.currentTab) { _, next in
                 if legacyDestination == nil && chrome.requestedTab == nil && visibleTabs.contains(next) { lastActualTab = next }
-                modes.remember(next.rawValue, in: .pilgrim)
+                restoreTogether = false
+                if visibleTabs.contains(next) { modes.remember(next.rawValue, in: .pilgrim) }
                 guard modes.visible == .pilgrim else { return }
                 let screen = telemetryName(for: next)
                 Task { await IumrahIntelligence.shared.screenChanged(to: screen) }
@@ -297,7 +374,7 @@ struct RootView: View {
                 legacyDestination = nil; legacyReturnTab = .home; lastActualTab = .home; chrome.currentTab = .home
             }
             .fullScreenCover(item: $legacyDestination, onDismiss: {
-                chrome.currentTab = IumrahAdaptivePages.normalized(legacyReturnTab, phase: actualPhase)
+                chrome.currentTab = visibleTab(legacyReturnTab)
                 lastActualTab = chrome.currentTab
                 // A link into Trips may have dismissed this cover. Only the
                 // Trips root consumes that request, once its session is ready.
@@ -414,6 +491,22 @@ struct RootView: View {
     @MainActor
     private func handlePendingLaunchLink() {
         guard let launchLink, launchLink != lastHandledLaunchLink else { return }
+        if let ticket = TogetherTicket(scanned: launchLink.absoluteString) {
+            lastHandledLaunchLink = launchLink
+            initialLogin = false
+            familyFromPush = false
+            checkingTrips = false
+            switchingTo = nil
+            chrome.closeSidebar()
+            observerChrome.closeSidebar()
+            legacyDestination = nil
+            bookings.returnToActualJourney()
+            // Reconcile the live scope first. A pending preview reset must not
+            // discard this invitation immediately after presenting it.
+            together.configure(account, booking: togetherBooking, preview: false, language: settings.language)
+            together.sheet = .join(ticket)
+            return
+        }
         if let invitation = FamilyInvitation.from(launchLink) {
             lastHandledLaunchLink = launchLink
             openFamilyInvitation(invitation)
@@ -823,6 +916,7 @@ struct RootView: View {
         switch tab {
         case .home: return "home"
         case .hotels: return "packages"
+        case .together: return "family_together"
         case .booking: return "bookings"
         case .care: return "care"
         case .account: return "account"
@@ -849,7 +943,9 @@ struct RootView: View {
             guard !didRestoreSelection else { return }
             didRestoreSelection = true
             if chrome.requestedTab == nil, chrome.currentTab == .home {
-                chrome.currentTab = AppTab(rawValue: modes.tab(.pilgrim)) ?? .home
+                let target = AppTab(rawValue: modes.tab(.pilgrim)) ?? .home
+                restoreTogether = target == .together && !visibleTabs.contains(.together)
+                chrome.currentTab = visibleTab(target)
                 lastActualTab = chrome.currentTab
             }
         }
@@ -1058,7 +1154,7 @@ struct RootView: View {
     }
 
     private var adaptiveTabSelection: Binding<AppTab> {
-        Binding(get: { IumrahAdaptivePages.normalized(chrome.currentTab, phase: actualPhase) }, set: { tab in
+        Binding(get: { visibleTab(chrome.currentTab) }, set: { tab in
             guard legacyDestination == nil, visibleTabs.contains(tab) else { return }
             if tab == .hotels { chrome.selectPackages() }
             chrome.currentTab = tab
@@ -1068,6 +1164,15 @@ struct RootView: View {
 
     private func handleAdaptiveRequest(_ tab: AppTab) {
         chrome.closeSidebar()
+        if tab == .together {
+            guard visibleTabs.contains(tab) else { return }
+            closeContextAndSelect(tab)
+            return
+        }
+        if tab == .hotels && !visibleTabs.contains(.hotels) {
+            openLegacyPage(.hotels)
+            return
+        }
         let explicitCare = tab == .care && chrome.requestedChatBookingID != nil
         if IumrahAdaptivePages.usesLegacyDestination(tab, phase: actualPhase, explicit: explicitCare) {
             openLegacyPage(tab)
@@ -1089,7 +1194,7 @@ struct RootView: View {
             return
         }
         if legacyDestination == nil {
-            legacyReturnTab = IumrahAdaptivePages.normalized(lastActualTab, phase: actualPhase)
+            legacyReturnTab = visibleTab(lastActualTab)
         }
         if IumrahAdaptivePages.tabs(nil).contains(tab) { chrome.currentTab = tab }
         let contextual = tab == .flights || tab == .documents
@@ -1133,6 +1238,7 @@ struct RootView: View {
         switch tab {
         case .home: tabScreen(for: .home) { HomeDashboardView(openLegacy: openLegacyPage) }
         case .hotels: tabScreen(for: .hotels) { HotelsHomeView() }
+        case .together: tabScreen(for: .together) { TogetherHomeView() }.id(together.joined)
         case .booking: tabScreen(for: .booking) { BookingsHomeView() }
         case .care: tabScreen(for: .care) { CareHomeView() }
         case .account: tabScreen(for: .account) { IumrahAccountView() }
@@ -1240,6 +1346,7 @@ private enum RootLaunchURLAdapter {
     }
 
     private static func supported(_ url: URL) -> Bool {
+        if TogetherTicket(scanned: url.absoluteString) != nil { return true }
         if FamilyInvitation.from(url) != nil { return true }
         guard let scheme = url.scheme?.lowercased() else { return false }
         switch scheme {

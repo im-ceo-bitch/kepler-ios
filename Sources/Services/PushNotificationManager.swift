@@ -25,6 +25,7 @@ final class PushNotificationManager: ObservableObject {
     @Published private(set) var eventRevision: Int = 0
     @Published private(set) var openRevision: Int = 0
 
+    @Published private(set) var authorizationChecked = false
     var activeChatBookingID: String?
 
     private let tokenDefaultsKey = "iumrah.app.apns.device-token"
@@ -32,6 +33,7 @@ final class PushNotificationManager: ObservableObject {
     private init() {
         // APNs tokens may change after reinstall/restore. Wait for the current callback.
         deviceToken = nil
+        UserDefaults.standard.removeObject(forKey: tokenDefaultsKey)
     }
 
     var isAuthorized: Bool {
@@ -65,6 +67,7 @@ final class PushNotificationManager: ObservableObject {
     func refreshAndRegisterIfAllowed() async {
         let settings = await UNUserNotificationCenter.current().notificationSettings()
         authorizationStatus = settings.authorizationStatus
+        authorizationChecked = true
 
         if isAuthorized {
             UIApplication.shared.registerForRemoteNotifications()
@@ -113,7 +116,6 @@ final class PushNotificationManager: ObservableObject {
     func didRegister(deviceToken data: Data) {
         let token = data.map { String(format: "%02x", $0) }.joined()
         deviceToken = token
-        UserDefaults.standard.set(token, forKey: tokenDefaultsKey)
         lastError = nil
 
         #if DEBUG

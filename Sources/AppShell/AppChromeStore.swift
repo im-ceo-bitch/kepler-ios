@@ -88,6 +88,31 @@ final class AppChromeStore: ObservableObject {
     }
 
     #if IUMRAH_AI_PILOT
+    /// One scene-local, expiring envelope. A tap never submits the copy.
+    @Published var pendingAIConfiguratorDraft: IumrahAIConfiguratorDraft?
+    private var resumeSmartPackages = false
+    func takeSmartPackagesReturn() -> Bool {
+        defer { resumeSmartPackages = false }
+        return resumeSmartPackages && requestedHotelsBoard == nil && requestedPackageID == nil
+    }
+    func resetConfiguratorHandoff() {
+        pendingAIConfiguratorDraft = nil
+        resumeSmartPackages = false
+    }
+    @MainActor
+    func openConfiguratorDraft(_ draft: IumrahAIConfiguratorDraft, scope: String) {
+        guard pilgrimRoutes == nil, observerCommands == nil,
+              currentTab == .home || currentTab == .hotels,
+              requestedChatBookingID == nil, draft.isCurrent(scope: scope) else { return }
+        resumeSmartPackages = currentTab == .hotels
+        pendingAIConfiguratorDraft = draft
+        openAIPilotSection05(care: true)
+        Task { @MainActor [weak self, id = draft.id] in
+            try? await Task.sleep(for: .seconds(IumrahAIConfiguratorDraft.lifetime))
+            if self?.pendingAIConfiguratorDraft?.id == id { self?.pendingAIConfiguratorDraft = nil }
+        }
+    }
+
     // Reuse the native tab stacks. Never hand a pilot ID to an ordinary
     // booking route, deep link, payment panel or Care chat request.
     func openAIPilotSection05(care: Bool) {

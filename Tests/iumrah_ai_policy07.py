@@ -10,8 +10,8 @@ import subprocess
 from tempfile import TemporaryDirectory
 
 src = Path(__file__).resolve().parents[1] / "Sources"
-folder = src/"Intelligence/Companion"
-chat = src/"Intelligence/Chat"
+folder = src/"iumrah AI/Companion"
+chat = src/"iumrah AI/Chat"
 copy = (folder/"CompanionCopy07.swift").read_text()
 language = (src/"AppShell/AppSettingsStore.swift").read_text().split(
     "enum Language: String, CaseIterable, Identifiable {",1)[1].split("        var id:",1)[0]
@@ -231,7 +231,7 @@ with TemporaryDirectory() as temp:
                                           .replace("__ROWS__",str(len(strings))))
     binary = root/"companion"
     files = [src/"Core/IumrahJourneyState.swift", chat/"IumrahAIJourney.swift",chat/"IumrahAIProtocol.swift",
-             src/"Intelligence/Catalog/IumrahAIHotel.swift",folder/"TripFeed07Policy.swift",
+             src/"iumrah AI/Catalog/IumrahAIHotel.swift",folder/"TripFeed07Policy.swift",
              folder/"CompanionPolicy07.swift",folder/"CompanionCopy07.swift",folder/"Knowledge07Topic.swift",chat/"IumrahAICopy.swift"]
     subprocess.run(["swiftc","-D","IUMRAH_AI_PILOT","-swift-version","5","-warnings-as-errors",*files,
                     *root.glob("*.swift"),"-o",binary],check=True)

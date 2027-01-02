@@ -3,7 +3,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import subprocess
 
-src = Path(__file__).resolve().parents[1] / "Sources/Intelligence"
+src = Path(__file__).resolve().parents[1] / "Sources/iumrah AI"
 voice = src / "Voice"
 adapter = (voice / "VoiceAudioIO06.swift").read_text()
 receive = adapter.split("private func receive(", 1)[1].split("func endListening", 1)[0]

@@ -62,6 +62,7 @@ struct IumrahCarePackageRequest: Encodable {
     let budgetUSD: Int?
     let notes: String
     var configuration: LocalJourneyRequestSnapshot? = nil
+    var clientRequestID: String? = nil
 }
 
 // Compatibility for legacy optional care request configuration payloads.

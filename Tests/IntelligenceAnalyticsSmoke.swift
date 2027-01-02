@@ -3,6 +3,8 @@ import Foundation
 @main
 struct IntelligenceAnalyticsSmoke {
     static func main() async throws {
+        precondition(AppConfig.apiURL("/api/catalog/hotels/intelligence/events")?.scheme == "iumrah-offline-test",
+                     "Run the isolated scripts/test-intelligence-contract.sh entry point")
         let storage = UserDefaults.standard
         storage.removeObject(forKey: "iumrah.intelligence.enabled")
         storage.removeObject(forKey: "iumrah.intelligence.visitor.v1")

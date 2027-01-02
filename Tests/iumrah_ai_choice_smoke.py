@@ -14,7 +14,7 @@ import tempfile
 import time
 
 tests = Path(__file__).resolve().parent
-src = tests.parent / "Sources" / "Intelligence"
+src = tests.parent / "Sources" / "iumrah AI"
 store = (src / "Chat/IumrahAIStore.swift").read_text()
 capture = Path(sys.argv[1]) if sys.argv[1:] else tests / "iumrah_ai_rich.ndjson"
 receipt = Path(sys.argv[2]) if sys.argv[2:] else capture.with_name(

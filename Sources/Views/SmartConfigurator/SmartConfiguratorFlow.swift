@@ -16,6 +16,10 @@ struct SmartConfiguratorFlow: View {
     @EnvironmentObject private var bookings: BookingStore
     @EnvironmentObject private var chrome: AppChromeStore
     @State private var runID = 0
+    @State private var startedRunID = 0
+    #if IUMRAH_AI_PILOT
+    @State private var preferencesVersion: UInt64 = 0
+    #endif
     @State private var showEditor = false
     @State private var editJourney: JourneyStore?
     @State private var editKind: SmartConfiguratorStore.EditKind = .flights
@@ -50,6 +54,7 @@ struct SmartConfiguratorFlow: View {
     private var steps: [Step] { Step.allCases.filter { $0 != .firstCity || store.preferences.scope == .makkahAndMadinah } }
     private var canContinue: Bool {
         switch step {
+        case .duration: return SmartConfiguratorPreferences.allowedDays.contains(store.preferences.duration)
         case .origin: return !["JED", "MED"].contains(store.preferences.origin) && store.preferences.origin.count == 3
         case .party: return store.preferences.childAges.allSatisfy { (0..<12).contains($0) } && store.preferences.infants <= store.preferences.adults && store.preferences.adults + store.preferences.childAges.count <= 6
         case .assembly: return store.reviewReady
@@ -69,7 +74,9 @@ struct SmartConfiguratorFlow: View {
         case .firstCity: return t("Первый город", "First city", "Birinchi shahar", "Биринчи шаҳар")
         case .party: return t("Кто едет на Умру?", "Who is traveling with you?", "Umraga necha kishi boradi?", "Умрага неча киши боради?")
         case .category: return t("Уровень комфорта", "Comfort level", "Qulaylik darajasi", "Қулайлик даражаси")
-        case .assembly: return store.result == nil ? t("Собираем вашу Умру", "Building your Umrah", "Umrangizni tayyorlayapmiz", "Умрангизни тайёрлаяпмиз") : t("Ваша Умра собрана", "Your Umrah is ready", "Umrangiz tayyor", "Умрангиз тайёр")
+        case .assembly:
+            if store.error != nil { return t("Поиск приостановлен", "Search paused", "Qidiruv to‘xtatildi", "Қидирув тўхтатилди") }
+            return store.result == nil ? t("Собираем вашу Умру", "Building your Umrah", "Umrangizni tayyorlayapmiz", "Умрангизни тайёрлаяпмиз") : t("Ваша Умра собрана", "Your Umrah is ready", "Umrangiz tayyor", "Умрангиз тайёр")
         }
     }
     private var subtitle: String {
@@ -82,7 +89,9 @@ struct SmartConfiguratorFlow: View {
         case .firstCity: return t("В Мекку — через Джидду. В Медину — через аэропорт Медины.", "Makkah via Jeddah, Madinah via Madinah airport.", "Makkaga Jidda, Madinaga Madina aeroporti orqali.", "Маккага Жидда, Мадинага Мадина аэропорти орқали.")
         case .party: return t("Возраст детей нужен для корректного тарифа.", "Children's ages help determine the right fare.", "To‘g‘ri tarif uchun bolalarning yoshi kerak.", "Тўғри тариф учун болаларнинг ёши керак.")
         case .category: return t("Выберите категорию отелей для вашей поездки.", "Choose the hotel category for your trip.", "Safaringiz uchun mehmonxona toifasini tanlang.", "Сафарингиз учун меҳмонхона тоифасини танланг.")
-        case .assembly: return store.result == nil ? t("Проверяем компоненты и рассчитываем стоимость на сервере.", "Checking components and calculating the server price.", "Qismlarni tekshirib, serverda narxni hisoblayapmiz.", "Қисмларни текшириб, серверда нархни ҳисоблаяпмиз.") : t("Проверьте все детали перед бронированием.", "Review every detail before booking.", "Bron qilishdan oldin barcha tafsilotlarni tekshiring.", "Брон қилишдан олдин барча тафсилотларни текширинг.")
+        case .assembly:
+            if store.error != nil { return t("Ваши ответы остались в анкете.", "Your answers are still in the form.", "Javoblaringiz anketada qoldi.", "Жавобларингиз анкетада қолди.") }
+            return store.result == nil ? t("Проверяем компоненты и рассчитываем стоимость на сервере.", "Checking components and calculating the server price.", "Qismlarni tekshirib, serverda narxni hisoblayapmiz.", "Қисмларни текшириб, серверда нархни ҳисоблаяпмиз.") : t("Проверьте все детали перед бронированием.", "Review every detail before booking.", "Bron qilishdan oldin barcha tafsilotlarni tekshiring.", "Брон қилишдан олдин барча тафсилотларни текширинг.")
         }
     }
 
@@ -104,6 +113,8 @@ struct SmartConfiguratorFlow: View {
                 store.preferences = resumeDraft.preferences
                 let resumed = Step(rawValue: resumeDraft.step) ?? .origin
                 step = steps.contains(resumed) ? resumed : .route
+                if !SmartConfiguratorPreferences.allowedDays.contains(store.preferences.duration),
+                   step.rawValue >= Step.duration.rawValue { step = .duration }
                 // A previously assembled package must get a fresh quote.
                 if step == .assembly { runID += 1 }
             } else if let initialPreferences {
@@ -114,8 +125,15 @@ struct SmartConfiguratorFlow: View {
             historyInitialized = true
         }
         .onChange(of: step) { _, _ in saveActivity() }
-        .onChange(of: store.preferences) { _, _ in saveActivity() }
+        .onChange(of: store.preferences) { previous, current in
+            if step == .month, previous.month != current.month { store.clear() }
+            #if IUMRAH_AI_PILOT
+            preferencesVersion &+= 1
+            #endif
+            saveActivity()
+        }
         .onChange(of: store.result != nil) { _, _ in saveActivity() }
+        .task(id: store.retryAt) { await store.waitForRetryWindow() }
         .onChange(of: store.reviewReady) { _, ready in
             if ready, step == .assembly, !showReview { openReview() }
         }
@@ -137,16 +155,24 @@ struct SmartConfiguratorFlow: View {
             pendingEdit = nil
         }
         .task(id: runID) {
-            guard runID > 0, step == .assembly, store.result == nil else { return }
+            // SwiftUI recreates this task on a tab return. Only a new user
+            // request or an explicit draft restore may consume another quota.
+            guard runID > startedRunID, step == .assembly, store.result == nil, !Task.isCancelled else { return }
+            startedRunID = runID
             await store.assemble()
         }
     }
     private var activeContent: AnyView {
         if showReview, let journey = reviewJourney {
-            return AnyView(FinalPackageView(onBack: {
+            let review = FinalPackageView(onBack: {
                 showReview = false; reviewJourney = nil; store.syncReview(); previous()
             }).environmentObject(journey).environmentObject(settings).environmentObject(bookings)
-                .environmentObject(chrome).environmentObject(account))
+                .environmentObject(chrome).environmentObject(account)
+            #if IUMRAH_AI_PILOT
+            return AnyView(review.environment(\.smartDiscussionEnabled, !firstLaunch))
+            #else
+            return AnyView(review)
+            #endif
         }
         return AnyView(flowContent)
     }
@@ -338,7 +364,7 @@ struct SmartConfiguratorFlow: View {
     }
     private var durationContent: some View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: typeSize.isAccessibilitySize ? 1 : 3), spacing: 10) {
-            ForEach([3, 5, 7, 10, 14, 20, 25], id: \.self) { days in
+            ForEach(SmartConfiguratorPreferences.allowedDays, id: \.self) { days in
                 choice(title: "\(days)", subtitle: t(days == 3 ? "дня" : "дней", "days", "kun", "кун"), selected: store.preferences.duration == days) { store.preferences.duration = days }
             }
         }
@@ -425,8 +451,21 @@ struct SmartConfiguratorFlow: View {
                 Label(t("Категория отелей", "Hotel category", "Mehmonxona toifasi", "Меҳмонхона тоифаси") + " · " + store.preferences.tier.selectableHotelStars.sorted().map(String.init).joined(separator: " / ") + " ★", systemImage: "building.2.fill")
                     .font(.subheadline.weight(.medium))
             }.iumrahCard()
+            #if IUMRAH_AI_PILOT
+            discussPreferences
+            #endif
         }
     }
+    #if IUMRAH_AI_PILOT
+    @ViewBuilder private var discussPreferences: some View {
+        if !firstLaunch {
+            IumrahAIConfiguratorAction {
+                guard historyOwner == HomePersonalizationStore.owner(account) else { return nil }
+                return SmartDiscussion.preferences(store.preferences, version: preferencesVersion)
+            }
+        }
+    }
+    #endif
     private var assemblyContent: some View {
         VStack(alignment: .leading, spacing: 12) {
             progressRow(.flights, title: t("Авиабилеты", "Flights", "Aviachiptalar", "Авиа чипталар"), symbol: "airplane")
@@ -480,16 +519,18 @@ struct SmartConfiguratorFlow: View {
             if let error = store.error {
                 VStack(alignment: .leading, spacing: 10) {
                     Text(t("Не удалось собрать пакет", "We couldn't build a package", "Paketni tayyorlab bo‘lmadi", "Пакетни тайёрлаб бўлмади")).font(.headline)
-                    if error.contains("CORE_CUTOVER_PENDING") {
+                    if error.contains("NUITEE_RATE_LIMIT") || error.contains("SMART_HOTEL") || error.contains("SMART_ROOM") {
+                        Text(errorText(error)).font(.subheadline).foregroundStyle(.secondary)
+                    } else if error.contains("CORE_CUTOVER_PENDING") {
                         Text(t("Сервер бронирований ещё не готов. Попробуйте позже.", "The booking server is not ready yet. Try again later.", "Bronlash serveri hali tayyor emas. Keyinroq urinib ko‘ring.", "Бронлаш сервери ҳали тайёр эмас. Кейинроқ уриниб кўринг.")).font(.subheadline).foregroundStyle(.secondary)
                     } else if error.contains("SMART_AVIASALES_PARTY_FARE_UNAVAILABLE") {
                         Text(t("Не удалось подтвердить тарифы для всей семьи. Попробуйте другой месяц или длительность.", "We could not verify fares for the whole family. Try another month or duration.", "Oilaviy safar uchun tariflarni tasdiqlab bo‘lmadi. Boshqa oy yoki muddatni tanlang.", "Оилавий сафар учун тарифларни тасдиқлаб бўлмади. Бошқа ой ёки муддатни танланг.")).font(.subheadline).foregroundStyle(.secondary)
-                    } else {
-                    Text(ConfiguratorBookingCopy.message(error, language: settings.language)).font(.subheadline).foregroundStyle(.secondary)
-                    }
-                    Button(t("Повторить расчёт", "Retry pricing", "Qayta hisoblash", "Қайта ҳисоблаш")) { runID += 1 }.buttonStyle(IumrahPrimaryButtonStyle())
-                    Button(t("Изменить параметры", "Edit preferences", "Parametrlarni o‘zgartirish", "Параметрларни ўзгартириш")) { move(.month); store.clear() }.buttonStyle(IumrahSecondaryButtonStyle())
+                    } else { Text(errorText(error)).font(.subheadline).foregroundStyle(.secondary) }
+                    Button(t("Изменить параметры", "Edit preferences", "Parametrlarni o‘zgartirish", "Параметрларни ўзгартириш")) { move(error.contains("INVALID_SMART_DURATION") ? .duration : .month); store.clear() }.buttonStyle(IumrahSecondaryButtonStyle())
                 }.iumrahCard()
+                #if IUMRAH_AI_PILOT
+                discussPreferences
+                #endif
             }
         }
     }
@@ -578,10 +619,24 @@ struct SmartConfiguratorFlow: View {
     }
 
     private func errorText(_ error: String, replacing: Bool = false) -> String {
+        if error == "SMART_RETRY_READY" {
+            return t("Пауза закончилась. Можно повторить поиск.", "You can retry your search now.", "Endi qidiruvni takrorlash mumkin.", "Энди қидирувни такрорлаш мумкин.")
+        }
+        if error.contains("NUITEE_RATE_LIMIT") {
+            if let deadline = store.retryAt, store.retryPaused {
+                let when = deadline.formatted(.dateTime.day().month().hour().minute().second().locale(Locale(identifier: settings.language.localeIdentifier)))
+                return t("Сервис отелей ограничил запросы. Повторить поиск можно после ", "The hotel service has limited requests. Retry after ", "Mehmonxona xizmati so‘rovlarni chekladi. Qayta qidirish vaqti — ", "Меҳмонхона хизмати сўровларни чеклади. Қайта қидириш вақти — ") + when
+            }
+            let hint = t("Сервис отелей временно ограничил запросы. Попробуйте позже.", "The hotel service has paused new requests. Try again later.", "Mehmonxona so‘rovlari vaqtincha cheklangan. Keyinroq urinib ko‘ring.", "Меҳмонхона сўровлари вақтинча чекланган. Кейинроқ уриниб кўринг.")
+            return hint
+        }
         if replacing { return t("Не удалось подтвердить изменение и новую стоимость. Предыдущий пакет сохранён.", "Could not confirm the change and new price. Your previous package is unchanged.", "O‘zgarish va yangi narxni tasdiqlab bo‘lmadi. Oldingi paket saqlandi.", "Ўзгариш ва янги нархни тасдиқлаб бўлмади. Олдинги пакет сақланди.") }
         if error.contains("SMART_HOTEL_NETWORK") { return t("Сервис тарифов временно не отвечает. Повторите поиск.", "Hotel rates are temporarily unavailable. Retry the search.", "Tarif xizmati vaqtincha ishlamayapti. Qayta urinib ko‘ring.", "Тариф хизмати вақтинча ишламаяпти. Қайта уриниб кўринг.") }
         if error.contains("SMART_ROOM") || error.contains("SMART_HOTEL") { return t("Не найден подходящий номер с доступным тарифом. Измените месяц или категорию.", "No suitable room with an available rate was found. Change the month or category.", "Mos tarifli xona topilmadi. Oy yoki toifani o‘zgartiring.", "Мос тарифли хона топилмади. Ой ёки тоифани ўзгартиринг.") }
-        return t("Попробуйте другой месяц, длительность или категорию. Можно повторить поиск.", "Try another month, duration or category, or retry the search.", "Boshqa oy, muddat yoki toifani tanlang yoki qayta qidiring.", "Бошқа ой, муддат ёки тоифани танланг ёки қайта қидиринг.")
+        if error == "SMART_NO_MATCHING_FLIGHTS" { return t("Подходящих рейсов нет. Попробуйте другой месяц или срок поездки.", "No matching flights. Try another month or trip length.", "Mos reys topilmadi. Boshqa oy yoki muddatni tanlang.", "Мос рейс топилмади. Бошқа ой ёки муддатни танланг.") }
+        if error == "SMART_NETWORK" { return t("Не удалось связаться с сервером. Проверьте подключение и повторите поиск.", "Could not reach the server. Check your connection and retry.", "Serverga ulanib bo‘lmadi. Ulanishni tekshirib, qayta urinib ko‘ring.", "Серверга уланиб бўлмади. Уланишни текшириб, қайта уриниб кўринг.") }
+        if error == "INVALID_SMART_DURATION" { return t("Выберите доступную длительность поездки.", "Choose an available trip length.", "Mavjud muddatni tanlang.", "Мавжуд муддатни танланг.") }
+        return t("Сейчас не удалось проверить все условия. Повторите поиск позже или обратитесь в поддержку.", "We could not verify all details. Retry later or contact support.", "Barcha shartlarni tekshirib bo‘lmadi. Keyinroq urinib ko‘ring yoki yordam so‘rang.", "Барча шартларни текшириб бўлмади. Кейинроқ уриниб кўринг ёки ёрдам сўранг.")
     }
     private func progressRow(_ progress: SmartConfiguratorStore.Progress, title: String, symbol: String) -> some View {
         let done = store.progress.rawValue > progress.rawValue
@@ -635,7 +690,8 @@ struct SmartConfiguratorFlow: View {
             } label: {
                 Text(footerTitle)
 
-            }.buttonStyle(IumrahPrimaryButtonStyle()).disabled(step == .assembly ? (store.busy || store.replacingCity != nil || pendingEdit != nil) : !canContinue).opacity((step == .assembly ? (store.busy || store.replacingCity != nil || pendingEdit != nil) : !canContinue) ? 0.45 : 1)
+            }.buttonStyle(IumrahPrimaryButtonStyle()).disabled(step == .assembly ? (store.busy || store.replacingCity != nil || (store.retryPaused && !store.reviewReady) || pendingEdit != nil) : !canContinue)
+             .opacity((step == .assembly ? (store.busy || store.replacingCity != nil || (store.retryPaused && !store.reviewReady) || pendingEdit != nil) : !canContinue) ? 0.45 : 1)
         }
         }
     }
@@ -643,7 +699,7 @@ struct SmartConfiguratorFlow: View {
         guard historyInitialized, !suppressHistory, step != .welcome,
               historyOwner == HomePersonalizationStore.owner(account) else { return }
         HomePersonalizationStore.shared.saveSmart(.init(preferences: store.preferences, step: step.rawValue,
-            wasAssembled: store.result?.hasFinalGeneratorQuote == true), owner: historyOwner)
+            wasAssembled: store.reusableReview), owner: historyOwner)
     }
     private func move(_ value: Step) {
         step = value
@@ -652,12 +708,23 @@ struct SmartConfiguratorFlow: View {
     private func next() {
         guard let index = steps.firstIndex(of: step), index+1 < steps.count else { return }
         let next = steps[index+1]
+        if next == .assembly {
+            guard SmartConfiguratorPreferences.allowedDays.contains(store.preferences.duration) else {
+                move(.duration)
+                return
+            }
+            if store.reusableReview {
+                move(.assembly)
+                openReview()
+                return
+            }
+            store.clear()
+            runID += 1
+        }
         move(next)
-        if next == .assembly { runID += 1 }
     }
     private func previous() {
         guard !store.busy, store.replacingCity == nil, let index = steps.firstIndex(of: step), index > 0 else { return }
-        if step == .assembly { store.clear() }
         move(steps[index-1])
     }
 }

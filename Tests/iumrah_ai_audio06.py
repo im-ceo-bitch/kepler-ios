@@ -5,7 +5,7 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-VOICE = ROOT / 'Sources/Intelligence/Voice'
+VOICE = ROOT / 'Sources/iumrah AI/Voice'
 SIGNAL = VOICE / 'VoiceIOSignal06.swift'
 GRAPH = VOICE / 'VoiceIOGraph06.swift'
 ADAPTER = VOICE / 'VoiceAudioIO06.swift'

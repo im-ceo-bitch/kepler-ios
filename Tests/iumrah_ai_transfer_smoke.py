@@ -7,7 +7,7 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
 source = root / "Sources"
-travel = source / "Intelligence/Travel"
+travel = source / "iumrah AI/Travel"
 chat = (source / "Views/Chat/BookingChatView.swift").read_text()
 
 

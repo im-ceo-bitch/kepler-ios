@@ -16,6 +16,29 @@ import FoundationNetworking
             HTTPURLResponse(url: url, statusCode: status, httpVersion: "HTTP/1.1", headerFields: nil)!
         }
         func data(_ value: String) -> Data { Data(value.utf8) }
+        let rates = url.appendingPathComponent("api/package/nuitee/hotels")
+        for (code, hint, body, expected) in [
+            (429, "32", "", "NUITEE_RATE_LIMIT:32"),
+            (200, "", #"{"ok":true,"rateError":"NUITEE_RATE_LIMIT","retryAfter":59}"#, "NUITEE_RATE_LIMIT:59"),
+            (200, "bad", #"{"error":"NUITEE_RATE_LIMIT","retryAfter":"17"}"#, "NUITEE_RATE_LIMIT:17"),
+            (200, "9", #"{"ok":false,"error":"NUITEE_RATE_LIMIT"}"#, "NUITEE_RATE_LIMIT:9"),
+            (503, "", #"{"rateError":"NUITEE_RATE_LIMIT","retryAfter":21}"#, "NUITEE_RATE_LIMIT:21"),
+            (429, "bad", "", "NUITEE_RATE_LIMIT"),
+            (429, "Wed, 24 Dec 2098 18:00:00 GMT", "", "NUITEE_RATE_LIMIT:")
+        ] {
+            let reply = HTTPURLResponse(url: rates, statusCode: code, httpVersion: "HTTP/1.1",
+                                        headerFields: hint.isEmpty ? nil : ["Retry-After":hint])!
+            do { try APITransport.validate(data: data(body), response: reply, decoder: decoder); fatalError("accepted rate error") }
+            catch APIError.server(429, let detail) {
+                check(expected.hasSuffix(":") ? detail.hasPrefix(expected) : detail == expected, "supplier throttle preserved")
+            }
+        }
+        let available = HTTPURLResponse(url: rates, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: nil)!
+        let note: Payload = try APITransport.decode(data: data(#"{"value":5,"note":"NUITEE_RATE_LIMIT"}"#), response: available, decoder: decoder)
+        check(note.value == 5, "unrelated supplier notes remain decodable")
+        try APITransport.validate(data: data(#"{"error":"NUITEE_RATE_LIMIT"}"#), response: response(200), decoder: decoder)
+        do { try APITransport.validate(data: Data(), response: response(429), decoder: decoder); fatalError("lost unrelated 429") }
+        catch APIError.status(429) { check(true, "non-supplier 429 unchanged") }
         let request = try APITransport.request("/api/bookings?token=a%2Bb", method: "GET",
             query: [URLQueryItem(name: "city", value: "Makkah")], headers: ["Authorization":"Bearer fixture"], timeout: 12)
         check(request.url?.host == url.host && request.url?.scheme == "https", "unified HTTPS origin")

@@ -2,7 +2,7 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import subprocess
-root=Path(__file__).resolve().parents[1]/"Sources/Intelligence"
+root=Path(__file__).resolve().parents[1]/"Sources/iumrah AI"
 hub=(root/"Companion/CompanionHub07.swift").read_text()
 chat=(root/"Chat/IumrahAITranscript.swift").read_text()
 care=(root/"Companion/CompanionCare07.swift").read_text()

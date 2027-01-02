@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-find Sources -name '*.swift' -print0 | xargs -0 swiftc -frontend -parse
+find Sources -path Sources/Intelligence -prune -o -name '*.swift' -print0 | xargs -0 swiftc -frontend -parse
 for test in test_iumrah_performance test_iumrah_image_coordinator test_nuitee_daily_cache test_iumrah_performance_v3; do
   bash "scripts/${test}.sh"
 done

@@ -32,6 +32,8 @@ struct IumrahBookingConfirmationView: View {
 
     @ObservedObject private var push = PushNotificationManager.shared
     @State private var bookingRequestID = UUID().uuidString.lowercased()
+    @State private var uncertainAttempt: GuestBookingAttempt?
+    @State private var confirmingResolution = false
     @State private var firstName = ""
     @State private var lastName = ""
     @State private var phone = "+998"
@@ -74,6 +76,8 @@ struct IumrahBookingConfirmationView: View {
             VStack(spacing: 18) {
                 if isFinished, let savedBooking {
                     completion(savedBooking)
+                } else if let uncertainAttempt {
+                    recovery(uncertainAttempt)
                 } else {
                     identityAnimation
                     introduction
@@ -96,7 +100,7 @@ struct IumrahBookingConfirmationView: View {
             .padding(.bottom, 42)
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            if !isFinished {
+            if !isFinished && uncertainAttempt == nil {
                 nextButton
                     .padding(.horizontal, IumrahDesign.pagePadding)
                     .padding(.vertical, 10)
@@ -137,6 +141,65 @@ struct IumrahBookingConfirmationView: View {
         }
         .frame(height: 120)
         .accessibilityHidden(true)
+    }
+
+    private var checkUnavailable: String {
+        copy("Не удалось проверить предыдущую заявку на устройстве. Новый запрос не отправлен. Обратитесь в поддержку.",
+             "Could not check the earlier request on this device. No new request was sent. Contact support.",
+             "Oldingi so‘rovni tekshirib bo‘lmadi. Yangi so‘rov yuborilmadi. Yordamga murojaat qiling.",
+             "Олдинги сўровни текшириб бўлмади. Янги сўров юборилмади. Ёрдамга мурожаат қилинг.",
+             "تعذر التحقق من الطلب السابق. لم يُرسل طلب جديد. تواصل مع الدعم.")
+    }
+
+    private func recovery(_ attempt: GuestBookingAttempt) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Label(copy("Статус заявки неизвестен", "Booking status unknown", "Bron holati noma’lum", "Брон ҳолати номаълум", "حالة الحجز غير معروفة"), systemImage: "clock.badge.exclamationmark")
+                .font(.title2.bold())
+            Text(copy("Бронь могла быть создана. Не оформляйте её повторно. Проверьте свои поездки, SMS и почту. Если подтверждения нет, откройте «Поддержку» и сообщите команде номер заявки. Не передавайте код из SMS или письма.",
+                      "The booking may exist. Do not book again. Check your trips, texts and email. If there is no confirmation, open Support and give the team this request ID. Never share a verification code.",
+                      "Bron yaratilgan bo‘lishi mumkin. Takrorlamang. Safarlar, SMS va pochtani tekshiring. Tasdiq bo‘lmasa, yordam jamoasiga so‘rov raqamini ayting. Kodni bermang.",
+                      "Брон яратилган бўлиши мумкин. Такрорламанг. Сафарлар, SMS ва почтани текширинг. Тасдиқ бўлмаса, ёрдам жамоасига сўров рақамини айтинг. Кодни берманг.",
+                      "قد يكون الحجز قد تم. لا تكرر الحجز. تحقق من رحلاتك ورسائلك وبريدك. إن لم تجد تأكيدًا فتواصل مع فريق الدعم برقم الطلب. لا تشارك رمز التحقق."))
+                .fixedSize(horizontal: false, vertical: true)
+            Text(verbatim: attempt.requestID).font(.footnote.monospaced()).textSelection(.enabled)
+                .environment(\.layoutDirection, .leftToRight)
+            if let errorMessage { Text(errorMessage).foregroundStyle(.red).font(.footnote) }
+            Button(copy("Открыть поддержку", "Open support", "Yordam", "Ёрдам", "فتح الدعم")) {
+                if let smartBookingDone { smartBookingDone() } else { dismiss() }
+                chrome.navigate(to: .care)
+            }
+            .buttonStyle(IumrahPrimaryButtonStyle())
+            Button(copy("Статус проверен с командой", "I checked with the team", "Jamoa bilan tekshirdim", "Жамоа билан текширдим", "تحققت مع الفريق")) {
+                confirmingResolution = true
+            }
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .disabled(isWorking)
+            .confirmationDialog(copy("Команда проверила заявку и подтвердила, что можно оформить новую бронь?",
+                                     "Has the team checked the request and confirmed it is safe to make a new booking?",
+                                     "Jamoa tekshirib, yangi bron qilish mumkinligini tasdiqladimi?",
+                                     "Жамоа текшириб, янги брон қилиш мумкинлигини тасдиқладими?",
+                                     "هل تحقق الفريق وأكد إمكانية إجراء حجز جديد؟"),
+                                isPresented: $confirmingResolution, titleVisibility: .visible) {
+                Button(copy("Да, вернуться к форме", "Yes, return to the form", "Ha, shaklga qaytish", "Ҳа, шаклга қайтиш", "نعم، العودة للنموذج"), role: .destructive) {
+                    Task { @MainActor in
+                        guard !isWorking, uncertainAttempt == attempt else { return }
+                        isWorking = true
+                        do {
+                            try await GuestBookingGuard.shared.acknowledge(attempt)
+                            bookingRequestID = UUID().uuidString.lowercased()
+                            uncertainAttempt = nil
+                            isWorking = false
+                            resetVerification()
+                        } catch {
+                            isWorking = false
+                            errorMessage = checkUnavailable
+                        }
+                    }
+                }
+                Button(copy("Отмена", "Cancel", "Bekor qilish", "Бекор қилиш", "إلغاء"), role: .cancel) {}
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var introduction: some View {
@@ -351,7 +414,7 @@ struct IumrahBookingConfirmationView: View {
 
     @MainActor
     private func requestCode() async {
-        guard canRequestCode, !isWorking else { return }
+        guard canRequestCode, !isWorking, uncertainAttempt == nil else { return }
         isWorking = true
         errorMessage = nil
         defer { isWorking = false }
@@ -375,7 +438,7 @@ struct IumrahBookingConfirmationView: View {
 
     @MainActor
     private func confirmCodeAndBook() async {
-        guard !isWorking, let challengeID, verificationCode.count == 6 else { return }
+        guard !isWorking, uncertainAttempt == nil, let challengeID, verificationCode.count == 6 else { return }
         isWorking = true
         errorMessage = nil
         defer { isWorking = false }
@@ -419,6 +482,9 @@ struct IumrahBookingConfirmationView: View {
                     installationID: ClientNotificationCenter.shared.installationID,
                     soundMode: IumrahNotificationSound.mode
                 )
+                // Only disclose a previous request after proving this contact.
+                // Check before FinalPackageView can refresh the quote.
+                try await GuestBookingGuard.shared.check(GuestBookingAttempt(intent))
                 committed = try await createBooking(profile, intent)
                 savedBooking = committed // retries never create a duplicate booking
             }
@@ -478,7 +544,19 @@ struct IumrahBookingConfirmationView: View {
                 await ClientNotificationCenter.shared.sync(deviceToken: push.deviceToken, accountToken: account.bearerToken, hasTrip: true, locale: settings.language.rawValue)
             }
         } catch {
-            if let savedBooking, !savedBooking.hasServerIdentity {
+            if let attempt = error as? GuestBookingAttempt {
+                uncertainAttempt = attempt
+                activeField = nil
+                verificationProof = nil
+                verificationCode = ""
+                challengeID = nil
+            } else if let failure = error as? GuestBookingGuard.Failure {
+                switch failure {
+                case .busy:
+                    errorMessage = copy("Заявка ещё обрабатывается. Дождитесь результата.", "A request is in progress. Wait for the result.", "So‘rov bajarilmoqda. Kuting.", "Сўров бажарилмоқда. Кутинг.", "الطلب قيد المعالجة. انتظر النتيجة.")
+                case .unavailable: errorMessage = checkUnavailable
+                }
+            } else if let savedBooking, !savedBooking.hasServerIdentity {
                 errorMessage = copy("Бронирование сохранено. Не удалось получить номер бронирования и iumrah ID. Повторите подтверждение — новое бронирование не будет создано.",
                                     "Booking saved. The booking number and iumrah ID are not ready. Retry confirmation; no new booking will be created.",
                                     "Bron saqlandi. Bron raqami va iumrah ID hali tayyor emas. Tasdiqlashni qaytaring — yangi bron yaratilmaydi.",

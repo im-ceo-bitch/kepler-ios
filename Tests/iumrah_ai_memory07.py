@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 import re
 import subprocess
 
-src = Path(__file__).resolve().parents[1] / "Sources/Intelligence"
+src = Path(__file__).resolve().parents[1] / "Sources/iumrah AI"
 storage = (src/"Chat/IumrahAIStorage.swift").read_text()
 protocol = (src/"Chat/IumrahAIProtocol.swift").read_text()
 memory = (src/"Companion/CompanionMemory07.swift").read_text()

@@ -2,6 +2,8 @@ import Foundation
 import Combine
 
 struct SmartConfiguratorPreferences: Codable, Hashable {
+    // Same contract for published fares and the fallback Data API.
+    static let allowedDays = [3, 7, 10, 14, 20, 25]
     var origin = "TAS"
     var airport: Airport?
     var month: Date = Calendar.current.dateInterval(of: .month, for: Date())?.start ?? Date()
@@ -54,6 +56,7 @@ final class SmartConfiguratorStore: ObservableObject {
     @Published private(set) var progress: Progress = .flights
     @Published private(set) var result: JourneyStore?
     @Published private(set) var error: String?
+    @Published private(set) var retryAt: Date?
     @Published private(set) var busy = false
     @Published private(set) var connecting = false
     @Published private(set) var flightPreview: [FlightOffer] = []
@@ -65,6 +68,9 @@ final class SmartConfiguratorStore: ObservableObject {
     @Published private(set) var hotelsChangedWithFlights = false
     private var excludedHotels: [String: Set<String>] = [:]
 
+
+    private var assembledPreferences: SmartConfiguratorPreferences?
+    var reusableReview: Bool { assembledPreferences == preferences && reviewReady && result?.hasFreshLocalQuote == true }
 
     var reviewReady: Bool {
         guard !busy, replacingCity == nil, let result else { return false }
@@ -115,7 +121,37 @@ final class SmartConfiguratorStore: ObservableObject {
         }
     }
 
+    private func message(_ error: Error) -> String {
+        guard NuiteeHotelService.isRateLimited(error) else {
+            return error is URLError ? "SMART_NETWORK" : error.localizedDescription
+        }
+        if case APIError.server(_, let detail) = error,
+           detail.hasPrefix("NUITEE_RATE_LIMIT:"), let delay = Int(detail.dropFirst("NUITEE_RATE_LIMIT:".count)),
+           delay > 0, Double(delay) < Date.distantFuture.timeIntervalSinceNow {
+            retryAt = max(retryAt ?? .distantPast, Date().addingTimeInterval(Double(delay)))
+        }
+        return "NUITEE_RATE_LIMIT"
+    }
+
+    var retryPaused: Bool { retryAt.map { $0 > Date() } ?? false }
+
+    /// Only re-enable the action. A timer never sends a request.
+    func waitForRetryWindow() async {
+        guard let deadline = retryAt else { return }
+        while retryAt == deadline, !Task.isCancelled {
+            let delay = deadline.timeIntervalSinceNow
+            if delay <= 0 {
+                retryAt = nil
+                if error == "NUITEE_RATE_LIMIT" { error = "SMART_RETRY_READY" }
+                return
+            }
+            do { try await Task.sleep(for: .seconds(min(delay, 86_400))) }
+            catch { return }
+        }
+    }
+
     func clear() {
+        assembledPreferences = nil
         result = nil; error = nil; connecting = false; progress = .flights
         flightPreview = []; roomPreview = []; transferPreview = nil
         hotelSearchCity = nil; replacementError = nil; hotelsChangedWithFlights = false; excludedHotels = [:]
@@ -123,9 +159,14 @@ final class SmartConfiguratorStore: ObservableObject {
 
     func assemble() async {
         guard !busy, replacingCity == nil else { return }
+        guard !retryPaused else { error = "NUITEE_RATE_LIMIT"; return }
         clear(); busy = true
         defer { busy = false; hotelSearchCity = nil }
         let p = preferences
+        guard SmartConfiguratorPreferences.allowedDays.contains(p.duration) else {
+            error = "INVALID_SMART_DURATION"
+            return
+        }
         do {
             let plan: SmartPlan = try await APIClient.shared.post("/api/package/smart/plan", body: SmartPlanRequest(origin: p.origin, month: p.monthKey, durationDays: p.duration, both: p.scope == .makkahAndMadinah, firstCity: p.firstCity.rawValue, source: "published"), timeoutInterval: 25)
             guard plan.ok else { throw APIError.invalidResponse }
@@ -217,13 +258,14 @@ final class SmartConfiguratorStore: ObservableObject {
             result = journey; progress = .ready
             syncReview()
         } catch is CancellationError { return }
-        catch { if !Task.isCancelled { self.error = error.localizedDescription } }
+        catch { if !Task.isCancelled { self.error = message(error) } }
     }
 
     func syncReview() {
         guard let result else { return }
         preferences.adults = result.trip.adults
         if result.tripSummaryChildAges.count == result.trip.children + result.trip.infants { preferences.childAges = result.tripSummaryChildAges }
+        assembledPreferences = preferences
         roomPreview = Self.sortedRooms(result.localJourneyRooms)
         flightPreview = [result.selectedOutbound, result.selectedInbound].compactMap { $0 }
         transferPreview = result.selectedTransferVehicle?.modelName
@@ -286,7 +328,7 @@ final class SmartConfiguratorStore: ObservableObject {
             connecting = (next.selectedOutbound?.stops ?? 0) > 0 || (next.selectedInbound?.stops ?? 0) > 0
             syncReview()
         } catch is CancellationError { return }
-        catch { if !Task.isCancelled { replacementError = error.localizedDescription } }
+        catch { if !Task.isCancelled { replacementError = message(error) } }
     }
 
     private func pendingPreviousRooms(_ old: [String: LocalJourneyRoom], window: TripStayWindow, count: Int) -> [String: LocalJourneyRoom]? {
@@ -307,6 +349,7 @@ final class SmartConfiguratorStore: ObservableObject {
     func replaceHotel(city: String) async {
         guard !busy, replacingCity == nil, let previous = result,
               let current = previous.localJourneyRooms["\(city):0"] else { return }
+        guard !retryPaused else { replacementError = "NUITEE_RATE_LIMIT"; return }
         replacingCity = city; replacementError = nil
         defer { replacingCity = nil }
         do {
@@ -331,7 +374,7 @@ final class SmartConfiguratorStore: ObservableObject {
             result = next
             syncReview()
         } catch is CancellationError { return }
-        catch { if !Task.isCancelled { replacementError = error.localizedDescription } }
+        catch { if !Task.isCancelled { replacementError = message(error) } }
     }
 
     func selectRooms(city: String, window: TripStayWindow, p: SmartConfiguratorPreferences,
@@ -354,7 +397,12 @@ final class SmartConfiguratorStore: ObservableObject {
         // Price only eligible candidates; never hide inventory behind a 12-item UI page.
         let catalog: NuiteeHotelListEnvelope
         do { catalog = try await service.hotels(city: city, checkin: window.checkIn, checkout: window.checkOut, adults: adults[largestRoom], catalogOnly: true, forceRefresh: forceRefresh) }
-        catch { try Task.checkCancellation(); throw Failure.hotelNetwork }
+        catch {
+            try Task.checkCancellation()
+            if NuiteeHotelService.isRateLimited(error) { throw error }
+            throw Failure.hotelNetwork
+        }
+        if catalog.rateError == "NUITEE_RATE_LIMIT" { throw APIError.server(429, "NUITEE_RATE_LIMIT") }
         guard catalog.ok else { throw Failure.hotelNetwork }
         // The old offer and supplier identifiers are never carried over. An
         // explicitly requested public name is tried against this city's fresh
@@ -381,11 +429,11 @@ final class SmartConfiguratorStore: ObservableObject {
                 let indexed = page.hotels.reduce(into: [String: NuiteeHotelService.PriceRow]()) { $0[$1.id] = $1 }
                 candidates = batch.map { hotel in var item = hotel; item.minimumRate = indexed[hotel.id]?.minimumRate; item.rateStatus = indexed[hotel.id]?.rateStatus; return item }
                 if page.rateError != nil { hadRequestError = true }
-                if page.rateError == "NUITEE_RATE_LIMIT" { throw Failure.hotelNetwork }
+                if page.rateError == "NUITEE_RATE_LIMIT" { throw APIError.server(429, "NUITEE_RATE_LIMIT") }
             } catch is CancellationError { throw CancellationError() }
             catch {
                 try Task.checkCancellation()
-                if NuiteeHotelService.isRateLimited(error) { throw Failure.hotelNetwork }
+                if NuiteeHotelService.isRateLimited(error) { throw error }
                 hadRequestError = true
             }
             // The Smart recommendation may stop at the first compatible positive
@@ -426,7 +474,8 @@ final class SmartConfiguratorStore: ObservableObject {
                 catch {
                     try Task.checkCancellation()
                     hadRequestError = true; consecutiveErrors += 1
-                    if NuiteeHotelService.isRateLimited(error) || consecutiveErrors >= 3 { throw Failure.hotelNetwork }
+                    if NuiteeHotelService.isRateLimited(error) { throw error }
+                    if consecutiveErrors >= 3 { throw Failure.hotelNetwork }
                 }
             }
         }

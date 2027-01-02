@@ -30,6 +30,13 @@ targets:
     sources:
       - path: Sources
         excludes:
+          # The overlay updater cannot delete old files. Keep both the retired
+          # paths and the dedicated pilot product out of the ordinary target.
+          - Intelligence
+          - "Intelligence/**/*.swift"
+          - "iumrah AI"
+          - "iumrah AI/**/*.swift"
+          - "iumrah AI/README.md"
           # Compiled explicitly below so the data-sphere shaders are guaranteed
           # to land in the app's default Metal library under XcodeGen.
           - Core/Components/IumrahDataSphereShaders.metal

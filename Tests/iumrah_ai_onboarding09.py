@@ -4,7 +4,7 @@ from tempfile import TemporaryDirectory
 import subprocess
 
 root = Path(__file__).resolve().parents[1]
-chat = root / "Sources/Intelligence/Chat"
+chat = root / "Sources/iumrah AI/Chat"
 source = chat / "IumrahAIStartPolicy09.swift"
 with TemporaryDirectory() as temp:
     main = Path(temp, "main.swift")

@@ -22,8 +22,8 @@ with tempfile.TemporaryDirectory() as temporary:
         CFBundleIdentifier=pilot, CFBundleExecutable=executable.name, CFBundlePackageType="APPL")))
     subprocess.run(["swiftc", "-D", "IUMRAH_AI_PILOT", "-parse-as-library",
                     "Sources/Core/AppConfig.swift", "Sources/Networking/APITransport.swift",
-                    "Sources/Intelligence/Chat/IumrahAIJourney.swift","Sources/Intelligence/Chat/IumrahAIProtocol.swift",
-                    "Sources/Intelligence/Catalog/IumrahAIHotel.swift",
+                    "Sources/iumrah AI/Chat/IumrahAIJourney.swift","Sources/iumrah AI/Chat/IumrahAIProtocol.swift",
+                    "Sources/iumrah AI/Catalog/IumrahAIHotel.swift",
                     "Tests/IumrahAIPilotRoutingSmoke.swift", "-o", str(executable)],
                    check=True, cwd=root)
     subprocess.run([str(executable)], check=True)

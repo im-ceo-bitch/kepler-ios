@@ -40,7 +40,7 @@ def repo(path: str) -> Path:
 # Localization and API-compatibility fixes are now committed directly in Sources.
 # Do not execute source-rewriting scripts as part of build validation.
 
-swift_files = sorted(repo("Sources").rglob("*.swift")) + sorted(repo("WidgetExtension").rglob("*.swift"))
+swift_files = sorted(p for p in repo("Sources").rglob("*.swift") if repo("Sources/Intelligence") not in p.parents) + sorted(repo("WidgetExtension").rglob("*.swift"))
 check(len(swift_files) >= 250, f"Unexpected number of Swift sources: {len(swift_files)}")
 compiler = shutil.which("swiftc")
 check(bool(compiler), "Swift compiler missing (run on macOS-26 Xcode runner)")

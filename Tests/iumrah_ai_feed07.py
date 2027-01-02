@@ -11,7 +11,7 @@ import sys
 import tempfile
 from iumrah_ai_trip05 import SOURCE, CORE, TRIP, models, store, synthetic
 
-companions = sorted((SOURCE / "Intelligence/Companion").glob("TripFeed07*.swift"))
+companions = sorted((SOURCE / "iumrah AI/Companion").glob("TripFeed07*.swift"))
 assert len(companions) >= 2
 for path in companions:
     data = path.read_text().strip()
@@ -308,7 +308,7 @@ def main():
         (folder/"Wire.swift").write_text(wire())
         (folder/"TestStore.swift").write_text(test_store())
         (folder/"Exercise.swift").write_text(exercise)
-        paths = [SOURCE / "Intelligence" / name for name in
+        paths = [SOURCE / "iumrah AI" / name for name in
                  ("Chat/IumrahAIJourney.swift", "Chat/IumrahAIProtocol.swift", "Catalog/IumrahAIHotel.swift")]
         binary = folder/"feed"
         subprocess.run(["swiftc","-swift-version","5","-warnings-as-errors","-D","IUMRAH_AI_PILOT",*CORE,*paths,TRIP,

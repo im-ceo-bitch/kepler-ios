@@ -22,6 +22,10 @@ tab_bar = app.split('private var tabs: some View',1)[1].split('private func sele
 selected = app.split('private func selectedTabScreen(',1)[1].split('private func contextualTripScreen(',1)[0]
 assert '.id(account.iumrahID)' in tab_bar and 'actualBookingID' not in tab_bar
 assert 'case .care: tabScreen(for: .care) { CareHomeView() }' in selected
+# Membership changes must reset only Together. Care keeps one stack.
+assert 'case .together: tabScreen(for: .together) { TogetherHomeView() }.id(together.joined)' in selected
+assert 'if tab == .together {' in app and 'guard visibleTabs.contains(tab) else { return }' in app
+assert 'CareHomeView()' in read('Sources/AppShell/IumrahFamilyObserverWorkspace.swift')
 assert 'IumrahAdaptivePageView(' not in selected and '.id(id)' not in selected
 assert 'if tab == .booking || tab == .care {' in app
 assert 'Данные поездки ещё не подтверждены' not in app and 'Обновить состояние' not in app
@@ -184,6 +188,17 @@ for path in ['Sources/Views/Tabs/HotelsHomeView.swift', 'Sources/Views/Tabs/Care
     for retired in ('IumrahPrimaryTabHeader', 'IumrahPrimaryTabScrollChrome', 'IumrahDiscoveryMasthead', 'IumrahDiscoveryLayout.searchOverlap'):
         assert retired not in root_source, path
 contact = read('Sources/Views/Tabs/CareHomeView.swift')
+# Care header pills scroll to the authorized actions. Only their buttons execute.
+assert 'IumrahNativeTabPage(.support' in contact and 'header: { careActions(targets, proxy: proxy) }' in contact
+assert 'if !observer && !aiSuppressed && !showDiscoveryCareRequest' in contact
+assert 'IumrahAIEntry' not in contact and 'showIntelligence' not in contact
+assert 'IumrahAIPage(storage: storage, openTeam: { showTeam = true }, openStaffChat: staffAction)' in contact
+assert 'navigationDestination(isPresented: $showTeam) { teamPage }' in contact
+assert 'key == chatKey(for: trip)' in contact and 'dismissPilotDestinations()' in contact
+assert 'case .phone, .chat, .telegram, .consultant: anchor = .center' in contact
+assert 'channel(.phone, url: phone)' in contact and 'channel(.telegram, url: telegram)' in contact
+assert 'Button(copy.openChat)' in contact and 'openedChatBookingID = key' in contact
+assert 'showDiscoveryCareRequest = true' in contact
 assert 'IumrahHeaderPills(' in contact and 'ScrollViewReader' in contact
 assert 'proxy.scrollTo(' in contact and 'chrome.requestedChatBookingID = nil' in contact
 assert 'selection: snapshot.panel' in trips and 'header: { bookingControls(snapshot) }' in trips

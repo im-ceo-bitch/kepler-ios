@@ -21,6 +21,9 @@ struct LegacyFinalPackageView: View {
     @EnvironmentObject private var settings: AppSettingsStore
     @EnvironmentObject private var bookings: BookingStore
     @EnvironmentObject private var chrome: AppChromeStore
+    #if IUMRAH_AI_PILOT
+    @Environment(\.smartDiscussionEnabled) private var smartDiscussionEnabled
+    #endif
     @ObservedObject private var push = PushNotificationManager.shared
     @State private var isProfileSheetPresented = false
     @State private var isSubmitting = false
@@ -1390,6 +1393,15 @@ private extension LegacyFinalPackageView {
     var canSavePackage: Bool { journey.hasFinalGeneratorQuote && journey.quote?.bookingAllowed == true && publicPrice != nil && !isCalculatingPrice && !savingPackage && guestDraft == nil && priceChangeAccepted && roomsComplete && flightSelectionReady && journey.selectedHotel != nil && (!needsMadinah || journey.selectedMadinahHotel != nil) }
     var summaryActions: some View {
         VStack(spacing: 10) {
+            #if IUMRAH_AI_PILOT
+            if smartDiscussionEnabled && pendingBookingSession == nil {
+                IumrahAIConfiguratorAction {
+                    guard canSavePackage, !isSubmitting, pendingBookingSession == nil else { return nil }
+                    return SmartDiscussion.package(journey)
+                }
+                .disabled(!canSavePackage || isSubmitting)
+            }
+            #endif
             Button { requestSave(share: false) } label: { Label(savedQuoteID == journey.quote?.quoteId && savedPackage != nil ? copy("Пакет сохранён", "Package saved", "Paket saqlandi", "Пакет сақланди") : copy("Сохранить пакет", "Save package", "Paketni saqlash", "Пакетни сақлаш"), systemImage: "bookmark") }.buttonStyle(TripReviewCapsuleStyle(outline: true, fillsWidth: true)).disabled(savingPackage || isCalculatingPrice)
             Button(copy("Забронировать путешествие", "Book journey", "Safarni bron qilish", "Сафарни брон қилиш")) { handleBookTap() }.buttonStyle(TripReviewCapsuleStyle(fillsWidth: true, primary: true)).disabled(isSubmitting || isCalculatingPrice)
             Button { requestSave(share: true) } label: { Label(copy("Сохранить и поделиться", "Save and share", "Saqlash va ulashish", "Сақлаш ва улашиш"), systemImage: "square.and.arrow.up") }.buttonStyle(TripReviewCapsuleStyle(outline: true, fillsWidth: true)).disabled(savingPackage || isCalculatingPrice)

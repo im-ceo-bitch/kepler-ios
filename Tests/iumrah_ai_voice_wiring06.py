@@ -25,7 +25,7 @@ for file in strings:
     original = res / file.parent.name / file.name
     for key, text in re.findall(r'^"([^"]+)"\s*=\s*"(.+)";$',original.read_text(),re.M):
         assert key in dict(values) and (key.startswith("CFBundle") or text == dict(values)[key]), (file.name, key)
-folder = root/"Sources/Intelligence/Voice"
+folder = root/"Sources/iumrah AI/Voice"
 source = sorted(folder.glob("*.swift"))
 assert all(p.read_text().startswith("#if IUMRAH_AI_PILOT") for p in source)
 subprocess.run(["swiftc","-frontend","-parse","-D","IUMRAH_AI_PILOT","-D","DEBUG",*source],check=True)

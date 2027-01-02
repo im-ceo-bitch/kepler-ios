@@ -1,4 +1,5 @@
 import SwiftUI
+import CryptoKit
 
 struct IumrahCareRequestView: View {
     @EnvironmentObject private var settings: AppSettingsStore
@@ -52,15 +53,19 @@ struct IumrahCareRequestView: View {
                     successCard(response)
                 } else {
                     introCard
+                    #if !IUMRAH_AI_PILOT
                     IumrahPageHelpCard("care.request")
+                    #endif
                     timingCard
                     travelersCard
                     routeCard
                     priorityCard
                     comfortCard
                     servicesCard
+                    #if !IUMRAH_AI_PILOT
                     contactCard
                     notesCard
+                    #endif
                 }
             }
             .padding(.horizontal, IumrahDesign.pagePadding)
@@ -80,9 +85,13 @@ struct IumrahCareRequestView: View {
         .onAppear {
             guard !didPrefill else { return }
             didPrefill = true
+            #if !IUMRAH_AI_PILOT
             prefillContact()
+            #endif
         }
+        #if !IUMRAH_AI_PILOT
         .task { await contacts.load() }
+        #endif
         .onChange(of: exactStartDate) { _, newValue in
             if exactEndDate <= newValue {
                 exactEndDate = Calendar.current.date(byAdding: .day, value: 7, to: newValue) ?? newValue
@@ -116,6 +125,19 @@ struct IumrahCareRequestView: View {
                 .accessibilityAddTraits(.isHeader)
                 .fixedSize(horizontal: false, vertical: true)
 
+            #if IUMRAH_AI_PILOT
+            Text(IumrahNavigationCopy.text(settings.language,
+                "Можно примерить параметры поездки. При закрытии формы они исчезнут.",
+                "Explore travel preferences here. They disappear when you close the form.",
+                "Safar parametrlarini sinab ko‘ring. Shakl yopilganda ular o‘chadi.",
+                "Сафар параметрларини синаб кўринг. Шакл ёпилганда улар ўчади.",
+                "جرّب خيارات الرحلة. تختفي اختياراتك عند إغلاق النموذج.",
+                "Seyahat tercihlerini deneyin. Formu kapattığınızda seçimleriniz silinir.",
+                "Coba pilihan perjalanan. Pilihan akan hilang saat Anda menutup formulir.",
+                "Cuba pilihan perjalanan. Pilihan dipadamkan apabila borang ditutup."))
+                .font(.subheadline).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            #else
             Text(introBody)
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
@@ -130,6 +152,7 @@ struct IumrahCareRequestView: View {
             }
             .buttonStyle(IumrahPrimaryButtonStyle())
             .disabled(contacts.consultantURL == nil)
+            #endif
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .iumrahCard()
@@ -315,6 +338,18 @@ struct IumrahCareRequestView: View {
 
     @ViewBuilder
     private var submitArea: some View {
+        #if IUMRAH_AI_PILOT
+        Text(IumrahNavigationCopy.text(settings.language,
+            "В пилоте заявка остаётся черновиком. Передача консультанту отключена.",
+            "This pilot keeps a draft only. Nothing is sent to a consultant.",
+            "Sinovda ariza qoralama bo‘lib qoladi. Maslahatchiga yuborilmaydi.",
+            "Синовда ариза қоралама бўлиб қолади. Маслаҳатчига юборилмайди.",
+            "في النسخة التجريبية يبقى الطلب مسودة ولا يُرسل إلى المستشار.",
+            "Denemede istek taslak olarak kalır. Danışmana gönderilmez.",
+            "Dalam uji coba ini permintaan hanya berupa draf dan tidak dikirim ke konsultan.",
+            "Dalam percubaan ini permintaan hanya berupa draf dan tidak dihantar kepada perunding."))
+            .font(.subheadline).fixedSize(horizontal: false, vertical: true)
+        #else
         Button {
             Task { await submit() }
         } label: {
@@ -327,6 +362,7 @@ struct IumrahCareRequestView: View {
         }
         .buttonStyle(IumrahPrimaryButtonStyle())
         .disabled(isSubmitting || !isValid)
+        #endif
     }
 
     private func successCard(_ response: IumrahCarePackageRequestResponse) -> some View {
@@ -439,7 +475,7 @@ struct IumrahCareRequestView: View {
         isSubmitting = true
         defer { isSubmitting = false }
 
-        let request = IumrahCarePackageRequest(
+        var request = IumrahCarePackageRequest(
             locale: settings.language.rawValue,
             firstName: firstName.trimmingCharacters(in: .whitespacesAndNewlines),
             lastName: lastName.trimmingCharacters(in: .whitespacesAndNewlines),
@@ -471,6 +507,13 @@ struct IumrahCareRequestView: View {
         )
 
         do {
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = [.sortedKeys]
+            let payload = try encoder.encode(request)
+            let fingerprint = SHA256.hash(data: payload).map { String(format: "%02x", $0) }.joined()
+            let attempt = try await CareAttemptJournal.shared.reserve(fingerprint)
+            guard !Task.isCancelled, owner == account.bearerToken, request.accountID == account.iumrahID else { return }
+            request.clientRequestID = attempt
             let result = try await service.submit(request, accountToken: owner)
             guard !Task.isCancelled, owner == account.bearerToken else { return }
             guard result.ok, !result.requestID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
@@ -478,6 +521,7 @@ struct IumrahCareRequestView: View {
             }
             response = result
             IumrahHaptics.success()
+            try? await CareAttemptJournal.shared.acknowledge(fingerprint, id: attempt)
         } catch {
             guard !Task.isCancelled, owner == account.bearerToken else { return }
             errorMessage = localizedSubmissionError(error)

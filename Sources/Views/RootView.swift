@@ -159,7 +159,7 @@ struct RootView: View {
                   revision: (launchLink as? IumrahLaunchLink)?.id)
     }
 
-    private var configuredJourneyHost: some View {
+    var body: some View {
         togetherHost
             .modifier(FamilySharingLifecycle(mode: modes.visible, preview: adaptiveSnapshot?.presentation.isPreview == true))
             .preferredColorScheme(settings.appearance.colorScheme)
@@ -185,10 +185,6 @@ struct RootView: View {
                 bookings.clearAITrips(scope: message.object as? String)
             }
             #endif
-    }
-
-    private var launchContent: some View {
-        configuredJourneyHost
             .task(id: accountScope) {
                 let scope = accountScope
                 if familyAccess.verifiedAt != nil && !familyAccess.matchesAccount(token: scope.token, owner: scope.owner) {
@@ -222,6 +218,9 @@ struct RootView: View {
                 if launchRevision == nil { lastHandledLaunchLink = nil; handlePendingLaunchLink() }
             }
             .onChange(of: chrome.currentTab) { _, next in
+                #if IUMRAH_AI_PILOT
+                if next != .care, chrome.pendingAIConfiguratorDraft != nil { chrome.pendingAIConfiguratorDraft = nil }
+                #endif
                 if legacyDestination == nil && chrome.requestedTab == nil && visibleTabs.contains(next) { lastActualTab = next }
                 restoreTogether = false
                 if visibleTabs.contains(next) { modes.remember(next.rawValue, in: .pilgrim) }
@@ -252,10 +251,6 @@ struct RootView: View {
 
                 await bootstrapAfterOnboardingIfNeeded()
             }
-    }
-
-    private var accountContent: some View {
-        launchContent
             .onChange(of: push.deviceToken) { _, _ in
                 guard journeyBootstrapFinished else { return }
                 Task { await synchronizeNotifications() }
@@ -291,10 +286,6 @@ struct RootView: View {
                 }
                 Task { await bootstrapAfterOnboardingIfNeeded() }
             }
-    }
-
-    private var pushContent: some View {
-        accountContent
             .onChange(of: push.eventRevision) { _, _ in
                 guard hasCompletedOnboarding else { return }
                 Task {
@@ -334,10 +325,6 @@ struct RootView: View {
                 handleQuickAction(request.action)
                 quickActions.consume()
             }
-    }
-
-    var body: some View {
-        pushContent
             .confirmationDialog(
                 quickActionSupportTitle,
                 isPresented: $isSupportQuickActionDialogPresented,
@@ -405,6 +392,9 @@ struct RootView: View {
         IumrahAdaptiveLayoutHost { rootContent }
             .task(id: travelPrayerTaskID) { await synchronizeTravelPrayer() }
             .onChange(of: account.bearerToken) { _, _ in
+                #if IUMRAH_AI_PILOT
+                chrome.resetConfiguratorHandoff()
+                #endif
                 chrome.requestedContextBookingID = nil
                 legacyDestination = nil; legacyReturnTab = .home; lastActualTab = .home; chrome.currentTab = .home
             }
@@ -1007,6 +997,9 @@ struct RootView: View {
             Task { await IumrahIntelligence.shared.screenChanged(to: screen) }
         }
         .onChange(of: modes.visible, initial: true) { _, next in
+            #if IUMRAH_AI_PILOT
+            if next != .pilgrim { chrome.resetConfiguratorHandoff() }
+            #endif
             chrome.observerCommands = next == .observer ? observerChrome : nil
             guard let next else { return }
             handlePendingLaunchLink()
@@ -1020,6 +1013,9 @@ struct RootView: View {
             }
         }
         .onChange(of: account.iumrahID) { old, new in
+            #if IUMRAH_AI_PILOT
+            chrome.resetConfiguratorHandoff()
+            #endif
             if new != nil { initialLogin = false }
             // Purge private routes on identity change without changing modes.
             if old != nil && old != new {
@@ -1189,6 +1185,15 @@ struct RootView: View {
     private var adaptiveTabSelection: Binding<AppTab> {
         Binding(get: { visibleTab(chrome.currentTab) }, set: { tab in
             guard legacyDestination == nil, visibleTabs.contains(tab) else { return }
+            #if IUMRAH_AI_PILOT
+            // A normal Packages tab tap resets its board and pops Smart.
+            // Return to the exact existing stack after discussing a copy.
+            if tab == .hotels, chrome.takeSmartPackagesReturn() {
+                chrome.currentTab = tab
+                lastActualTab = tab
+                return
+            }
+            #endif
             if tab == .hotels { chrome.selectPackages() }
             chrome.currentTab = tab
             lastActualTab = tab

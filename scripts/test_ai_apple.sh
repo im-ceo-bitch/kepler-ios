@@ -97,6 +97,7 @@ if [[ "$record" == yes ]]; then
 fi
 echo "Pilot test: $method on $kind ($runtime)"
 xcodegen generate --spec project-ai-pilot.json
+python3 -B Tests/iumrah_ai_product_layout.py --pbxproj
 # Only the explicit clean CI mode can fetch missing package resolutions.
 if [[ "$mode" == disposable && "${IUMRAH_AI_RESOLVE_CLEAN:-0}" == 1 ]]; then
   xcodebuild -resolvePackageDependencies -project iumrahAIPilot.xcodeproj -scheme iumrah \

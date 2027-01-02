@@ -30,7 +30,32 @@ struct CareHomeView: View {
               bookings.aiVisibleScope05(account) != nil, bookings.aiNavigation05?.care == true else { return nil }
         return bookings.aiNavigation05?.nonce
     }
-    @State private var showIntelligence = false
+    @State private var showTeam = false
+
+    private var staffAction: (() -> Void)? {
+        guard let key = chatKey(for: trip) else { return nil }
+        return {
+            guard activeTab, !observer, !aiSuppressed, key == chatKey(for: trip) else { return }
+            inquiry = ""
+            openedChatBookingID = key
+        }
+    }
+
+    @ViewBuilder private var supportRoot: some View {
+        if !observer && !aiSuppressed {
+            let storage = IumrahAIStorage(account: account.iumrahID, session: account.bearerToken)
+            IumrahAIPage(storage: storage, openTeam: { showTeam = true }, openStaffChat: staffAction)
+                .id(storage.scope)
+                .navigationDestination(isPresented: $showTeam) { teamPage }
+        } else {
+            teamPage
+        }
+    }
+
+    private func dismissPilotDestinations() {
+        showTeam = false
+        aiCareID05 = nil
+    }
     #endif
     @State private var showDiscoveryCareRequest = false
     @State private var openedChatBookingID: String?
@@ -56,7 +81,7 @@ struct CareHomeView: View {
     }
 
     private var requestedChatRevision: Int? {
-        guard activeTab, chrome.currentTab == .care,
+        guard activeTab, !observer, chrome.currentTab == .care,
               let snapshot = bookings.journeySnapshot(accountToken: account.bearerToken), !snapshot.presentation.isPreview,
               let id = chrome.requestedChatBookingID, bookings.canUseCareChat(for: id) else { return nil }
         return chrome.chatRouteRevision
@@ -67,7 +92,7 @@ struct CareHomeView: View {
         return !bookings.canUseCareChat(for: key)
     }
 
-    var body: some View {
+    private var teamPage: some View {
         let session = trip
         let key = chatKey(for: session)
         let targets = CareTarget.anchors(hasChat: key != nil, hasTrip: session != nil,
@@ -79,11 +104,11 @@ struct CareHomeView: View {
                 VStack(alignment: .leading, spacing: IumrahFoundation.Space.section) {
                     #if IUMRAH_AI_PILOT
                     if !observer && !aiSuppressed && !showDiscoveryCareRequest {
-                        IumrahAIEntry { showIntelligence = true }
                         IumrahAITravelAdvice()
                     }
                     #endif
                     careHero(key: key)
+                        .accessibilityIdentifier("iumrah.care.team.hero")
                     if let session {
                         team(session, key: key)
                     }
@@ -107,25 +132,31 @@ struct CareHomeView: View {
                 .frame(maxWidth: .infinity)
             }
         }
+    }
+
+    var body: some View {
+        Group {
+            #if IUMRAH_AI_PILOT
+            supportRoot
+            #else
+            teamPage
+            #endif
+        }
         #if IUMRAH_AI_PILOT
         .onChange(of: aiCareRequest05, initial: true) { _, nonce in
-            guard nonce != nil, let route = bookings.takeAITripNavigation05(care: true) else { return }
-            showIntelligence = false
+            guard nonce != nil, requestedChatRevision == nil, openedChatBookingID == nil,
+                  let route = bookings.takeAITripNavigation05(care: true) else { return }
+            showTeam = route.id == nil
+            showDiscoveryCareRequest = false
             aiCareID05 = route.id
         }
         .navigationDestination(item: $aiCareID05) { id in
             AITripDetail05(id: id, care: true).id(id)
         }
-        .navigationDestination(isPresented: $showIntelligence) {
-            if !observer && !aiSuppressed {
-                let storage = IumrahAIStorage(account: account.iumrahID, session: account.bearerToken)
-                IumrahAIPage(storage: storage).id(storage.scope)
-            }
-        }
         .onChange(of: observer || aiSuppressed) { _, hide in
-            if hide { showIntelligence = false }
+            if hide { dismissPilotDestinations() }
         }
-        .onChange(of: account.bearerToken) { _, _ in showIntelligence = false }
+        .onChange(of: account.bearerToken) { _, _ in dismissPilotDestinations() }
         #endif
         .navigationDestination(isPresented: $showDiscoveryCareRequest) {
             IumrahCareRequestView().toolbar(.hidden, for: .tabBar)
@@ -137,6 +168,9 @@ struct CareHomeView: View {
         }
         .onChange(of: account.iumrahID) { _, _ in
             showDiscoveryCareRequest = false
+            #if IUMRAH_AI_PILOT
+            dismissPilotDestinations()
+            #endif
             closeChat()
         }
         .onChange(of: chatAccessRevoked) { _, revoked in
@@ -145,7 +179,9 @@ struct CareHomeView: View {
         .onChange(of: requestedChatRevision, initial: true) { _, revision in
             guard revision != nil, let id = chrome.requestedChatBookingID, bookings.canUseCareChat(for: id) else { return }
             #if IUMRAH_AI_PILOT
-            showIntelligence = false
+            dismissPilotDestinations()
+            // An explicit staff notification takes priority over an older AI shortcut.
+            _ = bookings.takeAITripNavigation05(care: true)
             #endif
             chrome.requestedChatBookingID = nil
             showDiscoveryCareRequest = false

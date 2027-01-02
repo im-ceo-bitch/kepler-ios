@@ -1,0 +1,758 @@
+Tests-FamilyLocationPublisherSmoke.py
+PASS observer publisher: consent, shared GPS, one battery read, revocation, scopes, offline recovery and accuracy changes
+PASS location consent, expiry, revision, remote stop, independent recipients, battery, throttling, outages, requests
+PASS sender copy, eight languages and three session lengths
+
+Tests-TogetherPublisherSmoke.py
+PASS TogetherPublisher consent, remote stop, audience, outages, weak GPS, precision, cancellation, scope and shutdown
+
+Tests-TogetherReliabilitySmoke.py
+PASS Family 08 cold route, token rotation, consent, throttling, interruption, late replies, logout and offline revocation
+
+Tests-iumrah_account_autofill_smoke.py
+PASS profile display name, initials and masked contacts
+PASS pull, logout and guest contact isolation including fallback WhatsApp
+
+Tests-iumrah_ai_action05.py
+PASS Gateway → Swift · 4 local suggestions · opt-in chat only · Codable round trip
+PASS rejected foreign fields, invalid IDs, kinds, versions, untyped and mixed frames
+PASS exact sequence, bounded explanation, interruption, text stays inert, ordinary hotel stream
+
+Tests-iumrah_ai_audio06.py
+PASS bounded mono PCM queue, wraparound, FIFO, overrun detection
+PASS VAD at 6 rates, 50/80 ms onset, 950 ms endpoint, 12 s silence, no late endpoint after monitor reset
+PASS playback acknowledgements before/after seal, one onset, no empty success
+PASS Swift parsing and source guards. Device audio, echo, Apple Speech and hardware timing require Apple SDK and an iPhone.
+
+Tests-iumrah_ai_catalogue04.py
+PASS catalogue • real language resolver x 8, stable order, sparse metadata, no assumed scale, bounded local media
+PASS pilot-only Swift syntax, shared detail route and authorized image path. No Apple runtime exercised.
+
+Tests-iumrah_ai_chat08.py
+PASS 25 mixed-frame rejections, control codes and unknown error redaction
+PASS current branch frozen during reply, no usable catalogue before success, stop/timeout/relaunch and confirmed empty result
+PASS private-input retry blocked and spoken context excludes unplayed Markdown, duplicate callbacks and legacy byte offsets
+PASS expired grant while deleting a streaming dialog invalidates old archive indices
+
+Tests-iumrah_ai_chat_audit.py
+PASS 02.08: codec, 200 messages + active turn, 25 cards, bookmark, draft, interrupted answer
+PASS 02.03: retain the interrupted text as an earlier variant without adding a new question
+PASS 02.01: ignore a different top row after a passive reflow
+PASS 02.01: user scrolling still updates the bookmark
+
+Tests-iumrah_ai_checkout05.py
+PASS real Swift selection → preview → explicit confirmation → same Kepler trip, exact wire and expiry, rejected 28 mutations
+
+Tests-iumrah_ai_choice_smoke.py
+PASS choice • recorded Worker receipt bound to draft, revision, offer, cents and expiry
+PASS approval • exact chat, turn, variant and receipt, stale responses ignored, session suspension
+PASS choice • double tap, timeout, same-ID retry after restore, persisted receipt and altered archive
+PASS choice • superseded turn, missing option, expiry, future renderer, conflict, wrong cents/revision/expiry
+PASS choice • background receipt updates only the originating conversation
+PASS choice • reset cancels in-flight transport, late result ignored, revoked device wiped
+
+Tests-iumrah_ai_composer_smoke.py
+PASS composer policy • 16 action combinations and 20 layout configurations
+PASS composer source checks • no UIKit runtime or device keyboard tested
+
+Tests-iumrah_ai_configurator_handoff.py
+PASS Smart reviewed copies: 8 languages × 2 sources, privacy and local intent checks, revision, scope, expiry, immutability
+
+Tests-iumrah_ai_conversation_checks.py
+PASS 246 localized rows x 8 languages, compiled Swift navigation resolver
+PASS structural checks for the five tabs, history, pilot isolation, source cards, clipboard, display pause and optional diagnostics
+
+Tests-iumrah_ai_core06.py
+PASS Voice Core source hashes, 8,500 particle records, unit vectors, 1,417 outer points and still frame
+PASS Swift package parser and Metal symbol/layout source checks, no Apple SDK runtime
+PASS shipping Swift PCM analysis, silence, stereo phase, speech bands, bad samples, sample-rate switch and bounded work
+PASS shipping Swift envelope on 30/60/120 Hz timelines, zero input, attack, decay, speaker changes, pauses and interruption
+PASS adaptive frame budget and drawable limits, no GPU or physical FPS measurement
+
+Tests-iumrah_ai_feed07.py
+PASS pilot GET, zone and identity, managed and empty response, duplicate IDs, no fallback on denial
+PASS rollback never grants live advice. 512 unique events accepted. Oversized schedule suppressed.
+PASS six booking phases, eligibility, Gregorian dates, local schedule order, terminal rows, stale and offline labels
+PASS production Swift feed and paired store, guest priority, cached reads, forced refresh, account, language, preview, credentials, expiry and revocation
+
+Tests-iumrah_ai_integration_audit.py
+PASS Swift Smart duration options, freshness, clock rollback, new revision, changed input and missing quote
+PASS static: pilot Care route without ID, staff priority, observer gating, no offline attachment read and post-await scope checks
+
+Tests-iumrah_ai_journey_display.py
+PASS 8 languages, 11 departure cities, local draft text, amenity, travel dates and price formatting
+
+Tests-iumrah_ai_knowledge07.py
+PASS 8-language routing for permits, rites and entry with exclusions for pricing, hotel, unrelated and payment requests
+PASS 8 topics × 8 languages, static sources, explicit links, no remote content, locale search and edition
+PASS 42 localized rows × 8 and pilot view parse. Web availability and Apple UI are separate checks.
+
+Tests-iumrah_ai_long_transcript.py
+PASS archive identity, anchors, drafts, damage, capacity, RTL, links, inert code, streaming replacement
+
+Tests-iumrah_ai_markdown_smoke.py
+PASS Swift Markdown structure, copy, inert content, Unicode, streaming boundaries, limits
+
+Tests-iumrah_ai_memory07.py
+PASS legacy credential, opt-in retained on history toggle, account partition, expired and mismatched grants
+PASS reset, disable unsnoozes, chat switch, delayed binding after expiry rotation, fresh pairing clears preferences
+PASS repeated failed opt-out survives reopening with a history toggle, explicit new consent restores access
+PASS denied Keychain read during opt-out, invalid old grant cannot veto new preferences
+PASS locked storage, failed write, deletion during update, idempotent forgetting, no credential resurrection by late preference writes
+
+Tests-iumrah_ai_onboarding09.py
+PASS pairing: 32 symbols, case, separators, partial input, confusables and oversized paste
+PASS 96 entry states: paired scope, keyboard, draft, prior chat, network and model availability
+PASS onboarding wiring: private code, offline guide, adaptive controls, explicit send
+
+Tests-iumrah_ai_policy07.py
+PASS one-hour dismissal, changed facts, clock rollback, resume, prefill only for new drafts, prior and partial editors
+PASS Gregorian Asia/Riyadh midnight, leap day, new year, lifecycle, schedule ordering, stale, offline, unconfirmed, cancelled and return-day eligibility
+PASS 8 booking shortcuts stay local, 8 family prompts stay editable for the model
+PASS 45 companion strings × 8 languages with actual Swift copy resolver and day labels
+PASS Swift intent routes • 64 across 8 languages, 21 ordinary cases, 10 private input cases
+
+Tests-iumrah_ai_privacy08.py
+PASS sensitive legacy question, bookmark and local title removed before persistence
+PASS 37 blocked inputs, archive filtering, rejected turn and anchor cleanup, original edit buffer retained
+PASS 25 ordinary inputs, archive filtering, rejected turn and anchor cleanup, original edit buffer retained
+
+Tests-iumrah_ai_product_layout.py
+PASS 57 old source paths covered by overlay
+PASS 59 pilot files, 57 retired paths, ordinary target isolation, unique Swift filenames
+
+Tests-iumrah_ai_recovery_audit.py
+PASS 32 concurrent reserves, reopen after lost reply, changed input, ack, stale ack, corrupt file, invalid key
+
+Tests-iumrah_ai_rich04.py
+PASS rich Worker → Swift, 28 safe fallbacks, schema compatibility, receipt-free sharing x 8 languages
+PASS 2 options / 3 sorts, dated stays, journey time, line items, whole-group and per-person totals, contextual fork
+
+Tests-iumrah_ai_routing_smoke.py
+PASS pilot routing • local transport and redirect policy only
+
+Tests-iumrah_ai_scope07.py
+PASS late task for a different day cannot clear the newer check
+PASS actual Swift sheet gates • explicit consent, a missing trip then replacement, guide isolation, stale refresh after observer switch/revocation, offline and failure
+
+Tests-iumrah_ai_store_smoke.py
+PASS reviewed Smart draft: paired scope, limits, fresh chat, late IME, undo, edits, no transport or disk writes
+PASS local title survives restore, independent of provider input
+PASS full archive preserves old chats and draft during Smart handoff
+PASS follow-up after 64 KB answer, bounded excerpts and grapheme boundaries
+PASS public catalogue follow-up retains re-sorted order across restore, no IDs
+PASS travel draft • manual without model, variants, timeout/retry, cancellation, cross-chat isolation and follow-ups
+PASS suggestions • success only, variant and archive isolation, delayed completion after stop, no automatic booking
+PASS Swift history, v1 migration, independent drafts and anchors, account isolation, cancellation, variants, local ratings, coalescing, limits, opt-out, expiry and revocation
+
+Tests-iumrah_ai_transfer_access_audit.py
+PASS transfer context: real Swift checks with synthetic stores, network state, grant, identity rollover, interrupted read, reconnect
+
+Tests-iumrah_ai_transfer_smoke.py
+PASS: 72 transfer checks
+PASS static: pilot isolation, read-only Care draft, opt-in, freshness gates, all 8 languages
+
+Tests-iumrah_ai_trip05.py
+PASS 05 Swift projection, scoped installation, restoration, coalescing, race, navigation, revocation and expiry
+
+Tests-iumrah_ai_voice08.py
+PASS concurrent PCM FIFO, 1,280,000 frames, partial reads, sticky overflow before next poll
+PASS synthesis budget, invalid rate, bytes, duration, callbacks, cancellation and end marker
+PASS multiple phrases in one delta, long UTF-8 code fence, URL, old price, inline code and split CRLF
+PASS paused transcript purge on background, denial, owner replacement, stale event and no unsolicited saves
+
+Tests-iumrah_ai_voice_companion_audit.py
+PASS 70 split speech cases, hidden URL path, crossed-out amount and retained price
+PASS 30-minute policy, accelerated wake, cancellation, scoped recheck, disabled category, hide/restore and credential migration
+
+Tests-iumrah_ai_voice_dialog06.py
+PASS sentence boundaries, decimal, markup, code fence, Arabic and UTF-8
+PASS local check has zero chat writes or network calls, provider refusal before mic, cancellation during preflight
+PASS companion voice interception stops mic before dispatch, no model turn or draft overwrite
+PASS explicit final, no double dispatch, same trip, only audible prefix in context, complete visual transcript, automatic next turn
+PASS thinking interruption, route change, stale event, offline fallback, denial, silence, model revision and dialog isolation
+
+Tests-iumrah_ai_voice_wire06.py
+PASS sensitive history blocked before chat and voice transport
+PASS expired pairing, zero/negative revision, hotel mode and manual query rejected before transport
+PASS pair/session/leave/cancel exact limits, declared oversize, missing and understated lengths, auth, MIME and silent cancellation
+PASS voice/session capability gates, auth, MIME, 512/513 bytes and provider revision
+PASS voice/turn, revisions 7 and 153, typed results, no revision or audio in JSON, no fallback on 409/503/401/429
+PASS foreign run, incomplete stream, MIME, silent-stream cancellation and explicit ordinary text route
+PASS ordinary bundle blocked before transport
+
+Tests-iumrah_ai_voice_wiring06.py
+PASS 11 localized usage descriptions, production isolation, foreground-only pilot, Swift voice syntax and explicit controls
+
+Tests-iumrah_care_directory_smoke.py
+PASS: Care anchors, Saudi service mapping, all languages, phase redaction and safe contact URLs
+
+Tests-iumrah_checkout_pricing_smoke.py
+PASS: checkout price compatibility, cent accuracy, amount conflicts and receipt gates
+
+Tests-iumrah_discovery_experience_smoke.py
+PASS: shared Discovery styles, opaque search forms and selection controls, accessible results, genuine hotel/flight selection, package and Smart gates, safe-area actions
+
+Tests-iumrah_family_care_smoke.py
+PASS: Care request schema, Unicode, anonymous reply, limits, consent defaults and eight languages
+
+Tests-iumrah_family_experience_smoke.py
+PASS: clean install, migration, introductions, tab restoration, invitations, minimal storage, reset
+PASS: launch envelopes, repeated URLs, localized destinations and invitation copy
+PASS: workspace integration, observer privacy and deferred camera access
+
+Tests-iumrah_family_grants_smoke.py
+PASS: 25 permissions, eight locales, three durations, recipient privacy and observer home presentation
+
+Tests-iumrah_family_repeat_builder_smoke.py
+PASS limit in successful page stops rate requests and preserves the original journey
+PASS isolated repeat builder with synthetic providers, fresh prices, room replacement, changed dates, child ages, blocked checkout, eight locales
+
+Tests-iumrah_family_summary_smoke.py
+PASS Family Trip Summary · 256 grants, single-member events, completed summary, 8 languages and dual clocks
+
+Tests-iumrah_guest_room_reprice_smoke.py
+PASS: 2→5→6 guests, two rooms per city, meals, unavailable category, grouped force refresh, child scope, stale revision, legacy decoding
+
+Tests-iumrah_home_direct_flights_smoke.py
+PASS: 354 distinct legs, all airports/cabins/directions, paired IDs, currency, legacy response
+
+Tests-iumrah_home_dual_selection_smoke.py
+PASS: chronological route/cabin groups and date anchors, MED/JED reversal, compatible return priority, 356 retained, CTA invalidated after date edit
+PASS: direction split, expiry, route/cabin synchronization, party preservation, incompatible legs, reverse-first, single-leg IDs, paired fare ID, idempotent hotel handoff
+
+Tests-iumrah_home_experience_v2_smoke.py
+PASS: eight-language service labels and exact 70% compact width at five viewport sizes
+PASS: layout order, original Smart animation, profile directory, footer, routes, assets, signed-out menu gates
+
+Tests-iumrah_home_shelf_size_smoke.py
+PASS geometry at six viewport widths and six simulated text scales, 8 ordered services
+PASS team directory lazy loading, recovery, 20 coalesced pulls, 20 tab returns and public scope
+PASS city and product actions, fixed-height binding and local image resources (source checks)
+
+Tests-iumrah_home_storefront_smoke.py
+PASS: Three editorial shelves
+PASS: No small planning/services grids
+PASS: Native horizontal snapping
+PASS: Single rounded split card
+PASS: Existing planners preserved
+PASS: Direct service destinations preserved
+PASS: Both hotel search routes preserved
+PASS: Live Home content retained
+PASS: Only user-driven search on Home
+PASS: Saved trips in Trips, Telegram integration in Account
+PASS: Service order and three cities
+PASS: Photos exist in original asset catalogue
+
+Tests-iumrah_home_stories_smoke.py
+PASS: 7 stories, 56 caption pairs, 72 controls, paging, 32 playback states and 5 phone layouts
+
+Tests-iumrah_interface_foundation_smoke.py
+PASS: central tokens, SF Pro, fields, opaque CTA, opaque navigation, semantic roles, existing input/actions, confirmation feedback
+
+Tests-iumrah_native_components_integration_smoke.py
+PASS: single overlay / five tabs / real saved and recent routes / auth-scoped activity / white splash / cold launch gate / local packages
+
+Tests-iumrah_native_composer_integration_smoke.py
+PASS: composer package wiring, single host, draft retention, existing API, scope checks, localized configuration
+PASS: native Care chat title, profile, edge effects and unsent draft wiring
+
+Tests-iumrah_navigation_shell_smoke.py
+PASS: five stable tabs, scoped routes, package and hotel actions, native circles, Trips shortcuts and six phase previews
+PASS: native roots and account routes, scoped services, refresh, unavailable board, current search summary, confirmed Care request
+PASS: Swift hotel and package routing, guest and selected booking preview round trips
+
+Tests-iumrah_package_catalog_smoke.py
+PASS: concurrent loads, 20 re-entries, local filters, stale response, cache reuse, offline refresh and recovery
+
+Tests-iumrah_primary_header_routes_smoke.py
+PASS: 6 native roots and 512 catalogue selections, labels, routing and haptic calls
+
+Tests-iumrah_smart_recovery_audit.py
+PASS Smart: response-specific recovery, suppress raw codes, deadline, cancellation, manual retry release
+
+Tests-iumrah_tab_header_smoke.py
+PASS: 56 header sizes, centered vector map, native title, theme isolation and no wordmark
+
+Tests-iumrah_trip_shortcuts_smoke.py
+PASS: 15 server statuses, 8 languages, 5 panel selections, one-shot links and booking isolation
+PASS static Trips integration, access gates and deferred location setup
+
+Tests-iumrah_trips_reload_smoke.py
+PASS: initial schedule read + 20 identical returns = 1 transport call
+PASS: simultaneous explicit refreshes join a single in-flight request
+PASS: transient error preserves the last schedule, revoked access purges it
+PASS: language, status, late response and booking proof isolated
+PASS: confirmed selections do not replay, changed selections and failed writes recover
+
+pilot-project-roundtrip
+PASS reproducible pilot spec and Info.plist
+
+scripts-check_client_boundary.py
+PASS • checked 687 client inputs and isolated build paths
+
+scripts-check_family_08.sh
+PASS Family 08 receipts, strict expiry, dedup, revocation journal, authenticated transport and retry
+PASS Together QR scope, five pilgrim tabs, roster, deadlines, protected requests
+PASS 24 nearby consent, radio and token checks
+PASS Together request identity, audio acknowledgement, exact sharing audience and invitation clocks
+PASS Family 08 cold route, token rotation, consent, throttling, interruption, late replies, logout and offline revocation
+PASS TogetherPublisher consent, remote stop, audience, outages, weak GPS, precision, cancellation, scope and shutdown
+PASS Locator map · 512 grants, two relatives, contact channels, pause, expiry, history gaps, fitting and panel detents
+PASS observer publisher: consent, shared GPS, one battery read, revocation, scopes, offline recovery and accuracy changes
+PASS location consent, expiry, revision, remote stop, independent recipients, battery, throttling, outages, requests
+PASS sender copy, eight languages and three session lengths
+PASS observer privacy, sender and alert entry points, background configuration and localized consent strings
+PASS: five stable tabs, scoped routes, package and hotel actions, native circles, Trips shortcuts and six phase previews
+PASS: native roots and account routes, scoped services, refresh, unavailable board, current search summary, confirmed Care request
+PASS: Swift hotel and package routing, guest and selected booking preview round trips
+PASS: 7 stories, 56 caption pairs, 72 controls, paging, 32 playback states and 5 phone layouts
+
+scripts-ci_apple_transfer_check.py
+PASS: transferred app identifiers, widget Keychain, version 2.1.0, auto signing, Team HVT4U96286
+
+scripts-ci_preflight.py
+PASS: 7 stories, 56 caption pairs, 72 controls, paging, 32 playback states and 5 phone layouts
+PASS: same list/detail offer, concurrent request coalescing, cache age, exact hotel/child scope, malformed sibling, failed refresh retention, confirmed sold-out
+PASS: 18 cache checks
+PASS: legacy decoding, filters, pagination, outage, unmapped room rates and modern response compatibility
+PASS: supplier throttle preserved
+PASS: supplier throttle preserved
+PASS: supplier throttle preserved
+PASS: supplier throttle preserved
+PASS: supplier throttle preserved
+PASS: supplier throttle preserved
+PASS: supplier throttle preserved
+PASS: unrelated supplier notes remain decodable
+PASS: non-supplier 429 unchanged
+PASS: unified HTTPS origin
+PASS: signed query preserved
+
+scripts-test_ai_journey.sh
+PASS Kepler Worker → iOS • 3 travellers, 7+2 nights, train, direct, two exact USD estimates, expiry, archive
+PASS dates, leap day, Tashkent midnight, party limits, direct constraint, budget scope, malformed offers and sequence
+PASS 8 languages, 11 departure cities, local draft text, amenity, travel dates and price formatting
+
+scripts-test_ai_pilot.sh
+PASS 59 pilot files, 57 retired paths, ordinary target isolation, unique Swift filenames
+PASS Swift wire stream, identity, sequence, truncation, UTF-8, hotel IDs and origins
+PASS: 72 transfer checks
+
+scripts-test_all_configurator_pricing.sh
+PASS: manual outbound
+PASS: manual inbound
+PASS: select hotel makkah
+PASS: select hotel madinah
+PASS: 2 adults: all rooms ready
+PASS: 4 adults: room count in both cities
+PASS: 4 adults: exact allocation
+PASS: 4 adults: complete selection makes a quote draft
+PASS: 4 adults: stale rate not treated as current
+PASS: 5 adults: room count in both cities
+PASS: 5 adults: exact allocation
+PASS: 5 adults: complete selection makes a quote draft
+PASS: 5 adults: stale rate not treated as current
+PASS: 6 adults: room count in both cities
+PASS: 6 adults: exact allocation
+
+scripts-test_api_transport.sh
+PASS: supplier throttle preserved
+PASS: supplier throttle preserved
+PASS: supplier throttle preserved
+PASS: supplier throttle preserved
+PASS: supplier throttle preserved
+PASS: supplier throttle preserved
+PASS: supplier throttle preserved
+PASS: unrelated supplier notes remain decodable
+PASS: non-supplier 429 unchanged
+PASS: unified HTTPS origin
+PASS: signed query preserved
+PASS: signed escape case and new literal plus preserved
+PASS: method and timeout preserved
+PASS: authorization forwarded to validated origin
+PASS: GET accepts JSON without content type
+
+scripts-test_booking_creation_notifications.sh
+PASS: all checkout routes, verified proof ordering, legacy attachment, safe routing, no proof in session storage (static)
+PASS: legacy envelope and two verified contact variants encoded using production model declarations
+
+scripts-test_booking_empty_splash_17.sh
+PASS: empty state skips obsolete promo modules
+PASS: new trip CTA performs existing action
+PASS: exactly one verified booking destination
+PASS: one saved journeys destination
+PASS: guest shortcuts only in header
+PASS: active trips have five inline panels
+PASS: only find and saved push separate pages
+PASS: single root handles all trip phases
+PASS: history remains out of shortcut strip
+PASS: trip and journey summary hotels open the booking
+PASS: archive contextual, never a shortcut capsule
+PASS: account no longer duplicates Trips links
+PASS: native Trips with no tab-triggered global refresh
+PASS: existing OTP access preserved
+PASS: static splash
+
+scripts-test_brand_experience_15.sh
+PASS: concurrent loads coalesced
+PASS: reopening uses cached publications
+PASS: direct route and priced published-only filtering
+PASS: outbound selection accepted
+PASS: outbound does not auto-select return
+PASS: search departure date updated
+PASS: reject early and incompatible paired return
+PASS: manual return makes pair complete
+PASS: search return date updated
+PASS: canonical IDs and local legs transferred to hotel flow
+PASS: unchanged pair does not reset hotel selections
+PASS: incompatible publication cannot replace an active return
+PASS: active return can be deselected
+PASS: paired publication can be chosen after clearing the return
+PASS: paired fare uses exact publication ID
+
+scripts-test_business_offer_adoption_v9.sh
+PASS: native offer response decoding, canonical IDs, persistence, idempotence, token and trip rejection, pending identity, account-only upgrade
+
+scripts-test_client_boundary.sh
+PASS • checked 687 client inputs and isolated build paths
+PASS • 132 API routes, client marker, signed links and redirect isolation
+
+scripts-test_client_profile_refresh.py
+PASS static Account route: no automatic profile/QR fetch, pull and ID presentation own their reads
+PASS guest makes neither profile nor public ID requests
+PASS 20 simultaneous pulls join startup, one profile GET, one registration, QR remains lazy
+PASS offline error retains the profile, retry clears it and does not register again
+PASS profile response cannot roll back a newer local edit
+PASS failed read from before an edit cannot place a stale error on the edited profile
+PASS a stale authorization failure cannot sign out the next user
+PASS 20 concurrent and 20 repeated ID reads share one signed URL
+PASS expired or future-dated ID cache entries are not reused
+PASS late and wrong-owner ID responses cannot contaminate the new cache
+PASS rotation invalidates the ID cache and logout closes access
+PASS identity change prevents reuse even if the token is unchanged
+PASS current rejection and conflicting profile identity clear the session
+
+scripts-test_client_trip_refresh.py
+PASS legacy, partial, redacted and cleared team assignments
+PASS 20 concurrent refresh callers share one account list and one detail
+PASS foreground reconciliation reads each resource once
+PASS live statuses refresh without polling completed trips
+PASS unlisted guest trip remains available without a redundant profile write
+PASS 20 simultaneous push callers register each booking once
+PASS failed account detail preserves the last valid snapshot
+PASS late responses cannot populate another account
+PASS stale response ignored during reassignment and next authorized removal applied
+
+scripts-test_family_access.sh
+PASS: typed grants, preview, deadlines, two disjoint viewers, pause, location and cost redaction
+PASS: offline revocation persisted, no cross-account retry, safe resume after relaunch
+PASS locator: late history, deadline before next poll, sender-only requests, offline stop on disk and account isolation
+PASS shared freshness, background reset, revocation and signal capabilities
+PASS independent save/repeat rights, tampering, deduplication and detached package lifetime
+PASS late export discarded after pause, revocation, scope reduction, account change and backgrounding
+PASS guest package claim retry, owner isolation, account change and guest retirement
+PASS FamilyAccess transport, privacy, expiry, installation, upgrade, retries, sender and scope races
+
+scripts-test_family_home.sh
+PASS map consent, device event source, no inference from plan, arrivals opt-in, phone validation
+
+scripts-test_family_locator.sh
+PASS Locator map · 512 grants, two relatives, contact channels, pause, expiry, history gaps, fitting and panel detents
+PASS observer publisher: consent, shared GPS, one battery read, revocation, scopes, offline recovery and accuracy changes
+PASS location consent, expiry, revision, remote stop, independent recipients, battery, throttling, outages, requests
+PASS sender copy, eight languages and three session lengths
+PASS observer privacy, sender and alert entry points, background configuration and localized consent strings
+
+scripts-test_family_repeat.sh
+PASS repeat: sanitized snapshot, new party, dates, airport, services, quote identity, exact pairs and alternatives
+PASS repeat: sanitized snapshot, new party, dates, airport, services, quote identity, exact pairs and alternatives
+PASS repeat: sanitized snapshot, new party, dates, airport, services, quote identity, exact pairs and alternatives
+PASS repeat: sanitized snapshot, new party, dates, airport, services, quote identity, exact pairs and alternatives
+
+scripts-test_family_together.sh
+PASS Family 08 receipts, strict expiry, dedup, revocation journal, authenticated transport and retry
+PASS Together QR scope, five pilgrim tabs, roster, deadlines, protected requests
+
+scripts-test_final_package_mixed_booking_v11.sh
+PASS: reproduce original mixed display records rejected by generic gate
+PASS: server-confirmed mixed journey with distinct Saudi airports is bookable
+PASS: reverse supplier order
+PASS: missing quote rejected
+PASS: non-bookable quote rejected
+PASS: non-server quote rejected
+PASS: missing proof rejected
+PASS: blank proof rejected
+PASS: missing return rejected
+PASS: mixed exception restricted to local journey
+PASS: mixed exception restricted to round trip
+PASS: different selected flight rejected
+PASS: incompatible return airport rejected
+PASS: wrong supplier label rejected
+PASS: different provider identity rejected
+
+scripts-test_flight_browse_compile_12.sh
+PASS: flight browse model semantic compilation (mocked UI/network dependencies)
+
+scripts-test_guest_care.sh
+PASS: Guest checking availability
+PASS: Guest new booking
+PASS: Guest paid
+PASS: Guest in trip
+PASS: No proof no chat
+PASS: Whitespace proof rejected
+PASS: Same owner uses unified chat
+PASS: Restored account booking
+PASS: Unrelated signed-in account uses guest proof
+PASS: Unrelated account cannot open booking without proof
+PASS: Unknown owner does not use account route
+PASS: Completed booking closed
+PASS: Cancelled booking closed
+PASS: Deleted booking closed
+PASS: Invalid account sentinel rejected
+
+scripts-test_home_profile_19.py
+PASS: Home follows agreed order
+PASS: Search and selected flights persist
+PASS: Manual return retains direction
+PASS: Smart flow accessible
+PASS: Included services open existing details
+PASS: Published offers only in Packages
+PASS: Home no background endless polling
+PASS: Account is grouped without duplicates
+PASS: Lookup and saved belong to the single Trips root
+PASS: Favorite hotels retained in Hotels, family in Account
+PASS: Identity and Wallet available
+PASS: Sign out and delete use common centered label
+PASS: Recent history controls retained
+PASS: Profile free of advertising
+
+scripts-test_hotel_cards.py
+PASS native controls and horizontal collage source contracts
+PASS existing favorites persist, empty selection skips the catalog, 20 reads request only the one saved rate once
+PASS resized and empty photo variants excluded from collage
+
+scripts-test_hotels_v4_stability.py
+PASS Claude V3 localized confirmed sold-out message kept
+PASS Claude V3 rate counter kept
+PASS Claude V3 small loader kept
+PASS Unverified ratings hidden
+PASS Dates / guests in scope key
+PASS Star / unrated grouping preserved
+PASS No background-rate-dependent sorting
+PASS Catalog deduplicated at cached and live paths
+PASS Safe dictionary merge, no duplicate-ID trap
+PASS Metadata refresh preserves existing card order
+PASS Each completed rate publishes independently and refills a bounded slot
+PASS Rate limit still short-circuits supplier fallback
+PASS Canceled searches have retryable state
+PASS Photos publish only once per appearance
+PASS Photos throttle reattempts
+
+scripts-test_iumrah_image_coordinator.sh
+PASS: deduplication (30 callers), concurrency cap (20 unique URLs), partial cancellation, all-cancel retry
+
+scripts-test_iumrah_performance.sh
+PASS: snapshot memoization, invalidation, 2000 repeated timezone conversions, actual/estimated arrivals
+
+scripts-test_iumrah_performance_v3.sh
+PASS: 15 adaptive-profile and image-budget checks
+PASS: 12 actual Hotel First grouping, index, estimate and quote contract checks
+
+scripts-test_iumrah_performance_v4.sh
+PASS: snapshot memoization, invalidation, 2000 repeated timezone conversions, actual/estimated arrivals
+PASS: deduplication (30 callers), concurrency cap (20 unique URLs), partial cancellation, all-cancel retry
+PASS: 18 cache checks
+PASS: 15 adaptive-profile and image-budget checks
+PASS: 12 actual Hotel First grouping, index, estimate and quote contract checks
+
+scripts-test_nuitee_daily_cache.sh
+PASS: 18 cache checks
+
+scripts-test_nuitee_page_compatibility.sh
+PASS: legacy decoding, filters, pagination, outage, unmapped room rates and modern response compatibility
+
+scripts-test_nuitee_rate_snapshot.sh
+PASS: same list/detail offer, concurrent request coalescing, cache age, exact hotel/child scope, malformed sibling, failed refresh retention, confirmed sold-out
+
+scripts-test_official_configurator_repricing.sh
+PASS: room count threshold 1–5 / 6–9
+PASS: auto-added room removed when party decreases
+PASS: manual extra room retained
+PASS: children do not trigger adult room threshold
+PASS: 2 → 4 upgrades capacity
+PASS: 6 fits existing Carnival
+PASS: Yukon → Carnival at 7
+PASS: no invented capacity
+PASS: same room name survives provider ID rotation
+PASS: original category preferred to cheaper replacement
+PASS: compatible real alternative
+PASS: alternative not silently applied outside review
+PASS: reject wrong board/refund/currency and invalid price
+PASS: guide matching aliases and no partial names
+PASS: both transfer routes lead to guide stage
+
+scripts-test_seamless_booking.sh
+PASS: Canonical ID with leading zeros
+PASS: Different owners never match
+PASS: Missing IDs never match
+PASS: Zero IDs never match
+PASS: Invalid IDs never match
+PASS: Email normalized
+PASS: Different email rejected
+PASS: Phone normalized
+PASS: Different phone rejected
+PASS: Unknown channel rejected
+PASS: Missing contact rejected
+PASS: Channel cannot substitute identity
+PASS: shared checkout, verified ownership, no signup cards, guarded recovery (static integration checks)
+
+scripts-test_shared_quote_contract_05.sh
+PASS: verified quote reconciles to the cent
+PASS: reject mismatched final total
+PASS: reject corrupted pricing field 82.4
+PASS: reject corrupted pricing field 333.08
+PASS: reject corrupted pricing field 473.72
+PASS: reject corrupted pricing field ziyarat_madinah
+PASS: reject corrupted pricing field 0.09
+PASS: single-flight pricing requests
+PASS: stale local results guarded
+PASS: stale catalog results guarded
+PASS: no 15-second quote deadline
+PASS: optional calendar cannot discard valid price
+PASS: shared review refuses booking without breakdown
+PASS: missing breakdown can be refreshed
+PASS: manual exposes quote failure
+
+scripts-test_smart_package_editing.sh
+PASS: flight editor returns to Smart
+PASS: Smart keeps guest composition in flight search
+PASS: hotel editor targets only chosen city and filters by star selection
+PASS: hotel editor preserves child ages
+PASS: hotel confirmation returns to Smart
+PASS: isolated edit journey
+PASS: new price before replacing result
+PASS: old rooms refreshed on changed dates
+PASS: transfer photos and capacity
+PASS: passport-only booking views
+PASS: passport upload verifies identity and response
+PASS: passport progress uses uploads
+PASS: Smart orbit does not collapse on ready
+PASS: booking blocked while reprice pending
+
+scripts-test_smart_review_stability.sh
+PASS: review navigation uses validated retained journey
+PASS: review gets all explicit environment stores
+PASS: one compact hotel card per city
+PASS: hotel card shows verified full city total
+PASS: Smart preview refreshes after sealed quote
+PASS: adult-only minimum, no silent additional rooms
+PASS: readiness guards matching room dates and party
+PASS: review lazy sections and runtime metadata isolation
+PASS: Smart and shared flight card agree on departure airport timezone
+PASS: malformed mixed provider identity cannot cause index trap
+PASS: Jeddah departure is 14:40 local
+PASS: Tashkent device zone must not replace Jeddah time
+PASS: local date rollover
+PASS: valid star rating unchanged
+PASS: invalid supplier star rating cannot trap
+
+scripts-test_together_nearby.sh
+PASS 24 nearby consent, radio and token checks
+
+scripts-test_trip_summary_design_13.sh
+PASS: approved order and eight compact component rows
+PASS: all five room-meal amounts combined
+PASS: flight legs combined
+PASS: both ziyarat programs combined
+PASS: grouping preserves every cent
+PASS: screenshot total reconciles
+PASS: VIP grouped, Haramain remains separate
+PASS: unknown services are not discarded
+PASS: flat price rows without disclosure
+PASS: both fees and rounding stay visible
+PASS: summary card presents dates, accessible stay metrics and prices
+PASS: chart separated from price list
+PASS: one compact booking bar and actual action
+PASS: save and share connected to actual server function
+PASS: flight, hotel and vehicle edit sessions retained
+
+swift-algorithm
+PASS Swift stable IDs, deduplication, grouping and metadata order
+
+swift-reading
+PASS metrics arithmetic on fixed inputs only
+PASS reading policy, restoration, keyboard, explicit follow and 12000 detached reflows
+
+swiftpm-NativeComposerKit
+Test Suite 'All tests' started at 2027-01-02 15:44:42.810
+Test Suite 'debug.xctest' started at 2027-01-02 15:44:42.811
+Test Suite 'MotionTests' started at 2027-01-02 15:44:42.811
+Test Suite 'MotionTests' passed at 2027-01-02 15:44:42.816
+	 Executed 17 tests, with 0 failures (0 unexpected) in 0.004 (0.004) seconds
+Test Suite 'debug.xctest' passed at 2027-01-02 15:44:42.816
+	 Executed 17 tests, with 0 failures (0 unexpected) in 0.004 (0.004) seconds
+Test Suite 'All tests' passed at 2027-01-02 15:44:42.816
+	 Executed 17 tests, with 0 failures (0 unexpected) in 0.004 (0.004) seconds
+
+swiftpm-NativeSplashKit
+Test Suite 'All tests' started at 2027-01-02 15:45:03.954
+Test Suite 'debug.xctest' started at 2027-01-02 15:45:03.960
+Test Suite 'HeaderDockTimingTests' started at 2027-01-02 15:45:03.960
+Test Suite 'HeaderDockTimingTests' passed at 2027-01-02 15:45:03.973
+	 Executed 9 tests, with 0 failures (0 unexpected) in 0.012 (0.012) seconds
+Test Suite 'SplashTimingTests' started at 2027-01-02 15:45:03.973
+Test Suite 'SplashTimingTests' passed at 2027-01-02 15:45:03.977
+	 Executed 7 tests, with 0 failures (0 unexpected) in 0.004 (0.004) seconds
+Test Suite 'debug.xctest' passed at 2027-01-02 15:45:03.977
+	 Executed 16 tests, with 0 failures (0 unexpected) in 0.016 (0.016) seconds
+Test Suite 'All tests' passed at 2027-01-02 15:45:03.977
+	 Executed 16 tests, with 0 failures (0 unexpected) in 0.016 (0.016) seconds
+
+swiftpm-NavigationOverlayKit
+Test Suite 'All tests' started at 2027-01-02 15:45:26.178
+Test Suite 'debug.xctest' started at 2027-01-02 15:45:26.180
+Test Suite 'MotionTests' started at 2027-01-02 15:45:26.180
+Test Suite 'MotionTests' passed at 2027-01-02 15:45:26.198
+	 Executed 16 tests, with 0 failures (0 unexpected) in 0.017 (0.017) seconds
+Test Suite 'debug.xctest' passed at 2027-01-02 15:45:26.198
+	 Executed 16 tests, with 0 failures (0 unexpected) in 0.017 (0.017) seconds
+Test Suite 'All tests' passed at 2027-01-02 15:45:26.198
+	 Executed 16 tests, with 0 failures (0 unexpected) in 0.017 (0.017) seconds
+
+workerd-checkout05
+PASS real Swift selection → preview → explicit confirmation → same Kepler trip, exact wire and expiry, rejected 28 mutations
+
+workerd-choice_smoke
+PASS choice • recorded Worker receipt bound to draft, revision, offer, cents and expiry
+PASS approval • exact chat, turn, variant and receipt, stale responses ignored, session suspension
+PASS choice • double tap, timeout, same-ID retry after restore, persisted receipt and altered archive
+PASS choice • superseded turn, missing option, expiry, future renderer, conflict, wrong cents/revision/expiry
+PASS choice • background receipt updates only the originating conversation
+PASS choice • reset cancels in-flight transport, late result ignored, revoked device wiped
+
+workerd-feed07
+PASS pilot GET, zone and identity, managed and empty response, duplicate IDs, no fallback on denial
+PASS rollback never grants live advice. 512 unique events accepted. Oversized schedule suppressed.
+PASS six booking phases, eligibility, Gregorian dates, local schedule order, terminal rows, stale and offline labels
+PASS production Swift feed and paired store, guest priority, cached reads, forced refresh, account, language, preview, credentials, expiry and revocation
+PASS local workerd guest agenda and verified reservation decoded in the feed test
+
+workerd-kepler_stream
+PASS Kepler Wasm → Swift flight, trip and agenda fields → 30-minute overlap, planned pickup only
+
+workerd-rich04
+PASS rich Worker → Swift, 28 safe fallbacks, schema compatibility, receipt-free sharing x 8 languages
+PASS 2 options / 3 sorts, dated stays, journey time, line items, whole-group and per-person totals, contextual fork
+
+workerd-trip05
+PASS 05 captured gateway body decoded through RemoteBooking and ClientTripSnapshot
+PASS 05 Swift projection, scoped installation, restoration, coalescing, race, navigation, revocation and expiry
+
+workerd-voice_wire06
+PASS sensitive history blocked before chat and voice transport
+PASS expired pairing, zero/negative revision, hotel mode and manual query rejected before transport
+PASS pair/session/leave/cancel exact limits, declared oversize, missing and understated lengths, auth, MIME and silent cancellation
+PASS voice/session capability gates, auth, MIME, 512/513 bytes and provider revision
+PASS voice/turn, revisions 7 and 153, typed results, no revision or audio in JSON, no fallback on 409/503/401/429
+PASS foreign run, incomplete stream, MIME, silent-stream cancellation and explicit ordinary text route
+PASS ordinary bundle blocked before transport

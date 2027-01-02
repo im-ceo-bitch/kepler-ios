@@ -4,7 +4,7 @@ import json, sys, tempfile, subprocess
 from pathlib import Path
 import iumrah_ai_trip05 as trip
 src = trip.SOURCE
-chat = src / "Intelligence/Chat"
+chat = src / "iumrah AI/Chat"
 fixture = Path(sys.argv[1]) if len(sys.argv)>1 else Path(__file__).parent/'Checkout05'
 test = r"""
 import Foundation
@@ -81,6 +81,6 @@ with tempfile.TemporaryDirectory() as folder:
     (temp/'main.swift').write_text(test)
     files = [chat / ('IumrahAI'+f+'.swift') for f in ['Journey','Protocol','Checkout']]
     subprocess.run(['swiftc','-swift-version','5','-D','IUMRAH_AI_PILOT',*trip.CORE,
-        *files,src/'Intelligence/Catalog/IumrahAIHotel.swift',trip.TRIP,
+        *files,src/'iumrah AI/Catalog/IumrahAIHotel.swift',trip.TRIP,
         temp/'Models.swift', temp/'main.swift','-o',temp/'check'],check=True)
     subprocess.run([temp/'check',fixture],check=True)

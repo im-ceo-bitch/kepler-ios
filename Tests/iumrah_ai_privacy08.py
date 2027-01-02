@@ -2,7 +2,7 @@
 import subprocess,tempfile
 from pathlib import Path
 tests=Path(__file__).resolve().parent
-ai=tests.parent/"Sources/Intelligence"
+ai=tests.parent/"Sources/iumrah AI"
 chat=ai/"Chat"
 policy=(ai/"Companion/CompanionPolicy07.swift").read_text()
 privacy=policy[policy.index('enum CompanionPrivacy08'):policy.index('/// These intents')]
@@ -25,6 +25,14 @@ probe=r'''
         history.dialogs[0].readingID="second"
         history.dialogs.append(AIDialog())
         history.dialogs[1].draft="Моя поездка"
+        var legacy = AIHistory()
+        legacy.dialogs[0].customTitle="OTP 123456"
+        legacy.dialogs[0].turns=[good, AIAnswer(id:"old",question:"OTP 123456",city:nil)]
+        legacy.dialogs[0].readingID="old"
+        let clean=scrubDrafts(legacy)
+        precondition(clean.dialogs[0].customTitle == nil && clean.dialogs[0].turns == [good])
+        precondition(clean.dialogs[0].readingID == nil)
+        print("PASS sensitive legacy question, bookmark and local title removed before persistence")
         for key in ["blocked","ordinary"] {
             let inputs=cases[key]!
             for (i,value) in inputs.enumerated() {

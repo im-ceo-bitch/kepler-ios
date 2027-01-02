@@ -5,7 +5,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 
-intelligence = Path(__file__).resolve().parents[1] / "Sources" / "Intelligence"
+intelligence = Path(__file__).resolve().parents[1] / "Sources" / "iumrah AI"
 chat = intelligence / "Chat"
 store = (chat / "IumrahAIStore.swift").read_text()
 values, marker, _ = store.partition("@MainActor\nfinal class IumrahAIStore:")

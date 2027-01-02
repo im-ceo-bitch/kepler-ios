@@ -55,5 +55,5 @@ with tempfile.TemporaryDirectory() as tmp:
     f.write_text(code)
     subprocess.run(['swiftc','-D','IUMRAH_AI_PILOT','-parse-as-library',
         str(sources/'Core/IumrahJourneyState.swift'),str(sources/'Core/IumrahFlightIntelligencePolicy.swift'),
-        str(sources/'Intelligence/Travel/IumrahAITransferPolicy.swift'),str(f),'-o',str(f.with_suffix(''))],check=True)
+        str(sources/'iumrah AI/Travel/IumrahAITransferPolicy.swift'),str(f),'-o',str(f.with_suffix(''))],check=True)
     subprocess.run([str(f.with_suffix('')),sys.argv[1]],check=True)

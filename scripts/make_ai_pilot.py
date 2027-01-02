@@ -32,6 +32,10 @@ spec['packages']['IumrahVoiceCore'] = {'path': 'Packages/IumrahVoiceCore'}
 app['dependencies'].insert(0, {'package':'IumrahVoiceCore'})
 for source in app['sources']:
     path = Path(source['path'])
+    if path == Path('Sources'):
+        # Only the pilot compiles the product. Do not re-enable old overlay paths.
+        for rule in ('iumrah AI', 'iumrah AI/**/*.swift'):
+            source['excludes'].remove(rule)
     if path.parent == Path('Resources') and path.suffix == '.lproj':
         localized = path.parent / 'VoicePilot' / path.name
         if not (root/localized/'InfoPlist.strings').is_file():

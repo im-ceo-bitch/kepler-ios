@@ -41,6 +41,9 @@
         {
           "path": "Sources",
           "excludes": [
+            "Intelligence",
+            "Intelligence/**/*.swift",
+            "iumrah AI/README.md",
             "Core/Components/IumrahDataSphereShaders.metal"
           ]
         },

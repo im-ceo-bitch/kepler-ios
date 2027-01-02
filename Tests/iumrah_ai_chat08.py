@@ -4,7 +4,7 @@ from tempfile import TemporaryDirectory
 import subprocess
 
 tests = Path(__file__).resolve().parent
-src = tests.parent / "Sources/Intelligence"
+src = tests.parent / "Sources/iumrah AI"
 chat = src / "Chat"
 storage = (tests / "iumrah_ai_store_smoke.py").read_text().split("support=r'''", 1)[1].split("actor IumrahAIConnection {", 1)[0]
 store = (chat / "IumrahAIStore.swift").read_text()

@@ -7,7 +7,7 @@ import sys
 import tempfile
 root=Path(__file__).resolve().parents[1]
 src=root/'Sources'
-chat=src/'Intelligence/Chat'
+chat=src/'iumrah AI/Chat'
 capture=Path(sys.argv[1]) if len(sys.argv)>1 else root/'Tests/iumrah_ai_rich.ndjson'
 frames=[json.loads(line) for line in capture.read_text().splitlines()]
 assert [x["type"] for x in frames]==["start","search","travel","delta","done"]
@@ -110,5 +110,5 @@ with tempfile.TemporaryDirectory() as folder:
     (t/'main.swift').write_text(head+test)
     subprocess.run(['swiftc','-swift-version','5','-warnings-as-errors','-D','IUMRAH_AI_PILOT',
                     chat/'IumrahAIJourney.swift',chat/'IumrahAIProtocol.swift',chat/'IumrahAICopy.swift',
-                    src/'Intelligence/Catalog/IumrahAIHotel.swift',t/'main.swift','-o',t/'probe'],check=True)
+                    src/'iumrah AI/Catalog/IumrahAIHotel.swift',t/'main.swift','-o',t/'probe'],check=True)
     subprocess.run([t/'probe'],cwd=t,check=True)

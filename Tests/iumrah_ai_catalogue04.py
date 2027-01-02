@@ -7,7 +7,7 @@ import subprocess
 
 root = Path(__file__).resolve().parents[1]
 sources = root / 'Sources'
-catalogue = sources / 'Intelligence/Catalog'
+catalogue = sources / 'iumrah AI/Catalog'
 settings = (sources/'AppShell/AppSettingsStore.swift').read_text()
 languages = settings.split('enum Language: String, CaseIterable, Identifiable {')[1].split('        var id:')[0]
 locales = settings.split('        var localeIdentifier: String {')[1].split('\n    }')[0]

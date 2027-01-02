@@ -1,5 +1,5 @@
 #if IUMRAH_AI_PILOT
-// swiftc -D IUMRAH_AI_PILOT -parse-as-library Sources/Core/IumrahJourneyState.swift Sources/Core/IumrahFlightIntelligencePolicy.swift Sources/Intelligence/Travel/IumrahAITransferPolicy.swift Sources/Intelligence/Travel/IumrahAIPilotAccess.swift Tests/IumrahAITransferPolicySmoke.swift -o /tmp/iumrah-transfer && /tmp/iumrah-transfer
+// swiftc -D IUMRAH_AI_PILOT -parse-as-library Sources/Core/IumrahJourneyState.swift Sources/Core/IumrahFlightIntelligencePolicy.swift "Sources/iumrah AI"/Travel/IumrahAITransferPolicy.swift "Sources/iumrah AI"/Travel/IumrahAIPilotAccess.swift Tests/IumrahAITransferPolicySmoke.swift -o /tmp/iumrah-transfer && /tmp/iumrah-transfer
 import Foundation
 
 @main struct IumrahAITransferPolicySmoke {

@@ -7,7 +7,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 
 src = Path(__file__).resolve().parents[1] / "Sources"
-guide = src / "Intelligence/Companion"
+guide = src / "iumrah AI/Companion"
 model = guide / "Knowledge07Contents.swift"
 screen = guide / "Knowledge07View.swift"
 topics = guide / "Knowledge07Topic.swift"
@@ -27,9 +27,9 @@ assert ".searchable(" in view and ".isAccessibilitySize" in view and ".rightToLe
 targets = re.findall(r'(?<=https://)[^"]+',production)
 assert sorted(targets)==sorted(["umrah.nusuk.sa/Journey", "www.nusuk.sa/service/umrah-permit/",
                       "www.nusuk.sa/en/service/umrah-permit/", "visa.visitsaudi.com/"])
-for file in ("Core/IumrahJourneyState.swift", "Intelligence/Travel/AITripSurface05.swift",
+for file in ("Core/IumrahJourneyState.swift", "iumrah AI/Travel/AITripSurface05.swift",
              "Views/Wallet/IumrahTravelWalletView.swift", "Views/Package/FinalPackageView.swift",
-             "Models/BookingModels.swift","Intelligence/Travel/IumrahAITransferPolicy.swift","Views/Chat/BookingChatView.swift"):
+             "Models/BookingModels.swift","iumrah AI/Travel/IumrahAITransferPolicy.swift","Views/Chat/BookingChatView.swift"):
     assert (src/file).is_file() and file in production
 rows = re.findall(r'var (\w+): String \{\s+t\((.*?)\)\s*\}',production,re.S)
 assert len(rows)>=42 and len({key for key, content in rows})==len(rows)

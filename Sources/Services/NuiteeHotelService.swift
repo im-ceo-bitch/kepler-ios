@@ -32,12 +32,13 @@ struct NuiteeHotelService {
     }
 
     func cachedHotels(city: String, checkin: Date, checkout: Date, adults: Int, catalogOnly: Bool = false, allowStaleCatalogue: Bool = false) async -> NuiteeHotelListEnvelope? {
-        await NuiteeDailyHotelCache.shared.read(key: listKey(city: city, checkin: checkin, checkout: checkout, adults: adults, catalogOnly: catalogOnly), allowStaleCatalogue: allowStaleCatalogue)
+        let page = await NuiteeDailyHotelCache.shared.read(key: listKey(city: city, checkin: checkin, checkout: checkout, adults: adults, catalogOnly: catalogOnly), allowStaleCatalogue: allowStaleCatalogue)
+        return page?.rateError == nil ? page : nil
     }
 
     func hotels(city: String, checkin: Date, checkout: Date, adults: Int, catalogOnly: Bool = false, forceRefresh: Bool = false, smartTimeout: Bool = false) async throws -> NuiteeHotelListEnvelope {
         let key = listKey(city: city, checkin: checkin, checkout: checkout, adults: adults, catalogOnly: catalogOnly)
-        if !forceRefresh, let cached = await NuiteeDailyHotelCache.shared.read(key: key) { return cached }
+        if !forceRefresh, let cached = await NuiteeDailyHotelCache.shared.read(key: key), cached.rateError == nil { return cached }
         let response: NuiteeHotelListEnvelope = try await APIClient.hotelEngine.get("/api/package/nuitee/hotels", query: [
             URLQueryItem(name: "city", value: city),
             URLQueryItem(name: "checkin", value: Self.dateText(checkin)),
@@ -47,7 +48,7 @@ struct NuiteeHotelService {
          ], timeoutInterval: catalogOnly ? 25 : 55)
         // Cache successful responses while preserving upstream staleness flags.
         // Provider failures are never saved as successful results.
-        if response.ok && !response.hotelCatalogStale && (catalogOnly || response.rateError == nil) {
+        if response.ok && !response.hotelCatalogStale && response.rateError == nil {
             await NuiteeDailyHotelCache.shared.write(response, key: key)
         }
         return response
@@ -103,6 +104,7 @@ struct NuiteeHotelService {
             URLQueryItem(name: "children", value: childrenAges.map(String.init).joined(separator: ",")),
             URLQueryItem(name: "pageSize", value: String(max(1, hotelIDs.count))), URLQueryItem(name: "ratesOnly", value: "1")
         ], timeoutInterval: 120)
+        if response.rateError == "NUITEE_RATE_LIMIT" { throw APIError.server(429, "NUITEE_RATE_LIMIT") }
         guard response.ok else { throw APIError.invalidResponse }
         return response
     }
@@ -115,7 +117,7 @@ struct NuiteeHotelService {
     static func isRateLimited(_ error: Error) -> Bool {
         switch error {
         case APIError.status(let code): return code == 429
-        case APIError.server(let code, _): return code == 429
+        case APIError.server(let code, let detail): return code == 429 || detail == "NUITEE_RATE_LIMIT"
         default: return false
         }
     }

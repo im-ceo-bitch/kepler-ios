@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
-chat=Sources/Intelligence/Chat
+chat="Sources/iumrah AI"/Chat
 swiftc --version
 sh scripts/test_ai_pilot.sh
 bash scripts/test_ai_journey.sh
@@ -28,7 +28,7 @@ python3 -B Tests/iumrah_ai_scope07.py
 python3 -B Tests/iumrah_ai_privacy08.py
 python3 -B Tests/iumrah_ai_chat08.py
 python3 -B Tests/iumrah_ai_voice08.py
-swiftc -frontend -parse -D IUMRAH_AI_PILOT -D DEBUG Sources/Intelligence/Companion/*.swift
+swiftc -frontend -parse -D IUMRAH_AI_PILOT -D DEBUG "Sources/iumrah AI"/Companion/*.swift
 swiftc -frontend -parse -D IUMRAH_AI_PILOT -D DEBUG "$chat"/*.swift
 swiftc -frontend -parse PilotUITests/*.swift
 bash -n scripts/test_ai_apple.sh

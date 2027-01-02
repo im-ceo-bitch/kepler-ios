@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Автономная проверка URL, разрешения и потока голосового режима в Swift под Linux.
+"""Автономная проверка сессии, разрешения и потока голосового режима в Swift под Linux.
 
 Запуск из корня клиента через python3 -B Tests/iumrah_ai_voice_wire06.py.
 Исполняется настоящий IumrahAIConnection в двух временных пакетах. Сетевых
@@ -20,7 +20,7 @@ if not sys.platform.startswith("linux"):
     sys.exit(0)
 
 tests = Path(__file__).resolve().parent
-src = trip.SOURCE / "Intelligence"
+src = trip.SOURCE / "iumrah AI"
 chat = src / "Chat"
 capture = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else tests / "iumrah_ai_rich.ndjson"
 shim = r'''
@@ -31,6 +31,9 @@ import FoundationNetworking
 final class ProbeTask: @unchecked Sendable {
     private let lock = NSLock()
     private var stopped = false
+    private var observed = 0
+    var count: Int { lock.lock(); defer { lock.unlock() }; return observed }
+    func recordByte() { lock.lock(); observed += 1; lock.unlock() }
     var cancelled: Bool { lock.lock(); defer { lock.unlock() }; return stopped }
     func cancel() { lock.lock(); stopped = true; lock.unlock() }
 }
@@ -50,6 +53,7 @@ struct ProbeBytes: AsyncSequence {
                 throw CancellationError()
             }
             guard index < bytes.data.count else { return nil }
+            bytes.task.recordByte()
             defer { index += 1 }
             return bytes.data[index]
         }
@@ -60,12 +64,14 @@ struct ProbeBytes: AsyncSequence {
 @MainActor enum Wire {
     static var sample: (String, Int, String, String, Int?, Bool)?
     static var calls = 0
+    static var declared: Int?
     static var task: ProbeTask?
     static var frames = [AIWireEvent]()
     static func prepare(_ path: String, _ data: String, _ revision: Int? = nil, status: Int = 200,
-                        type: String = "application/json", wait: Bool = false) {
+                        type: String = "application/json", wait: Bool = false, length: Int? = nil) {
         precondition(sample == nil && task?.cancelled != false)
         sample = (path, status, type, data, revision, wait)
+        declared = length
         frames.removeAll()
     }
     static func response(_ request: URLRequest) throws -> (ProbeBytes, URLResponse) {
@@ -76,11 +82,18 @@ struct ProbeBytes: AsyncSequence {
         calls += 1
         precondition(request.url?.absoluteString == "https://ai-pilot.iumrah.app/v1/" + path)
         precondition(request.httpMethod == "POST")
-        precondition(request.value(forHTTPHeaderField: "Authorization") == "Bearer " + String(repeating:"z",count:43))
+        let auth = path == "pair" ? nil : "Bearer " + String(repeating:"z",count:43)
+        precondition(request.value(forHTTPHeaderField: "Authorization") == auth)
         precondition(request.value(forHTTPHeaderField: "Content-Type") == "application/json")
         precondition(request.value(forHTTPHeaderField: "X-Iumrah-Voice-Revision") == revision.map(String.init))
         let payload = try JSONSerialization.jsonObject(with: request.httpBody!) as! [String:Any]
-        if path == "voice/session" {
+        if path == "pair" {
+            precondition(payload as? [String:String] == ["code":"123456"] && request.timeoutInterval == 15)
+        } else if path == "session" || path == "leave" {
+            precondition(payload.isEmpty && request.timeoutInterval == (path == "session" ? 8 : 12))
+        } else if path == "cancel" {
+            precondition(payload as? [String:String] == ["runId":VoiceWire.runID] && request.timeoutInterval == 5)
+        } else if path == "voice/session" {
             precondition(payload.count == 1 && payload["v"] as? Int == 1 && request.timeoutInterval == 8)
         } else {
             precondition(Set(payload.keys) == ["v","locale","messages","runId","mode","travel"])
@@ -92,8 +105,9 @@ struct ProbeBytes: AsyncSequence {
         }
         let probe = ProbeTask()
         task = probe
-        let response = HTTPURLResponse(url:request.url!, statusCode:code, httpVersion:"HTTP/1.1",
-                                       headerFields:["Content-Type":mime + "; charset=utf-8"])!
+        var headers = ["Content-Type":mime + "; charset=utf-8"]
+        if let declared { headers["Content-Length"] = String(declared) }
+        let response = HTTPURLResponse(url:request.url!, statusCode:code, httpVersion:"HTTP/1.1", headerFields:headers)!
         return (ProbeBytes(data: Data(body.utf8), task:probe, wait:wait), response)
     }
 }
@@ -112,6 +126,53 @@ import Foundation
     static let connection = IumrahAIConnection.shared
     static let grant = AIGrant(token: String(repeating:"z",count:43), expiresAt:Int(Date().timeIntervalSince1970)+300)
     static let nd = "application/x-ndjson"
+    static let runID = UUID().uuidString
+    static func sessionRequest(_ path: String) async throws {
+        switch path {
+        case "pair":
+            let paired = try await connection.pair(code:"123456")
+            precondition(paired.token == grant.token && paired.expiresAt == grant.expiresAt)
+        case "session":
+            let ready = try await connection.status(grant)
+            precondition(ready)
+        case "leave": await connection.end(grant)
+        case "cancel": await connection.end(grant,run:runID)
+        default: fatalError()
+        }
+    }
+    static func sessionLimits() async throws {
+        let pairing = String(decoding:try JSONEncoder().encode(grant),as:UTF8.self)
+        for (path,json,limit) in [("pair",pairing,1023), ("session",#"{"modelReady":true}"#,255),
+                                  ("leave",#"{"ok":true}"#,255), ("cancel",#"{"ok":true}"#,255)] {
+            let exact = json + String(repeating:" ",count:limit-json.utf8.count)
+            Wire.prepare(path,exact,length:limit)
+            try await sessionRequest(path)
+            precondition(Wire.task?.cancelled == true && Wire.task?.count == limit)
+            for length in [limit+1, nil, 1] as [Int?] {
+                Wire.prepare(path,exact + String(repeating:" ",count:4096),length:length)
+                if path == "leave" || path == "cancel" { try await sessionRequest(path) }
+                else { await error("unavailable") { try await sessionRequest(path) } }
+                let expected = length == limit+1 ? 0 : limit+1
+                precondition(Wire.sample == nil && Wire.task?.cancelled == true && Wire.task?.count == expected)
+            }
+            if path == "pair" || path == "session" {
+                Wire.prepare(path,json,status:401)
+                await error(path == "pair" ? "invalid_code" : "unpaired") { try await sessionRequest(path) }
+                precondition(Wire.task?.cancelled == true && Wire.task?.count == 0)
+                Wire.prepare(path,json,type:"text/plain")
+                await error("unavailable") { try await sessionRequest(path) }
+                precondition(Wire.task?.cancelled == true && Wire.task?.count == 0)
+            }
+        }
+        Wire.prepare("session","",wait:true)
+        let waiting = Task { try await sessionRequest("session") }
+        while Wire.sample != nil { await Task.yield() }
+        waiting.cancel()
+        do { try await waiting.value; fatalError("Требовалась отмена") }
+        catch is CancellationError {}
+        precondition(Wire.task?.cancelled == true)
+        print("PASS pair/session/leave/cancel exact limits, declared oversize, missing and understated lengths, auth, MIME and silent cancellation")
+    }
     static func error(_ expected: String, _ action: () async throws -> Void) async {
         do { try await action(); fatalError("Ожидался отказ " + expected) }
         catch let e as AIFailure { precondition(e.code == expected, "Ожидалось " + expected + ", получено " + e.code) }
@@ -135,12 +196,22 @@ import Foundation
         let (rich,rid) = try fixture(CommandLine.arguments[1])
         let (action,aid) = try fixture(CommandLine.arguments[2])
         if CommandLine.arguments.count == 4 {
+            for path in ["pair","session"] { await error("unavailable") { try await sessionRequest(path) } }
+            for path in ["leave","cancel"] { try await sessionRequest(path) }
             await error("unavailable") { _ = try await connection.voiceAccess(grant) }
             await error("unavailable") { try await run(turn(7,rid)) }
             precondition(Wire.calls == 0)
             print("PASS ordinary bundle blocked before transport")
             return
         }
+        for revision in [nil, 7] as [Int?] {
+            let sensitive = AITurnRequest(runId:rid, locale:"ru", mode:"chat", city:nil,
+                messages:[.init(role:"user",text:"OTP: 123456"), .init(role:"assistant",text:"OK"),
+                          .init(role:"user",text:"Продолжите")], voiceRevision:revision)
+            await error("private_input") { try await run(sensitive) }
+        }
+        precondition(Wire.calls == 0)
+        print("PASS sensitive history blocked before chat and voice transport")
         let dead = AIGrant(token:grant.token, expiresAt:0)
         await error("unpaired") { _ = try await connection.voiceAccess(dead) }
         await error("unpaired") { try await run(turn(7,rid),access:dead) }
@@ -153,6 +224,7 @@ import Foundation
         await error("invalid") { try await run(form) }
         precondition(Wire.calls == 0)
         print("PASS expired pairing, zero/negative revision, hotel mode and manual query rejected before transport")
+        try await sessionLimits()
 
         let good = #"{"v":1,"transport":"device-text-v1","realtime":false,"revision":7,"reason":null}"#
         func changed(_ key:String,_ value:String)->String { good.replacingOccurrences(of:key,with:value) }
@@ -220,8 +292,10 @@ import Foundation
 with tempfile.TemporaryDirectory() as folder:
     tmp = Path(folder)
     code = (chat / "IumrahAIConnection.swift").read_text()
-    # Оба вызова в этой проверке должны работать только через bytes(for:).
-    assert "session.data(" not in code.split("func voiceAccess", 1)[1]
+    # Все вызовы в этой проверке должны работать только через bytes(for:).
+    assert "session.data(" not in code
+    policy = (src/"Companion/CompanionPolicy07.swift").read_text()
+    (tmp / "Privacy.swift").write_text("import Foundation\n" + policy[policy.index("enum CompanionPrivacy08"):policy.index("/// These intents")])
     (tmp / "Connection.swift").write_text("import FoundationNetworking\n" + code)
     (tmp / "Shim.swift").write_text(shim)
     (tmp / "Models.swift").write_text(trip.models())

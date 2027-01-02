@@ -12,7 +12,7 @@ import time
 from datetime import datetime, timezone
 
 SOURCE = Path(__file__).resolve().parents[1] / "Sources"
-TRIP = SOURCE / "Intelligence/Travel/AITripRecord05.swift"
+TRIP = SOURCE / "iumrah AI/Travel/AITripRecord05.swift"
 CORE = [SOURCE / "Core" / (n + ".swift") for n in ("IumrahJourneyState", "IumrahFlightIntelligencePolicy")]
 
 
@@ -260,7 +260,7 @@ def main():
         (work / "Store.swift").write_text(store())
         (work / "Exercise.swift").write_text(MAIN)
         binary = work / "trip"
-        paths = [SOURCE / "Intelligence" / name for name in
+        paths = [SOURCE / "iumrah AI" / name for name in
                  ("Chat/IumrahAIJourney.swift", "Chat/IumrahAIProtocol.swift", "Catalog/IumrahAIHotel.swift")]
         subprocess.run(["swiftc", "-D", "IUMRAH_AI_PILOT", *CORE, *paths, TRIP, *work.glob("*.swift"),
                         "-o", binary], check=True)

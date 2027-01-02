@@ -104,6 +104,13 @@ final class JourneyStore: ObservableObject {
     private var quoteTaskKey: String?
     private var completedQuoteKey: String?
     private var completedQuoteAt: Date?
+    var hasFreshLocalQuote: Bool {
+        guard usesLocalJourney, let completedQuoteAt,
+              completedQuoteKey == "local|" + localBookingInputKey + "|" + String(packageQuoteRevision),
+              hasFinalGeneratorQuote, quote?.tripSummary != nil, quote?.bookingAllowed == true else { return false }
+        let age = Date().timeIntervalSince(completedQuoteAt)
+        return age >= 0 && age < 300
+    }
     private var quoteRequestGeneration = UUID()
     private var hotelPricePrefetchTask: Task<Void, Never>?
     private var hotelPricePrefetchGeneration = UUID()

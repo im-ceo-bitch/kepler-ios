@@ -4,7 +4,7 @@ import json, re, subprocess, tempfile
 
 root = Path(__file__).resolve().parents[1]
 source = root/'Sources'
-folder = source/'Intelligence/Chat'
+folder = source/'iumrah AI/Chat'
 chat = {f.stem:f.read_text() for f in folder.glob('*.swift')}
 for key, content in chat.items():
     assert content.startswith("#if IUMRAH_AI_PILOT") and content.strip().endswith("#endif"), key
@@ -36,16 +36,20 @@ archive = chat['IumrahAIArchive']
 agent=(source/'Views/RootView.swift').read_text()
 support=(source/'Views/Tabs/CareHomeView.swift').read_text()
 assert '[.home, .hotels, .booking, .care, .account]' in (source/'Core/IumrahAdaptivePageModel.swift').read_text()
-assert 'IumrahAIEntry { showIntelligence = true }' in support
-assert 'IumrahAIPage(storage: storage).id(storage.scope)' in support
+assert 'IumrahAIEntry' not in support and 'showIntelligence' not in support
+assert 'IumrahAIPage(storage: storage, openTeam: { showTeam = true }, openStaffChat: staffAction)' in support
+assert 'navigationDestination(isPresented: $showTeam) { teamPage }' in support
+assert 'key == chatKey(for: trip)' in support and 'dismissPilotDestinations()' in support
+assert '.id(storage.scope)' in support and 'if !observer && !aiSuppressed {' in support
+assert all(f'iumrah.ai.{item}' in page for item in ['team', 'staff', 'options'])
 assert 'IumrahAIStore.suspendSession()' in agent and 'IumrahAIStore.backgroundSession()' in agent
 assert 'IumrahAIStore.session(storage:' in page and '.id(store.dialog.id)' in page
 assert 'store.setDraft($0, in: chatID)' in scroll and 'store.draft(in: chatID)' in scroll
 assert '.onChange(of: visible)' in scroll and 'driver.start()' in scroll
 assert 'let shown = paused?.id' in scroll and 'paused = nil' in scroll
 assert '.localOnly: true' in msg and '.expirationDate:' in msg
-assert 'turn.hotels' in msg and 'IumrahAIHotelDeck(hotels: hotels, copy: copy)' in msg
-assert 'IumrahAIHotelCard(hotel: hotel)' in ''.join(p.read_text() for p in (source/'Intelligence/Catalog').glob('*.swift'))
+assert 'turn.hotels' in msg and 'IumrahAIHotelDeck(hotels: hotels, copy: copy,' in msg
+assert 'IumrahAIHotelCard(hotel: hotel)' in ''.join(p.read_text() for p in (source/'iumrah AI/Catalog').glob('*.swift'))
 assert '.accessibilityIdentifier("iumrah.ai.history.item."' in archive
 spec=json.loads((root/'project-ai-pilot.json').read_text())['targets']['iumrah']
 assert 'IUMRAH_AI_PILOT' in spec['settings']['base']['SWIFT_ACTIVE_COMPILATION_CONDITIONS']

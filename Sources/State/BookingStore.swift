@@ -610,9 +610,41 @@ final class BookingStore: ObservableObject {
             notificationIntent: notificationIntent,
             nuiteeRooms: nuiteeRooms
         )
-        let response = try await bookingService.createBooking(payload)
-        guard let token = response.accessToken?.trimmingCharacters(in: .whitespacesAndNewlines), !token.isEmpty else {
-            throw APIError.missingBookingToken
+        let attempt = notificationIntent.map { GuestBookingAttempt($0) }
+        if let attempt {
+            try await GuestBookingGuard.shared.begin(attempt)
+            guard generation == bookingScopeGeneration, !Task.isCancelled else {
+                await GuestBookingGuard.shared.finish(attempt, resolved: true)
+                throw CancellationError()
+            }
+        }
+        let response: BookingCreateResponse
+        let token: String
+        do {
+            response = try await bookingService.createBooking(payload)
+            guard let key = response.accessToken?.trimmingCharacters(in: .whitespacesAndNewlines), !key.isEmpty else {
+                throw APIError.missingBookingToken
+            }
+            guard !response.booking.id.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                  response.trip.map({ $0.bookingID == response.booking.id }) ?? true else { throw APIError.invalidResponse }
+            token = key
+            guard generation == bookingScopeGeneration else { throw CancellationError() }
+        } catch {
+            if let attempt {
+                let rejected = GuestBookingGuard.definitelyRejected(error)
+                await GuestBookingGuard.shared.finish(attempt, resolved: rejected)
+                if !rejected, generation == bookingScopeGeneration { throw attempt }
+            }
+            throw error
+        }
+        // Keep the marker through synchronization. If the app exits before
+        // returning the canonical session, a later attempt still sees it.
+        var returnedSession = false
+        defer {
+            if let attempt {
+                let resolved = returnedSession
+                Task { await GuestBookingGuard.shared.finish(attempt, resolved: resolved) }
+            }
         }
         let serverProfile = response.booking.pilgrimProfile ?? pilgrimProfile
         var session = StoredBookingSession(
@@ -731,6 +763,7 @@ final class BookingStore: ObservableObject {
             }
         }
         guard generation == bookingScopeGeneration else { throw CancellationError() }
+        returnedSession = true
         return session
     }
 
@@ -1667,13 +1700,12 @@ final class BookingStore: ObservableObject {
         let generation = chatAuthGeneration
         let pathHash = SHA256.hash(data: Data(path.utf8)).map { String(format: "%02x", $0) }.joined()
         let url = chatCacheDirectory.appendingPathComponent(key + "-" + pathHash + ".media")
-        if let data = try? Data(contentsOf: url), !data.isEmpty { return data }
+        // An old local file is not evidence of current authorization. The
+        // mobile endpoint checks membership and tombstones on every read.
+        try? FileManager.default.removeItem(at: url)
         let data = try await chatService.loadAttachment(path: path, headers: headers)
+        try Task.checkCancellation()
         guard generation == chatAuthGeneration, careHeaders(for: bookingID) == headers else { throw CancellationError() }
-        if data.count <= 5_000_000 {
-            try? FileManager.default.createDirectory(at: chatCacheDirectory, withIntermediateDirectories: true)
-            try? data.write(to: url, options: [.atomic, .completeFileProtection])
-        }
         return data
     }
 

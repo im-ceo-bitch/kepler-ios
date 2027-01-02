@@ -5,7 +5,7 @@ import subprocess
 
 root = Path(__file__).resolve().parents[1]
 src = root / "Sources"
-chat = src / "Intelligence/Chat"
+chat = src / "iumrah AI/Chat"
 text = (src / "AppShell/AppSettingsStore.swift").read_text()
 languages = text.split('enum Language: String, CaseIterable, Identifiable {')[1].split('    var id:')[0]
 locales = text.split('        var localeIdentifier: String {')[1].split('\n    }')[0]
@@ -45,5 +45,5 @@ with TemporaryDirectory() as tmp:
     app = Path(tmp)/'format'
     subprocess.run(['swiftc', '-D', 'IUMRAH_AI_PILOT', '-warnings-as-errors',
         chat/'IumrahAIJourney.swift', chat/'IumrahAIProtocol.swift', chat/'IumrahAICopy.swift',
-        src/'Intelligence/Catalog/IumrahAIHotel.swift', main, '-o', app], check=True)
+        src/'iumrah AI/Catalog/IumrahAIHotel.swift', main, '-o', app], check=True)
     subprocess.run([app], check=True)

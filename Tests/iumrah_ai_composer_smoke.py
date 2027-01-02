@@ -4,7 +4,7 @@ import subprocess
 import tempfile
 
 root = Path(__file__).resolve().parents[1]
-folder = root / "Sources/Intelligence/Chat"
+folder = root / "Sources/iumrah AI/Chat"
 suite = sorted(folder.glob("IumrahAIComposer*.swift"))
 assert suite
 for path in suite:

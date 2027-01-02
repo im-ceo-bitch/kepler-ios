@@ -41,9 +41,8 @@ final class IumrahAIPilotUITests: XCTestCase {
         let support = bar.buttons.matching(NSPredicate(format:"label IN %@", (expectedTab.map { [$0] } ?? supports) as NSArray)).firstMatch
         XCTAssertTrue(support.waitForExistence(timeout: 15), "Missing translated support tab")
         if !support.isSelected { support.tap() }
-        let open = node(app, "iumrah.ai.open")
-        XCTAssertTrue(open.waitForExistence(timeout: 15), "AI entry missing from Support")
-        open.tap()
+        XCTAssertTrue(awaitVisible(node(app, "iumrah.ai.team")), "Team must be accessible without pairing")
+        XCTAssertFalse(node(app, "iumrah.ai.open").exists, "No intermediary AI entry card")
         XCTAssertTrue(app.navigationBars["iumrah AI"].waitForExistence(timeout: 15))
     }
 
@@ -119,8 +118,11 @@ final class IumrahAIPilotUITests: XCTestCase {
         back(app)
         XCTAssertTrue(node(app, "iumrah.ai.code").waitForExistence(timeout: 10))
         XCTAssertFalse(node(app, "iumrah.ai.message").exists)
+        node(app, "iumrah.ai.team").tap()
+        XCTAssertTrue(node(app, "iumrah.care.team.hero").waitForExistence(timeout: 10))
         back(app)
-        XCTAssertTrue(awaitVisible(node(app, "iumrah.ai.open")))
+        XCTAssertTrue(awaitVisible(node(app, "iumrah.ai.team")))
+        XCTAssertTrue(node(app, "iumrah.ai.code").waitForExistence(timeout: 10))
     }
 
     @MainActor
@@ -135,6 +137,7 @@ final class IumrahAIPilotUITests: XCTestCase {
     @MainActor
     private func openHistory(_ app: XCUIApplication) -> XCUIElementQuery {
         let history = node(app, "iumrah.ai.history")
+        if !history.exists { node(app, "iumrah.ai.options").tap() }
         XCTAssertTrue(awaitVisible(history))
         history.tap()
         XCTAssertTrue(awaitVisible(node(app, "iumrah.ai.history.done")))
@@ -148,9 +151,13 @@ final class IumrahAIPilotUITests: XCTestCase {
     private func checkEmpty(_ app: XCUIApplication) {
         let editor = node(app, "iumrah.ai.message")
         XCTAssertTrue(awaitVisible(editor), "Pair this pilot installation manually before testing")
+        node(app, "iumrah.ai.options").tap()
         let create = node(app, "iumrah.ai.new")
         XCTAssertTrue(create.waitForExistence(timeout: 8))
         XCTAssertFalse(create.isEnabled, "Use an empty dialogue without a draft")
+        // Tap outside the menu, clear of the transcript's actions.
+        app.tabBars.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.5)).tap()
+        XCTAssertTrue(awaitVisible(node(app, "iumrah.ai.options")))
         XCTAssertTrue((editor.value as? String ?? "").isEmpty)
         XCTAssertTrue(node(app, "iumrah.ai.catalogue.Madinah").waitForExistence(timeout: 10))
         for prefix in ["iumrah.ai.catalogResult.", "iumrahAI.hotel.", "iumrah.ai.answer.", "iumrah.ai.partial."] {
@@ -253,7 +260,9 @@ final class IumrahAIPilotUITests: XCTestCase {
             RunLoop.current.run(until: Date().addingTimeInterval(0.1))
         }
         XCTAssertGreaterThan(editor.frame.height, initialHeight, "Return must add a second visible line")
+        node(app, "iumrah.ai.options").tap()
         let create = node(app, "iumrah.ai.new")
+        XCTAssertTrue(awaitVisible(create))
         XCTAssertTrue(create.isEnabled)
         create.tap()
         checkEmpty(app)

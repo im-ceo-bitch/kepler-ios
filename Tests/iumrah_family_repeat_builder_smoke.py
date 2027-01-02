@@ -96,10 +96,13 @@ struct FlightDiscoveryOffer: Codable, Hashable {
                 offer(trip.returnOriginCode,trip.originCode,FamilyRepeatDraft.add(Self.shift ? 1 : 0,to:trip.returnDate)))
     }
 }
-struct NuiteeHotelListEnvelope { let ok:Bool; let hotels:[NuiteeHotel] }
+struct NuiteeHotelListEnvelope { var rateError:String?=nil; let ok:Bool; let hotels:[NuiteeHotel] }
 @MainActor struct NuiteeHotelService {
     static var unavailable=false, wrongAge=false
-    static func isRateLimited(_ error:Error) -> Bool {false}
+    static var limited=false
+    static func isRateLimited(_ error:Error) -> Bool {
+        if case APIError.server(429,_) = error { return true }; return false
+    }
     static func dateText(_ d:Date) -> String { IumrahDiscoveryPolicy.dayKey(d,timeZone:.current) }
     func hotels(city:String,checkin:Date,checkout:Date,adults:Int,catalogOnly:Bool,forceRefresh:Bool) async throws -> NuiteeHotelListEnvelope {
         precondition(catalogOnly && forceRefresh)
@@ -109,9 +112,9 @@ struct NuiteeHotelListEnvelope { let ok:Bool; let hotels:[NuiteeHotel] }
         })
     }
     struct PriceRow { let id:String; let minimumRate:NuiteeHotelMinimumRate?; let rateStatus:String? }
-    func pricePage(city:String,checkin:Date,checkout:Date,adults:Int,hotelIDs:[String],childrenAges:[Int]) async throws -> (hotels:[PriceRow],rateError:String?) { ([],nil) }
+    func pricePage(city:String,checkin:Date,checkout:Date,adults:Int,hotelIDs:[String],childrenAges:[Int]) async throws -> (hotels:[PriceRow],rateError:String?) { ([],Self.limited ? "NUITEE_RATE_LIMIT" : nil) }
     func rates(hotelID:String,checkin:Date,checkout:Date,adults:Int,childrenAges:[Int],smartTimeout:Bool,forceRefresh:Bool) async throws -> NuiteeRatesEnvelope {
-        precondition(forceRefresh)
+        precondition(forceRefresh && !Self.limited)
         let rate=NuiteeRoomRate(offerId:"new-"+hotelID,roomId:"new-room",roomName:"Double",mealPlan:"Room only",price:200,currency:"USD",
             refundable:false,cancellationTag:"",cancellationDescription:"",cancellationDeadlines:[],chargeOnArrival:[])
         return .init(ok:true,sandbox:false,checkin:Self.dateText(checkin),checkout:Self.dateText(checkout),adults:adults,
@@ -178,6 +181,11 @@ struct Quote {
         do { _=try await FamilyRepeatBuilder.build(draft,from:tpl,excluding:[:]) {_ in}; fatalError() }
         catch FamilyRepeatFailure.hotel(_) {}
         NuiteeHotelService.wrongAge=false
+        NuiteeHotelService.limited=true
+        do { _=try await FamilyRepeatBuilder.build(draft,from:tpl,excluding:[:]) {_ in}; fatalError() }
+        catch FamilyRepeatFailure.network {}
+        NuiteeHotelService.limited=false
+        print("PASS limit in successful page stops rate requests and preserves the original journey")
         CuratedFlightRecommendationService.shift=true
         do { _=try await FamilyRepeatBuilder.build(draft,from:tpl,excluding:[:]) {_ in}; fatalError() }
         catch FamilyRepeatFailure.noFlights(_) {}

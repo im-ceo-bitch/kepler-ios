@@ -5,7 +5,7 @@ import sys
 from tempfile import TemporaryDirectory
 
 tests = Path(__file__).resolve().parent
-src = tests.parent / 'Sources/Intelligence'
+src = tests.parent / 'Sources/iumrah AI'
 capture = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else tests / 'action-wire.ndjson'
 driver = r'''
 import Foundation

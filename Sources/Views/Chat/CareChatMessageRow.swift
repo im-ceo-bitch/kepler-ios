@@ -241,23 +241,38 @@ private struct AuthenticatedCareChatImage: View {
     let path: String
     let bookingID: String
 
+    @EnvironmentObject private var settings: AppSettingsStore
+    @Environment(\.scenePhase) private var phase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var image: UIImage?
     @State private var showViewer = false
+    @State private var failed = false
+    @State private var opening = false
+    @State private var refresh = 0
+
+    private struct Load: Hashable {
+        let path, booking: String
+        let refresh: Int
+        let active: Bool
+    }
 
     var body: some View {
         Button {
-            guard image != nil else { return }
-            showViewer = true
+            opening = image != nil
+            failed = false
+            refresh &+= 1
         } label: {
             Group {
                 if let image {
-                    Image(uiImage: image)
-                        .resizable()
-                        .scaledToFit()
+                    Image(uiImage: image).resizable().scaledToFit()
+                        .overlay { if opening { ProgressView().padding().background(.regularMaterial, in: Circle()) } }
                 } else {
                     ZStack {
                         Color.black.opacity(0.055)
-                        ProgressView()
+                        if failed {
+                            Label(L10n.text("chat_retry", settings.language), systemImage: "arrow.clockwise")
+                                .font(.callout.weight(.medium))
+                        } else { ProgressView() }
                     }
                     .frame(width: 226, height: 156)
                 }
@@ -265,12 +280,29 @@ private struct AuthenticatedCareChatImage: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .task(id: path) {
-            guard image == nil,
-                  let data = try? await bookings.chatAttachmentData(path: path, bookingID: bookingID),
-                  let loaded = UIImage(data: data) else { return }
-            withAnimation(.easeInOut(duration: 0.20)) {
-                image = loaded
+        .disabled(opening || (!failed && image == nil) || phase != .active)
+        .task(id: Load(path: path, booking: bookingID, refresh: refresh, active: phase == .active)) {
+            guard phase == .active else {
+                showViewer = false
+                image = nil
+                opening = false
+                return
+            }
+            let requestedViewer = opening
+            if !requestedViewer { image = nil }
+            failed = false
+            do {
+                let data = try await bookings.chatAttachmentData(path: path, bookingID: bookingID)
+                try Task.checkCancellation()
+                guard let loaded = UIImage(data: data) else { throw APIError.invalidResponse }
+                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.20)) { image = loaded }
+                opening = false
+                if requestedViewer { showViewer = true }
+            } catch {
+                guard !Task.isCancelled else { return }
+                image = nil
+                opening = false
+                failed = true
             }
         }
         .fullScreenCover(isPresented: $showViewer) {

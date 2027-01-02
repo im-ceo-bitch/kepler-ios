@@ -4,7 +4,7 @@ import subprocess
 import tempfile
 
 tests = Path(__file__).resolve().parent
-chat = tests.parent / "Sources" / "Intelligence" / "Chat"
+chat = tests.parent / "Sources" / "iumrah AI" / "Chat"
 parser = chat / "IumrahAIMarkdownDocument.swift"
 view = chat / "IumrahAIMarkdown.swift"
 smoke = tests / "IumrahAIMarkdownSmoke.swift"

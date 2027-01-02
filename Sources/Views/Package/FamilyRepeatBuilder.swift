@@ -66,7 +66,7 @@ enum FamilyRepeatBuilder {
                 }
             } catch {
                 try Task.checkCancellation()
-                if error.localizedDescription == "SMART_HOTEL_NETWORK_UNAVAILABLE" { throw FamilyRepeatFailure.network }
+                if error.localizedDescription == "SMART_HOTEL_NETWORK_UNAVAILABLE" || NuiteeHotelService.isRateLimited(error) { throw FamilyRepeatFailure.network }
                 throw FamilyRepeatFailure.hotel(city)
             }
         }

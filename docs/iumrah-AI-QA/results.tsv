@@ -1,0 +1,134 @@
+suite	status	exit	seconds	command
+Tests-FamilyLocationPublisherSmoke.py	PASS	0	22.2	python3 -B Tests/FamilyLocationPublisherSmoke.py
+Tests-TogetherPublisherSmoke.py	PASS	0	11.8	python3 -B Tests/TogetherPublisherSmoke.py
+Tests-TogetherReliabilitySmoke.py	PASS	0	8.4	python3 -B Tests/TogetherReliabilitySmoke.py
+Tests-iumrah_account_autofill_smoke.py	PASS	0	2.3	python3 -B Tests/iumrah_account_autofill_smoke.py
+Tests-iumrah_ai_action05.py	PASS	0	7.4	python3 -B Tests/iumrah_ai_action05.py
+Tests-iumrah_ai_audio06.py	PASS	0	3.8	python3 -B Tests/iumrah_ai_audio06.py
+Tests-iumrah_ai_catalogue04.py	PASS	0	3.6	python3 -B Tests/iumrah_ai_catalogue04.py
+Tests-iumrah_ai_chat08.py	PASS	0	19.3	python3 -B Tests/iumrah_ai_chat08.py
+Tests-iumrah_ai_chat_audit.py	PASS	0	12.9	python3 -B Tests/iumrah_ai_chat_audit.py
+Tests-iumrah_ai_checkout05.py	PASS	0	19.7	python3 -B Tests/iumrah_ai_checkout05.py
+Tests-iumrah_ai_choice_smoke.py	PASS	0	20.1	python3 -B Tests/iumrah_ai_choice_smoke.py
+Tests-iumrah_ai_composer_smoke.py	PASS	0	2.4	python3 -B Tests/iumrah_ai_composer_smoke.py
+Tests-iumrah_ai_configurator_handoff.py	PASS	0	9.2	python3 -B Tests/iumrah_ai_configurator_handoff.py
+Tests-iumrah_ai_conversation_checks.py	PASS	0	3.3	python3 -B Tests/iumrah_ai_conversation_checks.py
+Tests-iumrah_ai_core06.py	PASS	0	5.2	python3 -B Tests/iumrah_ai_core06.py
+Tests-iumrah_ai_feed07.py	PASS	0	37.2	python3 -B Tests/iumrah_ai_feed07.py
+Tests-iumrah_ai_integration_audit.py	PASS	0	1.7	python3 -B Tests/iumrah_ai_integration_audit.py ../backend
+Tests-iumrah_ai_journey_display.py	PASS	0	11.7	python3 -B Tests/iumrah_ai_journey_display.py
+Tests-iumrah_ai_knowledge07.py	PASS	0	6.3	python3 -B Tests/iumrah_ai_knowledge07.py
+Tests-iumrah_ai_long_transcript.py	PASS	0	67.4	python3 -B Tests/iumrah_ai_long_transcript.py
+Tests-iumrah_ai_markdown_smoke.py	PASS	0	15.0	python3 -B Tests/iumrah_ai_markdown_smoke.py
+Tests-iumrah_ai_memory07.py	PASS	0	5.4	python3 -B Tests/iumrah_ai_memory07.py
+Tests-iumrah_ai_onboarding09.py	PASS	0	2.5	python3 -B Tests/iumrah_ai_onboarding09.py
+Tests-iumrah_ai_policy07.py	PASS	0	17.1	python3 -B Tests/iumrah_ai_policy07.py
+Tests-iumrah_ai_privacy08.py	PASS	0	12.9	python3 -B Tests/iumrah_ai_privacy08.py
+Tests-iumrah_ai_product_layout.py	PASS	0	0.3	python3 -B Tests/iumrah_ai_product_layout.py ../../base/kepler-ios-main
+Tests-iumrah_ai_recovery_audit.py	PASS	0	2.4	python3 -B Tests/iumrah_ai_recovery_audit.py
+Tests-iumrah_ai_rich04.py	PASS	0	16.5	python3 -B Tests/iumrah_ai_rich04.py
+Tests-iumrah_ai_routing_smoke.py	PASS	0	15.8	python3 -B Tests/iumrah_ai_routing_smoke.py
+Tests-iumrah_ai_scope07.py	PASS	0	4.9	python3 -B Tests/iumrah_ai_scope07.py
+Tests-iumrah_ai_snapshots04.py	PASS	0	0.1	python3 -B Tests/iumrah_ai_snapshots04.py stage $TEMP/stage
+Tests-iumrah_ai_store_smoke.py	PASS	0	55.1	python3 -B Tests/iumrah_ai_store_smoke.py
+Tests-iumrah_ai_transfer_access_audit.py	PASS	0	10.8	python3 -B Tests/iumrah_ai_transfer_access_audit.py
+Tests-iumrah_ai_transfer_smoke.py	PASS	0	10.2	python3 -B Tests/iumrah_ai_transfer_smoke.py
+Tests-iumrah_ai_trip05.py	PASS	0	23.1	python3 -B Tests/iumrah_ai_trip05.py
+Tests-iumrah_ai_voice08.py	PASS	0	16.2	python3 -B Tests/iumrah_ai_voice08.py
+Tests-iumrah_ai_voice_companion_audit.py	PASS	0	6.2	python3 -B Tests/iumrah_ai_voice_companion_audit.py
+Tests-iumrah_ai_voice_dialog06.py	PASS	0	25.5	python3 -B Tests/iumrah_ai_voice_dialog06.py
+Tests-iumrah_ai_voice_wire06.py	PASS	0	20.8	python3 -B Tests/iumrah_ai_voice_wire06.py
+Tests-iumrah_ai_voice_wiring06.py	PASS	0	0.5	python3 -B Tests/iumrah_ai_voice_wiring06.py
+Tests-iumrah_care_directory_smoke.py	PASS	0	20.3	python3 -B Tests/iumrah_care_directory_smoke.py
+Tests-iumrah_checkout_pricing_smoke.py	PASS	0	7.1	python3 -B Tests/iumrah_checkout_pricing_smoke.py
+Tests-iumrah_discovery_experience_smoke.py	PASS	0	0.1	python3 -B Tests/iumrah_discovery_experience_smoke.py
+Tests-iumrah_family_care_smoke.py	PASS	0	12.5	python3 -B Tests/iumrah_family_care_smoke.py
+Tests-iumrah_family_experience_smoke.py	PASS	0	18.0	python3 -B Tests/iumrah_family_experience_smoke.py
+Tests-iumrah_family_grants_smoke.py	PASS	0	30.2	python3 -B Tests/iumrah_family_grants_smoke.py
+Tests-iumrah_family_repeat_builder_smoke.py	PASS	0	21.1	python3 -B Tests/iumrah_family_repeat_builder_smoke.py
+Tests-iumrah_family_summary_smoke.py	PASS	0	35.8	python3 -B Tests/iumrah_family_summary_smoke.py
+Tests-iumrah_guest_attempt_audit.py	PASS	0	6.7	python3 -B Tests/iumrah_guest_attempt_audit.py
+Tests-iumrah_guest_room_reprice_smoke.py	PASS	0	11.2	python3 -B Tests/iumrah_guest_room_reprice_smoke.py
+Tests-iumrah_home_direct_flights_smoke.py	PASS	0	3.7	python3 -B Tests/iumrah_home_direct_flights_smoke.py
+Tests-iumrah_home_dual_selection_smoke.py	PASS	0	13.4	python3 -B Tests/iumrah_home_dual_selection_smoke.py
+Tests-iumrah_home_experience_v2_smoke.py	PASS	0	3.2	python3 -B Tests/iumrah_home_experience_v2_smoke.py
+Tests-iumrah_home_shelf_size_smoke.py	PASS	0	7.0	python3 -B Tests/iumrah_home_shelf_size_smoke.py
+Tests-iumrah_home_storefront_smoke.py	PASS	0	0.1	python3 -B Tests/iumrah_home_storefront_smoke.py
+Tests-iumrah_home_stories_smoke.py	PASS	0	5.4	python3 -B Tests/iumrah_home_stories_smoke.py
+Tests-iumrah_interface_foundation_smoke.py	PASS	0	0.2	python3 -B Tests/iumrah_interface_foundation_smoke.py
+Tests-iumrah_native_components_integration_smoke.py	PASS	0	0.1	python3 -B Tests/iumrah_native_components_integration_smoke.py
+Tests-iumrah_native_composer_integration_smoke.py	PASS	0	0.1	python3 -B Tests/iumrah_native_composer_integration_smoke.py
+Tests-iumrah_navigation_shell_smoke.py	PASS	0	7.4	python3 -B Tests/iumrah_navigation_shell_smoke.py
+Tests-iumrah_package_catalog_smoke.py	PASS	0	5.0	python3 -B Tests/iumrah_package_catalog_smoke.py
+Tests-iumrah_primary_header_routes_smoke.py	PASS	0	1.2	python3 -B Tests/iumrah_primary_header_routes_smoke.py
+Tests-iumrah_smart_recovery_audit.py	PASS	0	3.6	python3 -B Tests/iumrah_smart_recovery_audit.py
+Tests-iumrah_tab_header_smoke.py	PASS	0	1.4	python3 -B Tests/iumrah_tab_header_smoke.py
+Tests-iumrah_trip_shortcuts_smoke.py	PASS	0	4.4	python3 -B Tests/iumrah_trip_shortcuts_smoke.py
+Tests-iumrah_trips_reload_smoke.py	PASS	0	3.4	python3 -B Tests/iumrah_trips_reload_smoke.py
+parse-ordinary	PASS	0	2.2	bash -euo pipefail -c 'find Sources -path Sources/Intelligence -prune -o -path "Sources/iumrah AI" -prune -o -name "*.swift" -print0 | xargs -0 swiftc -frontend -parse -target arm64-apple-ios17.0 '
+parse-pilot	PASS	0	2.2	bash -euo pipefail -c 'find Sources -path Sources/Intelligence -prune -o  -name "*.swift" -print0 | xargs -0 swiftc -frontend -parse -target arm64-apple-ios17.0 -D DEBUG -D IUMRAH_AI_PILOT'
+pilot-project-roundtrip	PASS	0	0.2	bash -euc 'mkdir -p "$TMPDIR/staging/scripts" "$TMPDIR/staging/Resources"; cp project.yml "$TMPDIR/staging/"; cp scripts/make_ai_pilot.py "$TMPDIR/staging/scripts/"; cp Resources/Info.plist "$TMPDIR/staging/Resources/"; cp -r Resources/VoicePilot "$TMPDIR/staging/Resources/"; python3 -B "$TMPDIR/staging/scripts/make_ai_pilot.py" --spec-only; cmp "$TMPDIR/staging/project-ai-pilot.json" project-ai-pilot.json; cmp "$TMPDIR/staging/Resources/AI-Pilot-Info.plist" Resources/AI-Pilot-Info.plist; echo "PASS reproducible pilot spec and Info.plist" '
+scripts-accept_ai_08.sh	BLOCKED	69	0.0	bash scripts/accept_ai_08.sh
+scripts-check_client_boundary.py	PASS	0	5.8	python3 -B scripts/check_client_boundary.py
+scripts-check_family_08.sh	PASS	0	266.6	bash scripts/check_family_08.sh
+scripts-ci_apple_transfer_check.py	PASS	0	0.1	python3 -B scripts/ci_apple_transfer_check.py
+scripts-ci_language_audit.py	PASS	0	0.8	python3 -B scripts/ci_language_audit.py
+scripts-ci_preflight.py	PASS	0	142.0	python3 -B scripts/ci_preflight.py
+scripts-test-intelligence-contract.sh	PASS	0	8.9	bash scripts/test-intelligence-contract.sh
+scripts-test_ai_apple.sh	BLOCKED	69	0.0	bash scripts/test_ai_apple.sh
+scripts-test_ai_journey.sh	PASS	0	23.1	bash scripts/test_ai_journey.sh
+scripts-test_ai_pilot.sh	PASS	0	15.9	bash scripts/test_ai_pilot.sh
+scripts-test_ai_snapshots04.sh	BLOCKED	69	0.0	bash scripts/test_ai_snapshots04.sh
+scripts-test_all_configurator_pricing.sh	PASS	0	68.3	bash scripts/test_all_configurator_pricing.sh
+scripts-test_api_transport.sh	PASS	0	5.0	bash scripts/test_api_transport.sh
+scripts-test_booking_creation_notifications.sh	PASS	0	2.6	bash scripts/test_booking_creation_notifications.sh
+scripts-test_booking_empty_splash_17.sh	PASS	0	0.1	bash scripts/test_booking_empty_splash_17.sh
+scripts-test_brand_experience_15.sh	PASS	0	5.6	bash scripts/test_brand_experience_15.sh
+scripts-test_business_offer_adoption_v9.sh	PASS	0	8.8	bash scripts/test_business_offer_adoption_v9.sh
+scripts-test_client_boundary.sh	PASS	0	13.3	bash scripts/test_client_boundary.sh
+scripts-test_client_profile_refresh.py	PASS	0	12.9	python3 -B scripts/test_client_profile_refresh.py
+scripts-test_client_trip_refresh.py	PASS	0	16.5	python3 -B scripts/test_client_trip_refresh.py
+scripts-test_family_access.sh	PASS	0	46.1	bash scripts/test_family_access.sh
+scripts-test_family_home.sh	PASS	0	13.9	bash scripts/test_family_home.sh
+scripts-test_family_locator.sh	PASS	0	35.7	bash scripts/test_family_locator.sh
+scripts-test_family_repeat.sh	PASS	0	8.5	bash scripts/test_family_repeat.sh
+scripts-test_family_together.sh	PASS	0	39.9	bash scripts/test_family_together.sh
+scripts-test_final_package_mixed_booking_v11.sh	PASS	0	10.2	bash scripts/test_final_package_mixed_booking_v11.sh
+scripts-test_flight_browse_compile_12.sh	PASS	0	1.6	bash scripts/test_flight_browse_compile_12.sh
+scripts-test_guest_care.sh	PASS	0	11.2	bash scripts/test_guest_care.sh
+scripts-test_home_profile_19.py	PASS	0	0.0	python3 -B scripts/test_home_profile_19.py
+scripts-test_hotel_cards.py	PASS	0	10.1	python3 -B scripts/test_hotel_cards.py
+scripts-test_hotel_stability_v8.sh	PASS	0	5.8	bash scripts/test_hotel_stability_v8.sh
+scripts-test_hotels_v4_stability.py	PASS	0	0.0	python3 -B scripts/test_hotels_v4_stability.py
+scripts-test_iumrah_image_coordinator.sh	PASS	0	3.1	bash scripts/test_iumrah_image_coordinator.sh
+scripts-test_iumrah_performance.sh	PASS	0	2.7	bash scripts/test_iumrah_performance.sh
+scripts-test_iumrah_performance_v3.sh	PASS	0	5.2	bash scripts/test_iumrah_performance_v3.sh
+scripts-test_iumrah_performance_v4.sh	PASS	0	18.6	bash scripts/test_iumrah_performance_v4.sh
+scripts-test_nuitee_catalog_hydration_08.sh	PASS	0	11.1	bash scripts/test_nuitee_catalog_hydration_08.sh
+scripts-test_nuitee_daily_cache.sh	PASS	0	5.6	bash scripts/test_nuitee_daily_cache.sh
+scripts-test_nuitee_page_compatibility.sh	PASS	0	5.9	bash scripts/test_nuitee_page_compatibility.sh
+scripts-test_nuitee_rate_snapshot.sh	PASS	0	7.4	bash scripts/test_nuitee_rate_snapshot.sh
+scripts-test_official_configurator_repricing.sh	PASS	0	5.2	bash scripts/test_official_configurator_repricing.sh
+scripts-test_seamless_booking.sh	PASS	0	1.7	bash scripts/test_seamless_booking.sh
+scripts-test_shared_quote_contract_05.sh	PASS	0	9.1	bash scripts/test_shared_quote_contract_05.sh
+scripts-test_smart_package_editing.sh	PASS	0	0.0	bash scripts/test_smart_package_editing.sh
+scripts-test_smart_review_stability.sh	PASS	0	9.1	bash scripts/test_smart_review_stability.sh
+scripts-test_together_nearby.sh	PASS	0	4.0	bash scripts/test_together_nearby.sh
+scripts-test_trip_summary_design_13.sh	PASS	0	7.5	bash scripts/test_trip_summary_design_13.sh
+swift-algorithm	PASS	0	1.7	bash -euc 'swiftc -swift-version 5 -parse-as-library scripts/swift_algorithm_smoke.swift -o "$TMPDIR/test"; "$TMPDIR/test"'
+swift-booking-availability	PASS	0	2.8	bash -euc 'swiftc -swift-version 5 -parse-as-library Sources/Models/IumrahBookingAvailabilityEstimate.swift Tests/IumrahBookingAvailabilityEstimateSmoke.swift -o "$TMPDIR/test"; "$TMPDIR/test"'
+swift-pilot-views	PASS	0	0.8	bash -euc 'swiftc -frontend -parse -D IUMRAH_AI_PILOT -D DEBUG '"'"'Sources/iumrah AI/Companion'"'"'/*.swift '"'"'Sources/iumrah AI/Chat'"'"'/*.swift; swiftc -frontend -parse PilotUITests/*.swift; for f in scripts/*.sh; do bash -n "$f"; done'
+swift-reading	PASS	0	1.9	bash -euc 'swiftc -swift-version 5 -D IUMRAH_AI_PILOT -parse-as-library '"'"'Sources/iumrah AI/Chat'"'"'/IumrahAIReading.swift '"'"'Sources/iumrah AI/Chat'"'"'/IumrahAIFrameStats.swift Tests/IumrahAIReadingSmoke.swift -o "$TMPDIR/reading"; "$TMPDIR/reading" '
+swift-release-gate	PASS	0	4.4	bash -euc 'swiftc -swift-version 5 -parse-as-library Sources/Core/IumrahClientReleasePolicy.swift Tests/IumrahClientReleasePolicySmoke.swift -o "$TMPDIR/test"; "$TMPDIR/test"'
+swiftpm-IumrahVoiceCore	BLOCKED	1	22.6	bash -euc 'cp -R "Packages/IumrahVoiceCore" "$TMPDIR/pkg"; cd "$TMPDIR/pkg"; swift test --jobs 1 --disable-automatic-resolution --skip-update'
+swiftpm-NativeComposerKit	PASS	0	31.8	bash -euc 'cp -R "Packages/NativeComposerKit" "$TMPDIR/pkg"; cd "$TMPDIR/pkg"; swift test --jobs 1 --disable-automatic-resolution --skip-update'
+swiftpm-NativeSplashKit	PASS	0	21.2	bash -euc 'cp -R "Packages/NativeSplashKit" "$TMPDIR/pkg"; cd "$TMPDIR/pkg"; swift test --jobs 1 --disable-automatic-resolution --skip-update'
+swiftpm-NavigationOverlayKit	PASS	0	22.2	bash -euc 'cp -R "Packages/NavigationOverlayKit" "$TMPDIR/pkg"; cd "$TMPDIR/pkg"; swift test --jobs 1 --disable-automatic-resolution --skip-update'
+tools	INFO	0	1.1	bash -euc 'swiftc --version; python3 --version; uname -sm'
+workerd-checkout05	PASS	0	17.7	python3 -B Tests/iumrah_ai_checkout05.py ../../tmp/CAPTURES/checkout
+workerd-choice_smoke	PASS	0	16.9	python3 -B Tests/iumrah_ai_choice_smoke.py ../../tmp/CAPTURES/rich/ios-wire.ndjson ../../tmp/CAPTURES/rich/receipt.json
+workerd-feed07	PASS	0	23.7	python3 -B Tests/iumrah_ai_feed07.py ../../tmp/CAPTURES/guest.json ../../tmp/CAPTURES/checkout/booking.json
+workerd-kepler_stream	PASS	0	4.9	python3 -B Tests/iumrah_ai_kepler_stream.py ../../tmp/CAPTURES/guest.json
+workerd-rich04	PASS	0	8.2	python3 -B Tests/iumrah_ai_rich04.py ../../tmp/CAPTURES/rich/ios-wire.ndjson
+workerd-trip05	PASS	0	18.6	python3 -B Tests/iumrah_ai_trip05.py ../../tmp/CAPTURES/checkout/booking.json
+workerd-voice_wire06	PASS	0	17.2	python3 -B Tests/iumrah_ai_voice_wire06.py ../../tmp/CAPTURES/rich/ios-wire.ndjson

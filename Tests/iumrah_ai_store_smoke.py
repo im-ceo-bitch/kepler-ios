@@ -4,7 +4,7 @@ No application server, Keychain, SwiftUI renderer or iOS filesystem is used.
 from pathlib import Path
 import tempfile, subprocess
 
-src=Path(__file__).resolve().parents[1]/"Sources"/"Intelligence"
+src=Path(__file__).resolve().parents[1]/"Sources"/"iumrah AI"
 text=(src/"Chat/IumrahAIStore.swift").read_text()
 assert text.count("import SwiftUI")==1
 support=r'''
@@ -105,7 +105,9 @@ actor IumrahAIConnection {
             await delta("No matches",4)
         } else if input.city != nil {
             precondition(input.travel == nil)
-            await receive(AIWireEvent(v:1,runId:input.runId,seq:2,type:"hotels",text:nil,code:nil,hotels:[]))
+            let sample = #"[{"id":"private-id-1","name":"Safa","city":"Madinah","stars":4},{"id":"private-id-2","name":"Noor","city":"Madinah","stars":5}]"#
+            let cards = input.city == "Madinah" ? try JSONDecoder().decode([IumrahAIHotel].self,from:Data(sample.utf8)) : []
+            await receive(AIWireEvent(v:1,runId:input.runId,seq:2,type:"hotels",text:nil,code:nil,hotels:cards))
         } else if q == "nav" || q == "nav-error" || q == "nav-stop" {
             precondition(input.travel?.controls == 1)
             if q == "nav" { suggestions += 1 }
@@ -149,6 +151,7 @@ actor IumrahAIConnection {
         let disk=IumrahAIStorage()
         let store=IumrahAIStore.session(storage:disk)
         precondition(store.restoring)
+        precondition(store.importReviewedDraft("Not paired",scope:disk.scope) == .refused)
         store.restore()
         await idle(store)
         store.pair("late")
@@ -167,6 +170,33 @@ actor IumrahAIConnection {
         await store.refreshAccess(automatic:true)
         let automaticChecks=await IumrahAIConnection.shared.checks
         precondition(automaticChecks==1)
+        let initialID = store.dialog.id
+        let reviewed = "Ташкент, 7 дней. Сравните варианты."
+        precondition(store.importReviewedDraft(reviewed,scope:"wrong") == .refused && store.dialog.id == initialID)
+        precondition(store.importReviewedDraft(" ",scope:disk.scope) == .refused)
+        precondition(store.importReviewedDraft(String(repeating:"Я", count:3001),scope:disk.scope) == .refused)
+        precondition(store.importReviewedDraft(reviewed,scope:disk.scope) == .inserted && store.dialogs.count == 1)
+        let fresh = store.dialog.id
+        store.setDraft("old input callback",in:initialID)
+        precondition(fresh != initialID && store.canUndoDraftImport(in:fresh) && store.draft == reviewed)
+        store.undoDraftImport(in:fresh)
+        precondition(store.draft.isEmpty && store.dialogs.count == 1)
+        store.draft="prior draft"
+        precondition(store.importReviewedDraft(reviewed,scope:disk.scope) == .inserted)
+        precondition(store.dialogs.count == 2 && store.dialog.turns.isEmpty && store.draft(in:fresh) == "prior draft")
+        let undoID = store.dialog.id
+        store.undoDraftImport(in:fresh)
+        precondition(store.dialog.id == undoID && store.draft == reviewed)
+        store.undoDraftImport(in:undoID)
+        precondition(store.dialog.id == fresh && store.draft == "prior draft" && store.dialogs.count == 1)
+        precondition(store.importReviewedDraft(reviewed,scope:disk.scope) == .inserted)
+        store.draft = "user edit"
+        store.undoDraftImport(in:store.dialog.id)
+        let sent = await IumrahAIConnection.shared.requests.count
+        precondition(store.draft == "user edit" && store.hasImportedDraft(in:store.dialog.id) && !store.canUndoDraftImport(in:store.dialog.id) &&
+                     disk.file == nil && sent == 0 && store.dialog.turns.isEmpty)
+        print("PASS reviewed Smart draft: paired scope, limits, fresh chat, late IME, undo, edits, no transport or disk writes")
+        store.reset()
         store.draft="earlier message"
         store.draft=String(repeating:"я",count:3001)
         store.send(locale:"ru")
@@ -267,6 +297,10 @@ actor IumrahAIConnection {
         let retry=await IumrahAIConnection.shared.requests.last!
         precondition(retry.runId != next.runId && retry.messages.map(\.text)==next.messages.map(\.text))
 
+        second.renameDialog(firstID,to:"  Май  с семьёй  ")
+        precondition(second.dialog.title=="Май с семьёй")
+        second.renameDialog(firstID,to:String(repeating:"x",count:71))
+        precondition(second.dialog.title=="Май с семьёй")
         second.draft="alternate"
         second.send(locale:"ru")
         await idle(second)
@@ -280,6 +314,7 @@ actor IumrahAIConnection {
         precondition(replacement.id==original.id && replacement.variantIndex==1 && replacement.variantCount==2)
         precondition(replacement.feedback==nil && replacement.text=="variant 2" && second.draft=="retained")
         let regenerated=await IumrahAIConnection.shared.requests.last!
+        precondition(!String(decoding:try! JSONEncoder().encode(regenerated),as:UTF8.self).contains("Май с семьёй"))
         precondition(!regenerated.messages.map(\.text).contains("variant 1"))
         precondition(regenerated.messages.map(\.text).filter{$0=="alternate"}.count==1)
         second.setFeedback(false,for:original.id)
@@ -291,7 +326,9 @@ actor IumrahAIConnection {
         second.suspend()
         second.restore()
         await idle(second)
+        precondition(second.dialog.title=="Май с семьёй")
         precondition(second.dialog.turns.last?.feedback==false && second.dialog.turns.last?.variantIndex==1)
+        print("PASS local title survives restore, independent of provider input")
         second.selectVariant(0,for:original.id)
         precondition(second.dialog.turns.last?.feedback==nil)
         second.draft="burst"
@@ -358,7 +395,11 @@ actor IumrahAIConnection {
         precondition(recovered.dialog.turns.isEmpty && disk.file==nil)
         recovered.setHistoryEnabled(false)
         for _ in 1..<AIHistory.maxDialogs { recovered.newDialog() }
+        recovered.draft = "do not overwrite"
         let retainedIDs=recovered.dialogs.map(\.id)
+        precondition(recovered.importReviewedDraft(reviewed,scope:disk.scope) == .full)
+        precondition(recovered.draft == "do not overwrite" && recovered.dialogs.map(\.id) == retainedIDs)
+        print("PASS full archive preserves old chats and draft during Smart handoff")
         recovered.newDialog()
         precondition(recovered.notice=="history_full" && recovered.dialogs.map(\.id)==retainedIDs)
         recovered.reset()
@@ -368,7 +409,7 @@ actor IumrahAIConnection {
             await idle(recovered)
         }
         let capped=await IumrahAIConnection.shared.requests.last!
-        precondition(capped.messages.count==9 && capped.messages.first?.text=="55")
+        precondition(capped.messages.count==9 && capped.messages.first?.text==String(AIHistory.maxTurns-5))
         recovered.draft="limit"
         recovered.send(locale:"ru")
         precondition(!recovered.canSend && recovered.draftIssue=="history_full" && recovered.draft=="limit")
@@ -379,7 +420,7 @@ actor IumrahAIConnection {
         precondition(recovered.dialog.turns.last?.variantCount==AIHistory.maxVariants)
         recovered.reset()
         for i in 0..<80 {
-            if i==AIHistory.maxTurns { recovered.newDialog() }
+            if i==60 { recovered.newDialog() } // Force a second chat before the byte budget is full.
             recovered.draft="large"
             if !recovered.canSend { break }
             recovered.send(locale:"ru")
@@ -387,7 +428,42 @@ actor IumrahAIConnection {
         }
         precondition(!recovered.canSend && recovered.dialogs.count==2 && recovered.draftIssue=="history_full")
         recovered.reset()
+        recovered.draft="large"
+        recovered.send(locale:"ru")
+        await idle(recovered)
+        recovered.draft=" уточнение "
+        recovered.send(locale:"ru")
+        await idle(recovered)
+        let continuation=await IumrahAIConnection.shared.requests.last!
+        precondition(continuation.messages.count == 3 && continuation.messages[0].text == "large")
+        precondition(continuation.messages[1].text.contains("[…]") && continuation.messages[1].text.utf8.count <= 6000)
+        let multilingual = "Первая строка" + String(repeating: "م🧑🏽‍🦽", count: 900) + "Последнее уточнение"
+        let excerpt = AITurnRequest.excerpt(multilingual)
+        precondition(excerpt.hasPrefix("Первая строка") && excerpt.hasSuffix("Последнее уточнение") &&
+            excerpt.utf8.count <= 6000 && !excerpt.contains("�"))
+        print("PASS follow-up after 64 KB answer, bounded excerpts and grapheme boundaries")
+        recovered.reset()
         recovered.setHistoryEnabled(true)
+        recovered.send(locale:"ru",city:"Madinah",label:"Медина")
+        await idle(recovered)
+        let deck = recovered.dialog.turns.last!
+        recovered.setHotelOrder("stars",positions:[1,0],turnID:deck.id,variant:0,chat:recovered.dialog.id)
+        recovered.setHotelOrder("stars",positions:[0,0],turnID:deck.id,variant:0,chat:recovered.dialog.id)
+        recovered.persist()
+        recovered.suspend()
+        recovered.restore()
+        await idle(recovered)
+        precondition(recovered.dialog.turns.last?.orderedHotels.map(\.name) == ["Noor","Safa"])
+        recovered.draft="А второй?"
+        recovered.send(locale:"ru")
+        await idle(recovered)
+        let afterSort=await IumrahAIConnection.shared.requests.last!
+        precondition(afterSort.messages.count == 3 && afterSort.messages[0].text == "Медина")
+        let projected = afterSort.messages[1].text
+        precondition(projected.range(of:"Noor")!.lowerBound < projected.range(of:"Safa")!.lowerBound &&
+            !projected.contains("private-id") && projected.contains("Madinah"))
+        print("PASS public catalogue follow-up retains re-sorted order across restore, no IDs")
+        recovered.reset()
         recovered.draft="local"
         recovered.persist()
         await IumrahAIConnection.shared.revoke()

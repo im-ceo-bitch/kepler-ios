@@ -2,7 +2,7 @@
 from pathlib import Path
 import tempfile, subprocess
 root=Path(__file__).resolve().parents[1]
-src=root/'Sources/Intelligence'
+src=root/'Sources/iumrah AI'
 chat=src/'Chat'
 voice=src/'Voice'
 storage=(root/'Tests/iumrah_ai_store_smoke.py').read_text().split("support=r'''",1)[1].split('actor IumrahAIConnection {',1)[0]

@@ -248,11 +248,12 @@ struct CareHelpCard: View {
     }
 
     private func answer<Action: View>(_ title: String, _ detail: String, @ViewBuilder action: () -> Action) -> some View {
-        DisclosureGroup {
+        let actionView = action()
+        return DisclosureGroup {
             VStack(alignment: .leading, spacing: IumrahFoundation.Space.sm) {
                 Text(detail).font(.subheadline).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
-                action().buttonStyle(IumrahActionButtonStyle(appearance: .secondary, compact: true))
+                actionView.buttonStyle(IumrahActionButtonStyle(appearance: .secondary, compact: true))
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.bottom, IumrahFoundation.Space.xs)

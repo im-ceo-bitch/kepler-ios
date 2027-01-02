@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Read-only checks on client build inputs. Does not need a backend checkout."""
 from pathlib import Path
+import hashlib
 import re
 import sys
 
@@ -74,6 +75,13 @@ def main():
             if not path.is_file() or path.suffix.lower() in {".png", ".jpg", ".jpeg", ".wav", ".mp4"}:
                 continue
             scanned += 1
+            if path.relative_to(ROOT).as_posix() == "Packages/IumrahVoiceCore/Sources/IumrahVoiceCore/Resources/Cloud.bin":
+                # The signed-off 8,500 × 12 Float32 particle table is not UTF-8.
+                # Pin its full content instead of permitting arbitrary binaries.
+                data = path.read_bytes()
+                if hashlib.sha256(data).hexdigest() != "d65c63ab8e195d4868484bdf98cd581ed436ecffde342d93ff9866266b3a78cc":
+                    report(path, "unexpected voice particle resource")
+                continue
             text = path.read_text(encoding="utf-8")
             for label, rule in PATTERNS.items():
                 match = rule.search(text)

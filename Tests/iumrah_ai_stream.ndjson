@@ -1,0 +1,5 @@
+{"runId":"f552af7c-bbc1-4909-9366-2b1c39ff1c20","seq":1,"type":"start","v":1}
+{"runId":"f552af7c-bbc1-4909-9366-2b1c39ff1c20","seq":2,"type":"search","v":1}
+{"hotels":[{"city":"Makkah","id":"demo-1","name":"Demo • مكة","stars":4}],"runId":"f552af7c-bbc1-4909-9366-2b1c39ff1c20","seq":3,"type":"hotels","v":1}
+{"runId":"f552af7c-bbc1-4909-9366-2b1c39ff1c20","seq":4,"text":"Мекка","type":"delta","v":1}
+{"runId":"f552af7c-bbc1-4909-9366-2b1c39ff1c20","seq":5,"type":"done","v":1}

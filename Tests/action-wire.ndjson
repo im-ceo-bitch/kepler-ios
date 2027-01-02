@@ -1,0 +1,5 @@
+{"runId":"0d8f5e19-2b51-454c-bed5-920454646e20","seq":1,"type":"start","v":1}
+{"runId":"0d8f5e19-2b51-454c-bed5-920454646e20","seq":2,"type":"search","v":1}
+{"action":{"kind":"trips","v":1},"runId":"0d8f5e19-2b51-454c-bed5-920454646e20","seq":3,"type":"action","v":1}
+{"runId":"0d8f5e19-2b51-454c-bed5-920454646e20","seq":4,"text":"Откройте «Поездки», чтобы проверить статус бронирования.","type":"delta","v":1}
+{"runId":"0d8f5e19-2b51-454c-bed5-920454646e20","seq":5,"type":"done","v":1}

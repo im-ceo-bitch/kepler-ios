@@ -7,8 +7,16 @@ enum AppConfig {
     static let appName = "iumrah"
     // One first-party API origin. /api/package is a compatibility path, NOT a
     // separate Worker. The unified backend must implement these contracts.
+    #if IUMRAH_AI_PILOT
+    static let apiBaseURL: URL = {
+        precondition(Bundle.main.bundleIdentifier == "com.iumrah.app.aipilot", "Use the isolated pilot target")
+        return URL(string: "https://kepler-pilot.iumrah.app")!
+    }()
+    static let publicWebBaseURL = apiBaseURL
+    #else
     static let apiBaseURL = URL(string: "https://iumrah-backend.helloiumrah.workers.dev")!
     static let publicWebBaseURL = URL(string: "https://iumrah.app")!
+    #endif
     // All first-party API requests use the unified Worker.
     private static let legacyAPIHosts: Set<String> = [
         "iumrah.app", "www.iumrah.app", "iumrah.uz", "www.iumrah.uz",
@@ -76,12 +84,54 @@ enum AppConfig {
     static func absoluteURL(_ rawValue: String?) -> URL? {
         guard let rawValue, !rawValue.isEmpty else { return nil }
         if let api = apiURL(rawValue) { return api }
+        #if IUMRAH_AI_PILOT
+        guard let direct = URL(string: rawValue, relativeTo: apiBaseURL)?.absoluteURL,
+              isUnifiedAPIOrigin(direct) else { return nil }
+        return direct
+        #else
         if let direct = URL(string: rawValue), direct.scheme != nil { return direct }
         return URL(string: rawValue, relativeTo: apiBaseURL)?.absoluteURL
+        #endif
     }
 }
 
-/// Version marker for routing the initial request. It conveys no identity or privilege.
+#if IUMRAH_AI_PILOT
+/// Only the current Keychain lookup scope is retained. Pairing, replacement and
+/// sign-out take effect on the next request, including requests for hotel images.
+final class IumrahAIPilotRouting: @unchecked Sendable {
+    static let shared = IumrahAIPilotRouting()
+    static let header = "X-Iumrah-Pilot"
+    private let lock = NSLock()
+    private var storage: IumrahAIStorage?
+
+    func select(_ current: IumrahAIStorage?) {
+        lock.lock()
+        storage = current
+        lock.unlock()
+    }
+
+    fileprivate func authorize(_ request: inout URLRequest) {
+        // prepare() has already validated the origin and the decoded API path.
+        guard let url = request.url, url.host?.lowercased() == "kepler-pilot.iumrah.app",
+              URLComponents(url: url, resolvingAgainstBaseURL: false)?.percentEncodedPath.hasPrefix("/api/") == true
+        else { return }
+        lock.lock()
+        let current = storage
+        lock.unlock()
+        guard let current, let grant = try? current.load(), grant.valid else { return }
+        // Do not block a profile switch on SecItemCopyMatching.
+        lock.lock()
+        defer { lock.unlock() }
+        guard storage?.scope == current.scope else { return }
+        request.setValue("Bearer " + grant.token, forHTTPHeaderField: Self.header)
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+        request.httpShouldHandleCookies = false
+        request.setValue("no-store", forHTTPHeaderField: "Cache-Control")
+    }
+}
+#endif
+
+/// X-Iumrah-Client is just a version marker. It conveys no identity or privilege.
 enum IumrahClientRouting {
     static let header = "X-Iumrah-Client"
     private static let version = "ios-rust-2.1"
@@ -91,6 +141,10 @@ enum IumrahClientRouting {
     /// Image loaders share a session with public CDN traffic. Leave the default
     /// redirect policy in place for those unrelated requests.
     static func prepare(_ request: inout URLRequest) -> IumrahAPIOriginDelegate? {
+        #if IUMRAH_AI_PILOT
+        // An arbitrary caller-supplied header must never serve as a credential.
+        request.setValue(nil, forHTTPHeaderField: IumrahAIPilotRouting.header)
+        #endif
         guard let url = request.url, AppConfig.isUnifiedAPIOrigin(url),
               AppConfig.apiURL(url.absoluteString) != nil else {
             if request.value(forHTTPHeaderField: header) != nil {
@@ -98,6 +152,10 @@ enum IumrahClientRouting {
             }
             return nil
         }
+        #if IUMRAH_AI_PILOT
+        request.setValue(nil, forHTTPHeaderField: "Host")
+        IumrahAIPilotRouting.shared.authorize(&request)
+        #endif
         request.setValue(version, forHTTPHeaderField: header)
         return redirects
     }
@@ -110,6 +168,9 @@ final class IumrahAPIOriginDelegate: NSObject, URLSessionTaskDelegate {
                     willPerformHTTPRedirection response: HTTPURLResponse,
                     newRequest request: URLRequest,
                     completionHandler: @escaping (URLRequest?) -> Void) {
+        #if IUMRAH_AI_PILOT
+        completionHandler(nil)
+        #else
         guard let url = request.url, let original = response.url,
               AppConfig.isAllowedAPIOrigin(url), AppConfig.isAllowedAPIOrigin(original) else {
             completionHandler(nil)
@@ -118,6 +179,7 @@ final class IumrahAPIOriginDelegate: NSObject, URLSessionTaskDelegate {
         var redirected = request
         redirected.setValue(nil, forHTTPHeaderField: IumrahClientRouting.header)
         completionHandler(redirected)
+        #endif
     }
 }
 

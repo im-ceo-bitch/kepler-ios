@@ -79,12 +79,19 @@ final class IumrahConnectivityMonitor: ObservableObject {
             return
         }
 
+        #if IUMRAH_AI_PILOT
+        // The closed pilot has no public probe route. Only real user requests
+        // can establish service availability and authorization.
+        if status != .online { status = .online }
+        #else
         if status == .offline {
             status = .checking
         }
         startProbe()
+        #endif
     }
 
+    #if !IUMRAH_AI_PILOT
     @MainActor
     private func startProbe() {
         probeTask?.cancel()
@@ -120,4 +127,5 @@ final class IumrahConnectivityMonitor: ObservableObject {
             }
         }
     }
+    #endif
 }

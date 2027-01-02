@@ -126,7 +126,15 @@ struct IumrahPremiumFlightDetail: View {
         return leg.effectiveDuration
     }
     private var enrichmentMessage: String {
+        #if IUMRAH_AI_PILOT
+        if details != nil {
+            let origin = t("Демо · Тестовый рейс", "Demo · Test flight", "Demo · Sinov reysi", "Демо · Синов рейси")
+            let stamp = IumrahPremiumFlightLeg.instant(details?.updatedAt)
+            return origin + (stamp.map { " · " + $0.formatted(.dateTime.day().month().hour().minute()) } ?? "")
+        }
+        #else
         if details != nil { return (operationalResult.map { IumrahFlightIntelligencePolicy.isFresh($0) } == true ? "AeroDataBox" : "Последние доступные сведения · AeroDataBox") + (IumrahPremiumFlightLeg.instant(details?.updatedAt).map { " · " + $0.formatted(.dateTime.day().month().hour().minute()) } ?? "") }
+        #endif
         switch enrichmentReason {
         case "no_match": return t("Дополнительное расписание ещё не опубликовано", "Additional schedule not published yet", "Qo‘shimcha jadval hali e’lon qilinmagan", "Қўшимча жадвал ҳали эълон қилинмаган")
         case "quota_exhausted", "provider_quota": return t("Лимит обновлений исчерпан", "Flight update limit reached", "Yangilash limiti tugadi", "Янгилаш лимити тугади")

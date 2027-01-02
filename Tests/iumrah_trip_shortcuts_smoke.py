@@ -143,7 +143,7 @@ assert "IumrahSmartItineraryView(" in adaptive and "case let .tools(id)" in trip
 assert "status.timelineIndex" in trips and "progressIndex(for" not in trips
 assert "requestedTrip" in trips and "chrome.clearTripRequest()" in trips
 assert "IumrahFamilyCircleView(embedded: true)" in trips and "IumrahTripShortcut" not in adaptive
-assert "if page.phase == .travel && page.tab == .care { IumrahFamilyEntryCard() }" in adaptive
+assert "panel: .lovedOnes" in (Path(__file__).resolve().parents[1] / "Sources/Views/Tabs/CareHomeView.swift").read_text()
 assert ".pickerStyle(.segmented)" in board and "IumrahPillSelector" not in board
 assert "guard IumrahClientReleasePolicy.airportBoardEnabled" in board
 assert "guard IumrahClientReleasePolicy.familyEnabled" in family

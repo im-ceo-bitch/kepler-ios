@@ -1,0 +1,6 @@
+"CFBundleDisplayName" = "iumrah Pilot";
+"CFBundleName" = "iumrah";
+"NSCameraUsageDescription" = "La caméra permet de scanner le code QR d’une invitation envoyée par un proche dans iumrah.";
+"NSLocationWhenInUseUsageDescription" = "La position aide à choisir un aéroport et un lieu de rendez-vous. Vous décidez quand et combien de temps la partager avec vos proches et si le partage continue en arrière-plan.";
+"NSMicrophoneUsageDescription" = "Activez le micro pour poser des questions et interrompre la réponse vocale.";
+"NSSpeechRecognitionUsageDescription" = "La reconnaissance vocale a lieu sur cet appareil. Seul le texte est envoyé dans la discussion.";

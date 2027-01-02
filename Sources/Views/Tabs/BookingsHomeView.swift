@@ -14,6 +14,29 @@ struct BookingsHomeView: View {
     @EnvironmentObject private var account: IumrahAccountStore
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    #if IUMRAH_AI_PILOT
+    @Environment(\.iumrahTabIsActive) private var aiTabActive05
+    @Environment(\.iumrahObserverNavigation) private var aiObserver05
+    @Environment(\.iumrahRootNavigationSuppressed) private var aiSuppressed05
+    @Environment(\.scenePhase) private var aiScene05
+    @State private var aiTripID05: String?
+
+    private var aiScope05: String? {
+        guard !aiObserver05, !aiSuppressed05 else { return nil }
+        return bookings.aiVisibleScope05(account)
+    }
+    private var aiActiveScope05: String? {
+        guard aiTabActive05, chrome.currentTab == .booking, aiScene05 == .active else { return nil }
+        return aiScope05
+    }
+    private var aiTripRequest05: UUID? {
+        guard aiActiveScope05 != nil, bookings.aiNavigation05?.care == false else { return nil }
+        return bookings.aiNavigation05?.nonce
+    }
+    private var showAITrips05: Bool {
+        aiScope05 != nil && (!bookings.aiTrips05.isEmpty || bookings.aiLoading05 || bookings.aiRetry05)
+    }
+    #endif
     @State private var pendingDeleteID: String?
     @State private var deleteError: String?
     @State private var refreshError: String?
@@ -59,6 +82,14 @@ struct BookingsHomeView: View {
 
     private func bookingTabContent(_ trips: Trips) -> some View {
         VStack(spacing: IumrahFoundation.Space.sm) {
+            #if IUMRAH_AI_PILOT
+            if showAITrips05, trips.panel == .status {
+                AITripRows05 { id in aiTripID05 = id }
+                    .padding(.horizontal, IumrahDesign.pagePadding)
+                    .opacity(aiScene05 == .active ? 1 : 0)
+                    .privacySensitive()
+            }
+            #endif
             if trips.unknownStatus {
                 journeyStatusUnavailable
             } else if let activeSession = trips.selected {
@@ -76,7 +107,11 @@ struct BookingsHomeView: View {
             } else if account.account != nil && bookings.accountTripsRestoreState != .loaded {
                 accountBookingRestoreNotice(failed: false)
             } else {
+                #if IUMRAH_AI_PILOT
+                if !showAITrips05 || trips.panel != .status { emptyBookingHome }
+                #else
                 emptyBookingHome
+                #endif
             }
             if trips.hasPastTrips {
                 Button { destination = .pastTrips } label: {
@@ -172,6 +207,20 @@ struct BookingsHomeView: View {
         .navigationDestination(isPresented: $chrome.shouldStartFlightFirstBuilder) {
             FlightFirstPackageFlowView()
         }
+        #if IUMRAH_AI_PILOT
+        .task(id: aiActiveScope05) {
+            guard aiActiveScope05 != nil else { return }
+            await bookings.refreshAITrips05()
+        }
+        .onChange(of: aiTripRequest05, initial: true) { _, nonce in
+            guard nonce != nil, let route = bookings.takeAITripNavigation05(care: false) else { return }
+            selectedRoute = nil
+            aiTripID05 = route.id
+        }
+        .navigationDestination(item: $aiTripID05) { id in
+            AITripDetail05(id: id, care: false).id(id)
+        }
+        #endif
         .onAppear { openRequestedTrip() }
         .onChange(of: chrome.currentTab) { _, _ in openRequestedTrip() }
         .onChange(of: snapshot.selected?.id) { _, value in
@@ -284,6 +333,12 @@ struct BookingsHomeView: View {
             }
             return
         }
+        #if IUMRAH_AI_PILOT
+        if aiActiveScope05 != nil, panel == .status {
+            await bookings.refreshAITrips05(force: true)
+            guard !Task.isCancelled, account.bearerToken == owner else { return }
+        }
+        #endif
         refreshError = nil
         await bookings.refreshTrips()
         guard !Task.isCancelled, account.bearerToken == owner,

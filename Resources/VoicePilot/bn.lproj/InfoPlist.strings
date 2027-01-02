@@ -1,0 +1,6 @@
+"CFBundleDisplayName" = "iumrah Pilot";
+"CFBundleName" = "iumrah";
+"NSCameraUsageDescription" = "iumrah-এ আপনার প্রিয়জনের পাঠানো আমন্ত্রণের QR কোড স্ক্যান করতে ক্যামেরা প্রয়োজন।";
+"NSLocationWhenInUseUsageDescription" = "বিমানবন্দর ও দেখা করার স্থান বেছে নিতে লোকেশন কাজে লাগে। প্রিয়জনদের সঙ্গে কখন, কতক্ষণ ও ব্যাকগ্রাউন্ডে লোকেশন শেয়ার করবেন কি না তা আপনি ঠিক করেন।";
+"NSMicrophoneUsageDescription" = "প্রশ্ন করতে ও উত্তর থামাতে আপনি মাইক্রোফোন চালু করতে পারেন।";
+"NSSpeechRecognitionUsageDescription" = "এই ডিভাইসেই কথা শনাক্ত করা হয়। কথোপকথনে শুধু লেখা চ্যাটে পাঠানো হয়।";

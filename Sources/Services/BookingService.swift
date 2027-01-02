@@ -114,6 +114,20 @@ struct BookingService {
     }
 
     func fetchItinerary(id: String, headers: [String: String], language: AppSettingsStore.Language) async throws -> [BookingItineraryItem] {
+        #if IUMRAH_AI_PILOT
+        // Only this route is bound to the closed pilot. Do not mask an access
+        // denial with a second request to a legacy package endpoint.
+        let response: BookingItineraryResponse = try await api.get(
+            "/api/catalog/hotels/client/trips/\(id)/itinerary",
+            query: [URLQueryItem(name: "lang", value: language.rawValue)],
+            headers: headers
+        )
+        guard response.ok, response.bookingID == id, response.timezone == "Asia/Riyadh",
+              response.managed == !response.items.isEmpty, response.items.count <= 512,
+              response.items.allSatisfy({ $0.bookingID == id }),
+              Set(response.items.map(\.id)).count == response.items.count else { throw APIError.invalidResponse }
+        return response.items.sorted { ($0.dateLocal, $0.sortOrder, $0.id) < ($1.dateLocal, $1.sortOrder, $1.id) }
+        #else
         if let managed: BookingItineraryResponse = try? await api.get("/api/catalog/hotels/client/trips/\(id)/itinerary", headers: headers), managed.managed == true {
             return managed.items.sorted { ($0.dateLocal, $0.sortOrder) < ($1.dateLocal, $1.sortOrder) }
         }
@@ -142,6 +156,7 @@ struct BookingService {
             if lhs.dateLocal != rhs.dateLocal { return lhs.dateLocal < rhs.dateLocal }
             return lhs.sortOrder < rhs.sortOrder
         }
+        #endif
     }
 
     func updateHotelSelection(

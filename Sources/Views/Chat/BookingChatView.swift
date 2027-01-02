@@ -49,6 +49,14 @@ struct BookingChatView: View {
         _appearance = StateObject(wrappedValue: CareChatAppearanceStore(bookingID: bookingID))
     }
 
+    #if IUMRAH_AI_PILOT
+    private var boundCompanion07: Binding<String>?
+    init(bookingID: String, companionDraft07: Binding<String>) {
+        self.init(bookingID: bookingID)
+        boundCompanion07 = companionDraft07
+    }
+    #endif
+
     private var session: StoredBookingSession? { bookingID == "account" ? nil : bookings.booking(id: requestedBookingID) }
 
     var body: some View {
@@ -108,7 +116,15 @@ struct BookingChatView: View {
         } composer: {
             VStack(spacing: 6) {
                 if let errorMessage { errorBar(errorMessage, proxy: proxy) }
+                #if IUMRAH_AI_PILOT
+                if let boundCompanion07 {
+                    IumrahAICareDraftEditor(text: boundCompanion07, focused: $composerFocused)
+                } else {
+                    IumrahAICareDraftEditor(text: $draft, focused: $composerFocused)
+                }
+                #else
                 composer(proxy: proxy)
+                #endif
             }
             .padding(.vertical, 6)
             .background {
@@ -615,6 +631,10 @@ struct BookingChatView: View {
 
     @MainActor
     private func submitComposer(_ submission: ComposerSubmission, scope: String, epoch: UUID, proxy: ScrollViewProxy) async {
+        #if IUMRAH_AI_PILOT
+        // No delivery in this build, including retries and attachments.
+        return
+        #else
         guard composerScopeIsCurrent(scope, epoch), !isSending, !isSendingPhoto else { return }
         let message = submission.text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !message.isEmpty || !submission.attachments.isEmpty else { return }
@@ -628,6 +648,7 @@ struct BookingChatView: View {
             guard composerScopeIsCurrent(scope, epoch) else { return }
             guard await sendPhoto(attachment, scope: scope, epoch: epoch, proxy: proxy) else { return }
         }
+        #endif
     }
 
     private func composerScopeIsCurrent(_ scope: String, _ epoch: UUID) -> Bool {

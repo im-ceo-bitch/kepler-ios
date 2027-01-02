@@ -1,0 +1,8 @@
+"CFBundleDisplayName" = "iumrah Pilot";
+"CFBundleName" = "iumrah";
+"NSCameraUsageDescription" = "تُستخدم الكاميرا لمسح رمز الاستجابة السريعة لدعوة من أحد أحبائك في iumrah.";
+"NSLocationWhenInUseUsageDescription" = "يساعدك الموقع في اختيار المطار ومكان اللقاء. أنت من يبدأ مشاركة موقعك مع أحبائك ويحدّد مدتها وما إذا كانت تستمر في الخلفية.";
+"NSBluetoothAlwaysUsageDescription" = "يساعدك بلوتوث في العثور على قريبك عندما تبدأ البحث.";
+"NSNearbyInteractionUsageDescription" = "عند بدء البحث من كلا الطرفين، يمكن لـ iPhone إظهار المسافة والاتجاه نحو قريبك.";
+"NSMicrophoneUsageDescription" = "لتوجيه الأسئلة صوتيًا ومقاطعة الرد عند تشغيل المحادثة الصوتية.";
+"NSSpeechRecognitionUsageDescription" = "يُحوّل الكلام إلى نص على هذا الجهاز. أثناء المحادثة يُرسل النص فقط إلى الدردشة.";

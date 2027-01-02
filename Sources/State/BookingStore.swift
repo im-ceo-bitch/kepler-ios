@@ -56,6 +56,10 @@ final class BookingStore: ObservableObject {
     /// A recovered guest proof is usable locally; an account-only booking must
     /// match the current owner or have been verified by the account trip endpoint.
     var journeyScopedSessions: [StoredBookingSession] {
+        #if IUMRAH_AI_PILOT
+        guard let deadline = pilotGuestDeadline, deadline > Date(), !hasCareAccount else { return [] }
+        return sessions.filter { !$0.accessToken.isEmpty }
+        #else
         sessions.filter { session in
             let hasProof = !session.accessToken.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             return IumrahJourneyScope.permits(hasAccount: hasCareAccount, hasGuestProof: hasProof,
@@ -63,6 +67,7 @@ final class BookingStore: ObservableObject {
                 ownerMatches: IumrahSeamlessBookingPolicy.sameIdentity(session.displayPilgrimID, careAccountOwner),
                 accountListKnown: journeyAccountListLoaded, listed: journeyAccountVerifiedIDs.contains(session.id))
         }
+        #endif
     }
     private var journeyCandidates: [IumrahJourneyCandidate] {
         journeyScopedSessions.map { $0.journeyCandidate }
@@ -280,8 +285,283 @@ final class BookingStore: ObservableObject {
 
 
     init() {
+        #if IUMRAH_AI_PILOT
+        // Isolated guest credentials are never restored from a device vault.
+        #else
         loadFromStorage()
+        #endif
     }
+    #if IUMRAH_AI_PILOT
+
+    // MARK: - Paired device reservations
+    // A pilot row never enters sessions. That array is used by payments, chat,
+    // family, background notifications, account linking and widget snapshots.
+    struct AITripNavigation05: Equatable {
+        let nonce = UUID()
+        let care: Bool
+        let id: String?
+    }
+
+    @Published private(set) var aiStorage05: IumrahAIStorage?
+    @Published private(set) var aiTrips05: [AITripRecord05] = []
+    @Published private(set) var aiNavigation05: AITripNavigation05?
+    @Published private(set) var aiLoading05 = false
+    @Published private(set) var aiRetry05 = false
+    private var aiDelivered05: UUID?
+    private var aiGrant05: AIGrant?
+    private var aiListed05 = false
+    private var aiExpiry05: Task<Void, Never>?
+    private var aiRefresh05: Task<Bool, Never>?
+    private var aiRefreshingID05: String?
+    private var aiEpoch05 = UUID()
+
+    func bindAITrips(_ next: IumrahAIStorage?) {
+        guard next?.scope != aiStorage05?.scope else { return }
+        clearAITrips()
+        aiStorage05 = next
+    }
+
+    private func stopAITripRefresh05() {
+        aiEpoch05 = UUID()
+        aiRefresh05?.cancel()
+        aiRefresh05 = nil
+        aiRefreshingID05 = nil
+        aiLoading05 = false
+    }
+
+    // Keep rows and the user's draft on a tab switch. A true return from
+    // the background rechecks the list the next time Trips becomes visible.
+    func pauseAITrips05() {
+        guard aiGrant05 != nil else { return }
+        stopAITripRefresh05()
+        aiListed05 = false
+    }
+
+    func clearAITrips(scope: String? = nil) {
+        guard scope == nil || aiStorage05?.scope == scope else { return }
+        stopAITripRefresh05()
+        aiExpiry05?.cancel()
+        aiExpiry05 = nil
+        aiGrant05 = nil
+        aiListed05 = false
+        aiNavigation05 = nil
+        aiDelivered05 = nil
+        aiRetry05 = false
+        aiTrips05 = []
+    }
+
+    // Keychain is rechecked across every suspension that could race logout,
+    // account changes, re-pairing on this device or loss of foreground access.
+    private func currentAIGrant05() -> AIGrant? {
+        guard let grant = try? aiStorage05?.load(), grant.valid else {
+            if aiGrant05 != nil { clearAITrips() }
+            return nil
+        }
+        if aiGrant05?.token != grant.token || aiGrant05?.expiresAt != grant.expiresAt {
+            clearAITrips()
+            aiGrant05 = grant
+        }
+        return grant
+    }
+
+    func aiTrip05(_ id: String) -> AITripRecord05? {
+        guard aiGrant05?.valid == true, !journeySnapshot.presentation.isPreview else { return nil }
+        let now = Date().timeIntervalSince1970
+        return aiTrips05.first { $0.id == id && Double($0.pilotExpiresAt) > now }
+    }
+
+    func aiTripDeadline05(_ row: AITripRecord05) -> Date {
+        let deadline = min(row.pilotExpiresAt, (aiGrant05?.expiresAt ?? row.pilotExpiresAt) - 2)
+        return Date(timeIntervalSince1970: Double(deadline))
+    }
+
+    private func scheduleAITripExpiry05() {
+        aiExpiry05?.cancel()
+        guard let grant = aiGrant05 else { return }
+        let limit = min(grant.expiresAt - 2, aiTrips05.map(\.pilotExpiresAt).min() ?? grant.expiresAt)
+        aiExpiry05 = Task { [weak self] in
+            do { try await Task.sleep(for: .seconds(max(0, Double(limit) - Date().timeIntervalSince1970))) }
+            catch { return }
+            guard let self, !Task.isCancelled else { return }
+            guard grant.valid else { clearAITrips(); return }
+            let now = Date().timeIntervalSince1970
+            aiTrips05.removeAll { Double($0.pilotExpiresAt) <= now }
+            if let id = aiNavigation05?.id, aiTrip05(id) == nil { aiNavigation05 = nil }
+            scheduleAITripExpiry05()
+        }
+    }
+
+    private func acceptAITrips05(_ rows: [AITripRecord05]) throws {
+        let now = Date()
+        guard rows.count <= 8,
+              Set(rows.map(\.id)).count == rows.count,
+              Set(rows.map(\.requestId)).count == rows.count,
+              Set(rows.map(\.quoteId)).count == rows.count,
+              Set(rows.map(\.receiptId)).count == rows.count,
+              Set(rows.map { $0.trip.tripID }).count == rows.count else { throw AIFailure("invalid") }
+        for row in rows {
+            guard row.isValid(at: now), !sessions.contains(where: { $0.id == row.id }) else {
+                throw AIFailure("invalid")
+            }
+            if let old = aiTrips05.first(where: { $0.id == row.id }), !row.matches(old) {
+                throw AIFailure("changed")
+            }
+        }
+        aiTrips05 = rows
+        aiRetry05 = false
+        if let id = aiNavigation05?.id, aiTrip05(id) == nil { aiNavigation05 = nil }
+        scheduleAITripExpiry05()
+    }
+
+    func installAITrip(_ record: AITripRecord05, scope: String, grant: AIGrant) throws {
+        guard !Task.isCancelled, !journeySnapshot.presentation.isPreview, aiStorage05?.scope == scope,
+              let saved = currentAIGrant05(), grant.valid, saved.token == grant.token,
+              saved.expiresAt == grant.expiresAt else { throw AIFailure("unpaired") }
+        let others = aiTrips05.filter { $0.id != record.id && aiTrip05($0.id) != nil }
+        try acceptAITrips05([record] + others.prefix(7))
+        // A delayed list from before the commit cannot hide the new booking.
+        stopAITripRefresh05()
+    }
+
+    /// Coalesce a pending list with the first view of Trips. Returning to an
+    /// already restored tab reads memory. Pull to refresh always contacts Kepler.
+    @discardableResult
+    func refreshAITrips05(force: Bool = false, id: String? = nil) async -> Bool {
+        guard !Task.isCancelled, !journeySnapshot.presentation.isPreview,
+              let storage = aiStorage05, let grant = currentAIGrant05() else { return false }
+        let epoch = aiEpoch05
+        while let pending = aiRefresh05 {
+            let sameRequest = aiRefreshingID05 == id
+            let answer = await pending.value
+            guard !Task.isCancelled, currentAIGrant05()?.token == grant.token, epoch == aiEpoch05 else { return false }
+            if sameRequest { return answer }
+        }
+        guard id == nil || id.flatMap(aiTrip05) != nil else { return false }
+        if id == nil, aiListed05, !force { return !aiRetry05 }
+        aiLoading05 = true
+        aiRefreshingID05 = id
+        let request = Task { [weak self] () -> Bool in
+            defer {
+                // Only the task owning this slot can release it. A commit,
+                // logout or re-pair invalidates the epoch before cancellation.
+                if let self, epoch == self.aiEpoch05 {
+                    self.aiRefresh05 = nil
+                    self.aiRefreshingID05 = nil
+                    self.aiLoading05 = false
+                }
+            }
+            do {
+                let rows: [AITripRecord05]
+                if let id {
+                    let row = try await IumrahAIConnection.shared.bookingStatus(id: id, grant: grant)
+                    guard row.id == id else { throw AIFailure("changed") }
+                    rows = [row]
+                } else {
+                    rows = try await IumrahAIConnection.shared.bookingList(grant: grant)
+                }
+                guard let self, !Task.isCancelled, aiStorage05?.scope == storage.scope,
+                      currentAIGrant05()?.token == grant.token, epoch == aiEpoch05,
+                      !journeySnapshot.presentation.isPreview else { return false }
+                if let id {
+                    guard aiTrip05(id) != nil, let row = rows.first else { return false }
+                    try acceptAITrips05(aiTrips05.map { $0.id == id ? row : $0 })
+                } else {
+                    try acceptAITrips05(rows)
+                    aiListed05 = true
+                }
+                return true
+            } catch {
+                guard let self, !Task.isCancelled, aiStorage05?.scope == storage.scope,
+                      currentAIGrant05()?.token == grant.token, epoch == aiEpoch05 else { return false }
+                let code = (error as? AIFailure)?.code
+                if code == "unpaired" || code == "disabled" {
+                    clearAITrips()
+                } else if let id, ["changed", "expired", "missing"].contains(code ?? "") {
+                    aiTrips05.removeAll { $0.id == id }
+                    aiRetry05 = false
+                    if aiNavigation05?.id == id { aiNavigation05 = nil }
+                } else {
+                    aiRetry05 = true
+                }
+                return false
+            }
+        }
+        aiRefresh05 = request
+        let answer = await request.value
+        return !Task.isCancelled && epoch == aiEpoch05 && answer
+    }
+
+    @discardableResult
+    func openAITrip(id: String?, chrome: AppChromeStore) -> Bool {
+        requestAITrip05(id, care: false, chrome: chrome)
+    }
+
+    @discardableResult
+    func openAICare(id: String?, chrome: AppChromeStore) -> Bool {
+        requestAITrip05(id, care: true, chrome: chrome)
+    }
+
+    private func requestAITrip05(_ id: String?, care: Bool, chrome: AppChromeStore) -> Bool {
+        guard !journeySnapshot.presentation.isPreview, currentAIGrant05() != nil,
+              id == nil || id.flatMap(aiTrip05) != nil else { return false }
+        aiNavigation05 = .init(care: care, id: id)
+        chrome.openAIPilotSection05(care: care)
+        return true
+    }
+
+    func takeAITripNavigation05(care: Bool) -> AITripNavigation05? {
+        guard let route = aiNavigation05, route.care == care, aiDelivered05 != route.nonce,
+              currentAIGrant05() != nil, aiNavigation05 == route,
+              route.id == nil || route.id.flatMap(aiTrip05) != nil else { return nil }
+        aiDelivered05 = route.nonce
+        return route
+    }
+    // End paired device reservations.
+
+    @Published private(set) var pilotGuestDeadline: Date?
+    private var pilotExpiryTask: Task<Void, Never>?
+
+    func installPilotGuest(_ guest: IumrahAIPilotGuest) throws {
+        let session = guest.session
+        guard !Task.isCancelled, accountToken == nil, sessions.isEmpty, !journeySnapshot.presentation.isPreview,
+              guest.expires > Date(), session.hasServerIdentity,
+              session.journeyCandidate.status == .phase(.travel) else { throw APIError.invalidResponse }
+        resetJourneyScope()
+        bookingScopeGeneration = UUID()
+        let revision = bookingScopeGeneration
+        pilotGuestDeadline = guest.expires
+        sessions = [session]
+        journeyVerifiedAt[session.id] = Date()
+        journeySyncState = .current
+        _ = selectJourneyBooking(id: session.id)
+        let seconds = max(0, guest.expires.timeIntervalSinceNow)
+        pilotExpiryTask = Task { @MainActor [weak self] in
+            do { try await Task.sleep(for: .seconds(seconds)) } catch { return }
+            guard let self, self.bookingScopeGeneration == revision else { return }
+            self.clearPilotGuest()
+        }
+    }
+
+    func clearPilotGuest() {
+        guard pilotGuestDeadline != nil else { return }
+        pilotExpiryTask?.cancel()
+        pilotExpiryTask = nil
+        resetJourneyScope()
+        bookingScopeGeneration = UUID()
+        chatAuthGeneration = UUID()
+        for session in sessions { purgeLocalBooking(id: session.id) }
+        chatScopeVersions.removeAll()
+        pilotGuestDeadline = nil
+    }
+
+    private func pilotAccessEnded(_ error: Error) -> Bool {
+        if isAuthorizationFailure(error) { return true }
+        switch error {
+        case APIError.status(let code), APIError.server(let code, _): return code == 404 || code == 410
+        default: return false
+        }
+    }
+    #endif
 
     func create(
         trip: TripDraft,
@@ -643,6 +923,12 @@ final class BookingStore: ObservableObject {
     }
 
     private func runJourneyRefresh(_ kind: JourneyRefreshKind) async {
+        #if IUMRAH_AI_PILOT
+        // The full path can sync profiles. Only status reads are part of this pilot.
+        guard let expiry = pilotGuestDeadline else { return }
+        guard expiry > Date() else { clearPilotGuest(); return }
+        if kind != .poll { await runJourneyRefresh(.poll); return }
+        #endif
         let generation = bookingScopeGeneration
         if let running = journeyRefreshTask {
             let covered = journeyRefreshKind.covers(kind)
@@ -738,6 +1024,12 @@ final class BookingStore: ObservableObject {
                     continue
                 } else { failures += 1; continue }
                 guard response.ok != false, response.trip.bookingID == initial.id else { throw APIError.invalidResponse }
+                #if IUMRAH_AI_PILOT
+                guard generation == bookingScopeGeneration, !Task.isCancelled else { return }
+                guard response.ok == true, IumrahJourneyBookingStatus(response.trip.status) == .phase(.travel),
+                      response.trip.pilgrimID == initial.pilgrimID, response.trip.bookingNumber == initial.bookingNumber
+                else { clearPilotGuest(); return }
+                #endif
                 guard canMergeJourneyResponse(initial, generation: generation), let index = sessions.firstIndex(where: { $0.id == initial.id }) else { failures += 1; continue }
                 var updated = sessions[index]
                 updated.mergeOperationalTrip(response.trip, statusHistory: response.statusHistory)
@@ -745,6 +1037,9 @@ final class BookingStore: ObservableObject {
                 if updated != sessions[index] { sessions[index] = updated }
                 journeyVerifiedAt[initial.id] = Date(); successes += 1
             } catch {
+                #if IUMRAH_AI_PILOT
+                if generation == bookingScopeGeneration, pilotAccessEnded(error) { clearPilotGuest(); return }
+                #endif
                 // Network or authorization errors do not turn an existing trip
                 // into a new booking, a completed trip, or an empty account.
                 failures += 1
@@ -868,6 +1163,9 @@ final class BookingStore: ObservableObject {
         }
         if ownerChanged { careAccountOwner = nextOwner }
         if next != accountToken || (ownerChanged && hadOwner) {
+            #if IUMRAH_AI_PILOT
+            clearPilotGuest()
+            #endif
             resetJourneyScope()
             accountTripsRestoreState = .notRequested
             itineraryObservedAt.removeAll(); itineraryOffline.removeAll(); travelPersonalEvents.removeAll(); travelSelections.removeAll(); travelContext.removeAll(); travelContextObservedAt.removeAll(); travelOperationalResults.removeAll(); itineraryDenied.removeAll()
@@ -1076,6 +1374,9 @@ final class BookingStore: ObservableObject {
     }
 
     private func travelStorageScope(_ session: StoredBookingSession) -> String? {
+        #if IUMRAH_AI_PILOT
+        if pilotGuestDeadline != nil { return nil }
+        #endif
         let proof = session.accessToken.trimmingCharacters(in: .whitespacesAndNewlines)
         guard session.hasServerIdentity, !proof.isEmpty || accountToken != nil else { return nil }
         // No credential is stored in plaintext; the namespace differs from the document vault.
@@ -1197,6 +1498,9 @@ final class BookingStore: ObservableObject {
             default: denied = isAuthorizationFailure(error)
             }
             if denied {
+                #if IUMRAH_AI_PILOT
+                if pilotGuestDeadline != nil { clearPilotGuest(); throw error }
+                #endif
                 itineraryDenied.insert(bookingID)
                 itineraryScopes[bookingID] = nil
                 itineraries[bookingID] = nil; itineraryObservedAt[bookingID] = nil; itineraryOffline.remove(bookingID); travelContext[bookingID] = nil; travelContextObservedAt[bookingID] = nil; travelOperationalResults[bookingID] = nil; travelSelections[bookingID] = nil; travelPersonalEvents[bookingID] = nil
@@ -1224,6 +1528,9 @@ final class BookingStore: ObservableObject {
     }
 
     private func careHeaders(for bookingID: String) -> [String: String]? {
+        #if IUMRAH_AI_PILOT
+        guard let deadline = pilotGuestDeadline, deadline > Date(), !hasCareAccount else { return nil }
+        #endif
         if bookingID == "account" {
             guard let token = accountToken, !token.isEmpty,
                   sessions.contains(where: { careScope(for: $0) == "account" }) else { return nil }
@@ -1243,6 +1550,9 @@ final class BookingStore: ObservableObject {
         guard let key = chatCacheKey(for: bookingID) else { return [] }
         if chatCacheKeys[bookingID] == key { return chats[bookingID] ?? [] }
         chatCacheKeys[bookingID] = key
+        #if IUMRAH_AI_PILOT
+        if pilotGuestDeadline != nil { return chats[bookingID] ?? [] }
+        #endif
         let url = chatCacheDirectory.appendingPathComponent(key + ".json")
         let snapshot = (try? Data(contentsOf: url)).flatMap { try? JSONDecoder().decode(ChatCacheSnapshot.self, from: $0) }
         chatCursors[bookingID] = snapshot?.cursor ?? "0"
@@ -1252,6 +1562,9 @@ final class BookingStore: ObservableObject {
     }
 
     private func persistChat(_ bookingID: String) {
+        #if IUMRAH_AI_PILOT
+        if pilotGuestDeadline != nil { return }
+        #endif
         guard let key = chatCacheKey(for: bookingID), chatCacheKeys[bookingID] == key,
               let data = try? JSONEncoder().encode(ChatCacheSnapshot(cursor: chatCursors[bookingID] ?? "0", messages: chats[bookingID] ?? [], scopeVersion: chatScopeVersions[bookingID])) else { return }
         do {
@@ -1285,6 +1598,11 @@ final class BookingStore: ObservableObject {
                 let response = try await chatService.loadChat(bookingID: bookingID, after: cursor, scope: chatScopeVersions[bookingID], unread: unread, headers: headers)
                 try Task.checkCancellation()
                 guard generation == chatAuthGeneration, chatCacheKeys[bookingID] == key, chatCacheKey(for: bookingID) == key else { throw CancellationError() }
+                #if IUMRAH_AI_PILOT
+                guard response.ok == true, response.bookingID == bookingID,
+                      response.messages.allSatisfy({ $0.bookingID == bookingID })
+                else { throw APIError.status(403) }
+                #endif
                 if response.reset == true {
                     chats[bookingID] = []
                     let files = (try? FileManager.default.contentsOfDirectory(at: chatCacheDirectory, includingPropertiesForKeys: nil)) ?? []
@@ -1303,10 +1621,21 @@ final class BookingStore: ObservableObject {
         }
         chatLoads[bookingID] = task
         defer { if generation == chatAuthGeneration { chatLoads[bookingID] = nil } }
+        #if IUMRAH_AI_PILOT
+        do { return try await task.value }
+        catch {
+            if generation == chatAuthGeneration, pilotAccessEnded(error) { clearPilotGuest() }
+            throw error
+        }
+        #else
         return try await task.value
+        #endif
     }
 
     func send(message: String, for bookingID: String, clientMessageID: String = UUID().uuidString) async throws -> ChatMessage {
+        #if IUMRAH_AI_PILOT
+        throw APIError.status(405)
+        #else
         guard let headers = careHeaders(for: bookingID) else { throw APIError.missingBookingToken }
         _ = cachedChat(for: bookingID)
         let generation = chatAuthGeneration
@@ -1315,9 +1644,13 @@ final class BookingStore: ObservableObject {
         chats[bookingID] = mergeChat([created], for: bookingID)
         persistChat(bookingID)
         return created
+        #endif
     }
 
     func sendPhoto(data: Data, for bookingID: String) async throws -> ChatMessage {
+        #if IUMRAH_AI_PILOT
+        throw APIError.status(405)
+        #else
         guard let headers = careHeaders(for: bookingID) else { throw APIError.missingBookingToken }
         _ = cachedChat(for: bookingID)
         let generation = chatAuthGeneration
@@ -1326,6 +1659,7 @@ final class BookingStore: ObservableObject {
         chats[bookingID] = mergeChat([created], for: bookingID)
         persistChat(bookingID)
         return created
+        #endif
     }
 
     func chatAttachmentData(path: String, bookingID: String) async throws -> Data {
@@ -1814,7 +2148,11 @@ final class BookingStore: ObservableObject {
     }
 
     private func persist() {
+        #if IUMRAH_AI_PILOT
+        return
+        #else
         _ = BookingSessionVault.save(sessions)
+        #endif
     }
 
     private func loadFromStorage() {

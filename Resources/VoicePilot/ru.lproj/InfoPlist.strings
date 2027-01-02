@@ -1,0 +1,8 @@
+"CFBundleDisplayName" = "iumrah Pilot";
+"CFBundleName" = "iumrah";
+"NSCameraUsageDescription" = "Камера нужна, чтобы отсканировать QR-код приглашения от близкого в iumrah.";
+"NSLocationWhenInUseUsageDescription" = "Геопозиция помогает выбрать аэропорт и место встречи. Вы сами запускаете передачу близким, выбираете срок и решаете, продолжать ли её в фоне.";
+"NSBluetoothAlwaysUsageDescription" = "Bluetooth помогает найти выбранного близкого рядом. Поиск запускаете Вы.";
+"NSNearbyInteractionUsageDescription" = "Когда вы оба включите поиск, iPhone сможет показать расстояние и направление до близкого.";
+"NSMicrophoneUsageDescription" = "Микрофон нужен для голосового диалога и прерывания ответа. Включается по Вашей команде.";
+"NSSpeechRecognitionUsageDescription" = "Речь распознаётся на этом устройстве. Во время диалога в чат отправляется только текст.";

@@ -87,6 +87,26 @@ final class AppChromeStore: ObservableObject {
         IumrahHaptics.selection()
     }
 
+    #if IUMRAH_AI_PILOT
+    // Reuse the native tab stacks. Never hand a pilot ID to an ordinary
+    // booking route, deep link, payment panel or Care chat request.
+    func openAIPilotSection05(care: Bool) {
+        isNotificationsPresented = false
+        requestedContextBookingID = nil
+        if care || currentTab == .care {
+            requestedChatBookingID = nil
+            chatRouteRevision &+= 1
+        }
+        if !care {
+            requestedTrip = nil
+            bookingRouteRevision &+= 1
+        }
+        let tab: AppTab = care ? .care : .booking
+        currentTab = tab
+        requestedTab = tab
+        IumrahHaptics.selection()
+    }
+    #endif
     func openJourneyContext(_ tab: AppTab, bookingID: String) {
         if let pilgrimRoutes { pilgrimRoutes.openJourneyContext(tab, bookingID: bookingID); return }
         guard tab == .flights || tab == .documents else { return }
